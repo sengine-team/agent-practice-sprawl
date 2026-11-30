@@ -38,7 +38,7 @@ def test_doc_sprawl_inventory(
         "  'docs/z.md'",
         "empty: 'docs/empty.md'",
         "identical bytes: 'docs/a.MD', 'docs/z.md'",
-        "docgraph: no docgraph.toml",
+        "agentic-docs: no agentic-docs.toml or docgraph.toml",
     ]
     for _ in range(2):
         assert main(["doc-sprawl", "--root", str(root)]) == 0
@@ -88,9 +88,13 @@ def test_doc_sprawl_handoff(
 
 
 @pytest.mark.parametrize(
+    ("tool_name", "option"),
+    [("agentic-docs", "--agentic-docs"), ("docgraph", "--docgraph")],
+)
+@pytest.mark.parametrize(
     ("configured", "available", "status", "diagnostic"),
     [
-        (False, True, 2, "no docgraph.toml"),
+        (False, True, 2, "no agentic-docs.toml or docgraph.toml"),
         (True, False, 2, "configured but unavailable on PATH"),
         (True, True, 0, ""),
         (True, True, 7, "mocked Docgraph failure"),
@@ -101,6 +105,8 @@ def test_doc_sprawl_delegation(
     monkeypatch: pytest.MonkeyPatch,
     capfd: pytest.CaptureFixture[str],
     *,
+    tool_name: str,
+    option: str,
     configured: bool,
     available: bool,
     status: int,
@@ -110,10 +116,10 @@ def test_doc_sprawl_delegation(
     root.mkdir()
     (root / ".nobackup").touch()
     if configured:
-        (root / "docgraph.toml").touch()
+        (root / f"{tool_name}.toml").touch()
     monkeypatch.setenv("PATH", str(tmp_path))
     if available:
-        tool = tmp_path / "docgraph"
+        tool = tmp_path / tool_name
         tool.write_text(
             "#!/bin/sh\n"
             f'test "$#" -eq 5 && test "$1" = cleanup && test "$2" = --repo && '
@@ -125,11 +131,12 @@ def test_doc_sprawl_delegation(
             encoding="utf-8",
         )
         tool.chmod(0o755)
-    assert main(["doc-sprawl", "--root", str(root), "--docgraph"]) == status
+    assert main(["doc-sprawl", "--root", str(root), option]) == status
     result = capfd.readouterr()
     if configured and available:
         assert result.out == '{"ok":false,"applied":false}\n'
         assert result.err == (f"{diagnostic}\n" if diagnostic else "")
     else:
         assert result.out == ""
-        assert result.err == f"agentic-sprawl: error: docgraph: {diagnostic}\n"
+        expected_tool = tool_name if configured else "agentic-docs"
+        assert result.err == f"agentic-sprawl: error: {expected_tool}: {diagnostic}\n"

@@ -206,7 +206,10 @@ def _build_parser() -> argparse.ArgumentParser:
         help="preview Markdown inventory and cleanup candidates",
     )
     docs.add_argument(
-        "--docgraph", action="store_true", help="run Docgraph's JSON cleanup dry-run"
+        "--agentic-docs",
+        "--docgraph",
+        action="store_true",
+        help="run the configured documentation tool's JSON cleanup dry-run",
     )
     rules.add_arguments(sub.add_parser("rules", help=rules.HELP))
     return parser
@@ -559,7 +562,7 @@ _COMMANDS: Final = {
 def main(argv: Sequence[str] | None = None) -> int:
     """Run a command. Exit codes: 0 pass, 1 enforced regression, 2 error.
 
-    Delegated previews preserve Docgraph's exit status.
+    Delegated previews preserve the documentation tool's exit status.
     """
     try:
         args = _build_parser().parse_args(None if argv is None else list(argv))

@@ -6,7 +6,7 @@ last_verified: 2026-11-27
 
 # Agent context for agentic-sprawl
 
-Read [DOCGRAPH.md](DOCGRAPH.md) before docgraph work. Its rules are authoritative for retrieval, lifecycle, context, and write safety.
+Read [AGENTIC-DOCS.md](AGENTIC-DOCS.md) before agentic-docs work. Its rules are authoritative for retrieval, lifecycle, context, and write safety.
 
 ## Repo rules
 

@@ -45,21 +45,22 @@ def _findings(root: Path, files: list[Path]) -> list[str]:
     return empty + duplicates
 
 
-def _docgraph_problem(root: Path) -> str | None:
-    if not (root / "docgraph.toml").is_file():
-        return "docgraph: no docgraph.toml"
-    if shutil.which("docgraph") is None:
-        return "docgraph: configured but unavailable on PATH"
-    return None
+def _documentation_tool(root: Path) -> tuple[str, str | None]:
+    for tool in ("agentic-docs", "docgraph"):
+        if (root / f"{tool}.toml").is_file():
+            if shutil.which(tool) is None:
+                return tool, f"{tool}: configured but unavailable on PATH"
+            return tool, None
+    return "agentic-docs", "agentic-docs: no agentic-docs.toml or docgraph.toml"
 
 
 def cli_main(args: Namespace) -> int:
-    """List files, mechanical candidates and the optional Docgraph handoff."""
+    """List files, mechanical candidates and the optional documentation-tool handoff."""
     given: Path | None = args.root
     root = Path.cwd() if given is None else given.resolve()
-    problem = _docgraph_problem(root)
-    preview = ["docgraph", "cleanup", "--repo", str(root), "--dry-run", "--json"]
-    if args.docgraph:
+    tool, problem = _documentation_tool(root)
+    preview = [tool, "cleanup", "--repo", str(root), "--dry-run", "--json"]
+    if args.agentic_docs:
         if problem is not None:
             sys.stderr.write(f"agentic-sprawl: error: {problem}\n")
             return 2
@@ -71,6 +72,6 @@ def cli_main(args: Namespace) -> int:
     lines = [f"{len(files)} Markdown {noun} (read-only preview)"]
     lines.extend(f"  {file.relative_to(root).as_posix()!r}" for file in files)
     lines.extend(_findings(root, files))
-    lines.append(problem or "docgraph preview: " + shlex.join(preview))
+    lines.append(problem or f"{tool} preview: " + shlex.join(preview))
     sys.stdout.write("\n".join(lines) + "\n")
     return 0
