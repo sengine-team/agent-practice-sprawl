@@ -4,9 +4,9 @@ status: active
 last_verified: 2026-11-28
 ---
 
-# Develop and build Agentic Sprawl
+# Develop and build Agent Practice Sprawl
 
-The checkout command is `scripts/agentic-sprawl`. The installed command comes from the Python
+The checkout command is `scripts/agent-practice-sprawl`. The installed command comes from the Python
 package. Run the full gate before publishing changes.
 
 ```bash
@@ -14,18 +14,17 @@ just ci
 ```
 
 The gate runs Ruff lint and formatting checks, basedpyright, import-linter, pytest,
-`scripts/agentic-sprawl check --root . --no-update --strict`, the plugin build tests, and the
+`scripts/agent-practice-sprawl check --root . --no-update --strict`, the plugin build tests, and the
 wheel smoke test.
 
 ## Code layout
 
-- `scripts/agentic-sprawl` is the command. `scripts/lib/agentic_sprawl/` holds all the logic, including
-  `hook.py` for the Stop hook. The package sits under `lib/` because `scripts/agentic-sprawl` is the
+- `scripts/agent-practice-sprawl` is the command. `scripts/lib/agent_practice_sprawl/` holds all the logic, including
+  `hook.py` for the Stop hook. The package sits under `lib/` because `scripts/agent-practice-sprawl` is the
   command's own path.
-- `scripts/growth-check` is the old command name: it prints a one-line note and runs
-  `scripts/agentic-sprawl`. `renamed.py` holds the other aliases. [Legacy names](usage.md#old-names-still-work-for-a-while)
+- `names.py` defines the command, config, baseline folder and opt-in marker names.
 - `hooks/common/stop_hook.py` is a thin entry that puts `scripts/lib/` on `sys.path` and calls
-  `agentic_sprawl.hook.main()`.
+  `agent_practice_sprawl.hook.main()`.
 - `smells.py` reads the smell catalogue; `smells_python.py`, `smells_astgrep.py`,
   `smells_ts.py` and `functions.py` produce smell counts, and `smells_combine.py` sums them into
   the smell sections.
@@ -47,7 +46,7 @@ wheel smoke test.
   `cargo-semver-checks` for listed crates when installed), `arch-dead-code` (vulture 2.16 at
   confidence 80, knip 6.48.0 when `package.json` exists) and `arch-unused-dependency` (deptry
   0.25.1, knip, `cargo-machete` when installed). The first two fail when new and unused
-  dependencies warn; counts ratchet; a tool that cannot run is unavailable. Absent `cargo-semver-checks` and `cargo-machete` are skipped quietly and keep their stored entries; a package new since the merge-base is skipped with a note. knip checks the root `package.json` only. Override a command with `AGENTIC_SPRAWL_{GRIFFE,SEMVER_CHECKS,VULTURE,DEPTRY,KNIP,MACHETE}`.
+  dependencies warn; counts ratchet; a tool that cannot run is unavailable. Absent `cargo-semver-checks` and `cargo-machete` are skipped quietly and keep their stored entries; a package new since the merge-base is skipped with a note. knip checks the root `package.json` only. Override a command with `AGENT_PRACTICE_SPRAWL_{GRIFFE,SEMVER_CHECKS,VULTURE,DEPTRY,KNIP,MACHETE}`.
 - `planlint.py` finds changed plans and builds `plan` findings; `planrules.py` and
   `planbudget.py` and `planunits.py` hold the rules, and `planmarkdown.py` reads sections and tables.
 - `adrlint.py` lints decision records under `docs/adr/` and builds `adr` findings; `adrfront.py` reads their front matter.
@@ -60,7 +59,7 @@ wheel smoke test.
   charter allows the network, and it may import `reuse/` but never the other way round.
 - `portfolio/supply.py` and `portfolio/osv.py` run the weekly copied-file and vulnerability
   checks.
-- `shscan.py` scans shell scripts for `agentic-sprawl sh-scan` and the boundary checks: `shtree.py`
+- `shscan.py` scans shell scripts for `agent-practice-sprawl sh-scan` and the boundary checks: `shtree.py`
   reads shfmt's JSON tree into sources, functions and calls, and `shscan_cli.py` prints a scan.
 - `rules/` holds the ast-grep rules, the capability table and, under `rules/smells/`, the smell
   catalogue, the smell rules and `DECISIONS.md`.
@@ -78,5 +77,5 @@ helpers. Build agent plugin packages separately from the tagged checkout with
 
 - **Kind:** reference
 - **Status:** active
-- **Read when:** changing, testing or packaging Agentic Sprawl.
+- **Read when:** changing, testing or packaging Agent Practice Sprawl.
 - **Search terms:** source layout, just ci, build-plugin, release, wheel, contributor guide

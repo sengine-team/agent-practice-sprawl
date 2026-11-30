@@ -1,5 +1,5 @@
-// ESLint flat config for agentic-sprawl's TypeScript and JavaScript smells.
-// agentic-sprawl replaces __RULES__ with a JSON object of the rules to run, with
+// ESLint flat config for agent-practice-sprawl's TypeScript and JavaScript smells.
+// agent-practice-sprawl replaces __RULES__ with a JSON object of the rules to run, with
 // each threshold taken from the smell catalogue after the repo's overrides, and
 // __PINS__ with a JSON object of the exact package versions it installs.
 // The typescript-eslint parser runs without `project`, so no rule here needs
@@ -32,7 +32,7 @@ const modules = (process.env.PATH ?? "")
 if (modules === undefined) {
   // Exit without a stack trace so the message is the last line on stderr.
   console.error(
-    `agentic-sprawl: the npx install of the ESLint plugins with the pinned versions is not on PATH (${PACKAGES.map((name) => `${name}@${PINS[name]}`).join(", ")})`,
+    `agent-practice-sprawl: the npx install of the ESLint plugins with the pinned versions is not on PATH (${PACKAGES.map((name) => `${name}@${PINS[name]}`).join(", ")})`,
   );
   process.exit(2);
 }

@@ -23,10 +23,10 @@ test "$(jq -r .version "$root/.claude-plugin/plugin.json")" = "$version"
 test "$(jq -r .version "$root/.codex-plugin/plugin.json")" = "$version"
 
 "$build" --out "$tmp/out"
-test -f "$tmp/out/.agentic-sprawl-build"
-test "$(jq -r .version "$tmp/out/claude/plugins/agentic-sprawl/.claude-plugin/plugin.json")" = "$version"
-test "$(jq -r .version "$tmp/out/codex/plugins/agentic-sprawl/.codex-plugin/plugin.json")" = "$version"
-test -x "$tmp/out/claude/plugins/agentic-sprawl/scripts/agentic-sprawl"
+test -f "$tmp/out/.agent-practice-sprawl-build"
+test "$(jq -r .version "$tmp/out/claude/plugins/agent-practice-sprawl/.claude-plugin/plugin.json")" = "$version"
+test "$(jq -r .version "$tmp/out/codex/plugins/agent-practice-sprawl/.codex-plugin/plugin.json")" = "$version"
+test -x "$tmp/out/claude/plugins/agent-practice-sprawl/scripts/agent-practice-sprawl"
 
 mkdir -p "$tmp/full"
 echo keep >"$tmp/full/keep"
@@ -56,13 +56,13 @@ cat >"$tmp/jqbin/jq" <<'EOF'
 exit 5
 EOF
 chmod 0755 "$tmp/jqbin/jq"
-marker_before="$(cat "$tmp/out/.agentic-sprawl-build")"
+marker_before="$(cat "$tmp/out/.agent-practice-sprawl-build")"
 set +e
 PATH="$tmp/jqbin:$PATH" "$build" --out "$tmp/out"
 jq_status=$?
 set -e
 test "$jq_status" -eq 1
-test "$(cat "$tmp/out/.agentic-sprawl-build")" = "$marker_before"
+test "$(cat "$tmp/out/.agent-practice-sprawl-build")" = "$marker_before"
 
 mkdir -p "$tmp/bin"
 cat >"$tmp/bin/mv" <<'EOF'
@@ -84,7 +84,7 @@ esac
 exec /usr/bin/mv -- "$src" "$dest"
 EOF
 chmod 0755 "$tmp/bin/mv"
-marker="$(cat "$tmp/out/.agentic-sprawl-build")"
+marker="$(cat "$tmp/out/.agent-practice-sprawl-build")"
 run_status() {
 	set +e
 	PATH="$tmp/bin:$PATH" FAIL_DEST="$tmp/out" "$build" --out "$tmp/out"
@@ -93,7 +93,7 @@ run_status() {
 }
 run_status
 test "$status" -eq 1
-test "$(cat "$tmp/out/.agentic-sprawl-build")" = "$marker"
+test "$(cat "$tmp/out/.agent-practice-sprawl-build")" = "$marker"
 test ! -e "$tmp/out/.build-plugin."*
 
 echo "build-plugin tests passed"

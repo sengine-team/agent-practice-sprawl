@@ -2,10 +2,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from agentic_sprawl.config import parse_config
-from agentic_sprawl.functions import FunctionMetric, parse_lizard_csv
-from agentic_sprawl.smells import Smell, load_catalogue
-from agentic_sprawl.smells_common import function_smells
+from agent_practice_sprawl.config import parse_config
+from agent_practice_sprawl.functions import FunctionMetric, parse_lizard_csv
+from agent_practice_sprawl.smells import Smell, load_catalogue
+from agent_practice_sprawl.smells_common import function_smells
 
 CATALOGUE = (
     Path(__file__).resolve().parent.parent / "rules" / "smells" / "catalogue.toml"

@@ -10,7 +10,7 @@ Every source root goes on ``sys.path`` at once and grimp builds one graph of
 all the packages. That way an import from a package under one root into a
 package under another root is found, as it is when the code runs with both
 roots on its path. A name given under two different roots would make the
-graph ambiguous, so it is left out with a note on stderr; agentic-sprawl's
+graph ambiguous, so it is left out with a note on stderr; agent-practice-sprawl's
 graph.py already drops such names before it calls this script. A name the
 interpreter would import from somewhere else, such as a standard library
 module that shadows the package, is left out with a note too: grimp would

@@ -8,20 +8,20 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from agentic_sprawl.baseline import Baseline, Entry, load_baseline
-from agentic_sprawl.cli import UNREVIEWED, main
-from agentic_sprawl.compare import compare
-from agentic_sprawl.config import ConfigError, ImportException, parse_config
-from agentic_sprawl.exceptions import SECTION, exception_counts, proposed
-from agentic_sprawl.graph import edge_id
-from agentic_sprawl.seeding import seed_baseline
+from agent_practice_sprawl.baseline import Baseline, Entry, load_baseline
+from agent_practice_sprawl.cli import UNREVIEWED, main
+from agent_practice_sprawl.compare import compare
+from agent_practice_sprawl.config import ConfigError, ImportException, parse_config
+from agent_practice_sprawl.exceptions import SECTION, exception_counts, proposed
+from agent_practice_sprawl.graph import edge_id
+from agent_practice_sprawl.seeding import seed_baseline
 from test_compare import make_m
 from test_moved_consumers import fake_tools, git
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from agentic_sprawl.config import Config
+    from agent_practice_sprawl.config import Config
 
 type GitRepo = Callable[[dict[str, str]], Path]
 
@@ -32,7 +32,7 @@ OTHER_EDGE = edge_id("split", "lib", "src/app/lib/util.py")
 BASE_TOML = '[growth]\nmode = "enforce"\n'
 NEW_DETAIL = (
     "new [[exception]], not yet accepted; exceptions may only fall: remove it, "
-    "or accept every new one with agentic-sprawl accept exceptions --reason"
+    "or accept every new one with agent-practice-sprawl accept exceptions --reason"
 )
 ENTRY = (
     f'\n[[exception]]\nedge = "{SPLIT_EDGE}"\nreason = "{REASON}"\nsince = 2026-11-24\n'
@@ -127,7 +127,7 @@ def test_a_stale_exception_warns() -> None:
     found = lines(cfg_with(SPLIT_EDGE), {}, SPLIT_EDGE)
     assert found == [
         f"warn exception {SPLIT_EDGE}: stale: this import no longer exists; "
-        "remove its [[exception]] from agentic_sprawl.toml"
+        "remove its [[exception]] from agent-practice-sprawl.toml"
     ]
 
 
@@ -138,7 +138,7 @@ def test_no_stale_warning_while_the_graph_is_not_judged() -> None:
     assert kinds == {"tool-unavailable"}
 
 
-# End to end: a split in agentic-sprawl.toml makes an import inside a module cross ------
+# End to end: a split in agent-practice-sprawl.toml makes an import inside a module cross ------
 
 PKG = "src/app"
 FILES = {
@@ -171,14 +171,14 @@ def split(
     capsys: pytest.CaptureFixture[str],
 ) -> Path:
     """A committed baseline, then ``old/user.py`` split into module ``split``."""
-    root = git_repo({**FILES, "agentic-sprawl.toml": BEFORE})
+    root = git_repo({**FILES, "agent-practice-sprawl.toml": BEFORE})
     user = f"{PKG}/old/user.py"
     edges = [[user, f"{PKG}/old/stays.py"], [user, f"{PKG}/lib/util.py"]]
     fake_tools(tmp_path, monkeypatch, edges)
     _ = run(capsys, "check", "--root", str(root))
     git(root, "add", "-A")
     git(root, "commit", "-qm", "baseline")
-    (root / "agentic-sprawl.toml").write_text(AFTER, encoding="utf-8")
+    (root / "agent-practice-sprawl.toml").write_text(AFTER, encoding="utf-8")
     git(root, "commit", "-qam", "split user out of old")
     return root
 
@@ -200,7 +200,7 @@ def test_propose_prints_exactly_the_crossing_imports(
 def test_a_proposed_exception_passes_once_its_raise_is_accepted(
     split: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    with (split / "agentic-sprawl.toml").open("a", encoding="utf-8") as handle:
+    with (split / "agent-practice-sprawl.toml").open("a", encoding="utf-8") as handle:
         _ = handle.write(ENTRY)
     code, out = run(capsys, "check", "--root", str(split), "--no-update")
     assert code == 1

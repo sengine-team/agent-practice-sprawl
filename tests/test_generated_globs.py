@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from agentic_sprawl.cli import main
-from agentic_sprawl.config import load_config
-from agentic_sprawl.files import tracked_files
-from agentic_sprawl.measure import measure
+from agent_practice_sprawl.cli import main
+from agent_practice_sprawl.config import load_config
+from agent_practice_sprawl.files import tracked_files
+from agent_practice_sprawl.measure import measure
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -75,14 +75,14 @@ def test_check_counts_no_large_file_in_docs_or_generated(
     assert run(capsys, "init", "--root", str(root))[0] == 0
     # The owner widens the source globs; docs/ still needs its own glob.
     wide = (
-        (root / "agentic-sprawl.toml")
+        (root / "agent-practice-sprawl.toml")
         .read_text(encoding="utf-8")
         .replace(
             'source = ["**/*.tsx"]',
             'source = ["**/*.tsx", "**/*.jsx", "**/*.ts", "**/*.js"]',
         )
     )
-    (root / "agentic-sprawl.toml").write_text(wide, encoding="utf-8")
+    (root / "agent-practice-sprawl.toml").write_text(wide, encoding="utf-8")
     cfg = load_config(root)
     assert tracked_files(root, cfg) == ["src/app.tsx"]
     assert measure(root, cfg).large_files == {}
@@ -94,7 +94,7 @@ def test_generated_files_are_ignored_even_without_docs(git_repo: GitRepo) -> Non
         '[growth]\nmode = "observe"\nsource = ["**/*.py"]\ntests = []\n'
         'generated = ["**/generated/**"]\n'
     )
-    (root / "agentic-sprawl.toml").write_text(toml, encoding="utf-8")
+    (root / "agent-practice-sprawl.toml").write_text(toml, encoding="utf-8")
     cfg = load_config(root)
     assert tracked_files(root, cfg) == ["src/a.py"]
     result = measure(root, cfg)
@@ -105,16 +105,16 @@ def test_generated_files_are_ignored_even_without_docs(git_repo: GitRepo) -> Non
 def test_docs_glob_in_source_still_counts_docs_files(git_repo: GitRepo) -> None:
     root = git_repo({"src/a.py": "x = 1\n", "docs/conf.py": "y = 1\n"})
     toml = '[growth]\nmode = "observe"\nsource = ["**/*.py"]\ntests = []\n'
-    (root / "agentic-sprawl.toml").write_text(toml, encoding="utf-8")
+    (root / "agent-practice-sprawl.toml").write_text(toml, encoding="utf-8")
     assert tracked_files(root, load_config(root)) == ["src/a.py"]
     explicit = toml.replace('["**/*.py"]', '["src/**/*.py", "docs/**/*.py"]')
-    (root / "agentic-sprawl.toml").write_text(explicit, encoding="utf-8")
+    (root / "agent-practice-sprawl.toml").write_text(explicit, encoding="utf-8")
     assert tracked_files(root, load_config(root)) == ["docs/conf.py", "src/a.py"]
 
 
 def write_toml(root: Path, source: str, extra: str = "") -> None:
     toml = f'[growth]\nmode = "observe"\nsource = {source}\ntests = []\n{extra}'
-    (root / "agentic-sprawl.toml").write_text(toml, encoding="utf-8")
+    (root / "agent-practice-sprawl.toml").write_text(toml, encoding="utf-8")
 
 
 def test_vendor_glob_drops_a_file_from_lines_and_large_files(

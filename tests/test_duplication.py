@@ -5,8 +5,8 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from agentic_sprawl.duplication import pair_id, parse_jscpd_report, run_jscpd
-from agentic_sprawl.tools import ToolResult
+from agent_practice_sprawl.duplication import pair_id, parse_jscpd_report, run_jscpd
+from agent_practice_sprawl.tools import ToolResult
 
 if TYPE_CHECKING:
     import pytest
@@ -33,7 +33,7 @@ def report(*clones: dict[str, object]) -> str:
 
 
 def use_fake(monkeypatch: pytest.MonkeyPatch, output: Path, **env: str) -> None:
-    monkeypatch.setenv("AGENTIC_SPRAWL_JSCPD", FAKE_TOOL)
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_JSCPD", FAKE_TOOL)
     monkeypatch.setenv("FAKE_TOOL_OUTPUT", str(output))
     for key, value in env.items():
         monkeypatch.setenv(key, value)
@@ -68,7 +68,7 @@ def test_pair_id_order_independent() -> None:
 def test_jscpd_unavailable_returns_failed_result(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("AGENTIC_SPRAWL_JSCPD", str(tmp_path / "no-such-jscpd"))
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_JSCPD", str(tmp_path / "no-such-jscpd"))
     result = run_jscpd(tmp_path, ["a.py"], 5)
     assert isinstance(result, ToolResult)
     assert not result.ok
@@ -89,7 +89,7 @@ def test_run_jscpd_reads_report_from_output_dir(
 def test_empty_paths_skip_the_tool(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("AGENTIC_SPRAWL_JSCPD", str(tmp_path / "no-such-jscpd"))
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_JSCPD", str(tmp_path / "no-such-jscpd"))
     assert run_jscpd(tmp_path, [], 5) == {}
 
 
@@ -128,7 +128,7 @@ def test_garbage_report_is_unparseable_not_a_crash(
 def test_missing_report_file_is_failed_result(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("AGENTIC_SPRAWL_JSCPD", f"{sys.executable} -c pass")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_JSCPD", f"{sys.executable} -c pass")
     result = run_jscpd(tmp_path, ["a.py"], 5)
     assert isinstance(result, ToolResult)
     assert result.error == "jscpd: no report written"

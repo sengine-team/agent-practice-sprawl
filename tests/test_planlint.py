@@ -5,17 +5,17 @@ import shutil
 import subprocess
 from typing import TYPE_CHECKING
 
-from agentic_sprawl import planlint
-from agentic_sprawl.cli import main
-from agentic_sprawl.planlint import changed_plans, lint_plan
-from agentic_sprawl.planmarkdown import number
+from agent_practice_sprawl import planlint
+from agent_practice_sprawl.cli import main
+from agent_practice_sprawl.planlint import changed_plans, lint_plan
+from agent_practice_sprawl.planmarkdown import number
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
     import pytest
-    from agentic_sprawl.gitcalls import Deadline
+    from agent_practice_sprawl.gitcalls import Deadline
 
 TOML = (
     '[growth]\nmode = "observe"\n'
@@ -75,7 +75,7 @@ def test_planned_above_budget_counts_without_over_by(tmp_path: Path) -> None:
 def test_owner_line_without_quote_fails_and_new_line_warns(
     git_repo: Callable[[dict[str, str]], Path], capsys: pytest.CaptureFixture[str]
 ) -> None:
-    root = git_repo({"agentic-sprawl.toml": TOML, "docs/x/plans/a.md": good()})
+    root = git_repo({"agent-practice-sprawl.toml": TOML, "docs/x/plans/a.md": good()})
     unquoted = "Owner approved over-budget items: 2026-11-23: fine"
     problems = lint_plan(
         f"# P\n\n{budget(services='1', over='1', reason=REASON)}\n{unquoted}\n{SEARCH_OK}",
@@ -116,7 +116,7 @@ def test_unchanged_old_plan_ignored(
     git_repo: Callable[[dict[str, str]], Path], capsys: pytest.CaptureFixture[str]
 ) -> None:
     root = git_repo(
-        {"agentic-sprawl.toml": TOML, "docs/x/plans/old.md": "# Old plan\n"}
+        {"agent-practice-sprawl.toml": TOML, "docs/x/plans/old.md": "# Old plan\n"}
     )
     assert changed_plans(root, ("docs/**/plans/*.md",)) == []
     assert main(["plan-lint", "--root", str(root)]) == 0
@@ -129,7 +129,7 @@ def test_all_flag_checks_every_plan(
     git_repo: Callable[[dict[str, str]], Path], capsys: pytest.CaptureFixture[str]
 ) -> None:
     root = git_repo(
-        {"agentic-sprawl.toml": TOML, "docs/x/plans/old.md": "# Old plan\n"}
+        {"agent-practice-sprawl.toml": TOML, "docs/x/plans/old.md": "# Old plan\n"}
     )
     assert main(["plan-lint", "--root", str(root), "--all"]) == 1
     out = capsys.readouterr().out
@@ -139,7 +139,7 @@ def test_all_flag_checks_every_plan(
 def test_check_reports_plan_findings(
     git_repo: Callable[[dict[str, str]], Path], capsys: pytest.CaptureFixture[str]
 ) -> None:
-    root = git_repo({"agentic-sprawl.toml": TOML, "src/a.py": "x = 1\n"})
+    root = git_repo({"agent-practice-sprawl.toml": TOML, "src/a.py": "x = 1\n"})
     (root / "docs/plans").mkdir(parents=True)
     (root / "docs/plans/p.md").write_text("# bare\n", encoding="utf-8")
     subprocess.run(
@@ -159,7 +159,7 @@ def test_needs_clarification_fails(tmp_path: Path) -> None:
 
 
 def test_units_table_checked_against_sprawl_modules(tmp_path: Path) -> None:
-    (tmp_path / "agentic-sprawl.toml").write_text(TOML, encoding="utf-8")
+    (tmp_path / "agent-practice-sprawl.toml").write_text(TOML, encoding="utf-8")
     two = good("### Task 1\n\n### Task 2\n")
     assert lint_plan(two, tmp_path) == []
     head = "## Units\n\n| id | title | modules | depends_on | skeleton | check |\n|---|---|---|---|---|---|\n"
@@ -171,7 +171,7 @@ def test_units_table_checked_against_sprawl_modules(tmp_path: Path) -> None:
         '"## Units" table lists several units but no skeleton row'
     ]
     assert lint_plan(bad, tmp_path) == [
-        'unit u1 names module "ghost" not in agentic-sprawl.toml',
+        'unit u1 names module "ghost" not in agent-practice-sprawl.toml',
     ]
     ok = good(f"{head}| u1 | a | `core` | | yes | t |\n")
     assert lint_plan(ok, tmp_path) == []
@@ -192,7 +192,7 @@ def test_progress_section_needs_execplan_siblings(tmp_path: Path) -> None:
 def test_bad_plans_key_is_a_config_error(
     git_repo: Callable[[dict[str, str]], Path], capsys: pytest.CaptureFixture[str]
 ) -> None:
-    root = git_repo({"agentic-sprawl.toml": TOML + '[plans]\nglobs = "x"\n'})
+    root = git_repo({"agent-practice-sprawl.toml": TOML + '[plans]\nglobs = "x"\n'})
     assert main(["plan-lint", "--root", str(root)]) == 2
     assert "must be a list of strings" in capsys.readouterr().err
 
@@ -212,7 +212,7 @@ def test_unchanged_approval_line_is_silent_and_changed_warns(
     body = (
         f"# P\n\n{budget(services='1', over='1', reason=REASON)}\n{OWNER}\n{SEARCH_OK}"
     )
-    root = git_repo({"agentic-sprawl.toml": TOML, "docs/x/plans/a.md": body})
+    root = git_repo({"agent-practice-sprawl.toml": TOML, "docs/x/plans/a.md": body})
     plan = root / "docs/x/plans/a.md"
     plan.write_text(body + "\nmore text\n", encoding="utf-8")
     assert main(["plan-lint", "--root", str(root)]) == 0
@@ -228,7 +228,7 @@ def test_all_flag_also_warns_on_approval_line(
     body = (
         f"# P\n\n{budget(services='1', over='1', reason=REASON)}\n{OWNER}\n{SEARCH_OK}"
     )
-    root = git_repo({"agentic-sprawl.toml": TOML, "docs/x/plans/a.md": body})
+    root = git_repo({"agent-practice-sprawl.toml": TOML, "docs/x/plans/a.md": body})
     assert main(["plan-lint", "--root", str(root), "--all"]) == 0
     assert capsys.readouterr().out == ""
     (root / "docs/x/plans/b.md").write_text(body, encoding="utf-8")
@@ -282,7 +282,7 @@ def test_not_needed_reason_may_wrap(tmp_path: Path) -> None:
 def test_unreadable_plan_fails_cleanly(
     git_repo: Callable[[dict[str, str]], Path], capsys: pytest.CaptureFixture[str]
 ) -> None:
-    root = git_repo({"agentic-sprawl.toml": TOML})
+    root = git_repo({"agent-practice-sprawl.toml": TOML})
     (root / "docs/plans").mkdir(parents=True)
     (root / "docs/plans/bad.md").write_bytes(b"\xff\xfe\x00bad")
     assert main(["plan-lint", "--root", str(root)]) == 1
@@ -296,7 +296,7 @@ def test_missing_git_is_a_clean_error(
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    root = git_repo({"agentic-sprawl.toml": TOML})
+    root = git_repo({"agent-practice-sprawl.toml": TOML})
     monkeypatch.setenv("PATH", str(root))
     assert main(["plan-lint", "--root", str(root)]) == 2
     assert "git is not installed" in capsys.readouterr().err
@@ -320,7 +320,7 @@ def test_plan_committed_on_branch_is_linted_without_all(
 ) -> None:
     # Owner decision 50, problem 7: plain plan-lint saw only working-tree changes.
     root = git_repo(
-        {"agentic-sprawl.toml": TOML, "docs/x/plans/old.md": "# Old plan\n"}
+        {"agent-practice-sprawl.toml": TOML, "docs/x/plans/old.md": "# Old plan\n"}
     )
     _git(root, "checkout", "-q", "-b", "feature")
     (root / "docs/x/plans/new.md").write_text(BAD_PLAN, encoding="utf-8")
@@ -336,7 +336,7 @@ def test_changed_plans_includes_branch_commits_given_a_base(
     git_repo: Callable[[dict[str, str]], Path],
 ) -> None:
     root = git_repo(
-        {"agentic-sprawl.toml": TOML, "docs/x/plans/old.md": "# Old plan\n"}
+        {"agent-practice-sprawl.toml": TOML, "docs/x/plans/old.md": "# Old plan\n"}
     )
     base = subprocess.run(
         ["git", "rev-parse", "HEAD"],
@@ -355,7 +355,9 @@ def test_changed_plans_includes_branch_commits_given_a_base(
 def test_plan_unchanged_since_merge_base_is_not_linted(
     git_repo: Callable[[dict[str, str]], Path], capsys: pytest.CaptureFixture[str]
 ) -> None:
-    root = git_repo({"agentic-sprawl.toml": TOML, "docs/x/plans/old.md": BAD_PLAN})
+    root = git_repo(
+        {"agent-practice-sprawl.toml": TOML, "docs/x/plans/old.md": BAD_PLAN}
+    )
     _git(root, "checkout", "-q", "-b", "feature")
     (root / "src").mkdir()
     (root / "src/a.py").write_text("x = 1\n", encoding="utf-8")
@@ -368,7 +370,7 @@ def test_plan_unchanged_since_merge_base_is_not_linted(
 def test_no_base_branch_keeps_old_behaviour_and_adds_a_note(
     git_repo: Callable[[dict[str, str]], Path], capsys: pytest.CaptureFixture[str]
 ) -> None:
-    root = git_repo({"agentic-sprawl.toml": TOML})
+    root = git_repo({"agent-practice-sprawl.toml": TOML})
     _git(root, "branch", "-m", "work")
     (root / "docs/x/plans").mkdir(parents=True)
     (root / "docs/x/plans/new.md").write_text(BAD_PLAN, encoding="utf-8")
@@ -387,7 +389,7 @@ def test_no_base_branch_keeps_old_behaviour_and_adds_a_note(
 def test_check_reports_a_committed_plan_and_notes_a_missing_base(
     git_repo: Callable[[dict[str, str]], Path], capsys: pytest.CaptureFixture[str]
 ) -> None:
-    root = git_repo({"agentic-sprawl.toml": TOML})
+    root = git_repo({"agent-practice-sprawl.toml": TOML})
     _git(root, "branch", "-m", "trunk")
     _git(root, "checkout", "-q", "-b", "feature")
     (root / "docs/x/plans").mkdir(parents=True)
@@ -416,7 +418,7 @@ def _branch_with_bad_plan(root: Path) -> None:
 def test_note_names_the_base_used(
     git_repo: Callable[[dict[str, str]], Path], capsys: pytest.CaptureFixture[str]
 ) -> None:
-    root = git_repo({"agentic-sprawl.toml": TOML})
+    root = git_repo({"agent-practice-sprawl.toml": TOML})
     _git(root, "branch", "-m", "trunk")
     _git(root, "checkout", "-q", "-b", "feature")
     sha = subprocess.run(
@@ -426,7 +428,7 @@ def test_note_names_the_base_used(
         capture_output=True,
         text=True,
     ).stdout.strip()
-    (root / "agentic-sprawl.toml").write_text(
+    (root / "agent-practice-sprawl.toml").write_text(
         TOML.replace('mode = "observe"', 'mode = "observe"\nbase = "trunk"'),
         encoding="utf-8",
     )
@@ -446,7 +448,7 @@ def test_git_out_of_time_on_the_branch_diff_lints_nothing_with_a_note(
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    root = git_repo({"agentic-sprawl.toml": TOML})
+    root = git_repo({"agent-practice-sprawl.toml": TOML})
     _branch_with_bad_plan(root)
     real_git = planlint.run_git
 
@@ -471,10 +473,10 @@ def test_zero_git_budget_lints_nothing_with_a_note(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     # Owner decision 50: the HEAD fallback gets no fresh time of its own.
-    root = git_repo({"agentic-sprawl.toml": TOML})
+    root = git_repo({"agent-practice-sprawl.toml": TOML})
     _branch_with_bad_plan(root)
     (root / "docs/x/plans/dirty.md").write_text(BAD_PLAN, encoding="utf-8")
-    monkeypatch.setattr("agentic_sprawl.planlint.GIT_SECONDS", 0.0)
+    monkeypatch.setattr("agent_practice_sprawl.planlint.GIT_SECONDS", 0.0)
     assert main(["plan-lint", "--root", str(root)]) == 0
     assert "so no plans were linted" in capsys.readouterr().err
     main(["check", "--root", str(root), "--no-update"])
@@ -487,7 +489,9 @@ def test_zero_git_budget_lints_nothing_with_a_note(
 def test_plan_deleted_on_branch_is_not_reported(
     git_repo: Callable[[dict[str, str]], Path], capsys: pytest.CaptureFixture[str]
 ) -> None:
-    root = git_repo({"agentic-sprawl.toml": TOML, "docs/x/plans/old.md": BAD_PLAN})
+    root = git_repo(
+        {"agent-practice-sprawl.toml": TOML, "docs/x/plans/old.md": BAD_PLAN}
+    )
     _git(root, "checkout", "-q", "-b", "feature")
     _git(root, "rm", "-q", "docs/x/plans/old.md")
     _commit_all(root, "drop the plan")
@@ -498,7 +502,9 @@ def test_plan_deleted_on_branch_is_not_reported(
 def test_plan_renamed_on_branch_is_linted_under_its_new_name(
     git_repo: Callable[[dict[str, str]], Path], capsys: pytest.CaptureFixture[str]
 ) -> None:
-    root = git_repo({"agentic-sprawl.toml": TOML, "docs/x/plans/old.md": BAD_PLAN})
+    root = git_repo(
+        {"agent-practice-sprawl.toml": TOML, "docs/x/plans/old.md": BAD_PLAN}
+    )
     _git(root, "checkout", "-q", "-b", "feature")
     _git(root, "mv", "docs/x/plans/old.md", "docs/x/plans/renamed.md")
     _commit_all(root, "rename the plan")
@@ -513,7 +519,7 @@ def test_approval_line_committed_on_the_branch_still_warns(
 ) -> None:
     # Owner decision 50: an approval an agent committed on the branch is
     # compared against the merge base, not HEAD, so it still warns.
-    root = git_repo({"agentic-sprawl.toml": TOML, "docs/x/plans/a.md": good()})
+    root = git_repo({"agent-practice-sprawl.toml": TOML, "docs/x/plans/a.md": good()})
     _git(root, "checkout", "-q", "-b", "feature")
     (root / "docs/x/plans/a.md").write_text(
         f"# P\n\n{budget(services='1', over='1', reason=REASON)}\n{OWNER}\n{SEARCH_OK}",
@@ -546,7 +552,7 @@ def test_check_finds_the_merge_base_once(
 ) -> None:
     # Owner decision 50: diff-size and plan-lint share one merge base.
     root = git_repo(
-        {"agentic-sprawl.toml": TOML.replace("\n[[", '\nbase = "main"\n[[', 1)}
+        {"agent-practice-sprawl.toml": TOML.replace("\n[[", '\nbase = "main"\n[[', 1)}
     )
     _git(root, "branch", "-m", "main")
     _branch_with_bad_plan(root)
@@ -562,7 +568,7 @@ def test_inherited_git_variables_do_not_redirect_plan_lint(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    root = git_repo({"agentic-sprawl.toml": TOML})
+    root = git_repo({"agent-practice-sprawl.toml": TOML})
     _git(root, "branch", "-m", "main")
     _branch_with_bad_plan(root)
     monkeypatch.setenv("GIT_DIR", str(tmp_path / "nowhere"))
@@ -577,7 +583,7 @@ def test_all_flag_looks_up_no_merge_base(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    root = git_repo({"agentic-sprawl.toml": TOML})
+    root = git_repo({"agent-practice-sprawl.toml": TOML})
     _branch_with_bad_plan(root)
     log = _log_merge_base(tmp_path, monkeypatch)
     assert main(["plan-lint", "--root", str(root), "--all"]) == 1
@@ -588,7 +594,7 @@ def test_all_flag_looks_up_no_merge_base(
 def test_approval_lines_are_read_under_the_shared_deadline(
     git_repo: Callable[[dict[str, str]], Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    root = git_repo({"agentic-sprawl.toml": TOML})
+    root = git_repo({"agent-practice-sprawl.toml": TOML})
     _branch_with_bad_plan(root)
     real_git = planlint.run_git
     budgets: list[float | None] = []

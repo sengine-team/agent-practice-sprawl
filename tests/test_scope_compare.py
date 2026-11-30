@@ -5,26 +5,26 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
-from agentic_sprawl import measure as measure_module
-from agentic_sprawl import sources
-from agentic_sprawl.astgrep import Match, load_capabilities
-from agentic_sprawl.baseline import Baseline, Entry, load_baseline, save_baseline
-from agentic_sprawl.cli import main
-from agentic_sprawl.compare import (
+from agent_practice_sprawl import measure as measure_module
+from agent_practice_sprawl import sources
+from agent_practice_sprawl.astgrep import Match, load_capabilities
+from agent_practice_sprawl.baseline import Baseline, Entry, load_baseline, save_baseline
+from agent_practice_sprawl.cli import main
+from agent_practice_sprawl.compare import (
     Finding,
     compare,
     config_changes,
     follow_moves,
     improve,
 )
-from agentic_sprawl.config import Config, Hygiene, Mode, Module, load_config
-from agentic_sprawl.graph import GRAPH_NOTES, GRAPH_RULE, FileEdge
-from agentic_sprawl.measure import measure
-from agentic_sprawl.records import Measurement
-from agentic_sprawl.report import info_notes, render_text
-from agentic_sprawl.scaffold import detected_charters
-from agentic_sprawl.scope_findings import REFACTOR_ADVICE, scope_findings
-from agentic_sprawl.scope_measure import (
+from agent_practice_sprawl.config import Config, Hygiene, Mode, Module, load_config
+from agent_practice_sprawl.graph import GRAPH_NOTES, GRAPH_RULE, FileEdge
+from agent_practice_sprawl.measure import measure
+from agent_practice_sprawl.records import Measurement
+from agent_practice_sprawl.report import info_notes, render_text
+from agent_practice_sprawl.scaffold import detected_charters
+from agent_practice_sprawl.scope_findings import REFACTOR_ADVICE, scope_findings
+from agent_practice_sprawl.scope_measure import (
     CLUSTER_RATIO_KEY,
     CLUSTER_RATIO_REASON_KEY,
     COCHANGE_NOTE_KEY,
@@ -34,9 +34,9 @@ from agentic_sprawl.scope_measure import (
     ScopeInputs,
     scope_counts,
 )
-from agentic_sprawl.seeding import seed_baseline
-from agentic_sprawl.sources import REGISTRY, SharedInputs, run_sources
-from agentic_sprawl.tools import ToolResult
+from agent_practice_sprawl.seeding import seed_baseline
+from agent_practice_sprawl.sources import REGISTRY, SharedInputs, run_sources
+from agent_practice_sprawl.tools import ToolResult
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
@@ -179,7 +179,7 @@ def test_score_three_gives_refactor_due_fail_in_enforce_warn_in_observe(
     assert due[0].detail.startswith("score 3: ")
     assert due[0].detail.endswith(
         "Stop adding to this module. Use refactor-into-modules, "
-        "or have the owner widen the charter in agentic-sprawl.toml."
+        "or have the owner widen the charter in agent-practice-sprawl.toml."
     )
     assert due[0].detail.endswith(REFACTOR_ADVICE)
 
@@ -427,8 +427,8 @@ SVC_TOML = (
 
 
 def test_charter_widening_reported_as_config_change(git_repo: GitRepo) -> None:
-    root = git_repo({"agentic-sprawl.toml": SVC_TOML})
-    (root / "agentic-sprawl.toml").write_text(
+    root = git_repo({"agent-practice-sprawl.toml": SVC_TOML})
+    (root / "agent-practice-sprawl.toml").write_text(
         SVC_TOML.replace('["subprocess"]', '["subprocess", "network"]').replace(
             "consumers = []", 'consumers = ["app"]'
         ),
@@ -506,7 +506,7 @@ def test_scope_needs_astgrep(
     git_repo: GitRepo, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     root = git_repo({"svc/a.py": "import requests\n"})
-    monkeypatch.setenv("AGENTIC_SPRAWL_ASTGREP", "/nonexistent/ast-grep")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_ASTGREP", "/nonexistent/ast-grep")
     cfg = make_cfg(module("svc", owns=CHARTER))
     chosen = [s for s in REGISTRY if s.name in {"astgrep", "scope", "graph"}]
     counts, _extra, unavailable, _, _ = run_sources(
@@ -847,7 +847,7 @@ def test_plan_one_baseline_is_seeded_once(
 
 
 def add_module(root: Path, name: str) -> None:
-    path = root / "agentic-sprawl.toml"
+    path = root / "agent-practice-sprawl.toml"
     path.write_text(
         path.read_text(encoding="utf-8")
         + f'\n[[module]]\nname = "{name}"\npaths = ["{name}/**"]\n'

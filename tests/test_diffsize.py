@@ -4,16 +4,16 @@ import os
 import subprocess
 from typing import TYPE_CHECKING
 
-from agentic_sprawl import diffsize
-from agentic_sprawl.config import Config, parse_config
-from agentic_sprawl.diffsize import ObjectStore, diff_between, snapshot_tree
-from agentic_sprawl.gitcalls import merge_base
+from agent_practice_sprawl import diffsize
+from agent_practice_sprawl.config import Config, parse_config
+from agent_practice_sprawl.diffsize import ObjectStore, diff_between, snapshot_tree
+from agent_practice_sprawl.gitcalls import merge_base
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     import pytest
-    from agentic_sprawl.findings import Finding
+    from agent_practice_sprawl.findings import Finding
 
 
 def git(root: Path, *args: str) -> None:
@@ -173,8 +173,8 @@ def test_bad_base_skips_with_note(tmp_path: Path) -> None:
 def test_sprawl_folder_is_not_counted(tmp_path: Path) -> None:
     root = tmp_path / "repo"
     make_repo(root)
-    (root / ".agentic-sprawl").mkdir()
-    add_lines(root, ".agentic-sprawl/baseline.json", 900)
+    (root / ".agent-practice-sprawl").mkdir()
+    add_lines(root, ".agent-practice-sprawl/baseline.json", 900)
     add_lines(root, "mine.txt", 3)
     assert diff_size(root, cfg()) == (3, 1)
     git(root, "add", "-A")

@@ -1,4 +1,4 @@
-# agentic-sprawl task runner. `just` lists the recipes; `just ci` is the full gate.
+# agent-practice-sprawl task runner. `just` lists the recipes; `just ci` is the full gate.
 set shell := ["bash", "-euo", "pipefail", "-c"]
 set dotenv-filename := ".env.just"
 
@@ -22,7 +22,7 @@ typecheck:
 [script("scripts/with-build-scratch", "bash", "-euo", "pipefail")]
 test:
     uv run pytest tests -q
-    scripts/agentic-sprawl check --root . --no-update --strict
+    scripts/agent-practice-sprawl check --root . --no-update --strict
     bash tests/test_build_plugin.bash
 
 # Build a wheel, install it into a scratch dir, and check a fixture repo.
@@ -40,10 +40,10 @@ ci: lint format typecheck import-contract test wheel-smoke
 build-plugin:
     scripts/with-build-scratch scripts/build-plugin
 
-# Check this repo against agentic-sprawl.toml. Forwards arguments, including --format json.
-agentic-sprawl *ARGS:
-    scripts/agentic-sprawl check {{ ARGS }}
+# Check this repo against agent-practice-sprawl.toml. Forwards arguments, including --format json.
+agent-practice-sprawl *ARGS:
+    scripts/agent-practice-sprawl check {{ ARGS }}
 
 # Remove this project's unlocked, marked scratch runs.
 clean:
-    @scripts/clean-build-scratch agentic-sprawl
+    @scripts/clean-build-scratch agent-practice-sprawl

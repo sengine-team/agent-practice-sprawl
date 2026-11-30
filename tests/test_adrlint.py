@@ -2,10 +2,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from agentic_sprawl.adrfront import FrontMatter, parse_front_matter
-from agentic_sprawl.adrlint import lint_adrs
-from agentic_sprawl.cli import main
-from agentic_sprawl.config import load_config
+from agent_practice_sprawl.adrfront import FrontMatter, parse_front_matter
+from agent_practice_sprawl.adrlint import lint_adrs
+from agent_practice_sprawl.cli import main
+from agent_practice_sprawl.config import load_config
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -29,7 +29,7 @@ def repo(
     adrs: dict[str, str],
     toml: str = TOML,
 ) -> Path:
-    files = {"agentic-sprawl.toml": toml}
+    files = {"agent-practice-sprawl.toml": toml}
     files.update({f"docs/adr/{name}": text for name, text in adrs.items()})
     return git_repo(files)
 
@@ -54,7 +54,7 @@ def test_good_records_pass(git_repo: Callable[[dict[str, str]], Path]) -> None:
 def test_no_adr_folder_checks_nothing(
     git_repo: Callable[[dict[str, str]], Path],
 ) -> None:
-    root = git_repo({"agentic-sprawl.toml": TOML})
+    root = git_repo({"agent-practice-sprawl.toml": TOML})
     assert lint(root) == []
 
 
@@ -129,7 +129,7 @@ def test_rejected_paths_must_match_sprawl_rejected(
     )
     assert lint(root) == [
         "docs/adr/0003-c.md: rejected paths ['src/other/**'] are not within any "
-        "[[rejected]] entry in agentic-sprawl.toml; add the paths to an entry or name "
+        "[[rejected]] entry in agent-practice-sprawl.toml; add the paths to an entry or name "
         "one with `rejected: <name>`"
     ]
 
@@ -188,8 +188,8 @@ def test_rejected_subset_and_named_entry(
         TOML + REJECTED,
     )
     assert lint(root) == [
-        "docs/adr/0003-c.md: paths are not all listed by [[rejected]] queue in agentic-sprawl.toml",
-        "docs/adr/0004-d.md: rejected: nope names no [[rejected]] entry in agentic-sprawl.toml",
+        "docs/adr/0003-c.md: paths are not all listed by [[rejected]] queue in agent-practice-sprawl.toml",
+        "docs/adr/0004-d.md: rejected: nope names no [[rejected]] entry in agent-practice-sprawl.toml",
     ]
 
 

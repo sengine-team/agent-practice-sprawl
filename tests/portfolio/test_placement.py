@@ -10,28 +10,28 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from agentic_sprawl.config import Config, Hygiene, Module, Risk
-from agentic_sprawl.portfolio.farm import build_farm
-from agentic_sprawl.portfolio.links import (
+from agent_practice_sprawl.config import Config, Hygiene, Module, Risk
+from agent_practice_sprawl.portfolio.farm import build_farm
+from agent_practice_sprawl.portfolio.links import (
     LinkScan,
     Unresolved,
     _identity,
     _owner,
     undeclared_links,
 )
-from agentic_sprawl.portfolio.repos import Repo, discover, find_repos
-from agentic_sprawl.portfolio.sizer import (
+from agent_practice_sprawl.portfolio.repos import Repo, discover, find_repos
+from agent_practice_sprawl.portfolio.sizer import (
     GIT_SIZER_DEFAULT,
     GIT_SIZER_ENV,
     GIT_SIZER_VERSION,
     history_size,
 )
-from agentic_sprawl.portfolio.splits import split_candidates
-from agentic_sprawl.tools import ToolResult
+from agent_practice_sprawl.portfolio.splits import split_candidates
+from agent_practice_sprawl.tools import ToolResult
 from test_repos import NOW, cfg, commit_in, git, make_repo
 
 if TYPE_CHECKING:
-    from agentic_sprawl.portfolio.splits import SplitCandidate
+    from agent_practice_sprawl.portfolio.splits import SplitCandidate
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 FAKE_TOOL = f"{sys.executable} {FIXTURES / 'fake_tool.py'}"

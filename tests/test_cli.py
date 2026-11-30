@@ -10,20 +10,20 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from agentic_sprawl import cli as cli_module
-from agentic_sprawl import measure as measure_module
-from agentic_sprawl.baseline import load_baseline
-from agentic_sprawl.cli import main
-from agentic_sprawl.compare import Finding
-from agentic_sprawl.config import load_config
-from agentic_sprawl.records import SourceResult
-from agentic_sprawl.report import render_text
-from agentic_sprawl.sources import REGISTRY, SharedInputs, Source
+from agent_practice_sprawl import cli as cli_module
+from agent_practice_sprawl import measure as measure_module
+from agent_practice_sprawl.baseline import load_baseline
+from agent_practice_sprawl.cli import main
+from agent_practice_sprawl.compare import Finding
+from agent_practice_sprawl.config import load_config
+from agent_practice_sprawl.records import SourceResult
+from agent_practice_sprawl.report import render_text
+from agent_practice_sprawl.sources import REGISTRY, SharedInputs, Source
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from agentic_sprawl.config import Config
+    from agent_practice_sprawl.config import Config
 
 PLUGIN = Path(__file__).resolve().parents[1]
 FAKE_TOOL = f"{sys.executable} {PLUGIN / 'tests' / 'fixtures' / 'fake_tool.py'}"
@@ -62,15 +62,15 @@ def repo(git_repo: GitRepo, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
     root = git_repo(
         {"src/a.py": "x = 1\n" * 10, "top.py": "y = 2\n" * 3, "AGENTS.md": "# a\n"}
     )
-    monkeypatch.setenv("AGENTIC_SPRAWL_LIZARD", FAKE_TOOL)
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_LIZARD", FAKE_TOOL)
     monkeypatch.setenv("FAKE_TOOL_OUTPUT", str(tmp_path / "lizard.csv"))
-    monkeypatch.setenv("AGENTIC_SPRAWL_JSCPD", FAKE_TOOL)
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_JSCPD", FAKE_TOOL)
     monkeypatch.setenv("FAKE_TOOL_REPORT", str(tmp_path / "jscpd.json"))
     (tmp_path / "jscpd.json").write_text('{"duplicates": []}', encoding="utf-8")
     for name in ("GRIMP", "DEPCRUISE"):
-        monkeypatch.setenv(f"AGENTIC_SPRAWL_{name}", "/nonexistent")
+        monkeypatch.setenv(f"AGENT_PRACTICE_SPRAWL_{name}", "/nonexistent")
     # ``true`` prints nothing and exits 0: ast-grep finds no matches.
-    monkeypatch.setenv("AGENTIC_SPRAWL_ASTGREP", "true")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_ASTGREP", "true")
     set_functions(tmp_path)
     return root
 
@@ -87,7 +87,7 @@ def go(capsys: pytest.CaptureFixture[str], *argv: str) -> tuple[int, str, str]:
 
 
 def enforce(root: Path) -> None:
-    path = root / "agentic-sprawl.toml"
+    path = root / "agent-practice-sprawl.toml"
     path.write_text(
         path.read_text(encoding="utf-8").replace('"observe"', '"enforce"'),
         encoding="utf-8",
@@ -100,27 +100,28 @@ def test_version_matches_the_checkout_file(capsys: pytest.CaptureFixture[str]) -
     assert err == ""
     assert (
         out.strip()
-        == f"agentic-sprawl {(PLUGIN / 'VERSION').read_text(encoding='utf-8').strip()}"
+        == f"agent-practice-sprawl {(PLUGIN / 'VERSION').read_text(encoding='utf-8').strip()}"
     )
 
 
 def test_init_then_check_passes(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
     code, out, _ = go(capsys, "init", "--root", str(repo))
     assert code == 0
-    assert "git add agentic-sprawl.toml .agentic-sprawl" in out
+    assert "git add agent-practice-sprawl.toml .agent-practice-sprawl" in out
     assert (
-        "commit agentic-sprawl.toml and .agentic-sprawl/ before the first check" in out
+        "commit agent-practice-sprawl.toml and .agent-practice-sprawl/ before the first check"
+        in out
     )
-    assert "agentic-sprawl *ARGS:\n" in out
-    assert "scripts/agentic-sprawl check {{ARGS}}" in out
-    assert "just agentic-sprawl" in out
-    text = (repo / "agentic-sprawl.toml").read_text(encoding="utf-8")
+    assert "agent-practice-sprawl *ARGS:\n" in out
+    assert "scripts/agent-practice-sprawl check {{ARGS}}" in out
+    assert "just agent-practice-sprawl" in out
+    text = (repo / "agent-practice-sprawl.toml").read_text(encoding="utf-8")
     assert 'name = "src"' in text
     assert "budget_lines = 12" in text  # 10 lines + 15%
     assert "current size plus 15%" in text
     assert 'name = "unassigned"' in text
     assert "budget_lines = 4" in text  # 3 lines + 15%
-    assert (repo / ".agentic-sprawl" / "baseline.json").is_file()
+    assert (repo / ".agent-practice-sprawl" / "baseline.json").is_file()
     code, out, _ = go(capsys, "check", "--root", str(repo))
     assert code == 0
     assert "0 fail" in out.splitlines()[-1]
@@ -148,19 +149,22 @@ def test_init_writes_tests_module_first(
 def test_init_with_unavailable_source_writes_the_rest_then_check_seeds_it(
     repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.setenv("AGENTIC_SPRAWL_LIZARD", "false")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_LIZARD", "false")
     code, out, err = go(capsys, "init", "--root", str(repo))
     assert code == 0
     assert err == ""
-    assert "wrote agentic-sprawl.toml and .agentic-sprawl/baseline.json" in out
+    assert (
+        "wrote agent-practice-sprawl.toml and .agent-practice-sprawl/baseline.json"
+        in out
+    )
     assert "source lizard (false: exit 1)" in out
     assert "was not seeded" in out
     assert "the first check that can run it seeds its sections" in out
-    assert (repo / "agentic-sprawl.toml").is_file()
+    assert (repo / "agent-practice-sprawl.toml").is_file()
     baseline = load_baseline(repo)
     assert "functions" not in baseline.sections
     assert "clones" in baseline.sections
-    monkeypatch.setenv("AGENTIC_SPRAWL_LIZARD", FAKE_TOOL)
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_LIZARD", FAKE_TOOL)
     code, out, err = go(capsys, "check", "--root", str(repo))
     assert code == 0
     assert err == ""
@@ -174,7 +178,7 @@ def test_init_measures_before_writing_sprawl_toml(
     seen: list[bool] = []
 
     def spy(root: Path, cfg: Config, full: bool = False) -> measure_module.Measurement:
-        seen.append((root / "agentic-sprawl.toml").exists())
+        seen.append((root / "agent-practice-sprawl.toml").exists())
         return real(root, cfg, full)
 
     real = cli_module.measure
@@ -201,17 +205,17 @@ def test_root_defaults_to_current_folder(
 ) -> None:
     monkeypatch.chdir(repo)
     assert go(capsys, "init")[0] == 0
-    assert (repo / "agentic-sprawl.toml").is_file()
+    assert (repo / "agent-practice-sprawl.toml").is_file()
     assert go(capsys, "check")[0] == 0
 
 
 def test_init_refuses_existing_config(
     repo: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    (repo / "agentic-sprawl.toml").write_text("[growth]\n", encoding="utf-8")
+    (repo / "agent-practice-sprawl.toml").write_text("[growth]\n", encoding="utf-8")
     code, _, err = go(capsys, "init", "--root", str(repo))
     assert code == 2
-    assert "agentic-sprawl.toml" in err
+    assert "agent-practice-sprawl.toml" in err
     assert "Traceback" not in err
 
 
@@ -340,19 +344,19 @@ def test_measure_json_does_not_touch_baseline(
     repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     go(capsys, "init", "--root", str(repo))
-    before = (repo / ".agentic-sprawl" / "baseline.json").read_bytes()
+    before = (repo / ".agent-practice-sprawl" / "baseline.json").read_bytes()
     set_functions(tmp_path, f=20)
     code, out, _ = go(capsys, "measure", "--json", "--root", str(repo))
     assert code == 0
     assert json.loads(out)["counts"]["functions"] == {"src/a.py::f": 20}
-    assert (repo / ".agentic-sprawl" / "baseline.json").read_bytes() == before
+    assert (repo / ".agent-practice-sprawl" / "baseline.json").read_bytes() == before
 
 
 def test_check_verbose_prints_each_sources_runtime(
     repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     go(capsys, "init", "--root", str(repo))
-    monkeypatch.setenv("AGENTIC_SPRAWL_LIZARD", "/nonexistent")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_LIZARD", "/nonexistent")
     code, out, _ = go(capsys, "check", "--verbose", "--root", str(repo))
     assert code == 0
     lines = [line for line in out.splitlines() if line.startswith("source ")]
@@ -431,7 +435,7 @@ def test_missing_config_exits_2(
 ) -> None:
     code, _, err = go(capsys, command, "--root", str(repo))
     assert code == 2
-    assert "agentic-sprawl init" in err
+    assert "agent-practice-sprawl init" in err
     assert err.count("\n") == 1
 
 
@@ -440,7 +444,7 @@ def test_not_a_git_repo_exits_2(
 ) -> None:
     bare = tmp_path / "plain"
     bare.mkdir()
-    (bare / "agentic-sprawl.toml").write_text("[growth]\n", encoding="utf-8")
+    (bare / "agent-practice-sprawl.toml").write_text("[growth]\n", encoding="utf-8")
     code, _, err = go(capsys, "check", "--root", str(bare))
     assert code == 2
     assert "Traceback" not in err
@@ -466,7 +470,7 @@ def test_render_text_summary_lines() -> None:
 
 
 def test_shim_is_executable_and_runs_isolated(repo: Path) -> None:
-    shim = PLUGIN / "scripts" / "agentic-sprawl"
+    shim = PLUGIN / "scripts" / "agent-practice-sprawl"
     assert shim.stat().st_mode & stat.S_IXUSR
     done = subprocess.run(
         [str(shim), "init", "--root", str(repo)],
@@ -476,14 +480,14 @@ def test_shim_is_executable_and_runs_isolated(repo: Path) -> None:
         env=os.environ,
     )
     assert done.returncode == 0, done.stderr
-    assert str(PLUGIN / "scripts" / "agentic-sprawl") in done.stdout
+    assert str(PLUGIN / "scripts" / "agent-practice-sprawl") in done.stdout
 
 
 def test_strict_with_unavailable_source_exits_1_and_names_it(
     repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     go(capsys, "init", "--root", str(repo))
-    monkeypatch.setenv("AGENTIC_SPRAWL_LIZARD", "false")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_LIZARD", "false")
     code, out, err = go(capsys, "check", "--root", str(repo), "--strict")
     assert code == 1
     assert "strict: sources unavailable: lizard (" in err
@@ -505,7 +509,7 @@ def test_without_strict_unavailable_source_is_unchanged(
     repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     go(capsys, "init", "--root", str(repo))
-    monkeypatch.setenv("AGENTIC_SPRAWL_LIZARD", "false")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_LIZARD", "false")
     code, out, err = go(capsys, "check", "--root", str(repo))
     assert code == 0
     assert err == ""
@@ -513,7 +517,7 @@ def test_without_strict_unavailable_source_is_unchanged(
 
 
 def append_config(root: Path, text: str) -> None:
-    path = root / "agentic-sprawl.toml"
+    path = root / "agent-practice-sprawl.toml"
     path.write_text(path.read_text(encoding="utf-8") + text, encoding="utf-8")
 
 
@@ -522,8 +526,8 @@ def test_check_reports_diff_size_finding(
 ) -> None:
     assert go(capsys, "init", "--root", str(repo))[0] == 0
     (repo / "big.txt").write_text("x\n" * 450, encoding="utf-8")
-    # Measured from HEAD itself: big.txt and agentic-sprawl.toml are untracked, .agentic-sprawl/ is not counted.
-    path = repo / "agentic-sprawl.toml"
+    # Measured from HEAD itself: big.txt and agent-practice-sprawl.toml are untracked, .agent-practice-sprawl/ is not counted.
+    path = repo / "agent-practice-sprawl.toml"
     path.write_text(
         path.read_text(encoding="utf-8").replace(
             "[growth]\n", '[growth]\nbase = "HEAD"\n', 1
@@ -539,7 +543,7 @@ def test_check_notes_when_diff_size_is_skipped(
     repo: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert go(capsys, "init", "--root", str(repo))[0] == 0
-    path = repo / "agentic-sprawl.toml"
+    path = repo / "agent-practice-sprawl.toml"
     path.write_text(
         path.read_text(encoding="utf-8").replace(
             "[growth]\n", '[growth]\nbase = "no-such-branch"\n', 1

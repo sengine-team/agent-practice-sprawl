@@ -13,7 +13,7 @@ HEADER = '[growth]\nmode = "enforce"\nsource = ["**/*.py"]\ntests = ["tests/**"]
 
 
 def config(**budgets: int) -> str:
-    """A agentic-sprawl.toml with one module per keyword, set to its budget."""
+    """A agent-practice-sprawl.toml with one module per keyword, set to its budget."""
     tables = "".join(
         f'\n[[module]]\nname = "{name}"\npaths = ["{name}/**"]\n'
         f'tests = ["tests/**"]\nbudget_lines = {lines}\nreason = "r"\n'
@@ -60,4 +60,4 @@ def commit(
 
 def budgets(root: Path, *steps: tuple[int, str]) -> None:
     for lines, day in steps:
-        commit(root, {"agentic-sprawl.toml": config(a=lines)}, day)
+        commit(root, {"agent-practice-sprawl.toml": config(a=lines)}, day)

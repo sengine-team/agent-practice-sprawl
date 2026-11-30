@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from agentic_sprawl.deadpython import vulture_unused
+from agent_practice_sprawl.deadpython import vulture_unused
 
 if TYPE_CHECKING:
     from pathlib import Path

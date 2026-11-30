@@ -9,17 +9,17 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from agentic_sprawl.baseline import Baseline, Entry, load_baseline, save_baseline
-from agentic_sprawl.cli import main
-from agentic_sprawl.compare import AcceptError, accept
-from agentic_sprawl.config import ConfigError, parse_config
-from agentic_sprawl.perf import judge_perf, orphan_findings, ratchet_perf
-from agentic_sprawl.perf_measure import run_budget
-from agentic_sprawl.records import Measurement
-from agentic_sprawl.tools import ToolResult
+from agent_practice_sprawl.baseline import Baseline, Entry, load_baseline, save_baseline
+from agent_practice_sprawl.cli import main
+from agent_practice_sprawl.compare import AcceptError, accept
+from agent_practice_sprawl.config import ConfigError, parse_config
+from agent_practice_sprawl.perf import judge_perf, orphan_findings, ratchet_perf
+from agent_practice_sprawl.perf_measure import run_budget
+from agent_practice_sprawl.records import Measurement
+from agent_practice_sprawl.tools import ToolResult
 
 if TYPE_CHECKING:
-    from agentic_sprawl.perf_config import PerfBudget
+    from agent_practice_sprawl.perf_config import PerfBudget
 
 REASON = "the owner agreed this stays for now"
 
@@ -182,7 +182,7 @@ def test_accept_raises_perf_baseline() -> None:
 def perf_repo(tmp_path: Path, command: tuple[str, ...]) -> Path:
     root = tmp_path / "repo"
     root.mkdir()
-    (root / "agentic-sprawl.toml").write_text(
+    (root / "agent-practice-sprawl.toml").write_text(
         '[growth]\nmode = "enforce"\n'
         f'[[perf]]\nname = "p"\nkind = "count"\ncommand = {json.dumps(list(command))}\nreason = "r"\n'
         f'[[perf]]\nname = "q"\nkind = "count"\ncommand = {json.dumps(list(command))}\nreason = "r"\n',
@@ -219,7 +219,7 @@ def test_cli_perf_unavailable_exits_nonzero(
 def bytes_repo(tmp_path: Path, paths: str) -> Path:
     root = tmp_path / "repo"
     root.mkdir()
-    (root / "agentic-sprawl.toml").write_text(
+    (root / "agent-practice-sprawl.toml").write_text(
         f'[[perf]]\nname = "t"\nkind = "bytes"\npaths = ["{paths}"]\nreason = "r"\n',
         encoding="utf-8",
     )
@@ -294,8 +294,8 @@ def test_removed_budget_entries_warn_and_are_kept() -> None:
     base = {"p.a": Entry(1), "old.a": Entry(2), "oldbytes": Entry(3)}
     findings = orphan_findings([kept], base)
     assert [(f.identity, f.severity, f.detail) for f in findings] == [
-        ("old.a", "warn", "budget no longer in agentic-sprawl.toml"),
-        ("oldbytes", "warn", "budget no longer in agentic-sprawl.toml"),
+        ("old.a", "warn", "budget no longer in agent-practice-sprawl.toml"),
+        ("oldbytes", "warn", "budget no longer in agent-practice-sprawl.toml"),
     ]
 
 
@@ -316,7 +316,7 @@ def test_cli_perf_output_seeded_prefix_unit_and_orphans(
     assert main(["perf", "--root", str(root)]) == 1
     out = capsys.readouterr().out
     assert "FAIL perf p.a: 5 (baseline 2, tolerance 0%)" in out
-    assert "WARN perf dead: budget no longer in agentic-sprawl.toml" in out
+    assert "WARN perf dead: budget no longer in agent-practice-sprawl.toml" in out
     assert "seeded" not in out
     assert load_baseline(root).sections["perf"]["dead"].value == 1
 
@@ -334,7 +334,7 @@ def test_cli_perf_wall_shows_microseconds(
     only_path(monkeypatch, bin_dir)
     root = tmp_path / "repo"
     root.mkdir()
-    (root / "agentic-sprawl.toml").write_text(
+    (root / "agent-practice-sprawl.toml").write_text(
         '[[perf]]\nname = "w"\nkind = "wall"\ncommand = ["prog"]\nreason = "r"\n',
         encoding="utf-8",
     )

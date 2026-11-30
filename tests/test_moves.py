@@ -9,23 +9,23 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from agentic_sprawl import gitcalls
-from agentic_sprawl import moves as moves_module
-from agentic_sprawl.baseline import Baseline, Entry
-from agentic_sprawl.cli import main
-from agentic_sprawl.compare import compare, follow_moves
-from agentic_sprawl.config import parse_config
-from agentic_sprawl.gitcalls import Deadline
-from agentic_sprawl.graph import EDGE_IMPORTERS
-from agentic_sprawl.moved_edges import edge_importers, edge_origins, imports_at
-from agentic_sprawl.moves import (
+from agent_practice_sprawl import gitcalls
+from agent_practice_sprawl import moves as moves_module
+from agent_practice_sprawl.baseline import Baseline, Entry
+from agent_practice_sprawl.cli import main
+from agent_practice_sprawl.compare import compare, follow_moves
+from agent_practice_sprawl.config import parse_config
+from agent_practice_sprawl.gitcalls import Deadline
+from agent_practice_sprawl.graph import EDGE_IMPORTERS
+from agent_practice_sprawl.moved_edges import edge_importers, edge_origins, imports_at
+from agent_practice_sprawl.moves import (
     OUT_OF_TIME,
     Moves,
     baseline_commit,
     moves_since_baseline,
     renamed_since,
 )
-from agentic_sprawl.records import Measurement
+from agent_practice_sprawl.records import Measurement
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Collection, Mapping
@@ -50,12 +50,12 @@ budget_lines = 500
 reason = "test"
 owns = "test code"
 """
-AGENTIC_SPRAWL_TOML = '[growth]\nmode = "enforce"\n' + "".join(
+AGENT_PRACTICE_SPRAWL_TOML = '[growth]\nmode = "enforce"\n' + "".join(
     MODULE.format(name, PKG) for name in ("lib", "old", "new")
 )
-CFG = parse_config(AGENTIC_SPRAWL_TOML)
+CFG = parse_config(AGENT_PRACTICE_SPRAWL_TOML)
 FILES = {
-    "agentic-sprawl.toml": AGENTIC_SPRAWL_TOML,
+    "agent-practice-sprawl.toml": AGENT_PRACTICE_SPRAWL_TOML,
     "AGENTS.md": "# a\n",
     f"{PKG}/__init__.py": "",
     f"{PKG}/lib/__init__.py": "",
@@ -174,8 +174,10 @@ def test_baseline_commit_is_the_last_commit_that_changed_the_baseline(
 ) -> None:
     root = git_repo({"a.py": BODY})
     assert baseline_commit(root) is None
-    (root / ".agentic-sprawl").mkdir()
-    (root / ".agentic-sprawl" / "baseline.json").write_text("{}\n", encoding="utf-8")
+    (root / ".agent-practice-sprawl").mkdir()
+    (root / ".agent-practice-sprawl" / "baseline.json").write_text(
+        "{}\n", encoding="utf-8"
+    )
     assert baseline_commit(root) is None
     git(root, "add", "-A")
     git(root, "commit", "-qm", "baseline")
@@ -187,10 +189,12 @@ def test_baseline_commit_is_the_last_commit_that_changed_the_baseline(
 def test_a_baseline_changed_since_its_commit_follows_moves_since_head(
     git_repo: GitRepo,
 ) -> None:
-    root = git_repo({**FILES, ".agentic-sprawl/baseline.json": "{}\n"})
+    root = git_repo({**FILES, ".agent-practice-sprawl/baseline.json": "{}\n"})
     git(root, "mv", USER, MOVED)
     git(root, "commit", "-qm", "move")
-    (root / ".agentic-sprawl/baseline.json").write_text("{ }\n", encoding="utf-8")
+    (root / ".agent-practice-sprawl/baseline.json").write_text(
+        "{ }\n", encoding="utf-8"
+    )
     assert baseline_commit(root) is None
     assert moves_since_baseline(root, CFG) == Moves({}, CFG)
 
@@ -198,9 +202,11 @@ def test_a_baseline_changed_since_its_commit_follows_moves_since_head(
 def test_moves_since_baseline_reads_the_config_of_the_baseline_commit(
     git_repo: GitRepo,
 ) -> None:
-    root = git_repo({**FILES, ".agentic-sprawl/baseline.json": "{}\n"})
-    toml = root / "agentic-sprawl.toml"
-    toml.write_text(AGENTIC_SPRAWL_TOML.replace('"old"', '"renamed"'), encoding="utf-8")
+    root = git_repo({**FILES, ".agent-practice-sprawl/baseline.json": "{}\n"})
+    toml = root / "agent-practice-sprawl.toml"
+    toml.write_text(
+        AGENT_PRACTICE_SPRAWL_TOML.replace('"old"', '"renamed"'), encoding="utf-8"
+    )
     git(root, "mv", USER, MOVED)
     git(root, "commit", "-qam", "move and rename the module")
     moves = moves_since_baseline(root, CFG)
@@ -213,26 +219,30 @@ def test_moves_since_baseline_reads_the_config_of_the_baseline_commit(
 def test_a_missing_or_bad_old_config_falls_back_to_the_current_one_with_a_note(
     git_repo: GitRepo,
 ) -> None:
-    root = git_repo({".agentic-sprawl/baseline.json": "{}\n", USER: BODY})
-    (root / "agentic-sprawl.toml").write_text(AGENTIC_SPRAWL_TOML, encoding="utf-8")
+    root = git_repo({".agent-practice-sprawl/baseline.json": "{}\n", USER: BODY})
+    (root / "agent-practice-sprawl.toml").write_text(
+        AGENT_PRACTICE_SPRAWL_TOML, encoding="utf-8"
+    )
     missing = moves_since_baseline(root, CFG)
     assert missing.before == CFG
     assert missing.notes == (
-        f"no agentic-sprawl.toml at the baseline's commit {head(root)[:12]}; moved files "
-        "take their old modules from the current agentic-sprawl.toml",
+        f"no agent-practice-sprawl.toml at the baseline's commit {head(root)[:12]}; moved files "
+        "take their old modules from the current agent-practice-sprawl.toml",
     )
-    (root / "agentic-sprawl.toml").write_text("[[[ not toml\n", encoding="utf-8")
-    (root / ".agentic-sprawl/baseline.json").write_text("{ }\n", encoding="utf-8")
+    (root / "agent-practice-sprawl.toml").write_text("[[[ not toml\n", encoding="utf-8")
+    (root / ".agent-practice-sprawl/baseline.json").write_text(
+        "{ }\n", encoding="utf-8"
+    )
     git(root, "add", "-A")
     git(root, "commit", "-qm", "bad config")
     bad = moves_since_baseline(root, CFG)
     assert bad.before == CFG
     assert len(bad.notes) == 1
-    assert bad.notes[0].startswith("agentic-sprawl.toml is not valid TOML")
+    assert bad.notes[0].startswith("agent-practice-sprawl.toml is not valid TOML")
 
 
 def test_out_of_time_follows_no_moves_and_says_so(git_repo: GitRepo) -> None:
-    root = git_repo({**FILES, ".agentic-sprawl/baseline.json": "{}\n"})
+    root = git_repo({**FILES, ".agent-practice-sprawl/baseline.json": "{}\n"})
     git(root, "mv", USER, MOVED)
     assert moves_since_baseline(root, CFG, deadline=Deadline(0)) == Moves(
         {}, CFG, notes=(OUT_OF_TIME,)
@@ -293,7 +303,7 @@ def test_an_end_that_joins_an_existing_module_makes_its_edge_new(
     renames: dict[str, str], edge: str
 ) -> None:
     # The consumer rule's twin (owner decision 50): joining a module that
-    # existed at the baseline's commit, by a move or by agentic-sprawl.toml alone,
+    # existed at the baseline's commit, by a move or by agent-practice-sprawl.toml alone,
     # is a new import for that module.
     b = baseline([f"old -> lib : {UTIL}"])
     m = measured({edge: [renames.get(USER, USER)]})
@@ -381,11 +391,11 @@ def _tools(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         f"sys.stdout.write(open({str(tmp_path / 'grimp.json')!r}).read())\n",
         encoding="utf-8",
     )
-    monkeypatch.setenv("AGENTIC_SPRAWL_GRIMP", f"{sys.executable} {grimp}")
-    monkeypatch.setenv("AGENTIC_SPRAWL_LIZARD", "true")
-    monkeypatch.setenv("AGENTIC_SPRAWL_JSCPD", f"{sys.executable} {FAKE_TOOL}")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_GRIMP", f"{sys.executable} {grimp}")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_LIZARD", "true")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_JSCPD", f"{sys.executable} {FAKE_TOOL}")
     monkeypatch.setenv("FAKE_TOOL_REPORT", str(tmp_path / "jscpd.json"))
-    monkeypatch.setenv("AGENTIC_SPRAWL_ASTGREP", "true")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_ASTGREP", "true")
 
 
 def _measures(
@@ -430,7 +440,7 @@ def _committed(root: Path) -> None:
     git(root, "commit", "-qm", "baseline")
 
 
-SPLIT_TOML = AGENTIC_SPRAWL_TOML + MODULE.format("split", PKG)
+SPLIT_TOML = AGENT_PRACTICE_SPRAWL_TOML + MODULE.format("split", PKG)
 
 
 def test_check_after_a_committed_move_reports_no_moved_edge_or_copy(
@@ -441,7 +451,7 @@ def test_check_after_a_committed_move_reports_no_moved_edge_or_copy(
 ) -> None:
     root = _seeded(git_repo, tmp_path, monkeypatch, capsys)
     _committed(root)
-    (root / "agentic-sprawl.toml").write_text(SPLIT_TOML, encoding="utf-8")
+    (root / "agent-practice-sprawl.toml").write_text(SPLIT_TOML, encoding="utf-8")
     (root / SPLIT).parent.mkdir()
     (root / SPLIT).parent.joinpath("__init__.py").write_text("", encoding="utf-8")
     git(root, "mv", USER, SPLIT)

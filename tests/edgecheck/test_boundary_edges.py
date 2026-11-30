@@ -7,29 +7,29 @@ from datetime import date
 from typing import TYPE_CHECKING
 
 import pytest
-from agentic_sprawl.astgrep import Match
-from agentic_sprawl.baseline import Baseline, Entry
-from agentic_sprawl.compare import compare
-from agentic_sprawl.config import parse_config
-from agentic_sprawl.edgecheck.check import boundaries_source, edge_findings
-from agentic_sprawl.edgecheck.edges import Edge, external_edges, shell_edges
-from agentic_sprawl.edgecheck.findings import (
+from agent_practice_sprawl.astgrep import Match
+from agent_practice_sprawl.baseline import Baseline, Entry
+from agent_practice_sprawl.compare import compare
+from agent_practice_sprawl.config import parse_config
+from agent_practice_sprawl.edgecheck.check import boundaries_source, edge_findings
+from agent_practice_sprawl.edgecheck.edges import Edge, external_edges, shell_edges
+from agent_practice_sprawl.edgecheck.findings import (
     EDGE_SECTION,
     boundary_findings,
     edge_counts,
     module_langs,
 )
-from agentic_sprawl.graph import FileEdge
-from agentic_sprawl.records import Measurement
-from agentic_sprawl.shscan import ShFile
-from agentic_sprawl.sources import SharedInputs
+from agent_practice_sprawl.graph import FileEdge
+from agent_practice_sprawl.records import Measurement
+from agent_practice_sprawl.shscan import ShFile
+from agent_practice_sprawl.sources import SharedInputs
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-    from agentic_sprawl.config import Config
-    from agentic_sprawl.findings import Finding
+    from agent_practice_sprawl.config import Config
+    from agent_practice_sprawl.findings import Finding
 
 TODAY = date(2026, 11, 25)
 HINT = "ask the owner to change the charter"
@@ -292,7 +292,7 @@ def test_source_rows_become_check_findings(
     git_repo: Callable[[dict[str, str]], Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A missing shfmt is a shell warning; Python edges are still judged."""
-    monkeypatch.setenv("AGENTIC_SPRAWL_SHFMT", "false")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_SHFMT", "false")
     root = git_repo({"src/a/run.sh": "echo\n", "src/a/x.py": "", "src/b/y.py": ""})
     cfg = config(module("a", "may_import = []\n"), module("b"))
     shared = SharedInputs(
@@ -334,7 +334,7 @@ def test_unmatched_judged_only_for_languages_scanned() -> None:
 def test_scripts_of_every_module_are_scanned_once_a_charter_exists(
     git_repo: Callable[[dict[str, str]], Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("AGENTIC_SPRAWL_SHFMT", "false")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_SHFMT", "false")
     root = git_repo({"src/c/run.sh": "echo\n", "src/a/x.py": ""})
     shared = SharedInputs(files=["src/a/x.py", "src/c/run.sh"], test_files=[])
     charted = config(module("a", "may_import = []\n"), module("c"))

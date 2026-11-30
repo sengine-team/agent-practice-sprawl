@@ -5,14 +5,14 @@ created: 2026-11-23
 last_verified: 2026-11-28
 ---
 
-# Agentic Sprawl
+# Agent Practice Sprawl
 
-Agentic Sprawl checks a repository against the limits in `agentic-sprawl.toml` and its committed
-`.agentic-sprawl/baseline.json`. It reports growth in module size, function complexity, code
+Agent Practice Sprawl checks a repository against the limits in `agent-practice-sprawl.toml` and its committed
+`.agent-practice-sprawl/baseline.json`. It reports growth in module size, function complexity, code
 duplication and imports across module boundaries. Start in observe mode to see findings
 before using enforce mode to block regressions.
 
-## Install and run Agentic Sprawl
+## Install and run Agent Practice Sprawl
 
 On macOS, WSL, and Linux, run `sh ./install.sh` from the checkout after installing uv.
 
@@ -25,15 +25,15 @@ Windows PowerShell, macOS, or Linux, with or without mise.
 In the repository you want to measure, run these commands.
 
 ```bash
-agentic-sprawl init
-agentic-sprawl check --no-update
+agent-practice-sprawl init
+agent-practice-sprawl check --no-update
 ```
 
-`init` creates `agentic-sprawl.toml` and `.agentic-sprawl/baseline.json`. Commit both files. If they
+`init` creates `agent-practice-sprawl.toml` and `.agent-practice-sprawl/baseline.json`. Commit both files. If they
 already exist, start with `check`. Use `--no-update` to leave the baseline alone.
 A plain `check` tightens it when measurements improve.
 
-Run `agentic-sprawl` directly in a shell or CI job. `just` is optional.
+Run `agent-practice-sprawl` directly in a shell or CI job. `just` is optional.
 
 ## Documentation
 
@@ -48,23 +48,22 @@ Run `agentic-sprawl` directly in a shell or CI job. `just` is optional.
 - [Development](docs/development.md) covers
   the source layout, tests and plugin builds.
 
-## Upgrade from Sprawl
+## Upgrade an existing installation
 
-See the [migration guide](docs/cut-over.md) to upgrade from Sprawl or growth-check
-while keeping your existing baseline.
+See the [migration guide](docs/cut-over.md) to move an existing configuration and baseline.
 
 ## License
 
-Agentic Sprawl is released under the [Apache License, Version 2.0](https://www.apache.org/licenses/LICENSE-2.0)
+Agent Practice Sprawl is released under the [Apache License, Version 2.0](https://www.apache.org/licenses/LICENSE-2.0)
 (SPDX identifier `Apache-2.0`).
 
 ## Agent Index
 
 - **Kind:** reference
 - **Status:** active
-- **Read when:** setting up growth limits, reading an Agentic Sprawl finding, turning on the Stop
+- **Read when:** setting up growth limits, reading an Agent Practice Sprawl finding, turning on the Stop
   hook in a repo, or changing this plugin.
-- **Search terms:** agentic-sprawl, agentic-sprawl.toml, baseline, ratchet, module budget, complexity,
+- **Search terms:** agent-practice-sprawl, agent-practice-sprawl.toml, baseline, ratchet, module budget, complexity,
   clones, import edges, code smells, observe, enforce, Stop hook, opt-in marker, licenses,
   library-search, reimplementation, clean room, growth-check (the old name), growth.toml,
   .growth

@@ -255,7 +255,7 @@ wheels = [
 ]
 
 [[package]]
-name = "agentic-sprawl"
+name = "agent-practice-sprawl"
 source = { editable = "." }
 
 [package.dev-dependencies]

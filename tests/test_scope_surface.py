@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from agentic_sprawl.astgrep import Match
-from agentic_sprawl.scope import module_capabilities, surface, surface_signal
+from agent_practice_sprawl.astgrep import Match
+from agent_practice_sprawl.scope import module_capabilities, surface, surface_signal
 
 
 def match(rule: str, path: str, line: int = 1) -> Match:

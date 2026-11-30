@@ -1,4 +1,4 @@
-"""``agentic-sprawl library-search`` (plan 5, Task 4), replayed from recorded responses.
+"""``agent-practice-sprawl library-search`` (plan 5, Task 4), replayed from recorded responses.
 
 No test here touches the network: ``fetch`` is injected everywhere, and the
 HTTP layer is driven through a fake opener.
@@ -18,35 +18,35 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
 import pytest
-from agentic_sprawl import cli, hook
-from agentic_sprawl.cli import main
-from agentic_sprawl.library_search import (
+from agent_practice_sprawl import cli, hook
+from agent_practice_sprawl.cli import main
+from agent_practice_sprawl.library_search import (
     fetching,
     library_search,
     search_command,
     search_terms,
 )
-from agentic_sprawl.library_search.depsdev import enrich
-from agentic_sprawl.library_search.fetching import (
+from agent_practice_sprawl.library_search.depsdev import enrich
+from agent_practice_sprawl.library_search.fetching import (
     USER_AGENT,
     FetchError,
     http_fetch,
     throttled,
 )
-from agentic_sprawl.library_search.library_search import (
+from agent_practice_sprawl.library_search.library_search import (
     Candidate,
     query_sources,
     search,
 )
-from agentic_sprawl.library_search.search_report import Header, render_report
-from agentic_sprawl.library_search.search_terms import (
+from agent_practice_sprawl.library_search.search_report import Header, render_report
+from agent_practice_sprawl.library_search.search_terms import (
     SearchInputError,
     TermsError,
     portfolio_roots,
     repo_names,
     validate_terms,
 )
-from agentic_sprawl.reuse.license_table import load_table
+from agent_practice_sprawl.reuse.license_table import load_table
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -204,9 +204,9 @@ def test_user_agent_is_generic() -> None:
 
     assert http_fetch("https://crates.io/api/v1/crates?q=x", opener=opener) == b"{}"
     (request,) = seen
-    assert USER_AGENT == "agentic-sprawl-library-search"
+    assert USER_AGENT == "agent-practice-sprawl-library-search"
     headers = {k.lower(): v for k, v in request.header_items()}
-    assert headers["user-agent"] == "agentic-sprawl-library-search"
+    assert headers["user-agent"] == "agent-practice-sprawl-library-search"
     assert set(headers) <= {"user-agent", "accept"}
 
 
@@ -393,14 +393,14 @@ def test_command_writes_the_report_with_ship_from_sprawl_toml(
 ) -> None:
     repo = tmp_path / "repo"
     repo.mkdir()
-    (repo / "agentic-sprawl.toml").write_text(
+    (repo / "agent-practice-sprawl.toml").write_text(
         '[growth]\nsource = ["**"]\n[licenses]\nship = "permissive"\n',
         encoding="utf-8",
     )
     config_home = tmp_path / "config"
     monkeypatch.setenv("XDG_CONFIG_HOME", str(config_home))
-    (config_home / "agentic-sprawl").mkdir(parents=True)
-    (config_home / "agentic-sprawl" / "portfolio.toml").write_text(
+    (config_home / "agent-practice-sprawl").mkdir(parents=True)
+    (config_home / "agent-practice-sprawl" / "portfolio.toml").write_text(
         f'roots = ["{tmp_path / "projects"}"]\n', encoding="utf-8"
     )
     _repo(tmp_path / "projects" / "secretproj")
@@ -445,7 +445,7 @@ def test_command_rejects_an_unknown_ecosystem(tmp_path: Path) -> None:
 
 
 def test_the_stop_hook_and_check_never_search() -> None:
-    scripts = Path(__file__).parents[1] / "scripts" / "lib" / "agentic_sprawl"
+    scripts = Path(__file__).parents[1] / "scripts" / "lib" / "agent_practice_sprawl"
     for name in (Path(hook.__file__).name, "compare.py", "sources.py", "measure.py"):
         text = (scripts / name).read_text(encoding="utf-8")
         assert "library_search" not in text

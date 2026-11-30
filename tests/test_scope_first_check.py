@@ -5,10 +5,10 @@ from __future__ import annotations
 from itertools import pairwise
 from typing import TYPE_CHECKING
 
-from agentic_sprawl.compare import compare
-from agentic_sprawl.graph import FileEdge
-from agentic_sprawl.scope_findings import REFACTOR_ADVICE
-from agentic_sprawl.seeding import seed_baseline
+from agent_practice_sprawl.compare import compare
+from agent_practice_sprawl.graph import FileEdge
+from agent_practice_sprawl.scope_findings import REFACTOR_ADVICE
+from agent_practice_sprawl.seeding import seed_baseline
 from test_scope_compare import (
     CHARTER,
     EMPTY_SCOPE,
@@ -86,11 +86,11 @@ def test_first_check_warns_once_and_never_fails(
 ) -> None:
     root = scoped_repo(git_repo, monkeypatch)
     assert run_cli(capsys, "init", "--root", str(root))[0] == 0
-    toml = root / "agentic-sprawl.toml"
+    toml = root / "agent-practice-sprawl.toml"
     text = toml.read_text(encoding="utf-8")
     toml.write_text(text.replace('"observe"', '"enforce"'), encoding="utf-8")
     git(root, "add", "-A")
-    git(root, "commit", "-q", "-m", "agentic-sprawl")
+    git(root, "commit", "-q", "-m", "agent-practice-sprawl")
     write_prices(root)
     add_module(root, "prices")
     code, out = run_cli(capsys, "check", "--root", str(root))

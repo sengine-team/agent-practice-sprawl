@@ -7,14 +7,22 @@ import shutil
 from pathlib import Path
 
 import pytest
-from agentic_sprawl.architecture import REPEATED_LITERAL
-from agentic_sprawl.astgrep import ASTGREP_ENV, SGCONFIG, Match, run_astgrep
-from agentic_sprawl.config import Config, parse_config
-from agentic_sprawl.leftovers import arch_detail
-from agentic_sprawl.literals import literal_counts, literal_value, repeated_literals
-from agentic_sprawl.records import SourceResult
-from agentic_sprawl.sources import SharedInputs, literals_source, section_severity
-from agentic_sprawl.tools import ToolResult
+from agent_practice_sprawl.architecture import REPEATED_LITERAL
+from agent_practice_sprawl.astgrep import ASTGREP_ENV, SGCONFIG, Match, run_astgrep
+from agent_practice_sprawl.config import Config, parse_config
+from agent_practice_sprawl.leftovers import arch_detail
+from agent_practice_sprawl.literals import (
+    literal_counts,
+    literal_value,
+    repeated_literals,
+)
+from agent_practice_sprawl.records import SourceResult
+from agent_practice_sprawl.sources import (
+    SharedInputs,
+    literals_source,
+    section_severity,
+)
+from agent_practice_sprawl.tools import ToolResult
 
 ast_grep_needed = pytest.mark.skipif(
     shutil.which("uvx") is None and not os.environ.get(ASTGREP_ENV),

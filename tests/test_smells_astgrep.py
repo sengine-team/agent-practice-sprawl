@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from agentic_sprawl.astgrep import (
+from agent_practice_sprawl.astgrep import (
     ASTGREP_DEFAULT,
     ASTGREP_ENV,
     RULES_DIR,
@@ -19,17 +19,17 @@ from agentic_sprawl.astgrep import (
     parse_matches,
     run_astgrep,
 )
-from agentic_sprawl.config import parse_config
-from agentic_sprawl.functions import FunctionMetric
-from agentic_sprawl.smells import load_catalogue
-from agentic_sprawl.smells_astgrep import astgrep_smells
-from agentic_sprawl.sources import SharedInputs, astgrep_source
-from agentic_sprawl.tools import ToolResult
+from agent_practice_sprawl.config import parse_config
+from agent_practice_sprawl.functions import FunctionMetric
+from agent_practice_sprawl.smells import load_catalogue
+from agent_practice_sprawl.smells_astgrep import astgrep_smells
+from agent_practice_sprawl.sources import SharedInputs, astgrep_source
+from agent_practice_sprawl.tools import ToolResult
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
-    from agentic_sprawl.smells import Smell
+    from agent_practice_sprawl.smells import Smell
 
 CATALOGUE = RULES_DIR / "smells" / "catalogue.toml"
 PACK = RULES_DIR / "smells" / "ast-grep"

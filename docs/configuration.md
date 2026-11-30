@@ -5,10 +5,10 @@ created: 2026-11-28
 last_verified: 2026-11-28
 ---
 
-# Configure Agentic Sprawl
+# Configure Agent Practice Sprawl
 
-`agentic-sprawl.toml` defines which files Agentic Sprawl measures, what each module owns, and which limits
-and boundaries apply. `.agentic-sprawl/baseline.json` records the values Agentic Sprawl compares against
+`agent-practice-sprawl.toml` defines which files Agent Practice Sprawl measures, what each module owns, and which limits
+and boundaries apply. `.agent-practice-sprawl/baseline.json` records the values Agent Practice Sprawl compares against
 when checking for regressions. Start with [the usage guide](usage.md) to create those files.
 
 - [Choose files and modules](#init-can-measure-part-of-a-monorepo)
@@ -24,12 +24,12 @@ license and reuse settings.
 
 - **Kind:** reference
 - **Status:** active
-- **Read when:** setting Agentic Sprawl limits, editing module charters, reviewing exceptions, or maintaining a baseline.
-- **Search terms:** agentic-sprawl.toml, source globs, monorepo, module budgets, charter, import rules, generated rules, baseline
+- **Read when:** setting Agent Practice Sprawl limits, editing module charters, reviewing exceptions, or maintaining a baseline.
+- **Search terms:** agent-practice-sprawl.toml, source globs, monorepo, module budgets, charter, import rules, generated rules, baseline
 
 ## Init can measure part of a monorepo
 
-`agentic-sprawl init --paths 'plugins/x/**' 'plugins/y/**'` measures only those folders. Each glob is a
+`agent-practice-sprawl init --paths 'plugins/x/**' 'plugins/y/**'` measures only those folders. Each glob is a
 folder, a glob that matches only folders such as `plugins/*`, or a folder glob ending in `/**`,
 such as `plugins/*/**`. The `source` and `tests` globs that `init` writes stay inside them, so
 later checks do too. A glob whose folders another glob already covers is dropped. Two globs
@@ -43,7 +43,7 @@ folder. Each one needs at least 3 source files, or its files stay with the modul
 When a folder keeps fewer than 3 files of its own after that, its largest inner module takes
 them and the folder's glob too.
 
-Module order in `agentic-sprawl.toml` matters. A file counts in the first module whose paths match it.
+Module order in `agent-practice-sprawl.toml` matters. A file counts in the first module whose paths match it.
 The `tests` module comes first and overlaps the others on purpose, so a test file always counts
 as a test. Each other module takes `<folder>/**` and comes before the module around it, so a
 folder added later counts in the module around it, not in `unassigned`.
@@ -86,14 +86,14 @@ review. Line counts and large-file warnings ignore these files too. Files under 
 
 ## A crossing import can be a dated exception
 
-An `[[exception]]` in `agentic-sprawl.toml` records a cross-module import you intend to keep, with a
-reason and a date. Agentic Sprawl excludes that edge from new `edges` findings and tracks the
+An `[[exception]]` in `agent-practice-sprawl.toml` records a cross-module import you intend to keep, with a
+reason and a date. Agent Practice Sprawl excludes that edge from new `edges` findings and tracks the
 exception separately. Use this to record imports that were inside one module before a split
 and now cross the new boundary.
 
 ```toml
 [[exception]]
-edge = "agentic-sprawl.base -> agentic-sprawl.check : scripts/lib/agentic_sprawl/measure.py"
+edge = "agent-practice-sprawl.base -> agent-practice-sprawl.check : scripts/lib/agent_practice_sprawl/measure.py"
 reason = "findings.py reads a Measurement until step 12 moves it"
 since = 2026-11-24
 ```
@@ -105,17 +105,17 @@ since = 2026-11-24
   repeated `edge` is a config error.
 - The set can only shrink. The `exceptions` section holds each exception under its edge id,
   valued 1, and fails on any exception the baseline does not have yet. A first check never
-  seeds it from `agentic-sprawl.toml`: it starts empty, so every exception fails until it is accepted.
+  seeds it from `agent-practice-sprawl.toml`: it starts empty, so every exception fails until it is accepted.
   Swapping a stale exception for a new edge fails too, since the new edge is a new identity.
-  `agentic-sprawl accept exceptions --reason '...'` records every new exception under one reason in one
+  `agent-practice-sprawl accept exceptions --reason '...'` records every new exception under one reason in one
   command; each shows as a `config-change`. Removing an exception drops its entry on the next
   `check` or `update`, so adding it back fails again.
 - An exception whose import no longer exists warns as `exception <edge>: stale`, so it gets
   removed. While the import graph did not run, no exception is called stale.
 - `check` prints `INFO exceptions: N dated import exceptions, oldest <date>`.
-- `agentic-sprawl exceptions` lists them. `agentic-sprawl exceptions --propose --reason '...'` prints an
+- `agent-practice-sprawl exceptions` lists them. `agent-practice-sprawl exceptions --propose --reason '...'` prints an
   `[[exception]]` entry for every `edges` finding that is new now, after moves are followed,
-  not only the imports a split made cross. So run it on a tree where only `agentic-sprawl.toml` changed,
+  not only the imports a split made cross. So run it on a tree where only `agent-practice-sprawl.toml` changed,
   and delete any entry that is not a split crossing before the owner reviews the rest. Without
   `--reason` it prints `reason = "TODO"`, which the config refuses, so the output cannot be used
   unread.
@@ -124,7 +124,7 @@ since = 2026-11-24
 
 ## A charter can say what a module may import
 
-A charter can list what its module may import. Agentic Sprawl checks imports in Python,
+A charter can list what its module may import. Agent Practice Sprawl checks imports in Python,
 TypeScript, Rust and shell against that list, and writes the matching rule file for each
 language's own tool. The owner sets these keys, as with `owns`:
 
@@ -161,7 +161,7 @@ order = ["app", "domain", "core"]   # top layer first
   files.
 
 A module that sets none of the five keys changes nothing. A module without `may_import` gets
-no generated native rule, but agentic-sprawl still checks its other keys itself. Files in no module,
+no generated native rule, but agent-practice-sprawl still checks its other keys itself. Files in no module,
 `tests` and `unassigned` are never judged, as importer or as target.
 
 Charter `exceptions` and the top-level `[[exception]]` table do different jobs. A charter
@@ -179,12 +179,12 @@ always fails: an overlap `charter-mismatch`, which is a config error.
 | `boundary-exception` | A charter exception has expired, or matches no import. |
 | `charter-mismatch` | A module's `consumers` and the other modules' `may_import` lists disagree. A target with no `consumers` list, an importer with no `may_import`, and the `app` consumer are not compared. Two modules whose `paths` match the same file give an overlap, with identity `overlap a, b`, which always fails. |
 | `charter-empty` | A module's `paths` match no files. |
-| `rules-stale` | A file under `.agentic-sprawl/rules/` differs from what `agentic-sprawl rules generate` would write, is missing, or is extra. |
+| `rules-stale` | A file under `.agent-practice-sprawl/rules/` differs from what `agent-practice-sprawl rules generate` would write, is missing, or is extra. |
 
 Overlaps and `charter-empty` are judged only for modules that set an import key. An overlap
 with `tests` or `unassigned` is never a finding. Nor is one where the module listed first sits
 inside the later one, such as `pkg.sub` listed before `pkg`: the first match decides where a file
-counts, as `agentic-sprawl init` lays modules out. Any other overlap fails.
+counts, as `agent-practice-sprawl init` lays modules out. Any other overlap fails.
 
 Each message names the module, quotes its `owns` and ends with a fix hint: change the import,
 or ask the owner to change the charter. The `boundary-edges` baseline section, and
@@ -194,33 +194,33 @@ fall.
 
 ### The rule files are generated, never written by hand
 
-`agentic-sprawl rules generate` writes the rule files into `.agentic-sprawl/rules/`. `--diff` prints what would
+`agent-practice-sprawl rules generate` writes the rule files into `.agent-practice-sprawl/rules/`. `--diff` prints what would
 change and writes nothing. `--charters FILE` reads the charters from a proposed file instead of
-`agentic-sprawl.toml`. It refuses to write outside `.agentic-sprawl/rules/`, as through a symlink.
+`agent-practice-sprawl.toml`. It refuses to write outside `.agent-practice-sprawl/rules/`, as through a symlink.
 
 | Language | File | Tool `check --full` runs | Override |
 | --- | --- | --- | --- |
-| Python | `importlinter.ini`, one `forbidden` contract per module | import-linter 2.17 | `AGENTIC_SPRAWL_LINT_IMPORTS` |
-| TypeScript | `dependency-cruiser.cjs`, one rule per module | dependency-cruiser 18.9.0 | `AGENTIC_SPRAWL_DEPCRUISE` |
-| Rust | `deny/<crate>.toml`, `[bans]` per crate | cargo-deny 0.22, and cargo-modules 0.28 `dependencies --acyclic` and `orphans --deny` | `AGENTIC_SPRAWL_CARGO_DENY`, `AGENTIC_SPRAWL_CARGO_MODULES` |
-| Shell | none | shellcheck 0.11 with `-x`, reporting only sources it cannot follow | `AGENTIC_SPRAWL_SHELLCHECK` |
+| Python | `importlinter.ini`, one `forbidden` contract per module | import-linter 2.17 | `AGENT_PRACTICE_SPRAWL_LINT_IMPORTS` |
+| TypeScript | `dependency-cruiser.cjs`, one rule per module | dependency-cruiser 18.9.0 | `AGENT_PRACTICE_SPRAWL_DEPCRUISE` |
+| Rust | `deny/<crate>.toml`, `[bans]` per crate | cargo-deny 0.22, and cargo-modules 0.28 `dependencies --acyclic` and `orphans --deny` | `AGENT_PRACTICE_SPRAWL_CARGO_DENY`, `AGENT_PRACTICE_SPRAWL_CARGO_MODULES` |
+| Shell | none | shellcheck 0.11 with `-x`, reporting only sources it cannot follow | `AGENT_PRACTICE_SPRAWL_SHELLCHECK` |
 
-Agentic Sprawl also checks edges itself. The fast check reads Python, TypeScript and shell edges
-from the import graph, ast-grep and `agentic-sprawl sh-scan`. `check --full` adds Rust module edges from
+Agent Practice Sprawl also checks edges itself. The fast check reads Python, TypeScript and shell edges
+from the import graph, ast-grep and `agent-practice-sprawl sh-scan`. `check --full` adds Rust module edges from
 cargo-modules' `dependencies` output, since stable Rust has no way to forbid a sibling import.
 
 Only `check --full` runs the native tools and the `rules-stale` comparison. A fast `check` and
 the Stop hook do not report `rules-stale`.
 
 A PreToolUse hook in [the optional agent plugin](agent-plugin.md) denies hand edits under
-`.agentic-sprawl/rules/` in a repo with the `.claude/agentic-sprawl-gate.local` marker. It catches the edit tools, Codex
+`.agent-practice-sprawl/rules/` in a repo with the `.claude/agent-practice-sprawl-gate.local` marker. It catches the edit tools, Codex
 `apply_patch`, and shell commands that redirect into the folder or `tee` into it. It does not
 catch other shell writes, such as `cp`, `mv` or `sed -i`. `rules-stale` in `check --full` is the
 backstop for those. When a command cannot be split into words, such as one holding a heredoc,
 the hook scans the raw text, heredoc bodies included. If the hook itself fails, it allows the
 call and logs the error to the Stop hook's log.
 
-To widen a rule, change the charter and run `agentic-sprawl rules generate`. A charter change is an owner
+To widen a rule, change the charter and run `agent-practice-sprawl rules generate`. A charter change is an owner
 decision.
 
 ## Module budgets and ceilings
@@ -234,11 +234,11 @@ ceiling_signoff = { date = 2026-11-24, reason = "Keep current public interface t
 ```
 
 The date may be a TOML date or a string. You can add `expires = 2026-12-24` inside the
-sign-off, also as a date or string. Agentic Sprawl fails the over-ceiling module again the day
+sign-off, also as a date or string. Agent Practice Sprawl fails the over-ceiling module again the day
 after expiration.
 
 A budget reallocation counts as a split when one commit cuts at least as much as it
-adds. This includes the full budget of a removed module. Agentic Sprawl counts none of that
+adds. This includes the full budget of a removed module. Agent Practice Sprawl counts none of that
 commit's increases as raises. A raise also stops counting if a later change, committed
 or in the working tree, restores the old limit or lowers it further.
 
@@ -248,7 +248,7 @@ fences, `Owner approved redesign of <module>: <YYYY-MM-DD>: "<the owner's words>
 must be on or after the day of the second raise. A line that starts that way but does not match
 is a `redesign-due` failure on the plan. An approval line not present at the branch base is a
 `redesign-approval` warning, so the owner sees what was added. Never write the line yourself.
-The raises are read from the git history of `agentic-sprawl.toml` and its old name `growth.toml`
+The check reads budget raises from Git history, including revisions that used an earlier config filename
 (the latest 200 commits, within 5 s), and an uncommitted raise counts as today. Only modules in
 the current config are judged. If git is missing, slow or shallow, one `redesign-due` warning
 named `history` says the history was not fully read.
@@ -262,22 +262,22 @@ in either mode.
 
 The Stop hook compares with its last passing check and fails above 1,000 lines in
 enforce mode. After blocking once for size, it uses the blocked state as the new base.
-Both comparisons exclude lock files, `generated` and `vendor` globs, and `.agentic-sprawl/`.
+Both comparisons exclude lock files, `generated` and `vendor` globs, and `.agent-practice-sprawl/`.
 
 ## Performance budgets
 
-Use `agentic-sprawl perf` to run the commands in `[[perf]]` budgets. Both `check` and the Stop hook
+Use `agent-practice-sprawl perf` to run the commands in `[[perf]]` budgets. Both `check` and the Stop hook
 skip them. If you use `just`, you can add a separate recipe.
 
 ```just
-agentic-sprawl-perf:
-    agentic-sprawl perf
+agent-practice-sprawl-perf:
+    agent-practice-sprawl perf
 ```
 
 ## Moved files keep their findings
 
 Findings are keyed by path, so `check` follows the files moved since the baseline's commit, the
-last commit that changed `.agentic-sprawl/baseline.json`, before it compares. git's rename detection finds
+last commit that changed `.agent-practice-sprawl/baseline.json`, before it compares. git's rename detection finds
 committed, staged, unstaged and untracked moves, a move with small edits included (git's default
 50% similarity). A moved file keeps its baseline entries, such as its copies and function
 complexity, and a value that rose still counts as worse. With no committed baseline, or one that
@@ -285,7 +285,7 @@ changed since its commit, only moves since `HEAD` are followed.
 
 A cross-module import edge and a module consumer follow a file that changed module only when the
 file's new module did not exist at the baseline's commit, as after a split, and the file imported
-the same path then. That holds for a split made in `agentic-sprawl.toml` alone, with no file moved, too.
+the same path then. That holds for a split made in `agent-practice-sprawl.toml` alone, with no file moved, too.
 A file that joins a module that already existed brings a new edge and a new consumer, and a new
 import in a moved file is still new. Edges and consumers are traced through Python imports only,
 so a TypeScript file that moves to another module still shows its edges as new.
@@ -293,13 +293,13 @@ so a TypeScript file that moves to another module still shows its edges as new.
 A `moves renames` warning says git skipped inexact rename detection because too many files
 changed; a moved file with edits may then show as new, so raise git's `diff.renameLimit`. An
 `INFO` line says when moves were followed only in part: git took over 10 s, so no moves were
-followed that run, or the baseline commit's `agentic-sprawl.toml` could not be read, so moved files take
+followed that run, or the baseline commit's `agent-practice-sprawl.toml` could not be read, so moved files take
 their old modules from the current one.
 
 ## The baseline only drops unless someone accepts a regression
 
 Each `check` lowers baseline values that improved and drops entries that are gone. Only
 `accept` raises a value, and it needs a reason of at least 5 words that no other entry already
-uses. Hand edits to `agentic-sprawl.toml` or the baseline show up as `config-change` warnings, compared
+uses. Hand edits to `agent-practice-sprawl.toml` or the baseline show up as `config-change` warnings, compared
 with `HEAD`. So does a v2 pair's `first_seen` record that was removed, dated later or valued
 higher, since each restarts or slows its 30 days; a `first_seen` date must be `YYYY-MM-DD`. Commit both files after `init`. A file that is not committed gives no config-change warning.

@@ -5,8 +5,11 @@ from __future__ import annotations
 from datetime import date
 
 import pytest
-from agentic_sprawl.boundaries.charters import charter_findings, exception_applies
-from agentic_sprawl.config import ConfigError, Exception_, parse_config
+from agent_practice_sprawl.boundaries.charters import (
+    charter_findings,
+    exception_applies,
+)
+from agent_practice_sprawl.config import ConfigError, Exception_, parse_config
 
 FILES = ("src/a/one.py", "src/b/two.py", "src/c/three.py")
 

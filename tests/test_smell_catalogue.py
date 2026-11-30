@@ -6,9 +6,9 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from agentic_sprawl.config import ConfigError, parse_config
-from agentic_sprawl.smells import FULL_SUFFIX, load_catalogue, rule_index
-from agentic_sprawl.smells_combine import PRODUCER_OF_TOOL
+from agent_practice_sprawl.config import ConfigError, parse_config
+from agent_practice_sprawl.smells import FULL_SUFFIX, load_catalogue, rule_index
+from agent_practice_sprawl.smells_combine import PRODUCER_OF_TOOL
 
 RULES = Path(__file__).resolve().parent.parent / "rules" / "smells"
 CATALOGUE = RULES / "catalogue.toml"

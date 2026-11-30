@@ -7,12 +7,12 @@ from datetime import date
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from agentic_sprawl.config import parse_config
-from agentic_sprawl.edgecheck.cargo import crate_edges
-from agentic_sprawl.edgecheck.edges import Edge
-from agentic_sprawl.edgecheck.findings import boundary_findings
-from agentic_sprawl.edgecheck.rust import dot_edges, parse_dot, rust_edges
-from agentic_sprawl.tools import ToolResult
+from agent_practice_sprawl.config import parse_config
+from agent_practice_sprawl.edgecheck.cargo import crate_edges
+from agent_practice_sprawl.edgecheck.edges import Edge
+from agent_practice_sprawl.edgecheck.findings import boundary_findings
+from agent_practice_sprawl.edgecheck.rust import dot_edges, parse_dot, rust_edges
+from agent_practice_sprawl.tools import ToolResult
 
 if TYPE_CHECKING:
     import pytest
@@ -99,7 +99,7 @@ def test_rust_edges_missing_tool_is_unavailable(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _touch(tmp_path, "Cargo.toml")
-    monkeypatch.setenv("AGENTIC_SPRAWL_CARGO", "/nonexistent/cargo")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_CARGO", "/nonexistent/cargo")
     found = rust_edges(tmp_path, ["Cargo.toml"])
     assert isinstance(found, ToolResult)
     assert not found.ok
@@ -116,10 +116,10 @@ def test_cargo_modules_runs_without_sysroot_once_per_manifest(
     (tmp_path / "meta.json").write_text(json.dumps({"packages": [package]}))
     log = tmp_path / "args.log"
     monkeypatch.setenv(
-        "AGENTIC_SPRAWL_CARGO", f"sh -c 'cat {tmp_path / 'meta.json'}' x"
+        "AGENT_PRACTICE_SPRAWL_CARGO", f"sh -c 'cat {tmp_path / 'meta.json'}' x"
     )
     monkeypatch.setenv(
-        "AGENTIC_SPRAWL_CARGO_MODULES", f"sh -c 'echo \"$*\" >> {log}' x"
+        "AGENT_PRACTICE_SPRAWL_CARGO_MODULES", f"sh -c 'echo \"$*\" >> {log}' x"
     )
     assert rust_edges(tmp_path, ["Cargo.toml", "crates/app/Cargo.toml"]) == []
     [line] = log.read_text(encoding="utf-8").splitlines()

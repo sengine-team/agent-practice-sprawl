@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from agentic_sprawl.portfolio.clones import (
+from agent_practice_sprawl.portfolio.clones import (
     CloneGroup,
     cross_repo_groups,
     drift,
@@ -17,15 +17,15 @@ from agentic_sprawl.portfolio.clones import (
     groups_from_pairs,
     stale,
 )
-from agentic_sprawl.portfolio.farm import build_farm
-from agentic_sprawl.portfolio.repos import find_repos, repo_names
-from agentic_sprawl.tools import ToolResult
+from agent_practice_sprawl.portfolio.farm import build_farm
+from agent_practice_sprawl.portfolio.repos import find_repos, repo_names
+from agent_practice_sprawl.tools import ToolResult
 from test_repos import NOW, cfg, git, make_repo
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from agentic_sprawl.portfolio.repos import Repo
+    from agent_practice_sprawl.portfolio.repos import Repo
 
 BLOCK = "".join(
     f"def step_{n}(value: int) -> int:\n    return value * {n} + {n + 1}\n"
@@ -139,7 +139,7 @@ def test_clones_failure_is_data(
     repos = three_repos(tmp_path)
     farm = tmp_path / "farm"
     index = build_farm(repos, farm).index
-    monkeypatch.setenv("AGENTIC_SPRAWL_JSCPD", str(tmp_path / "no-such-jscpd"))
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_JSCPD", str(tmp_path / "no-such-jscpd"))
     assert isinstance(cross_repo_groups(farm, index), ToolResult)
 
 
@@ -161,7 +161,7 @@ def test_two_blocks_in_same_files_make_one_group(tmp_path: Path) -> None:
 def test_repo_over_byte_cap_is_reported(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("agentic_sprawl.portfolio.farm.MAX_REPO_BYTES", 10)
+    monkeypatch.setattr("agent_practice_sprawl.portfolio.farm.MAX_REPO_BYTES", 10)
     built = build_farm(three_repos(tmp_path), tmp_path / "farm")
     assert built.index == {}
     assert [item.repo for item in built.skipped] == ["alpha", "beta", "gamma"]
@@ -184,7 +184,8 @@ def test_clones_timeout_is_data(
     farm = tmp_path / "farm"
     index = build_farm(repos, farm).index
     monkeypatch.setenv(
-        "AGENTIC_SPRAWL_JSCPD", f"{sys.executable} -c 'import time; time.sleep(5)'"
+        "AGENT_PRACTICE_SPRAWL_JSCPD",
+        f"{sys.executable} -c 'import time; time.sleep(5)'",
     )
     result = cross_repo_groups(farm, index, timeout=0.3)
     assert isinstance(result, ToolResult)
@@ -244,7 +245,7 @@ def test_write_failure_skips_the_repo_and_clears_its_folder(
 def test_size_cap_skip_is_not_transient(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("agentic_sprawl.portfolio.farm.MAX_REPO_BYTES", 10)
+    monkeypatch.setattr("agent_practice_sprawl.portfolio.farm.MAX_REPO_BYTES", 10)
     built = build_farm(three_repos(tmp_path), tmp_path / "farm")
     assert {s.transient for s in built.skipped} == {False}
 
@@ -259,7 +260,9 @@ def test_cleanup_failure_after_a_stream_failure_is_skipped_not_raised(
         raise OSError(errno.EBUSY, "Device or resource busy")
 
     monkeypatch.setattr(Path, "write_bytes", refuse_write)
-    monkeypatch.setattr("agentic_sprawl.portfolio.farm.shutil.rmtree", refuse_remove)
+    monkeypatch.setattr(
+        "agent_practice_sprawl.portfolio.farm.shutil.rmtree", refuse_remove
+    )
     built = build_farm(three_repos(tmp_path), tmp_path / "farm")
     assert [s.repo for s in built.skipped] == ["alpha", "beta", "gamma"]
     assert "Permission denied" in built.skipped[0].reason

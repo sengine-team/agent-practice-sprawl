@@ -8,20 +8,26 @@ import shutil
 from pathlib import Path
 
 import pytest
-from agentic_sprawl.astgrep import ASTGREP_ENV, RULES_DIR, SGCONFIG, Match, run_astgrep
-from agentic_sprawl.baseline import Baseline, Entry
-from agentic_sprawl.compare import compare, follow_moves
-from agentic_sprawl.config import Config, ConfigError, parse_config
-from agentic_sprawl.functions import FunctionMetric
-from agentic_sprawl.records import Measurement
-from agentic_sprawl.reuse.reimplementation import (
+from agent_practice_sprawl.astgrep import (
+    ASTGREP_ENV,
+    RULES_DIR,
+    SGCONFIG,
+    Match,
+    run_astgrep,
+)
+from agent_practice_sprawl.baseline import Baseline, Entry
+from agent_practice_sprawl.compare import compare, follow_moves
+from agent_practice_sprawl.config import Config, ConfigError, parse_config
+from agent_practice_sprawl.functions import FunctionMetric
+from agent_practice_sprawl.records import Measurement
+from agent_practice_sprawl.reuse.reimplementation import (
     REIMPLEMENTATION,
     purpose_of,
     reimplementation_detail,
     reimplementations,
 )
-from agentic_sprawl.sources import REGISTRY, SharedInputs
-from agentic_sprawl.tools import ToolResult
+from agent_practice_sprawl.sources import REGISTRY, SharedInputs
+from agent_practice_sprawl.tools import ToolResult
 
 SAMPLE = Path(__file__).parent / "fixtures" / "purpose-sample"
 PURPOSE_SGCONFIG = RULES_DIR / "purpose" / "sgconfig.yml"

@@ -31,7 +31,7 @@ jobs:
       - name: Install wheel and check a separate repository
         shell: pwsh
         env:
-          AGENTIC_SPRAWL_SYMBOLS: tree-sitter
+          AGENT_PRACTICE_SPRAWL_SYMBOLS: tree-sitter
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
@@ -46,10 +46,10 @@ jobs:
           $wheels = @(Get-ChildItem (Join-Path $scratch 'wheel') -Filter '*.whl')
           if ($wheels.Count -ne 1) { throw "Expected one wheel, found $($wheels.Count)" }
           uv tool install --python 3.13 $wheels[0].FullName
-          if ((agentic-sprawl --version) -ne "agentic-sprawl $version") {
+          if ((agent-practice-sprawl --version) -ne "agent-practice-sprawl $version") {
             throw "Installed CLI did not report version $version"
           }
-          agentic-sprawl warm
+          agent-practice-sprawl warm
 
           $repo = Join-Path $scratch 'fixture'
           New-Item -ItemType Directory -Path (Join-Path $repo 'src/sample') | Out-Null
@@ -62,8 +62,8 @@ jobs:
           git -C $repo init -q
           git -C $repo add AGENTS.md src
           git -C $repo -c user.name=Smoke -c user.email=smoke@example.invalid -c commit.gpgsign=false commit -qm fixture
-          agentic-sprawl init --root $repo
-          $report = agentic-sprawl check --root $repo --no-update --strict --verbose
+          agent-practice-sprawl init --root $repo
+          $report = agent-practice-sprawl check --root $repo --no-update --strict --verbose
           $report
           foreach ($source in 'lizard', 'jscpd', 'graph', 'astgrep', 'architecture', 'smells-python') {
             if (-not ($report -match "^source ${source}: .* \(ok\)$")) {

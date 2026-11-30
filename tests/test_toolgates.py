@@ -9,31 +9,31 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from agentic_sprawl.apibreaks import griffe_breaks, semver_breaks
-from agentic_sprawl.baseline import Baseline, Entry
-from agentic_sprawl.compare import compare
-from agentic_sprawl.config import Architecture, Config
-from agentic_sprawl.deadcode import knip_unused, machete_unused
-from agentic_sprawl.deadpython import (
+from agent_practice_sprawl.apibreaks import griffe_breaks, semver_breaks
+from agent_practice_sprawl.baseline import Baseline, Entry
+from agent_practice_sprawl.compare import compare
+from agent_practice_sprawl.config import Architecture, Config
+from agent_practice_sprawl.deadcode import knip_unused, machete_unused
+from agent_practice_sprawl.deadpython import (
     ARG_LIMIT,
     deptry_unused,
     targets,
     vulture_unused,
 )
-from agentic_sprawl.records import Measurement, SourceResult
-from agentic_sprawl.sources import (
+from agent_practice_sprawl.records import Measurement, SourceResult
+from agent_practice_sprawl.sources import (
     SharedInputs,
     api_break_source,
     dead_code_source,
     section_severity,
 )
-from agentic_sprawl.toolgates import (
+from agent_practice_sprawl.toolgates import (
     API_BREAK,
     API_NOTE_KEY,
     DEAD_CODE,
     UNUSED_DEPENDENCY,
 )
-from agentic_sprawl.tools import ToolResult
+from agent_practice_sprawl.tools import ToolResult
 from test_arch_leftovers import make_cfg as severity_cfg
 from test_history import commit, make_cfg
 
@@ -75,7 +75,7 @@ def fake(
 ) -> None:
     out = tmp_path / f"{env}.out"
     out.write_text(text, encoding="utf-8")
-    monkeypatch.setenv(f"AGENTIC_SPRAWL_{env}", FAKE)
+    monkeypatch.setenv(f"AGENT_PRACTICE_SPRAWL_{env}", FAKE)
     monkeypatch.setenv("FAKE_TOOL_OUTPUT", str(out))
     monkeypatch.setenv("FAKE_TOOL_EXIT", str(code))
 
@@ -139,8 +139,10 @@ def test_rust_break_only_with_the_tool(
 ) -> None:
     root = repo(tmp_path)
     commit(root, {"c/Cargo.toml": '[package]\nname = "crate_x"\n'}, "crate")
-    monkeypatch.setattr("agentic_sprawl.toolgates.shutil.which", lambda _name: None)
-    monkeypatch.delenv("AGENTIC_SPRAWL_SEMVER_CHECKS", raising=False)
+    monkeypatch.setattr(
+        "agent_practice_sprawl.toolgates.shutil.which", lambda _name: None
+    )
+    monkeypatch.delenv("AGENT_PRACTICE_SPRAWL_SEMVER_CHECKS", raising=False)
     quiet = api_break_source(root, cfg_with("crate_x"), shared([]))
     assert isinstance(quiet, SourceResult)
     assert quiet.counts == {API_BREAK: {}}
@@ -168,7 +170,9 @@ def test_absent_tool_unavailable(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     root = repo(tmp_path)
-    monkeypatch.setenv("AGENTIC_SPRAWL_VULTURE", str(tmp_path / "no-such-vulture"))
+    monkeypatch.setenv(
+        "AGENT_PRACTICE_SPRAWL_VULTURE", str(tmp_path / "no-such-vulture")
+    )
     found = dead_code_source(root, cfg_with(), shared(["pkg/a.py"]))
     assert isinstance(found, ToolResult)
     assert not found.ok
@@ -240,7 +244,7 @@ def test_absent_machete_keeps_stored_entries(
     root = repo(tmp_path)
     commit(root, {"Cargo.toml": '[package]\nname = "c"\n'}, "cargo")
     monkeypatch.setattr(shutil, "which", lambda _name: None)
-    monkeypatch.delenv("AGENTIC_SPRAWL_MACHETE", raising=False)
+    monkeypatch.delenv("AGENT_PRACTICE_SPRAWL_MACHETE", raising=False)
     base = stored(UNUSED_DEPENDENCY, **{"Cargo.toml::bar": 1, "a.py::x": 1})
     found = dead_code_source(root, cfg_with(), shared_with(base))
     assert isinstance(found, SourceResult)
@@ -253,7 +257,7 @@ def test_absent_semver_keeps_stored_crate_entries(
     root = repo(tmp_path)
     commit(root, {"c/Cargo.toml": '[package]\nname = "crate_x"\n'}, "crate")
     monkeypatch.setattr(shutil, "which", lambda _name: None)
-    monkeypatch.delenv("AGENTIC_SPRAWL_SEMVER_CHECKS", raising=False)
+    monkeypatch.delenv("AGENT_PRACTICE_SPRAWL_SEMVER_CHECKS", raising=False)
     base = stored(API_BREAK, **{"crate_x::lint: item": 1, "pkg::other": 1})
     found = api_break_source(root, cfg_with("crate_x"), shared_with(base))
     assert isinstance(found, SourceResult)
@@ -331,10 +335,10 @@ def test_deptry_finds_go_to_unused_dependency_and_only_warn(
         f"shutil.copy({str(out)!r}, sys.argv[sys.argv.index('--json-output') + 1])\n",
         encoding="utf-8",
     )
-    monkeypatch.setenv("AGENTIC_SPRAWL_VULTURE", FAKE)
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_VULTURE", FAKE)
     monkeypatch.setenv("FAKE_TOOL_OUTPUT", str(tmp_path / "empty"))
     (tmp_path / "empty").write_text("", encoding="utf-8")
-    monkeypatch.setenv("AGENTIC_SPRAWL_DEPTRY", f"{sys.executable} {report}")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_DEPTRY", f"{sys.executable} {report}")
     found = dead_code_source(root, cfg_with(), shared(["pkg/a.py"]))
     assert isinstance(found, SourceResult)
     assert found.counts == {

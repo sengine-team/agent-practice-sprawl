@@ -8,10 +8,10 @@ import sys
 from typing import TYPE_CHECKING
 
 import pytest
-from agentic_sprawl.cli import main
-from agentic_sprawl.shscan import ShFile, scan_shell, source_edges
-from agentic_sprawl.shtree import read_tree
-from agentic_sprawl.tools import ToolResult
+from agent_practice_sprawl.cli import main
+from agent_practice_sprawl.shscan import ShFile, scan_shell, source_edges
+from agent_practice_sprawl.shtree import read_tree
+from agent_practice_sprawl.tools import ToolResult
 from conftest import FIXTURES
 
 if TYPE_CHECKING:
@@ -86,7 +86,7 @@ def test_calls_skip_strings_and_comments() -> None:
 def test_missing_shfmt_is_tool_unavailable(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.setenv("AGENTIC_SPRAWL_SHFMT", "/nonexistent/shfmt")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_SHFMT", "/nonexistent/shfmt")
     scan = scan_shell(ROOT, ["main.sh"])
     assert isinstance(scan, ToolResult)
     assert not scan.ok
@@ -102,7 +102,7 @@ def test_posix_sh_file_scans(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) ->
         f"open({str(log)!r}, 'a').write(' '.join(sys.argv[1:]) + '\\n')\n"
         "sys.exit(subprocess.run(['shfmt', *sys.argv[1:]]).returncode)"
     )
-    monkeypatch.setenv("AGENTIC_SPRAWL_SHFMT", _fake_shfmt(tmp_path, body))
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_SHFMT", _fake_shfmt(tmp_path, body))
     scan = _scan(["posix.sh", "main.sh"])
     assert [f.name for f in scan["posix.sh"].functions] == ["say"]
     assert ("say", 9) in scan["posix.sh"].calls
@@ -151,7 +151,7 @@ def test_tool_that_exits_1_without_a_parse_error_is_unavailable(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     body = "sys.stderr.write('mise ERROR cannot fetch shfmt\\n'); sys.exit(1)"
-    monkeypatch.setenv("AGENTIC_SPRAWL_SHFMT", _fake_shfmt(tmp_path, body))
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_SHFMT", _fake_shfmt(tmp_path, body))
     scan = scan_shell(ROOT, ["main.sh"])
     assert isinstance(scan, ToolResult)
     assert "mise ERROR cannot fetch shfmt" in scan.error
@@ -166,7 +166,7 @@ def test_tool_noise_on_stderr_stays_out_of_the_json(
         "sys.stderr.write('mise WARN noise\\n'); sys.stderr.flush()\n"
         "sys.exit(subprocess.run(['shfmt', *sys.argv[1:]]).returncode)"
     )
-    monkeypatch.setenv("AGENTIC_SPRAWL_SHFMT", _fake_shfmt(tmp_path, body))
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_SHFMT", _fake_shfmt(tmp_path, body))
     scan = _scan(["main.sh"])
     assert scan["main.sh"].sources == ("lib/greet.sh", "lib/util.sh")
 

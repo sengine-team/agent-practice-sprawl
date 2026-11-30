@@ -9,8 +9,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from agentic_sprawl.config import Config, Hygiene, Module
-from agentic_sprawl.graph import (
+from agent_practice_sprawl.config import Config, Hygiene, Module
+from agent_practice_sprawl.graph import (
     GRIMP_DEFAULT,
     GRIMP_TIMEOUT,
     FileEdge,
@@ -21,7 +21,7 @@ from agentic_sprawl.graph import (
     python_packages,
     ts_file_edges,
 )
-from agentic_sprawl.tools import ToolResult
+from agent_practice_sprawl.tools import ToolResult
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -95,7 +95,7 @@ def test_python_fixture_gives_cross_module_edge(
     argv_file = root.parent / "argv.json"
     use_fake(
         monkeypatch,
-        "AGENTIC_SPRAWL_GRIMP",
+        "AGENT_PRACTICE_SPRAWL_GRIMP",
         FIXTURES / "grimp-edges.json",
         FAKE_TOOL_ARGV=str(argv_file),
     )
@@ -155,7 +155,7 @@ def test_edges_outside_tracked_files_are_dropped(
             }
         )
     )
-    use_fake(monkeypatch, "AGENTIC_SPRAWL_GRIMP", output)
+    use_fake(monkeypatch, "AGENT_PRACTICE_SPRAWL_GRIMP", output)
     cfg = make_cfg(tests=("**/test_*.py",))
     assert python_file_edges(root, cfg) == [
         FileEdge("src/shop/cli.py", "src/shop/api.py")
@@ -182,7 +182,12 @@ def test_repo_root_is_source_root_without_src(
     argv_file = tmp_path / "argv.json"
     output = tmp_path / "edges.json"
     output.write_text('{"edges": []}')
-    use_fake(monkeypatch, "AGENTIC_SPRAWL_GRIMP", output, FAKE_TOOL_ARGV=str(argv_file))
+    use_fake(
+        monkeypatch,
+        "AGENT_PRACTICE_SPRAWL_GRIMP",
+        output,
+        FAKE_TOOL_ARGV=str(argv_file),
+    )
     assert python_file_edges(root, make_cfg()) == []
     assert json.loads(argv_file.read_text(encoding="utf-8")) == [
         "--package",
@@ -207,7 +212,12 @@ def test_mixed_repo_finds_packages_outside_src(
     argv_file = tmp_path / "argv.json"
     output = tmp_path / "edges.json"
     output.write_text('{"edges": [["tool/a.py", "tool/b.py"]]}')
-    use_fake(monkeypatch, "AGENTIC_SPRAWL_GRIMP", output, FAKE_TOOL_ARGV=str(argv_file))
+    use_fake(
+        monkeypatch,
+        "AGENT_PRACTICE_SPRAWL_GRIMP",
+        output,
+        FAKE_TOOL_ARGV=str(argv_file),
+    )
     assert python_file_edges(root, make_cfg()) == [FileEdge("tool/a.py", "tool/b.py")]
     assert json.loads(argv_file.read_text(encoding="utf-8")) == [
         "--package",
@@ -227,7 +237,12 @@ def test_packages_in_src_and_root_are_both_used(
     argv_file = tmp_path / "argv.json"
     output = tmp_path / "edges.json"
     output.write_text('{"edges": []}')
-    use_fake(monkeypatch, "AGENTIC_SPRAWL_GRIMP", output, FAKE_TOOL_ARGV=str(argv_file))
+    use_fake(
+        monkeypatch,
+        "AGENT_PRACTICE_SPRAWL_GRIMP",
+        output,
+        FAKE_TOOL_ARGV=str(argv_file),
+    )
     assert python_file_edges(root, make_cfg()) == []
     assert json.loads(argv_file.read_text(encoding="utf-8")) == [
         "--package",
@@ -245,7 +260,7 @@ def test_no_python_packages_skips_the_tool(
     tmp_path: Path,
 ) -> None:
     root = git_repo({"script.py": "print(1)\n"})
-    monkeypatch.setenv("AGENTIC_SPRAWL_GRIMP", str(tmp_path / "no-such-grimp"))
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_GRIMP", str(tmp_path / "no-such-grimp"))
     assert python_file_edges(root, make_cfg()) == []
 
 
@@ -298,7 +313,12 @@ def test_generated_and_vendored_files_never_reach_grimp(
     argv_file = tmp_path / "argv.json"
     output = tmp_path / "edges.json"
     output.write_text('{"edges": [["app/a.py", "third_party/vend/v.py"]]}')
-    use_fake(monkeypatch, "AGENTIC_SPRAWL_GRIMP", output, FAKE_TOOL_ARGV=str(argv_file))
+    use_fake(
+        monkeypatch,
+        "AGENT_PRACTICE_SPRAWL_GRIMP",
+        output,
+        FAKE_TOOL_ARGV=str(argv_file),
+    )
     cfg = replace(make_cfg(), vendor=("third_party/**",))
     assert python_file_edges(root, cfg) == []
     assert json.loads(argv_file.read_text(encoding="utf-8")) == [
@@ -314,7 +334,7 @@ def test_grimp_unavailable_returns_failed_result(
     tmp_path: Path,
 ) -> None:
     root = git_repo(sample_files(PY_SAMPLE))
-    monkeypatch.setenv("AGENTIC_SPRAWL_GRIMP", str(tmp_path / "no-such-grimp"))
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_GRIMP", str(tmp_path / "no-such-grimp"))
     result = python_file_edges(root, make_cfg())
     assert isinstance(result, ToolResult)
     assert not result.ok
@@ -342,7 +362,7 @@ def test_garbage_grimp_output_is_unparseable_not_a_crash(
     root = git_repo(sample_files(PY_SAMPLE))
     output = tmp_path / "bad.json"
     output.write_text(text)
-    use_fake(monkeypatch, "AGENTIC_SPRAWL_GRIMP", output)
+    use_fake(monkeypatch, "AGENT_PRACTICE_SPRAWL_GRIMP", output)
     result = python_file_edges(root, make_cfg())
     assert result == ToolResult(ok=False, stdout="", error="grimp: unparseable output")
 
@@ -354,7 +374,7 @@ def test_ts_fixture_keeps_local_drops_npm(
     argv_file = root.parent / "argv.json"
     use_fake(
         monkeypatch,
-        "AGENTIC_SPRAWL_DEPCRUISE",
+        "AGENT_PRACTICE_SPRAWL_DEPCRUISE",
         FIXTURES / "depcruise.json",
         FAKE_TOOL_ARGV=str(argv_file),
     )
@@ -410,7 +430,10 @@ def test_ts_nested_app_tsconfig_preferred_and_paths_repo_relative(
         )
     )
     use_fake(
-        monkeypatch, "AGENTIC_SPRAWL_DEPCRUISE", output, FAKE_TOOL_ARGV=str(argv_file)
+        monkeypatch,
+        "AGENT_PRACTICE_SPRAWL_DEPCRUISE",
+        output,
+        FAKE_TOOL_ARGV=str(argv_file),
     )
     assert ts_file_edges(root, make_cfg()) == [
         FileEdge("web/src/a.ts", "web/src/b.tsx")
@@ -429,7 +452,7 @@ def test_zero_modules_with_ts_files_is_tool_failure(
     root = git_repo(sample_files(TS_SAMPLE))
     output = tmp_path / "dc.json"
     output.write_text('{"modules": [], "summary": {}}')
-    use_fake(monkeypatch, "AGENTIC_SPRAWL_DEPCRUISE", output)
+    use_fake(monkeypatch, "AGENT_PRACTICE_SPRAWL_DEPCRUISE", output)
     result = ts_file_edges(root, make_cfg())
     assert isinstance(result, ToolResult)
     assert not result.ok
@@ -442,7 +465,9 @@ def test_no_ts_files_skips_the_tool(
     tmp_path: Path,
 ) -> None:
     root = git_repo({"tsconfig.json": "{}", "a.py": ""})
-    monkeypatch.setenv("AGENTIC_SPRAWL_DEPCRUISE", str(tmp_path / "no-such-tool"))
+    monkeypatch.setenv(
+        "AGENT_PRACTICE_SPRAWL_DEPCRUISE", str(tmp_path / "no-such-tool")
+    )
     assert ts_file_edges(root, make_cfg()) == []
 
 
@@ -459,7 +484,7 @@ def test_garbage_depcruise_output_is_unparseable_not_a_crash(
     root = git_repo(sample_files(TS_SAMPLE))
     output = tmp_path / "bad.json"
     output.write_text(text)
-    use_fake(monkeypatch, "AGENTIC_SPRAWL_DEPCRUISE", output)
+    use_fake(monkeypatch, "AGENT_PRACTICE_SPRAWL_DEPCRUISE", output)
     result = ts_file_edges(root, make_cfg())
     assert result == ToolResult(
         ok=False, stdout="", error="dependency-cruiser: unparseable output"
@@ -471,7 +496,7 @@ def test_garbage_depcruise_output_is_unparseable_not_a_crash(
 def test_real_grimp_on_sample_repo(
     git_repo: Callable[[dict[str, str]], Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.delenv("AGENTIC_SPRAWL_GRIMP", raising=False)
+    monkeypatch.delenv("AGENT_PRACTICE_SPRAWL_GRIMP", raising=False)
     root = git_repo(sample_files(PY_SAMPLE))
     assert python_file_edges(root, make_cfg()) == fixture_edges()
     assert not (root / ".grimp_cache").exists()
@@ -519,7 +544,12 @@ def test_packages_under_plugin_scripts_folders_are_found(
     output.write_text(
         json.dumps({"edges": [[e.importer, e.imported] for e in PLUGIN_EDGES]})
     )
-    use_fake(monkeypatch, "AGENTIC_SPRAWL_GRIMP", output, FAKE_TOOL_ARGV=str(argv_file))
+    use_fake(
+        monkeypatch,
+        "AGENT_PRACTICE_SPRAWL_GRIMP",
+        output,
+        FAKE_TOOL_ARGV=str(argv_file),
+    )
     cfg = make_cfg(tests=PLUGIN_TESTS)
     assert python_file_edges(root, cfg) == PLUGIN_EDGES
     assert json.loads(argv_file.read_text(encoding="utf-8")) == [
@@ -578,7 +608,12 @@ def test_python_roots_add_an_import_root_detection_misses(
     argv_file = tmp_path / "argv.json"
     output = tmp_path / "edges.json"
     output.write_text('{"edges": []}')
-    use_fake(monkeypatch, "AGENTIC_SPRAWL_GRIMP", output, FAKE_TOOL_ARGV=str(argv_file))
+    use_fake(
+        monkeypatch,
+        "AGENT_PRACTICE_SPRAWL_GRIMP",
+        output,
+        FAKE_TOOL_ARGV=str(argv_file),
+    )
     cfg = make_cfg(python_roots=(f"{GAMMA}/lib",))
     assert python_file_edges(root, cfg) == []
     assert json.loads(argv_file.read_text(encoding="utf-8")) == [
@@ -608,7 +643,7 @@ def test_python_root_package_named_like_a_detected_one_clashes(
 def test_real_grimp_reads_edges_across_plugin_roots(
     git_repo: Callable[[dict[str, str]], Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.delenv("AGENTIC_SPRAWL_GRIMP", raising=False)
+    monkeypatch.delenv("AGENT_PRACTICE_SPRAWL_GRIMP", raising=False)
     root = git_repo({**PLUGINS_REPO, **GAMMA_LIB})
     assert python_file_edges(root, make_cfg(tests=PLUGIN_TESTS)) == PLUGIN_EDGES
     with_root = make_cfg(tests=PLUGIN_TESTS, python_roots=(f"{GAMMA}/lib",))
@@ -688,7 +723,7 @@ def test_ts_default_path_scans_src_alone(
     argv_file = tmp_path / "argv.json"
     use_fake(
         monkeypatch,
-        "AGENTIC_SPRAWL_DEPCRUISE",
+        "AGENT_PRACTICE_SPRAWL_DEPCRUISE",
         FIXTURES / "depcruise.json",
         FAKE_TOOL_ARGV=str(argv_file),
     )

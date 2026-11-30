@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "AGENTIC_SPRAWL_HOOK_HOST=codex python3 -I \"${CLAUDE_PLUGIN_ROOT}/hooks/common/generated_hook.py\"",
+            "command": "AGENT_PRACTICE_SPRAWL_HOOK_HOST=codex python3 -I \"${CLAUDE_PLUGIN_ROOT}/hooks/common/generated_hook.py\"",
             "timeout": 5
           }
         ]
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "AGENTIC_SPRAWL_HOOK_HOST=codex python3 -I \"${CLAUDE_PLUGIN_ROOT}/hooks/common/stop_hook.py\"",
+            "command": "AGENT_PRACTICE_SPRAWL_HOOK_HOST=codex python3 -I \"${CLAUDE_PLUGIN_ROOT}/hooks/common/stop_hook.py\"",
             "timeout": 45
           }
         ]

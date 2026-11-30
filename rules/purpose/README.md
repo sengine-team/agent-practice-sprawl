@@ -2,7 +2,7 @@
 
 Each rule matches a whole function that does one common job by hand. A match
 starts on the function's `def` line (`function` in TypeScript, `fn` in Rust).
-The weekly portfolio scan reads these rules, and so does `agentic-sprawl check`
+The weekly portfolio scan reads these rules, and so does `agent-practice-sprawl check`
 for the `reimplementation` section. Rule ids are `purpose-<purpose>`, with a
 `-ts` or `-rust` suffix for those languages. Python has every purpose.
 
@@ -25,5 +25,5 @@ A match counts only in a function of at most 25 lines, as lizard measures it.
 Helpers are small; a large function that also reads JSON does something else.
 
 Utilities, vendored, generated and test files never count: name the utilities
-in `agentic-sprawl.toml` with `[reuse] utilities = ["src/util/**"]`. A known
-reimplementation is accepted with `agentic-sprawl accept reimplementation <id>`.
+in `agent-practice-sprawl.toml` with `[reuse] utilities = ["src/util/**"]`. A known
+reimplementation is accepted with `agent-practice-sprawl accept reimplementation <id>`.

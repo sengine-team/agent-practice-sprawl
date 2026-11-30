@@ -9,14 +9,14 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from agentic_sprawl.baseline import Baseline, Entry
-from agentic_sprawl.compare import improve
-from agentic_sprawl.config import parse_config
-from agentic_sprawl.functions import FunctionMetric
-from agentic_sprawl.records import Measurement
-from agentic_sprawl.report import info_notes, render_text
-from agentic_sprawl.smells import Smell, load_catalogue
-from agentic_sprawl.smells_python import (
+from agent_practice_sprawl.baseline import Baseline, Entry
+from agent_practice_sprawl.compare import improve
+from agent_practice_sprawl.config import parse_config
+from agent_practice_sprawl.functions import FunctionMetric
+from agent_practice_sprawl.records import Measurement
+from agent_practice_sprawl.report import info_notes, render_text
+from agent_practice_sprawl.smells import Smell, load_catalogue
+from agent_practice_sprawl.smells_python import (
     UNPARSED_NOTES,
     UNPARSED_PATHS,
     UnparsedFiles,
@@ -24,8 +24,8 @@ from agentic_sprawl.smells_python import (
     python_smells,
     restore_unparsed,
 )
-from agentic_sprawl.sources import SharedInputs, smells_python_source
-from agentic_sprawl.tools import ToolResult
+from agent_practice_sprawl.sources import SharedInputs, smells_python_source
+from agent_practice_sprawl.tools import ToolResult
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -75,11 +75,12 @@ def use_fakes(
         row["complexity"] = score
     report = tmp_path / "complexipy.json"
     report.write_text(json.dumps(rows), encoding="utf-8")
-    monkeypatch.setenv("AGENTIC_SPRAWL_RUFF", command(ruff, None, ruff_code))
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_RUFF", command(ruff, None, ruff_code))
     monkeypatch.setenv(
-        "AGENTIC_SPRAWL_PYDOCLINT", command(FIXTURES / "pydoclint-smells.txt", None, 1)
+        "AGENT_PRACTICE_SPRAWL_PYDOCLINT",
+        command(FIXTURES / "pydoclint-smells.txt", None, 1),
     )
-    monkeypatch.setenv("AGENTIC_SPRAWL_COMPLEXIPY", command(None, report))
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_COMPLEXIPY", command(None, report))
 
 
 def run(
@@ -172,7 +173,9 @@ def test_tool_with_all_smells_off_is_not_run(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     use_fakes(monkeypatch, tmp_path)
-    monkeypatch.setenv("AGENTIC_SPRAWL_PYDOCLINT", str(tmp_path / "no-such-pydoclint"))
+    monkeypatch.setenv(
+        "AGENT_PRACTICE_SPRAWL_PYDOCLINT", str(tmp_path / "no-such-pydoclint")
+    )
     cat = catalogue("[smells.doc-signature-mismatch]\nseverity = 'off'\n")
     assert "smell-doc-signature-mismatch" not in run(tmp_path, cat)
 
@@ -205,7 +208,9 @@ def test_ruff_is_isolated_ignores_noqa_and_selects_catalogue_rules(
     run(tmp_path)
     args: list[str] = json.loads(argv.read_text(encoding="utf-8"))
     # complexipy ran last, so look at ruff's call alone.
-    monkeypatch.setenv("AGENTIC_SPRAWL_PYDOCLINT", str(tmp_path / "no-such-pydoclint"))
+    monkeypatch.setenv(
+        "AGENT_PRACTICE_SPRAWL_PYDOCLINT", str(tmp_path / "no-such-pydoclint")
+    )
     ruff_only = catalogue(
         "[smells.doc-signature-mismatch]\nseverity = 'off'\n"
         "[smells.cognitive-complexity]\nseverity = 'off'\n"
@@ -223,7 +228,7 @@ def test_ruff_unavailable_reported(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     use_fakes(monkeypatch, tmp_path)
-    monkeypatch.setenv("AGENTIC_SPRAWL_RUFF", str(tmp_path / "no-such-ruff"))
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_RUFF", str(tmp_path / "no-such-ruff"))
     result = python_smells(tmp_path, FILES, catalogue(), FUNCS)
     assert isinstance(result, ToolResult)
     assert not result.ok
@@ -246,7 +251,7 @@ def test_garbage_output_is_unparseable_not_a_crash(
     bad = tmp_path / "bad.json"
     for text in ("not json", "{}", "[1]", '[{"code": "S110", "filename": 3}]'):
         bad.write_text(text, encoding="utf-8")
-        monkeypatch.setenv("AGENTIC_SPRAWL_RUFF", command(bad, None))
+        monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_RUFF", command(bad, None))
         result = python_smells(tmp_path, FILES, catalogue(), FUNCS)
         assert isinstance(result, ToolResult), text
         assert result.error == "ruff: unparseable output", text
@@ -256,7 +261,7 @@ def test_complexipy_without_report_is_a_failure(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     use_fakes(monkeypatch, tmp_path)
-    monkeypatch.setenv("AGENTIC_SPRAWL_COMPLEXIPY", command(None, None))
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_COMPLEXIPY", command(None, None))
     result = python_smells(tmp_path, FILES, catalogue(), FUNCS)
     assert isinstance(result, ToolResult)
     assert result.error == "complexipy: no report written"
@@ -281,7 +286,7 @@ def test_complexipy_failed_file_is_left_out(
         " exists or check syntax\n",
         encoding="utf-8",
     )
-    monkeypatch.setenv("AGENTIC_SPRAWL_COMPLEXIPY", command(stdout, report, 1))
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_COMPLEXIPY", command(stdout, report, 1))
     argv = tmp_path / "complexipy-argv.json"
     monkeypatch.setenv("FAKE_TOOL_ARGV", str(argv))
     noted = UnparsedFiles()
@@ -308,7 +313,7 @@ def test_complexipy_failure_without_a_named_file_still_fails(
     stdout = tmp_path / "complexipy-out.txt"
     stdout.write_text("error: exploded\n", encoding="utf-8")
     monkeypatch.setenv(
-        "AGENTIC_SPRAWL_COMPLEXIPY",
+        "AGENT_PRACTICE_SPRAWL_COMPLEXIPY",
         command(stdout, tmp_path / "complexipy.json", 1),
     )
     result = python_smells(tmp_path, FILES, catalogue(), FUNCS)
@@ -323,7 +328,7 @@ def test_pydoclint_crash_is_not_a_report(
     use_fakes(monkeypatch, tmp_path)
     crash = tmp_path / "crash.txt"
     crash.write_text("Traceback (most recent call last):\nValueError: boom\n")
-    monkeypatch.setenv("AGENTIC_SPRAWL_PYDOCLINT", command(crash, None, 1))
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_PYDOCLINT", command(crash, None, 1))
     result = python_smells(tmp_path, FILES, catalogue(), FUNCS)
     assert isinstance(result, ToolResult)
     assert result.error.startswith("pydoclint: no report")
@@ -354,7 +359,7 @@ def test_ruff_invalid_syntax_leaves_that_file_out(
     use_fakes(monkeypatch, tmp_path)
     _with_ruff_syntax_error(tmp_path)
     monkeypatch.setenv(
-        "AGENTIC_SPRAWL_RUFF", command(tmp_path / "syntax.json", None, 1)
+        "AGENT_PRACTICE_SPRAWL_RUFF", command(tmp_path / "syntax.json", None, 1)
     )
     noted = UnparsedFiles()
     result = python_smells(tmp_path, FILES, catalogue(), FUNCS, unparsed=noted)
@@ -375,7 +380,7 @@ def test_pydoclint_doc002_leaves_that_file_out(
         + "b.py:0: DOC002: Syntax errors; cannot parse this Python file.\n",
         encoding="utf-8",
     )
-    monkeypatch.setenv("AGENTIC_SPRAWL_PYDOCLINT", command(broken, None, 1))
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_PYDOCLINT", command(broken, None, 1))
     noted = UnparsedFiles()
     result = python_smells(tmp_path, FILES, catalogue(), FUNCS, unparsed=noted)
     assert not isinstance(result, ToolResult)
@@ -389,7 +394,7 @@ def test_skipped_file_keeps_baseline_when_every_feeding_tool_skipped(
     use_fakes(monkeypatch, tmp_path)
     _with_ruff_syntax_error(tmp_path)
     monkeypatch.setenv(
-        "AGENTIC_SPRAWL_RUFF", command(tmp_path / "syntax.json", None, 1)
+        "AGENT_PRACTICE_SPRAWL_RUFF", command(tmp_path / "syntax.json", None, 1)
     )
     doc = tmp_path / "doc002.txt"
     doc.write_text(
@@ -397,7 +402,7 @@ def test_skipped_file_keeps_baseline_when_every_feeding_tool_skipped(
         + "b.py:0: DOC002: Syntax errors; cannot parse this Python file.\n",
         encoding="utf-8",
     )
-    monkeypatch.setenv("AGENTIC_SPRAWL_PYDOCLINT", command(doc, None, 1))
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_PYDOCLINT", command(doc, None, 1))
     cat = catalogue()
     baseline = Baseline(
         sections={
@@ -503,7 +508,7 @@ def test_listed_file_that_does_not_exist_fails(
 def test_no_python_files_runs_nothing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("AGENTIC_SPRAWL_RUFF", str(tmp_path / "no-such-ruff"))
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_RUFF", str(tmp_path / "no-such-ruff"))
     result = python_smells(tmp_path, ["notes.md"], catalogue(), [])
     assert result
     assert isinstance(result, dict)
@@ -514,7 +519,7 @@ def test_no_python_files_runs_nothing(
 @pytest.mark.skipif(shutil.which("uvx") is None, reason="uvx is not on PATH")
 def test_real_tools_on_sample(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     for name in ("RUFF", "PYDOCLINT", "COMPLEXIPY"):
-        monkeypatch.delenv(f"AGENTIC_SPRAWL_{name}", raising=False)
+        monkeypatch.delenv(f"AGENT_PRACTICE_SPRAWL_{name}", raising=False)
     shutil.copytree(SAMPLE, tmp_path / "repo")
     root = tmp_path / "repo"
     subprocess.run(["git", "init", "-q"], cwd=root, check=True)
@@ -542,7 +547,7 @@ def fake_uvx(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     )
     script.chmod(0o755)
     monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
-    monkeypatch.delenv("AGENTIC_SPRAWL_PYDOCLINT", raising=False)
+    monkeypatch.delenv("AGENT_PRACTICE_SPRAWL_PYDOCLINT", raising=False)
     return record
 
 
@@ -606,7 +611,9 @@ def test_ruff_gets_no_target_version(
     )
     argv = tmp_path / "argv.json"
     monkeypatch.setenv("FAKE_TOOL_ARGV", str(argv))
-    monkeypatch.setenv("AGENTIC_SPRAWL_PYDOCLINT", str(tmp_path / "no-such-pydoclint"))
+    monkeypatch.setenv(
+        "AGENT_PRACTICE_SPRAWL_PYDOCLINT", str(tmp_path / "no-such-pydoclint")
+    )
     ruff_only = catalogue(
         "[smells.doc-signature-mismatch]\nseverity = 'off'\n"
         "[smells.cognitive-complexity]\nseverity = 'off'\n"
@@ -646,7 +653,7 @@ def test_real_tools_parse_python_314_syntax(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     for name in ("RUFF", "PYDOCLINT", "COMPLEXIPY"):
-        monkeypatch.delenv(f"AGENTIC_SPRAWL_{name}", raising=False)
+        monkeypatch.delenv(f"AGENT_PRACTICE_SPRAWL_{name}", raising=False)
     (tmp_path / "pyproject.toml").write_text(
         '[project]\nname = "x"\nrequires-python = ">=3.14"\n', encoding="utf-8"
     )

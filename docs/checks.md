@@ -5,7 +5,7 @@ created: 2026-11-28
 last_verified: 2026-11-28
 ---
 
-# Agentic Sprawl check reference
+# Agent Practice Sprawl check reference
 
 Use this reference to look up what each check measures, when it runs, and how to
 configure its findings. The [usage guide](usage.md) explains how to run a check and read
@@ -21,13 +21,13 @@ baseline settings.
 - [Reuse and dependency licenses](#reuse-a-library-before-writing-one-and-check-its-license-first)
 - [Plans](#plans-are-linted-for-a-complexity-budget-and-a-library-search) and [decision records](#decision-records-are-linted-when-docsadr-exists)
 
-The [Agentic Sprawl skill](../skills/agentic-sprawl/SKILL.md) lists finding names and ways to address them.
+The [Agent Practice Sprawl skill](../skills/agent-practice-sprawl/SKILL.md) lists finding names and ways to address them.
 
 ## Agent Index
 
 - **Kind:** reference
 - **Status:** active
-- **Read when:** investigating an Agentic Sprawl finding, selecting checks, or diagnosing an unavailable measuring tool.
+- **Read when:** investigating an Agent Practice Sprawl finding, selecting checks, or diagnosing an unavailable measuring tool.
 - **Search terms:** check --full, check --strict, tool-unavailable, smells, architecture, dependencies, licenses, reuse, plan-lint, adr-lint
 
 ## Measuring tools are pinned by version
@@ -36,38 +36,38 @@ The [Agentic Sprawl skill](../skills/agentic-sprawl/SKILL.md) lists finding name
 code, `grimp==3.20` with `dependency-cruiser@18.9.0` for imports, and
 `uvx --from ast-grep-cli==0.51.3 ast-grep` for imports by name and public surface. A tool that is missing or
 offline gives a `tool-unavailable` warning for its sections. It never counts as a pass. The
-environment variables `AGENTIC_SPRAWL_LIZARD`, `AGENTIC_SPRAWL_JSCPD`, `AGENTIC_SPRAWL_GRIMP`,
-`AGENTIC_SPRAWL_DEPCRUISE` and `AGENTIC_SPRAWL_ASTGREP` replace each tool's command.
+environment variables `AGENT_PRACTICE_SPRAWL_LIZARD`, `AGENT_PRACTICE_SPRAWL_JSCPD`, `AGENT_PRACTICE_SPRAWL_GRIMP`,
+`AGENT_PRACTICE_SPRAWL_DEPCRUISE` and `AGENT_PRACTICE_SPRAWL_ASTGREP` replace each tool's command.
 
-`agentic-sprawl sh-scan` reads shell scripts with `shfmt --to-json`: `shfmt` from `PATH`, else
-`mise x shfmt@3.14.1 -- shfmt`. `AGENTIC_SPRAWL_SHFMT` replaces the command. A missing `shfmt` is a
+`agent-practice-sprawl sh-scan` reads shell scripts with `shfmt --to-json`: `shfmt` from `PATH`, else
+`mise x shfmt@3.14.1 -- shfmt`. `AGENT_PRACTICE_SPRAWL_SHFMT` replaces the command. A missing `shfmt` is a
 `tool-unavailable` warning and exit 2, never a pass.
 
 The smell tools are pinned the same way: `uvx ruff@0.17.6`, `uvx pydoclint==0.12.0` and
 `uvx complexipy==9.0.0` for Python, and ESLint 10.15.0 with eslint-plugin-sonarjs 4.2.2 and
-typescript-eslint 8.73.0 through `npx` for TypeScript and JavaScript. `AGENTIC_SPRAWL_RUFF`,
-`AGENTIC_SPRAWL_PYDOCLINT`, `AGENTIC_SPRAWL_COMPLEXIPY` and `AGENTIC_SPRAWL_ESLINT` replace them.
+typescript-eslint 8.73.0 through `npx` for TypeScript and JavaScript. `AGENT_PRACTICE_SPRAWL_RUFF`,
+`AGENT_PRACTICE_SPRAWL_PYDOCLINT`, `AGENT_PRACTICE_SPRAWL_COMPLEXIPY` and `AGENT_PRACTICE_SPRAWL_ESLINT` replace them.
 pydoclint parses with the Python that runs it, so it runs as `uvx --python X.Y` with the minimum
 of `requires-python` in the repo's `pyproject.toml`, when there is one. ruff and complexipy have
 their own parsers and read every Python version's syntax.
 
-Agentic Sprawl reads definitions for the architecture checks from universal-ctags when `ctags` is
+Agent Practice Sprawl reads definitions for the architecture checks from universal-ctags when `ctags` is
 on `PATH`. Otherwise it runs `tools/symbols_dump.py` using
 `uv run --no-project --with tree-sitter-language-pack==1.25.2`. Both extract definitions
 for Python, TypeScript, JavaScript and Rust.
 
-Run `agentic-sprawl warm` with network access to cache the Python, TypeScript, TSX, JavaScript,
+Run `agent-practice-sprawl warm` with network access to cache the Python, TypeScript, TSX, JavaScript,
 and Rust grammars for offline use. When the architecture check needs a grammar and cannot
-download it, Agentic Sprawl reports `tool-unavailable` and points to `agentic-sprawl warm`.
-`AGENTIC_SPRAWL_SYMBOLS=ctags` or `AGENTIC_SPRAWL_SYMBOLS=tree-sitter` selects one tool. Any other value
-makes the source unavailable. `AGENTIC_SPRAWL_CTAGS` and `AGENTIC_SPRAWL_TREE_SITTER` replace their commands.
+download it, Agent Practice Sprawl reports `tool-unavailable` and points to `agent-practice-sprawl warm`.
+`AGENT_PRACTICE_SPRAWL_SYMBOLS=ctags` or `AGENT_PRACTICE_SPRAWL_SYMBOLS=tree-sitter` selects one tool. Any other value
+makes the source unavailable. `AGENT_PRACTICE_SPRAWL_CTAGS` and `AGENT_PRACTICE_SPRAWL_TREE_SITTER` replace their commands.
 
 `check --strict` exits 1 in any mode when a fast source is unavailable or timed out, and names the
 sources on stderr. A gate such as `make test` uses it so a missing tool cannot pass silently. Without
 `--strict` the missing tool is only a `tool-unavailable` warning, and the Stop hook stays that way.
 
 jscpd always gets `--min-tokens 50` and `--min-lines <dup_min_lines>` as appended arguments, so they
-also apply under a `AGENTIC_SPRAWL_JSCPD` override. The smallest copied block is `dup_min_lines` in
+also apply under a `AGENT_PRACTICE_SPRAWL_JSCPD` override. The smallest copied block is `dup_min_lines` in
 `[growth]`: `init` proposes 8, and the built-in default for a config without the key is 12.
 
 ## Code smells are ratcheted per smell, and every one starts as a warning
@@ -299,12 +299,12 @@ does not know is `avoid`.
 
 ### Search for a library before building one
 
-Run `agentic-sprawl library-search` before writing a module of more than about 150 lines, and before
+Run `agent-practice-sprawl library-search` before writing a module of more than about 150 lines, and before
 writing anything that parses, talks to another process, authenticates, retries, handles files or
 handles time:
 
 ```bash
-agentic-sprawl library-search --terms "retry backoff" --need "retry flaky HTTP calls" --out docs/library-search/retry.md
+agent-practice-sprawl library-search --terms "retry backoff" --need "retry flaky HTTP calls" --out docs/library-search/retry.md
 ```
 
 It queries PyPI, npm and crates.io by default. To add GitHub, name every source you want:
@@ -318,13 +318,13 @@ pinned tools on first use, such as pip-licenses, license-checker-rseidelsohn, Sc
 jscpd and lizard.
 
 A term that names a repo under the portfolio roots is refused before any request. The command reads
-those roots from `--roots <repo folders>`, or else from `$XDG_CONFIG_HOME/agentic-sprawl/portfolio.toml`
-(`~/.config/agentic-sprawl/portfolio.toml` when the variable is unset). `--roots` takes precedence.
+those roots from `--roots <repo folders>`, or else from `$XDG_CONFIG_HOME/agent-practice-sprawl/portfolio.toml`
+(`~/.config/agent-practice-sprawl/portfolio.toml` when the variable is unset). `--roots` takes precedence.
 With neither, the command exits 2 and asks for them.
 
 ### Weekly proposals: copied library files and known vulnerabilities
 
-`agentic-sprawl portfolio` adds two proposals to its weekly report:
+`agent-practice-sprawl portfolio` adds two proposals to its weekly report:
 
 - **`copied-library-file`.** ScanCode reads each repo's files at `HEAD` from a copy outside the
   repo. A file is proposed when it carries a copyright line from a holder that `[reuse]
@@ -338,7 +338,7 @@ With neither, the command exits 2 and asks for them.
 
 ## Plans are linted for a complexity budget and a library search
 
-`agentic-sprawl plan-lint [--all]` checks the plan files that match `[plans] globs` (default
+`agent-practice-sprawl plan-lint [--all]` checks the plan files that match `[plans] globs` (default
 `["docs/**/plans/*.md"]`). Only plans that differ from `HEAD`, are untracked, or were added or changed in
 commits on the branch since its merge base with the base branch (`[growth] base`, else
 `origin/HEAD`, `main`, `master`, the same base `diff-size` uses) are checked, so old plans never
@@ -359,12 +359,12 @@ base, so each of its approval lines warns as added. A plan needs a `## Complexit
 modules at most 3, no new services, protocols or abstraction layers), a `## Library search` that
 links an existing report or says `not needed: <reason>`, no `[NEEDS CLARIFICATION]` marker, a
 valid `## Units` table (`id | title | modules | depends_on | skeleton | check`, a skeleton row when
-it lists several units, module names from `agentic-sprawl.toml`) whenever it has a `## Units` section, and `Surprises`, `Decision log` and `Outcomes`
-sections whenever it has `## Progress`. The lint code is in `scripts/lib/agentic_sprawl/planlint.py`.
+it lists several units, module names from `agent-practice-sprawl.toml`) whenever it has a `## Units` section, and `Surprises`, `Decision log` and `Outcomes`
+sections whenever it has `## Progress`. The lint code is in `scripts/lib/agent_practice_sprawl/planlint.py`.
 
 ## Decision records are linted when `docs/adr/` exists
 
-`agentic-sprawl adr-lint` checks every `docs/adr/*.md` whose name starts with a digit; `check` runs
+`agent-practice-sprawl adr-lint` checks every `docs/adr/*.md` whose name starts with a digit; `check` runs
 the same lint whenever the folder exists, and each problem is an `adr` fail finding. Names that
 start with a letter, such as `README.md` or `template.md`, are skipped; other digit-led names must
 read `NNNN-kebab-title.md` (4 digits) and carry unique numbers. Two records made in parallel
@@ -372,7 +372,7 @@ worktrees with the same number fail after the merge, and the detail names the ne
 Front matter between `---` lines needs `status: proposed | accepted | superseded | rejected` and
 `date: YYYY-MM-DD`. A superseded record needs `superseded_by: NNNN` naming an existing record. A
 rejected record that lists `paths:` (as `- item` lines or `[a, b]`) must have them all within one
-`[[rejected]]` entry in `agentic-sprawl.toml` (a subset of that entry's globs), or name the entry with
+`[[rejected]]` entry in `agent-practice-sprawl.toml` (a subset of that entry's globs), or name the entry with
 `rejected: <name>`, in which case the paths must be a subset of that entry's. Front matter is read
 with a small standard-library parser: a leading BOM and trailing ` # comments` are ignored, unknown
-keys are ignored, and a repeated key fails. The code is `scripts/lib/agentic_sprawl/adrlint.py` and `adrfront.py`.
+keys are ignored, and a repeated key fails. The code is `scripts/lib/agent_practice_sprawl/adrlint.py` and `adrfront.py`.

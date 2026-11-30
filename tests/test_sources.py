@@ -7,20 +7,20 @@ from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from agentic_sprawl import sources
-from agentic_sprawl.config import Boundary, Config, Hygiene, Module, Severity
-from agentic_sprawl.functions import FunctionMetric
-from agentic_sprawl.graph import (
+from agent_practice_sprawl import sources
+from agent_practice_sprawl.config import Boundary, Config, Hygiene, Module, Severity
+from agent_practice_sprawl.functions import FunctionMetric
+from agent_practice_sprawl.graph import (
     EDGE_IMPORTERS,
     GRAPH_NOTES,
     FileEdge,
     Package,
     PythonPackages,
 )
-from agentic_sprawl.measure import measure, measurement_to_json
-from agentic_sprawl.records import SourceResult
-from agentic_sprawl.repo_checks import run_boundaries
-from agentic_sprawl.sources import (
+from agent_practice_sprawl.measure import measure, measurement_to_json
+from agent_practice_sprawl.records import SourceResult
+from agent_practice_sprawl.repo_checks import run_boundaries
+from agent_practice_sprawl.sources import (
     ALL_IDS_PREFIX,
     REGISTRY,
     UNPACKAGED_PYTHON,
@@ -29,14 +29,14 @@ from agentic_sprawl.sources import (
     run_sources,
     section_severity,
 )
-from agentic_sprawl.tools import ToolResult, run_tool, tool_deadline
+from agent_practice_sprawl.tools import ToolResult, run_tool, tool_deadline
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
     import pytest
-    from agentic_sprawl.baseline import Counts
-    from agentic_sprawl.scope_measure import ScopeInputs
+    from agent_practice_sprawl.baseline import Counts
+    from agent_practice_sprawl.scope_measure import ScopeInputs
 
 
 def make_cfg(
@@ -405,13 +405,13 @@ FAKE_TOOL = f"{sys.executable} {Path(__file__).parent / 'fixtures' / 'fake_tool.
 def test_timed_out_tool_is_stopped_at_the_slice(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("AGENTIC_SPRAWL_SLOW", FAKE_TOOL)
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_SLOW", FAKE_TOOL)
     monkeypatch.setenv("FAKE_TOOL_SLEEP", "10")
     finished = threading.Event()
     seen: list[ToolResult] = []
 
     def slow(root: Path, _cfg: Config, _shared: SharedInputs) -> ToolResult:
-        result = run_tool("AGENTIC_SPRAWL_SLOW", ("false",), [], root, 15)
+        result = run_tool("AGENT_PRACTICE_SPRAWL_SLOW", ("false",), [], root, 15)
         seen.append(result)
         finished.set()
         return result

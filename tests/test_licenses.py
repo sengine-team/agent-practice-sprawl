@@ -8,32 +8,32 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from agentic_sprawl.baseline import Baseline
-from agentic_sprawl.compare import compare
-from agentic_sprawl.config import ConfigError, parse_config
-from agentic_sprawl.records import Measurement, SourceResult
-from agentic_sprawl.reuse.cargo_licenses import parse_cargo_metadata
-from agentic_sprawl.reuse.license_inventory import (
+from agent_practice_sprawl.baseline import Baseline
+from agent_practice_sprawl.compare import compare
+from agent_practice_sprawl.config import ConfigError, parse_config
+from agent_practice_sprawl.records import Measurement, SourceResult
+from agent_practice_sprawl.reuse.cargo_licenses import parse_cargo_metadata
+from agent_practice_sprawl.reuse.license_inventory import (
     LICENSE_CHECKER_VERSION,
     PIP_LICENSES_VERSION,
     EcosystemLicenses,
     ecosystem_inventory,
 )
-from agentic_sprawl.reuse.license_parsers import (
+from agent_practice_sprawl.reuse.license_parsers import (
     parse_license_checker,
     parse_pip_licenses,
 )
-from agentic_sprawl.reuse.license_policy import LicensePolicy
-from agentic_sprawl.reuse.license_table import SHIPS, load_table
-from agentic_sprawl.reuse.licenses import build_report, license_rows
-from agentic_sprawl.reuse.manifests import ECOSYSTEMS, direct_dependencies
-from agentic_sprawl.reuse.spdx import judge, verdict
-from agentic_sprawl.sources import REGISTRY, SharedInputs
-from agentic_sprawl.tools import ToolResult
+from agent_practice_sprawl.reuse.license_policy import LicensePolicy
+from agent_practice_sprawl.reuse.license_table import SHIPS, load_table
+from agent_practice_sprawl.reuse.licenses import build_report, license_rows
+from agent_practice_sprawl.reuse.manifests import ECOSYSTEMS, direct_dependencies
+from agent_practice_sprawl.reuse.spdx import judge, verdict
+from agent_practice_sprawl.sources import REGISTRY, SharedInputs
+from agent_practice_sprawl.tools import ToolResult
 
 if TYPE_CHECKING:
-    from agentic_sprawl.config import Config
-    from agentic_sprawl.reuse.registry import Run
+    from agent_practice_sprawl.config import Config
+    from agent_practice_sprawl.reuse.registry import Run
 
 TABLE = load_table()
 FIXTURES = Path(__file__).parent / "fixtures" / "licenses"
@@ -429,9 +429,13 @@ def test_inventory_runs_each_ecosystem_tool_read_only(
     (repo / "package.json").write_text('{"name": "app"}')
     (repo / "node_modules").mkdir()
     tools.mkdir()
-    monkeypatch.setenv("AGENTIC_SPRAWL_PIP_LICENSES", str(_fake(tools, "pip", PIP)))
-    monkeypatch.setenv("AGENTIC_SPRAWL_CARGO", str(_fake(tools, "cargo", CARGO)))
-    monkeypatch.setenv("AGENTIC_SPRAWL_LICENSE_CHECKER", str(_fake(tools, "lc", NPM)))
+    monkeypatch.setenv(
+        "AGENT_PRACTICE_SPRAWL_PIP_LICENSES", str(_fake(tools, "pip", PIP))
+    )
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_CARGO", str(_fake(tools, "cargo", CARGO)))
+    monkeypatch.setenv(
+        "AGENT_PRACTICE_SPRAWL_LICENSE_CHECKER", str(_fake(tools, "lc", NPM))
+    )
     assert _read(repo, "python").licenses["python:pyyaml"] == "MIT License"
     assert _read(repo, "rust").licenses["rust:serde"] == "MIT OR Apache-2.0"
     npm = _read(repo, "npm").licenses
@@ -487,7 +491,7 @@ def test_an_npm_install_that_left_no_packages_is_unavailable(
     (tmp_path / "node_modules" / ".cache").mkdir(parents=True)
     (tmp_path / "node_modules" / ".pnpm").mkdir()
     monkeypatch.setenv(
-        "AGENTIC_SPRAWL_LICENSE_CHECKER", str(_fake(tmp_path, "lc", "{}"))
+        "AGENT_PRACTICE_SPRAWL_LICENSE_CHECKER", str(_fake(tmp_path, "lc", "{}"))
     )
     result = licenses_source("npm")(
         tmp_path, cfg("permissive"), SharedInputs(files=[], test_files=[])
@@ -508,7 +512,9 @@ def test_some_npm_packages_missing_is_a_warning(
     installed.mkdir(parents=True)
     (installed / "package.json").write_text("{}")
     lc = json.dumps({"@dnd-kit/core@6.3.1": {"licenses": "MIT"}})
-    monkeypatch.setenv("AGENTIC_SPRAWL_LICENSE_CHECKER", str(_fake(tmp_path, "lc", lc)))
+    monkeypatch.setenv(
+        "AGENT_PRACTICE_SPRAWL_LICENSE_CHECKER", str(_fake(tmp_path, "lc", lc))
+    )
     found = _read(tmp_path, "npm")
     assert found.licenses == {"npm:@dnd-kit/core": "MIT"}
     assert found.note == (
@@ -526,7 +532,7 @@ def test_a_venv_without_the_declared_packages_is_unavailable(
     )
     only_tools = json.dumps([{"Name": "ruff", "Version": "1", "License": "MIT"}])
     monkeypatch.setenv(
-        "AGENTIC_SPRAWL_PIP_LICENSES", str(_fake(tmp_path, "pip", only_tools))
+        "AGENT_PRACTICE_SPRAWL_PIP_LICENSES", str(_fake(tmp_path, "pip", only_tools))
     )
     result = ecosystem_inventory(tmp_path, "python")
     assert isinstance(result, ToolResult)
@@ -555,8 +561,12 @@ def test_a_missing_npx_still_yields_the_python_verdicts(
     (tmp_path / "node_modules").mkdir()
     tools = tmp_path / "tools"
     tools.mkdir()
-    monkeypatch.setenv("AGENTIC_SPRAWL_PIP_LICENSES", str(_fake(tools, "pip", PIP)))
-    monkeypatch.setenv("AGENTIC_SPRAWL_LICENSE_CHECKER", str(tools / "missing-npx"))
+    monkeypatch.setenv(
+        "AGENT_PRACTICE_SPRAWL_PIP_LICENSES", str(_fake(tools, "pip", PIP))
+    )
+    monkeypatch.setenv(
+        "AGENT_PRACTICE_SPRAWL_LICENSE_CHECKER", str(tools / "missing-npx")
+    )
     config = cfg("permissive")
     shared = SharedInputs(files=[], test_files=[])
     npm = licenses_source("npm")(tmp_path, config, shared)
@@ -574,7 +584,7 @@ def test_inventory_reports_unreadable_output(
     (tmp_path / "Cargo.toml").write_text("")
     (tmp_path / "Cargo.lock").write_text("")
     monkeypatch.setenv(
-        "AGENTIC_SPRAWL_CARGO", str(_fake(tmp_path, "cargo", "not json"))
+        "AGENT_PRACTICE_SPRAWL_CARGO", str(_fake(tmp_path, "cargo", "not json"))
     )
     result = ecosystem_inventory(tmp_path, "rust")
     assert isinstance(result, ToolResult)
@@ -588,7 +598,9 @@ def test_the_repos_own_python_package_is_left_out(
         tmp_path,
         '[project]\nname = "Some_Pkg"\ndependencies = ["PyYAML", "some-pkg"]\n',
     )
-    monkeypatch.setenv("AGENTIC_SPRAWL_PIP_LICENSES", str(_fake(tmp_path, "pip", PIP)))
+    monkeypatch.setenv(
+        "AGENT_PRACTICE_SPRAWL_PIP_LICENSES", str(_fake(tmp_path, "pip", PIP))
+    )
     found = _read(tmp_path, "python").licenses
     assert "python:some-pkg" not in found
     assert "python:pyyaml" in found
@@ -617,9 +629,9 @@ def test_a_gpl_dev_tool_does_not_fail_a_permissive_ship(
     tools = tmp_path / "tools"
     tools.mkdir()
     exported = "pyyaml==6.0\npkg-deep==1 ; sys_platform == 'linux'\n"
-    monkeypatch.setenv("AGENTIC_SPRAWL_UV", str(_fake(tools, "uv", exported)))
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_UV", str(_fake(tools, "uv", exported)))
     monkeypatch.setenv(
-        "AGENTIC_SPRAWL_PIP_LICENSES", str(_fake(tools, "pip", GPL_DEV_PIP))
+        "AGENT_PRACTICE_SPRAWL_PIP_LICENSES", str(_fake(tools, "pip", GPL_DEV_PIP))
     )
     result = licenses_source("python")(
         tmp_path, cfg("permissive"), SharedInputs(files=[], test_files=[])
@@ -643,13 +655,13 @@ def test_without_uv_export_the_direct_runtime_dependencies_are_judged(
     tools = tmp_path / "tools"
     tools.mkdir()
     monkeypatch.setenv(
-        "AGENTIC_SPRAWL_PIP_LICENSES", str(_fake(tools, "pip", GPL_DEV_PIP))
+        "AGENT_PRACTICE_SPRAWL_PIP_LICENSES", str(_fake(tools, "pip", GPL_DEV_PIP))
     )
     found = _read(tmp_path, "python")
     assert sorted(found.licenses) == ["python:pkg-deep", "python:pyyaml"]
     assert found.note.startswith("python: no uv.lock, so only the direct runtime")
     (tmp_path / "uv.lock").write_text("")
-    monkeypatch.setenv("AGENTIC_SPRAWL_UV", str(tools / "missing-uv"))
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_UV", str(tools / "missing-uv"))
     failed_export = _read(tmp_path, "python")
     assert "uv export failed" in failed_export.note
     result = licenses_source("python")(
@@ -666,8 +678,10 @@ def test_nothing_shipped_runs_no_license_tool(
 ) -> None:
     _python_repo(tmp_path, '[project]\nname = "x"\n[dependency-groups]\ndev = ["a"]\n')
     (tmp_path / "uv.lock").write_text("")
-    monkeypatch.setenv("AGENTIC_SPRAWL_UV", str(_fake(tmp_path, "uv", "")))
-    monkeypatch.setenv("AGENTIC_SPRAWL_PIP_LICENSES", str(_fake(tmp_path, "pip", PIP)))
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_UV", str(_fake(tmp_path, "uv", "")))
+    monkeypatch.setenv(
+        "AGENT_PRACTICE_SPRAWL_PIP_LICENSES", str(_fake(tmp_path, "pip", PIP))
+    )
     assert _read(tmp_path, "python") == EcosystemLicenses()
     assert not (tmp_path / "pip.log").exists()
 
@@ -710,7 +724,9 @@ def test_rust_without_a_lock_is_not_run_so_none_is_written(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     (tmp_path / "Cargo.toml").write_text("")
-    monkeypatch.setenv("AGENTIC_SPRAWL_CARGO", str(_fake(tmp_path, "cargo", CARGO)))
+    monkeypatch.setenv(
+        "AGENT_PRACTICE_SPRAWL_CARGO", str(_fake(tmp_path, "cargo", CARGO))
+    )
     result = ecosystem_inventory(tmp_path, "rust")
     assert isinstance(result, ToolResult)
     assert "Cargo.lock" in result.error
@@ -730,9 +746,9 @@ def test_tool_commands_pin_versions_and_stay_offline(
     for name, output in (("uvx", PIP), ("cargo", CARGO), ("npx", NPM)):
         _fake(bin_dir, name, output)
     for var in (
-        "AGENTIC_SPRAWL_PIP_LICENSES",
-        "AGENTIC_SPRAWL_CARGO",
-        "AGENTIC_SPRAWL_LICENSE_CHECKER",
+        "AGENT_PRACTICE_SPRAWL_PIP_LICENSES",
+        "AGENT_PRACTICE_SPRAWL_CARGO",
+        "AGENT_PRACTICE_SPRAWL_LICENSE_CHECKER",
     ):
         monkeypatch.delenv(var, raising=False)
     monkeypatch.setenv("PATH", f"{bin_dir}:/usr/bin:/bin")

@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from agentic_sprawl.astgrep import (
+from agent_practice_sprawl.astgrep import (
     ASTGREP_ENV,
     CAPABILITY_TABLE,
     LANGUAGES,
@@ -23,8 +23,8 @@ from agentic_sprawl.astgrep import (
     parse_matches,
     run_astgrep,
 )
-from agentic_sprawl.config import CAPABILITIES
-from agentic_sprawl.tools import ToolResult
+from agent_practice_sprawl.config import CAPABILITIES
+from agent_practice_sprawl.tools import ToolResult
 
 if TYPE_CHECKING:
     from collections.abc import Callable

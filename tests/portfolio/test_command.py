@@ -1,4 +1,4 @@
-"""Tests for the ``agentic-sprawl portfolio`` command."""
+"""Tests for the ``agent-practice-sprawl portfolio`` command."""
 
 from __future__ import annotations
 
@@ -10,18 +10,21 @@ from datetime import UTC, date, datetime, timedelta
 from typing import TYPE_CHECKING
 
 import pytest
-from agentic_sprawl.cli import main
-from agentic_sprawl.portfolio import command as command_module
-from agentic_sprawl.portfolio.command import lookback_start, run_portfolio
-from agentic_sprawl.portfolio.scan import head_agentic_sprawl_toml
-from agentic_sprawl.portfolio.snapshot import load_snapshots_since, write_snapshot
-from agentic_sprawl.tools import ToolResult
+from agent_practice_sprawl.cli import main
+from agent_practice_sprawl.portfolio import command as command_module
+from agent_practice_sprawl.portfolio.command import lookback_start, run_portfolio
+from agent_practice_sprawl.portfolio.scan import head_agent_practice_sprawl_toml
+from agent_practice_sprawl.portfolio.snapshot import (
+    load_snapshots_since,
+    write_snapshot,
+)
+from agent_practice_sprawl.tools import ToolResult
 from test_clones import BLOCK
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-AGENTIC_SPRAWL_TOML = '[growth]\nsource = ["**"]\ntests = ["tests/**"]\n'
+AGENT_PRACTICE_SPRAWL_TOML = '[growth]\nsource = ["**"]\ntests = ["tests/**"]\n'
 
 
 def commit_repo(path: Path, files: dict[str, str]) -> None:
@@ -63,10 +66,16 @@ def xdg(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, Path]:
     state = tmp_path / "state"
     monkeypatch.setenv("XDG_CONFIG_HOME", str(config))
     monkeypatch.setenv("XDG_STATE_HOME", str(state))
-    monkeypatch.setenv("AGENTIC_SPRAWL_GIT_SIZER", "agentic-sprawl-test-no-git-sizer")
-    monkeypatch.setenv("AGENTIC_SPRAWL_SCANCODE", "agentic-sprawl-test-no-scancode")
-    monkeypatch.setenv("AGENTIC_SPRAWL_OSV_SCANNER", "agentic-sprawl-test-no-osv")
-    return config, state / "agentic-sprawl" / "portfolio"
+    monkeypatch.setenv(
+        "AGENT_PRACTICE_SPRAWL_GIT_SIZER", "agent-practice-sprawl-test-no-git-sizer"
+    )
+    monkeypatch.setenv(
+        "AGENT_PRACTICE_SPRAWL_SCANCODE", "agent-practice-sprawl-test-no-scancode"
+    )
+    monkeypatch.setenv(
+        "AGENT_PRACTICE_SPRAWL_OSV_SCANNER", "agent-practice-sprawl-test-no-osv"
+    )
+    return config, state / "agent-practice-sprawl" / "portfolio"
 
 
 @pytest.mark.slow
@@ -79,11 +88,11 @@ def test_portfolio_writes_report_and_leaves_repos_alone(
     for name in ("alpha", "beta", "gamma"):
         files = {"lib/shared.py": BLOCK, f"{name}.py": f"n = '{name}'\n"}
         if name == "alpha":
-            files["agentic-sprawl.toml"] = AGENTIC_SPRAWL_TOML
+            files["agent-practice-sprawl.toml"] = AGENT_PRACTICE_SPRAWL_TOML
         commit_repo(src / name, files)
     (src / "alpha" / "scratch.txt").write_text("untracked\n", encoding="utf-8")
-    (config / "agentic-sprawl").mkdir(parents=True)
-    (config / "agentic-sprawl" / "portfolio.toml").write_text(
+    (config / "agent-practice-sprawl").mkdir(parents=True)
+    (config / "agent-practice-sprawl" / "portfolio.toml").write_text(
         f'roots = ["{src}"]\n', encoding="utf-8"
     )
     repos = [src / name for name in ("alpha", "beta", "gamma")]
@@ -178,16 +187,18 @@ def test_leftover_farms_removed_at_start(tmp_path: Path) -> None:
     assert (state / "notes").is_dir()
 
 
-def test_head_agentic_sprawl_toml_tells_missing_from_failed(tmp_path: Path) -> None:
+def test_head_agent_practice_sprawl_toml_tells_missing_from_failed(
+    tmp_path: Path,
+) -> None:
     with_toml = tmp_path / "with"
-    commit_repo(with_toml, {"agentic-sprawl.toml": AGENTIC_SPRAWL_TOML})
+    commit_repo(with_toml, {"agent-practice-sprawl.toml": AGENT_PRACTICE_SPRAWL_TOML})
     without = tmp_path / "without"
     commit_repo(without, {"a.py": "x = 1\n"})
     plain = tmp_path / "plain"
     plain.mkdir()
-    assert head_agentic_sprawl_toml(with_toml) == AGENTIC_SPRAWL_TOML
-    assert head_agentic_sprawl_toml(without) is None
-    assert isinstance(head_agentic_sprawl_toml(plain), ToolResult)
+    assert head_agent_practice_sprawl_toml(with_toml) == AGENT_PRACTICE_SPRAWL_TOML
+    assert head_agent_practice_sprawl_toml(without) is None
+    assert isinstance(head_agent_practice_sprawl_toml(plain), ToolResult)
 
 
 def test_lookback_covers_weeks_not_files(tmp_path: Path) -> None:
@@ -215,7 +226,7 @@ def test_second_run_while_locked_exits_2_and_keeps_farms(
     with (state / ".lock").open("a", encoding="utf-8") as held:
         fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
         assert main(["portfolio", "--config", str(config)]) == 2
-    assert "another agentic-sprawl portfolio run" in capsys.readouterr().err
+    assert "another agent-practice-sprawl portfolio run" in capsys.readouterr().err
     assert farms(state) == [".farm-busy"]
     assert not list(state.glob("*.json"))
 

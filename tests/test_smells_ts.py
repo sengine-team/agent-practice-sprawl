@@ -8,17 +8,17 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from agentic_sprawl.config import parse_config
-from agentic_sprawl.functions import FunctionMetric
-from agentic_sprawl.smells import Smell, load_catalogue
-from agentic_sprawl.smells_ts import (
+from agent_practice_sprawl.config import parse_config
+from agent_practice_sprawl.functions import FunctionMetric
+from agent_practice_sprawl.smells import Smell, load_catalogue
+from agent_practice_sprawl.smells_ts import (
     PINS,
     PINS_PLACEHOLDER,
     PLACEHOLDER,
     TEMPLATE,
     ts_smells,
 )
-from agentic_sprawl.tools import ToolResult, run_tool
+from agent_practice_sprawl.tools import ToolResult, run_tool
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -57,7 +57,7 @@ def use_fake(
         .replace("/sample-root", str(tmp_path.resolve())),
         encoding="utf-8",
     )
-    monkeypatch.setenv("AGENTIC_SPRAWL_ESLINT", command(recorded))
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_ESLINT", command(recorded))
 
 
 def run(
@@ -139,7 +139,7 @@ def test_all_eslint_smells_off_does_not_run_eslint(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     use_fake(monkeypatch, tmp_path)
-    monkeypatch.setenv("AGENTIC_SPRAWL_ESLINT", str(tmp_path / "no-such-eslint"))
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_ESLINT", str(tmp_path / "no-such-eslint"))
     off = "".join(
         f"[smells.{name}]\nseverity = 'off'\n"
         for name in (
@@ -172,7 +172,7 @@ def test_two_rules_on_one_line_count_once(
     doubled.write_text(
         json.dumps([{"filePath": str(tmp_path / "a.ts"), "messages": messages}])
     )
-    monkeypatch.setenv("AGENTIC_SPRAWL_ESLINT", command(doubled))
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_ESLINT", command(doubled))
     assert run(tmp_path)["smell-swallowed-exception"] == {"a.ts::swallow": 1}
 
 
@@ -250,7 +250,7 @@ def test_pins_are_injected_into_the_config(
 def test_no_ts_files_runs_nothing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("AGENTIC_SPRAWL_ESLINT", str(tmp_path / "no-such-eslint"))
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_ESLINT", str(tmp_path / "no-such-eslint"))
     result = ts_smells(tmp_path, ["notes.md"], catalogue(), [])
     assert isinstance(result, dict)
     assert result
@@ -266,7 +266,7 @@ def test_fatal_parse_error_fails_naming_the_file(
     broken.write_text(
         json.dumps([{"filePath": str(tmp_path / "b.ts"), "messages": [message]}])
     )
-    monkeypatch.setenv("AGENTIC_SPRAWL_ESLINT", command(broken))
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_ESLINT", command(broken))
     result = ts_smells(tmp_path, FILES, catalogue(), FUNCS)
     assert isinstance(result, ToolResult)
     assert result.error == "eslint: cannot parse b.ts"
@@ -281,7 +281,7 @@ def test_ignored_file_fails_rather_than_dropping_its_smells(
     ignored.write_text(
         json.dumps([{"filePath": str(tmp_path / "a.ts"), "messages": [message]}])
     )
-    monkeypatch.setenv("AGENTIC_SPRAWL_ESLINT", command(ignored))
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_ESLINT", command(ignored))
     result = ts_smells(tmp_path, FILES, catalogue(), FUNCS)
     assert isinstance(result, ToolResult)
     assert result.error == "eslint: could not check a.ts"
@@ -291,7 +291,7 @@ def test_eslint_unavailable_reported(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     use_fake(monkeypatch, tmp_path)
-    monkeypatch.setenv("AGENTIC_SPRAWL_ESLINT", str(tmp_path / "no-such-eslint"))
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_ESLINT", str(tmp_path / "no-such-eslint"))
     result = ts_smells(tmp_path, FILES, catalogue(), FUNCS)
     assert isinstance(result, ToolResult)
     assert "not found" in result.error
@@ -301,7 +301,7 @@ def test_eslint_crash_exit_is_a_failure(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     use_fake(monkeypatch, tmp_path)
-    monkeypatch.setenv("AGENTIC_SPRAWL_ESLINT", command(None, 2))
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_ESLINT", command(None, 2))
     result = ts_smells(tmp_path, FILES, catalogue(), FUNCS)
     assert isinstance(result, ToolResult)
     assert "exit 2" in result.error
@@ -314,7 +314,7 @@ def test_garbage_output_is_unparseable_not_a_crash(
     bad = tmp_path / "bad.json"
     for text in ("not json", "{}", "[1]", '[{"filePath": 3}]'):
         bad.write_text(text, encoding="utf-8")
-        monkeypatch.setenv("AGENTIC_SPRAWL_ESLINT", command(bad))
+        monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_ESLINT", command(bad))
         result = ts_smells(tmp_path, FILES, catalogue(), FUNCS)
         assert isinstance(result, ToolResult), text
         assert result.error == "eslint: unparseable output", text
@@ -335,7 +335,7 @@ def test_listed_file_that_does_not_exist_fails(
 def test_no_node_modules_still_runs(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.delenv("AGENTIC_SPRAWL_ESLINT", raising=False)
+    monkeypatch.delenv("AGENT_PRACTICE_SPRAWL_ESLINT", raising=False)
     root = tmp_path / "repo"
     shutil.copytree(SAMPLE, root)
     subprocess.run(["git", "init", "-q"], cwd=root, check=True)
@@ -366,8 +366,10 @@ def test_missing_pinned_install_gives_a_readable_error(
     node = shutil.which("node")
     assert node is not None
     monkeypatch.setenv("PATH", str(tmp_path))
-    monkeypatch.delenv("AGENTIC_SPRAWL_NODE", raising=False)
-    result = run_tool("AGENTIC_SPRAWL_NODE", (node,), [str(config)], tmp_path, 30.0)
+    monkeypatch.delenv("AGENT_PRACTICE_SPRAWL_NODE", raising=False)
+    result = run_tool(
+        "AGENT_PRACTICE_SPRAWL_NODE", (node,), [str(config)], tmp_path, 30.0
+    )
     assert not result.ok
     assert "pinned versions" in result.error
     assert "Node.js v" not in result.error

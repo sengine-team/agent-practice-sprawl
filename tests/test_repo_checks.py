@@ -4,15 +4,15 @@ import subprocess
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from agentic_sprawl.config import Boundary, Config, Hygiene, Rejected
-from agentic_sprawl.records import Measurement
-from agentic_sprawl.repo_checks import (
+from agent_practice_sprawl.config import Boundary, Config, Hygiene, Rejected
+from agent_practice_sprawl.records import Measurement
+from agent_practice_sprawl.repo_checks import (
     hygiene_check,
     rejected_present,
     run_boundaries,
 )
-from agentic_sprawl.report import info_notes
-from agentic_sprawl.sources import SharedInputs, repo_checks_source
+from agent_practice_sprawl.report import info_notes
+from agent_practice_sprawl.sources import SharedInputs, repo_checks_source
 
 if TYPE_CHECKING:
     from collections.abc import Callable

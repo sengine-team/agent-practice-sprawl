@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# This file belongs to the agentic-sprawl repo. Edit it here. Do not regenerate it with make hooks.
+# This file belongs to the agent-practice-sprawl repo. Edit it here. Do not regenerate it with make hooks.
 # agent-plugins owns the generator: marketplace/shared/hooks/install_grok_hooks.sh.tmpl, run by make hooks, which writes only that repo's plugin copy.
 # The standalone script is not a generated file.
-# install_grok_hooks.sh — install agentic-sprawl into ~/.grok/hooks/ (global, always trusted)
+# install_grok_hooks.sh — install agent-practice-sprawl into ~/.grok/hooks/ (global, always trusted)
 #
 #   install_grok_hooks.sh [--plugin-root PATH] [--hooks-dir PATH] [--uninstall]
 #
@@ -14,7 +14,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 plugin_root="$(cd "$here/../.." && pwd)"
 hooks_dir="${GROK_HOME:-$HOME/.grok}/hooks"
 uninstall=0
-name="agentic-sprawl-gate.json"
+name="agent-practice-sprawl-gate.json"
 
 while [[ $# -gt 0 ]]; do
 	case "$1" in
@@ -41,7 +41,7 @@ while [[ $# -gt 0 ]]; do
 	esac
 done
 
-template="$here/agentic-sprawl-gate.json"
+template="$here/agent-practice-sprawl-gate.json"
 target="$hooks_dir/$name"
 [[ -f "$template" ]] || {
 	echo "missing $template" >&2
@@ -63,7 +63,7 @@ fi
 
 # Quote the root only inside a command string. --plugin-root changes the
 # substituted path, not which renderer runs: the copy next to this script does.
-renderer="$here/../../scripts/lib/agentic_sprawl/install_gate.py"
+renderer="$here/../../scripts/lib/agent_practice_sprawl/install_gate.py"
 [[ -f "$renderer" ]] || {
 	echo "missing $renderer" >&2
 	exit 1

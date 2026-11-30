@@ -8,12 +8,16 @@ import stat
 from pathlib import Path
 
 import pytest
-from agentic_sprawl.astgrep import ASTGREP_ENV, SGCONFIG, Match, run_astgrep
-from agentic_sprawl.compare import RatchetValue, ratchet_detail
-from agentic_sprawl.config import Config, ConfigError, parse_config
-from agentic_sprawl.records import Measurement
-from agentic_sprawl.reuse.dependencies import count_npm, count_tree, transitive_count
-from agentic_sprawl.reuse.internals import (
+from agent_practice_sprawl.astgrep import ASTGREP_ENV, SGCONFIG, Match, run_astgrep
+from agent_practice_sprawl.compare import RatchetValue, ratchet_detail
+from agent_practice_sprawl.config import Config, ConfigError, parse_config
+from agent_practice_sprawl.records import Measurement
+from agent_practice_sprawl.reuse.dependencies import (
+    count_npm,
+    count_tree,
+    transitive_count,
+)
+from agent_practice_sprawl.reuse.internals import (
     FORK_OR_UPSTREAM,
     VENDOR_OR_CLEAN_ROOM,
     dependency_use,
@@ -22,9 +26,9 @@ from agentic_sprawl.reuse.internals import (
     vendor_candidates,
     vendor_counts,
 )
-from agentic_sprawl.reuse.third_party import own_packages
-from agentic_sprawl.sources import REGISTRY, SharedInputs
-from agentic_sprawl.tools import ToolResult
+from agent_practice_sprawl.reuse.third_party import own_packages
+from agent_practice_sprawl.sources import REGISTRY, SharedInputs
+from agent_practice_sprawl.tools import ToolResult
 
 SAMPLE = Path(__file__).parent / "fixtures" / "internals-sample"
 
@@ -154,7 +158,9 @@ def test_transitive_count_runs_uv_tree_with_a_lockfile(
     repo = tmp_path / "repo"
     repo.mkdir()
     (repo / "uv.lock").write_text("version = 1\n", encoding="utf-8")
-    monkeypatch.setenv("AGENTIC_SPRAWL_UV", str(fake_tool(tmp_path, "uv", UV_TREE)))
+    monkeypatch.setenv(
+        "AGENT_PRACTICE_SPRAWL_UV", str(fake_tool(tmp_path, "uv", UV_TREE))
+    )
     assert transitive_count(repo, "heavy") == 4
 
 
@@ -164,14 +170,18 @@ def test_transitive_count_runs_npm_ls_with_a_lockfile(
     repo = tmp_path / "repo"
     repo.mkdir()
     (repo / "package-lock.json").write_text("{}", encoding="utf-8")
-    monkeypatch.setenv("AGENTIC_SPRAWL_NPM", str(fake_tool(tmp_path, "npm", NPM_TREE)))
+    monkeypatch.setenv(
+        "AGENT_PRACTICE_SPRAWL_NPM", str(fake_tool(tmp_path, "npm", NPM_TREE))
+    )
     assert transitive_count(repo, "heavy") == 3
 
 
 def test_no_lockfile_skips_transitive(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("AGENTIC_SPRAWL_UV", str(fake_tool(tmp_path, "uv", UV_TREE)))
+    monkeypatch.setenv(
+        "AGENT_PRACTICE_SPRAWL_UV", str(fake_tool(tmp_path, "uv", UV_TREE))
+    )
     repo = tmp_path / "repo"
     repo.mkdir()
     assert transitive_count(repo, "heavy") is None
@@ -184,7 +194,7 @@ def test_a_failing_tool_gives_none(
     repo = tmp_path / "repo"
     repo.mkdir()
     (repo / "uv.lock").write_text("version = 1\n", encoding="utf-8")
-    monkeypatch.setenv("AGENTIC_SPRAWL_UV", "/nonexistent/uv")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_UV", "/nonexistent/uv")
     assert transitive_count(repo, "heavy") is None
 
 
@@ -195,7 +205,7 @@ def test_one_symbol_heavy_dep_proposes_vendor(
     repo = tmp_path / "repo"
     repo.mkdir()
     (repo / "uv.lock").write_text("version = 1\n", encoding="utf-8")
-    monkeypatch.setenv("AGENTIC_SPRAWL_UV", str(fake_tool(tmp_path, "uv", many)))
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_UV", str(fake_tool(tmp_path, "uv", many)))
     uses = {"heavy": {"one"}, "wide": {"a", "b", "c"}}
     assert vendor_candidates(repo, uses) == {"heavy": 20}
     found = [imp("a.py", "heavy", "one")]
@@ -208,7 +218,9 @@ def test_few_transitive_packages_do_not_propose_vendor(
     repo = tmp_path / "repo"
     repo.mkdir()
     (repo / "uv.lock").write_text("version = 1\n", encoding="utf-8")
-    monkeypatch.setenv("AGENTIC_SPRAWL_UV", str(fake_tool(tmp_path, "uv", UV_TREE)))
+    monkeypatch.setenv(
+        "AGENT_PRACTICE_SPRAWL_UV", str(fake_tool(tmp_path, "uv", UV_TREE))
+    )
     assert vendor_candidates(repo, {"heavy": {"one"}}) == {}
 
 
@@ -244,7 +256,7 @@ def test_the_low_use_source_runs_the_lockfile_tool(
     repo = tmp_path / "repo"
     repo.mkdir()
     (repo / "uv.lock").write_text("version = 1\n", encoding="utf-8")
-    monkeypatch.setenv("AGENTIC_SPRAWL_UV", str(fake_tool(tmp_path, "uv", many)))
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_UV", str(fake_tool(tmp_path, "uv", many)))
     source = next(src for src in REGISTRY if src.name == "reuse-low-use")
     shared = SharedInputs(files=["a.py"], test_files=[])
     shared.matches = [imp("a.py", "heavy", "one")]
@@ -317,7 +329,7 @@ def repo_with_uv(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, tree: str) -> 
     repo = tmp_path / "repo"
     repo.mkdir()
     (repo / "uv.lock").write_text("version = 1\n", encoding="utf-8")
-    monkeypatch.setenv("AGENTIC_SPRAWL_UV", str(fake_tool(tmp_path, "uv", tree)))
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_UV", str(fake_tool(tmp_path, "uv", tree)))
     return repo
 
 
@@ -359,10 +371,12 @@ def test_tools_run_frozen_and_offline(
     assert "--frozen" in (tmp_path / "uv.argv").read_text(encoding="utf-8")
     assert "--offline" in (tmp_path / "uv.argv").read_text(encoding="utf-8")
     monkeypatch.setenv(
-        "AGENTIC_SPRAWL_CARGO", str(fake_tool(tmp_path, "cargo", CARGO_TREE))
+        "AGENT_PRACTICE_SPRAWL_CARGO", str(fake_tool(tmp_path, "cargo", CARGO_TREE))
     )
-    monkeypatch.setenv("AGENTIC_SPRAWL_NPM", str(fake_tool(tmp_path, "npm", NPM_TREE)))
-    monkeypatch.setenv("AGENTIC_SPRAWL_UV", "/nonexistent/uv")
+    monkeypatch.setenv(
+        "AGENT_PRACTICE_SPRAWL_NPM", str(fake_tool(tmp_path, "npm", NPM_TREE))
+    )
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_UV", "/nonexistent/uv")
     assert transitive_count(repo, "heavy") == 2
     assert "--frozen" in (tmp_path / "cargo.argv").read_text(encoding="utf-8")
     (repo / "Cargo.lock").unlink()
@@ -418,7 +432,7 @@ def test_known_frameworks_are_never_proposed_for_vendoring(
     repo.mkdir()
     (repo / "uv.lock").write_text("version = 1\n", encoding="utf-8")
     sizes = {"torch": 28, "huggingface_hub": 24, "modal": 28, "tinylib": 20}
-    monkeypatch.setenv("AGENTIC_SPRAWL_UV", str(_tree_tool(tmp_path, sizes)))
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_UV", str(_tree_tool(tmp_path, sizes)))
     uses = {
         "torch": {"nn", "tensor"},
         "huggingface_hub": {"hf_hub_download"},

@@ -16,18 +16,18 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 import pytest
-from agentic_sprawl.jsonshape import is_list, is_object
-from agentic_sprawl.rulesguard import hook as rulesguard
+from agent_practice_sprawl.jsonshape import is_list, is_object
+from agent_practice_sprawl.rulesguard import hook as rulesguard
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
 PLUGIN: Final = Path(__file__).resolve().parents[1]
-MARKER: Final = ".claude/agentic-sprawl-gate.local"
-RULE: Final = ".agentic-sprawl/rules/importlinter.ini"
+MARKER: Final = ".claude/agent-practice-sprawl-gate.local"
+RULE: Final = ".agent-practice-sprawl/rules/importlinter.ini"
 DENIED: Final = (
-    f"{RULE} is generated from agentic_sprawl.toml; change the charter and run "
-    "agentic-sprawl rules generate"
+    f"{RULE} is generated from agent-practice-sprawl.toml; change the charter and run "
+    "agent-practice-sprawl rules generate"
 )
 type Event = dict[str, object]
 
@@ -38,7 +38,7 @@ def repo(tmp_path: Path) -> Path:
     root = tmp_path / "repo"
     (root / ".claude").mkdir(parents=True)
     (root / MARKER).write_text("", encoding="utf-8")
-    (root / ".agentic-sprawl/rules").mkdir(parents=True)
+    (root / ".agent-practice-sprawl/rules").mkdir(parents=True)
     (root / RULE).write_text("# Generated\n", encoding="utf-8")
     return root
 
@@ -91,9 +91,11 @@ def test_edit_under_sprawl_rules_denied(
 
 
 def test_edit_of_a_nested_rule_file_names_its_path(repo: Path) -> None:
-    event = tool(repo, "Write", {"file_path": ".agentic-sprawl/rules/deny/app.toml"})
+    event = tool(
+        repo, "Write", {"file_path": ".agent-practice-sprawl/rules/deny/app.toml"}
+    )
     assert reason(rulesguard.guard_reply(event, "claude")).startswith(
-        ".agentic-sprawl/rules/deny/app.toml is generated"
+        ".agent-practice-sprawl/rules/deny/app.toml is generated"
     )
 
 
@@ -101,9 +103,9 @@ def test_edit_of_a_nested_rule_file_names_its_path(repo: Path) -> None:
     "path",
     [
         "src/app.py",
-        ".agentic-sprawl/baseline.json",
-        ".agentic-sprawl/rulesx/a.ini",
-        "docs/.agentic-sprawl-rules.md",
+        ".agent-practice-sprawl/baseline.json",
+        ".agent-practice-sprawl/rulesx/a.ini",
+        "docs/.agent-practice-sprawl-rules.md",
         "",
     ],
 )
@@ -136,29 +138,29 @@ def test_the_marker_of_the_edited_file_counts(repo: Path, tmp_path: Path) -> Non
 @pytest.mark.parametrize(
     "command",
     [
-        "cat > .agentic-sprawl/rules/x",
-        "echo a >> .agentic-sprawl/rules/x",
-        "printf a >.agentic-sprawl/rules/x",
-        "echo a 2> '.agentic-sprawl/rules/x'",
-        "echo a &> .agentic-sprawl/rules/x",
-        "echo a | tee .agentic-sprawl/rules/x",
-        "echo a | tee -a out.txt .agentic-sprawl/rules/x > /dev/null",
-        "true && echo a >| .agentic-sprawl/rules/x",
+        "cat > .agent-practice-sprawl/rules/x",
+        "echo a >> .agent-practice-sprawl/rules/x",
+        "printf a >.agent-practice-sprawl/rules/x",
+        "echo a 2> '.agent-practice-sprawl/rules/x'",
+        "echo a &> .agent-practice-sprawl/rules/x",
+        "echo a | tee .agent-practice-sprawl/rules/x",
+        "echo a | tee -a out.txt .agent-practice-sprawl/rules/x > /dev/null",
+        "true && echo a >| .agent-practice-sprawl/rules/x",
     ],
 )
 def test_bash_redirect_to_rules_denied(repo: Path, command: str) -> None:
     out = rulesguard.guard_reply(tool(repo, "Bash", {"command": command}), "claude")
-    assert reason(out) == DENIED.replace(RULE, ".agentic-sprawl/rules/x")
+    assert reason(out) == DENIED.replace(RULE, ".agent-practice-sprawl/rules/x")
 
 
 @pytest.mark.parametrize(
     "command",
     [
-        "cat .agentic-sprawl/rules/importlinter.ini",
-        "cat .agentic-sprawl/rules/importlinter.ini > /tmp/copy",
+        "cat .agent-practice-sprawl/rules/importlinter.ini",
+        "cat .agent-practice-sprawl/rules/importlinter.ini > /tmp/copy",
         "echo a | tee out.txt",
-        "uv run agentic-sprawl rules generate",
-        "grep -n x .agentic-sprawl/rules/x 2>/dev/null",
+        "uv run agent-practice-sprawl rules generate",
+        "grep -n x .agent-practice-sprawl/rules/x 2>/dev/null",
         "echo 'unbalanced",
     ],
 )
@@ -229,7 +231,7 @@ def test_an_internal_error_allows_and_logs(
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
     monkeypatch.setattr(sys, "stdin", _Stdin(json.dumps(tool(repo, "Edit", {}))))
     assert rulesguard.main() == 0
-    log = tmp_path / "state" / "agentic-sprawl" / "hook-errors.log"
+    log = tmp_path / "state" / "agent-practice-sprawl" / "hook-errors.log"
     assert "RuntimeError: boom" in log.read_text(encoding="utf-8")
 
 
@@ -283,7 +285,7 @@ def _pre_tool_use(path: Path) -> list[tuple[str, str]]:
     [
         ("claude", "hooks.json", "Write", "file_path"),
         ("codex", "codex/hooks.json", "apply_patch", "command"),
-        ("grok", "grok/agentic-sprawl-gate.json", "write", "target_file"),
+        ("grok", "grok/agent-practice-sprawl-gate.json", "write", "target_file"),
     ],
 )
 def test_each_host_ships_the_deny(
@@ -316,8 +318,8 @@ def test_each_host_ships_the_deny(
     ("link", "target", "given"),
     [
         ("rules.ini", RULE, "rules.ini"),
-        ("alias", ".agentic-sprawl/rules", "alias/importlinter.ini"),
-        ("alias", ".agentic-sprawl/rules", "REPO/alias/importlinter.ini"),
+        ("alias", ".agent-practice-sprawl/rules", "alias/importlinter.ini"),
+        ("alias", ".agent-practice-sprawl/rules", "REPO/alias/importlinter.ini"),
     ],
 )
 def test_symlink_into_rules_denied(
@@ -330,9 +332,9 @@ def test_symlink_into_rules_denied(
 
 
 def test_unlexable_heredoc_into_rules_denied(repo: Path) -> None:
-    command = "cat > .agentic-sprawl/rules/x <<'EOF'\nit's generated\nEOF"
+    command = "cat > .agent-practice-sprawl/rules/x <<'EOF'\nit's generated\nEOF"
     out = rulesguard.guard_reply(tool(repo, "Bash", {"command": command}), "claude")
-    assert reason(out) == DENIED.replace(RULE, ".agentic-sprawl/rules/x")
+    assert reason(out) == DENIED.replace(RULE, ".agent-practice-sprawl/rules/x")
 
 
 def test_undecodable_input_is_silent(tmp_path: Path) -> None:
@@ -346,4 +348,4 @@ def test_undecodable_input_is_silent(tmp_path: Path) -> None:
         check=False,
     )
     assert (done.returncode, done.stdout, done.stderr) == (0, b"", b"")
-    assert not (state / "agentic-sprawl" / "hook-errors.log").exists()
+    assert not (state / "agent-practice-sprawl" / "hook-errors.log").exists()

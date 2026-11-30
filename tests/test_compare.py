@@ -8,7 +8,7 @@ from datetime import date
 from typing import TYPE_CHECKING
 
 import pytest
-from agentic_sprawl.baseline import (
+from agent_practice_sprawl.baseline import (
     BASELINE_PATH,
     Baseline,
     BaselineError,
@@ -16,7 +16,7 @@ from agentic_sprawl.baseline import (
     load_baseline,
     save_baseline,
 )
-from agentic_sprawl.compare import (
+from agent_practice_sprawl.compare import (
     AcceptError,
     Finding,
     accept,
@@ -25,10 +25,10 @@ from agentic_sprawl.compare import (
     follow_moves,
     improve,
 )
-from agentic_sprawl.config import Config, Hygiene, Module, Severity
-from agentic_sprawl.graph import GRAPH_RULE
-from agentic_sprawl.records import Measurement
-from agentic_sprawl.sources import UNPACKAGED_PYTHON
+from agent_practice_sprawl.config import Config, Hygiene, Module, Severity
+from agent_practice_sprawl.graph import GRAPH_RULE
+from agent_practice_sprawl.records import Measurement
+from agent_practice_sprawl.sources import UNPACKAGED_PYTHON
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -430,11 +430,11 @@ def test_config_change_reports_any_changed_key_path(
         '[growth]\nmode = "observe"\n\n'
         '[[module]]\nname = "proofs"\npaths = ["p/**"]\nbudget_lines = 100\nreason = "r"\n'
     )
-    root = git_repo({"agentic-sprawl.toml": toml})
+    root = git_repo({"agent-practice-sprawl.toml": toml})
     save_baseline(root, make_b({"functions": {"a.py::f": 18, "a.py::g": 16}}))
     git(root, "add", "-A")
     git(root, "commit", "-q", "-m", "baseline")
-    (root / "agentic-sprawl.toml").write_text(
+    (root / "agent-practice-sprawl.toml").write_text(
         toml.replace('"observe"', '"enforce"').replace("100", "150")
         + '\n[smells.placeholder]\nseverity = "fail"\n',
         encoding="utf-8",
@@ -455,7 +455,7 @@ def test_config_change_reports_any_changed_key_path(
 
 def test_config_change_without_head_is_silent(tmp_path: Path) -> None:
     git(tmp_path, "init", "-q")
-    (tmp_path / "agentic-sprawl.toml").write_text(
+    (tmp_path / "agent-practice-sprawl.toml").write_text(
         '[growth]\nmode = "observe"\ncyclomatic_limit = 9\nwarn_lines = 9\n', "utf-8"
     )
     save_baseline(tmp_path, make_b({"functions": {"a.py::f": 18, "a.py::g": 16}}))
@@ -466,18 +466,18 @@ def test_config_change_untracked_files_are_silent_until_committed(
     git_repo: Callable[[dict[str, str]], Path],
 ) -> None:
     root = git_repo({"a.py": "x = 1\n"})
-    (root / "agentic-sprawl.toml").write_text(
+    (root / "agent-practice-sprawl.toml").write_text(
         '[growth]\nmode = "observe"\n\n[hygiene]\npytest_timeout = true\n', "utf-8"
     )
     save_baseline(root, make_b({"functions": {"a.py::f": 18}, "clones": {"x": 3}}))
     assert config_changes(root) == []
-    git(root, "add", "agentic-sprawl.toml")
+    git(root, "add", "agent-practice-sprawl.toml")
     git(root, "commit", "-q", "-m", "config only")
     assert config_changes(root) == []
     git(root, "add", "-A")
     git(root, "commit", "-q", "-m", "baseline")
     assert config_changes(root) == []
-    (root / "agentic-sprawl.toml").write_text(
+    (root / "agent-practice-sprawl.toml").write_text(
         '[growth]\nmode = "enforce"\n\n[hygiene]\npytest_timeout = true\n', "utf-8"
     )
     assert config_changes(root) == [
@@ -489,10 +489,10 @@ def test_config_change_works_from_a_subdirectory(
     git_repo: Callable[[dict[str, str]], Path],
 ) -> None:
     toml = '[growth]\nmode = "observe"\n'
-    root = git_repo({"sub/agentic-sprawl.toml": toml})
+    root = git_repo({"sub/agent-practice-sprawl.toml": toml})
     sub = root / "sub"
     assert config_changes(sub) == []
-    (sub / "agentic-sprawl.toml").write_text(
+    (sub / "agent-practice-sprawl.toml").write_text(
         toml.replace("observe", "enforce"), "utf-8"
     )
     assert config_changes(sub) == [

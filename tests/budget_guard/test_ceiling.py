@@ -6,16 +6,16 @@ from datetime import date
 from typing import TYPE_CHECKING
 
 import pytest
-from agentic_sprawl.budget_guard.ceiling import ceiling_findings
-from agentic_sprawl.config import load_config
-from agentic_sprawl.measure import measure
+from agent_practice_sprawl.budget_guard.ceiling import ceiling_findings
+from agent_practice_sprawl.config import load_config
+from agent_practice_sprawl.measure import measure
 from gitrepo import config
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-    from agentic_sprawl.findings import Finding
+    from agent_practice_sprawl.findings import Finding
 
     type GitRepo = Callable[[dict[str, str]], Path]
 
@@ -24,7 +24,7 @@ REASON = "the parser really is one indivisible unit"
 
 
 def write(root: Path, extra: str = "") -> None:
-    (root / "agentic-sprawl.toml").write_text(
+    (root / "agent-practice-sprawl.toml").write_text(
         config(big=9000) + extra, encoding="utf-8"
     )
 
@@ -56,7 +56,7 @@ def test_soft_target_warns_and_ceiling_fails(
 def test_tests_do_not_count(git_repo: GitRepo) -> None:
     root = git_repo(
         {
-            "agentic-sprawl.toml": config(big=9000),
+            "agent-practice-sprawl.toml": config(big=9000),
             "big/a.py": "x = 1\n" * 3000,
             "tests/test_a.py": "y = 1\n" * 5000,
         }
@@ -117,6 +117,8 @@ def test_unassigned_is_not_judged(tmp_path: Path) -> None:
 def test_unreadable_config_gives_no_signoffs(tmp_path: Path) -> None:
     write(tmp_path, f'ceiling_signoff = {{ date = 2026-11-24, reason = "{REASON}" }}\n')
     cfg = load_config(tmp_path)
-    (tmp_path / "agentic-sprawl.toml").write_text("not = [valid", encoding="utf-8")
+    (tmp_path / "agent-practice-sprawl.toml").write_text(
+        "not = [valid", encoding="utf-8"
+    )
     (finding,) = ceiling_findings(tmp_path, cfg, {"big": 4001}, NOW)
     assert finding.kind == "module-ceiling"

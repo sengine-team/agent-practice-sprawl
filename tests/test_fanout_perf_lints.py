@@ -5,11 +5,11 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from agentic_sprawl.config import parse_config
-from agentic_sprawl.functions import FunctionMetric
-from agentic_sprawl.smells import Smell, load_catalogue, rule_index
-from agentic_sprawl.smells_python import python_smells, smell_for_code
-from agentic_sprawl.tools import ToolResult
+from agent_practice_sprawl.config import parse_config
+from agent_practice_sprawl.functions import FunctionMetric
+from agent_practice_sprawl.smells import Smell, load_catalogue, rule_index
+from agent_practice_sprawl.smells_python import python_smells, smell_for_code
+from agent_practice_sprawl.tools import ToolResult
 
 if TYPE_CHECKING:
     import pytest
@@ -50,7 +50,9 @@ def run_with(
     (tmp_path / "a.py").write_text(SOURCE, encoding="utf-8")
     report = tmp_path / "ruff.json"
     report.write_text(json.dumps(findings), encoding="utf-8")
-    monkeypatch.setenv("AGENTIC_SPRAWL_RUFF", f"{sys.executable} {FAKE} {report} - 1")
+    monkeypatch.setenv(
+        "AGENT_PRACTICE_SPRAWL_RUFF", f"{sys.executable} {FAKE} {report} - 1"
+    )
     cat: dict[str, Smell] = load_catalogue(CATALOGUE, parse_config("[growth]\n"))
     result = python_smells(tmp_path, ["a.py"], cat, FUNCS)
     assert not isinstance(result, ToolResult), result.error

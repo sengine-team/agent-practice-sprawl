@@ -5,9 +5,9 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-import agentic_sprawl.reuse
+import agent_practice_sprawl.reuse
 
-FORBIDDEN = ("urllib", "http.client", "socket", "agentic_sprawl.library_search")
+FORBIDDEN = ("urllib", "http.client", "socket", "agent_practice_sprawl.library_search")
 
 
 def _imported_names(tree: ast.AST, package: str) -> list[str]:
@@ -35,11 +35,11 @@ def _is_forbidden(name: str) -> bool:
 
 def _package_of(path: Path, reuse_dir: Path) -> str:
     parts = path.parent.relative_to(reuse_dir).parts
-    return ".".join(["agentic_sprawl.reuse", *parts])
+    return ".".join(["agent_practice_sprawl.reuse", *parts])
 
 
 def test_reuse_modules_import_no_network_or_library_search() -> None:
-    reuse_dir = Path(agentic_sprawl.reuse.__file__).parent
+    reuse_dir = Path(agent_practice_sprawl.reuse.__file__).parent
     files = sorted(reuse_dir.rglob("*.py"))
     assert files
     offenders = [
@@ -54,25 +54,28 @@ def test_reuse_modules_import_no_network_or_library_search() -> None:
 
 
 def test_forbidden_import_check_finds_exact_names() -> None:
-    package = "agentic_sprawl.reuse"
+    package = "agent_practice_sprawl.reuse"
     cases = {
         "import urllib.request": ["urllib.request"],
         "from urllib import request": ["urllib", "urllib.request"],
         "from http import client": ["http", "http.client"],
         "import socket": ["socket"],
-        "from agentic_sprawl.library_search import fetching": [
-            "agentic_sprawl.library_search",
-            "agentic_sprawl.library_search.fetching",
+        "from agent_practice_sprawl.library_search import fetching": [
+            "agent_practice_sprawl.library_search",
+            "agent_practice_sprawl.library_search.fetching",
         ],
         "from ..library_search import x": [
-            "agentic_sprawl.library_search",
-            "agentic_sprawl.library_search.x",
+            "agent_practice_sprawl.library_search",
+            "agent_practice_sprawl.library_search.x",
         ],
         "from .. import library_search": [
-            "agentic_sprawl",
-            "agentic_sprawl.library_search",
+            "agent_practice_sprawl",
+            "agent_practice_sprawl.library_search",
         ],
-        "from . import spdx": ["agentic_sprawl.reuse", "agentic_sprawl.reuse.spdx"],
+        "from . import spdx": [
+            "agent_practice_sprawl.reuse",
+            "agent_practice_sprawl.reuse.spdx",
+        ],
     }
     for source, expected in cases.items():
         assert _imported_names(ast.parse(source), package) == expected, source
@@ -81,6 +84,6 @@ def test_forbidden_import_check_finds_exact_names() -> None:
 def test_forbidden_matcher_flags_network_and_search_only() -> None:
     assert _is_forbidden("urllib.request")
     assert _is_forbidden("http.client")
-    assert _is_forbidden("agentic_sprawl.library_search.fetching")
+    assert _is_forbidden("agent_practice_sprawl.library_search.fetching")
     assert not _is_forbidden("http")
-    assert not _is_forbidden("agentic_sprawl.reuse.spdx")
+    assert not _is_forbidden("agent_practice_sprawl.reuse.spdx")

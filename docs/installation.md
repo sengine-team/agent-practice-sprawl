@@ -4,9 +4,9 @@ status: active
 last_verified: 2026-11-30
 ---
 
-# Install Agentic Sprawl
+# Install Agent Practice Sprawl
 
-Install the wheel with uv to get an `agentic-sprawl` command in Windows PowerShell, macOS, or
+Install the wheel with uv to get an `agent-practice-sprawl` command in Windows PowerShell, macOS, or
 Linux. The wheel has no Python runtime dependencies. The checks launch separate measurement tools.
 
 On macOS, WSL, or Linux, install the prerequisites below, then run
@@ -56,7 +56,7 @@ See the official [mise installation](https://mise.jdx.dev/installing-mise.html) 
 [shell setup](https://mise.jdx.dev/shell-setup.html) instructions for other options.
 
 Run these commands in the activated shell. The global setting keeps the tools available after
-you leave the Agentic Sprawl checkout.
+you leave the Agent Practice Sprawl checkout.
 
 ```text
 mise --version
@@ -69,24 +69,22 @@ uv python install 3.13
 In either setup, run `git --version`, `uv --version`, `uvx --version`, and `node --version`.
 Check npm with `npx --version` on macOS or Linux and `npx.cmd --version` in Windows PowerShell.
 The `.cmd` suffix selects the npm batch launcher if PowerShell would otherwise select a script
-blocked by the execution policy. Agentic Sprawl uses the npm files bundled beside `node.exe` for
+blocked by the execution policy. Agent Practice Sprawl uses the npm files bundled beside `node.exe` for
 its default npm-backed commands on Windows.
 
 ## Build and install the wheel
 
 Use your existing checkout or clone the
-[Agentic Sprawl repository](https://github.com/sengine-team/agentic-sprawl) into a dedicated directory.
+[Agent Practice Sprawl repository](https://github.com/sengine-team/agent-practice-sprawl) into a dedicated directory.
 
 ```text
-git clone https://github.com/sengine-team/agentic-sprawl.git
-cd agentic-sprawl
+git clone https://github.com/sengine-team/agent-practice-sprawl.git
+cd agent-practice-sprawl
 ```
 
-For a versioned install, choose a [release tag](https://github.com/sengine-team/agentic-sprawl/tags)
-and pass it to `git switch --detach`. Native Windows installation from a release tag requires
-a tag that includes these portability fixes. The v0.2.0 tag predates them. If that is the only
-release available to you, use the Linux steps in [WSL](https://learn.microsoft.com/windows/wsl/install)
-or build from a source checkout containing this guide.
+Use a dedicated checkout of a tested revision that includes
+`scripts/agent-practice-sprawl`. Tags `v0.1.0` and `v0.2.0` predate Agent Practice Sprawl
+and still build their original commands.
 
 From the checkout root, use a fresh output directory so it contains a single wheel.
 
@@ -109,24 +107,24 @@ uv tool install --python 3.13 "$wheel_dir"/*.whl
 uv tool update-shell
 ```
 
-If uv updates your shell configuration, open a new terminal before running `agentic-sprawl`.
+If uv updates your shell configuration, open a new terminal before running `agent-practice-sprawl`.
 Use `uv tool dir --bin` to find the executable directory if the command is still missing.
 See the [uv tool guide](https://docs.astral.sh/uv/guides/tools/) for installation and removal.
 
 ## Run your first check
 
 Open the Git repository you want to measure. Run `init` once. If the repository already has
-Agentic Sprawl configuration and a baseline, start with `check`.
+Agent Practice Sprawl configuration and a baseline, start with `check`.
 
 ```text
-agentic-sprawl --version
-agentic-sprawl warm
-agentic-sprawl init
-agentic-sprawl check --no-update --strict
+agent-practice-sprawl --version
+agent-practice-sprawl warm
+agent-practice-sprawl init
+agent-practice-sprawl check --no-update --strict
 ```
 
-`warm` caches the parser grammars. `init` creates `agentic-sprawl.toml` and
-`.agentic-sprawl/baseline.json` for you to commit. `--no-update` preserves the baseline.
+`warm` caches the parser grammars. `init` creates `agent-practice-sprawl.toml` and
+`.agent-practice-sprawl/baseline.json` for you to commit. `--no-update` preserves the baseline.
 `--strict` fails if a required measurement tool cannot run. See [Usage](usage.md) for the
 daily workflow and [Checks](checks.md) for tool versions and optional checks.
 
@@ -148,5 +146,5 @@ and Windows PowerShell when run by GitHub Actions. Native Windows and macOS resu
 
 - **Kind:** reference
 - **Status:** active
-- **Read when:** installing Agentic Sprawl or diagnosing missing prerequisites.
+- **Read when:** installing Agent Practice Sprawl or diagnosing missing prerequisites.
 - **Search terms:** installation, install smoke, Windows PowerShell, macOS, Linux, mise, uv, npx, wheel, WSL

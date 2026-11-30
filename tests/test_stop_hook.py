@@ -11,17 +11,17 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from agentic_sprawl import hook, since_pass
-from agentic_sprawl.cli import main as cli_main
-from agentic_sprawl.hook import handle, state_dir
-from agentic_sprawl.scaffold import snippets
+from agent_practice_sprawl import hook, since_pass
+from agent_practice_sprawl.cli import main as cli_main
+from agent_practice_sprawl.hook import handle, state_dir
+from agent_practice_sprawl.scaffold import snippets
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
 PLUGIN = Path(__file__).resolve().parents[1]
 FAKE_TOOL = f"{sys.executable} {PLUGIN / 'tests' / 'fixtures' / 'fake_tool.py'}"
-MARKER = ".claude/agentic-sprawl-gate.local"
+MARKER = ".claude/agent-practice-sprawl-gate.local"
 type GitRepo = Callable[[dict[str, str]], Path]
 
 
@@ -40,14 +40,14 @@ def _lizard_row(name: str, ccn: int) -> str:
 def tools(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Fake lizard and jscpd, other tools missing, and state kept under tmp_path."""
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
-    monkeypatch.delenv("AGENTIC_SPRAWL_HOOK_TIMEOUT", raising=False)
-    monkeypatch.setenv("AGENTIC_SPRAWL_LIZARD", FAKE_TOOL)
+    monkeypatch.delenv("AGENT_PRACTICE_SPRAWL_HOOK_TIMEOUT", raising=False)
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_LIZARD", FAKE_TOOL)
     monkeypatch.setenv("FAKE_TOOL_OUTPUT", str(tmp_path / "lizard.csv"))
-    monkeypatch.setenv("AGENTIC_SPRAWL_JSCPD", FAKE_TOOL)
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_JSCPD", FAKE_TOOL)
     monkeypatch.setenv("FAKE_TOOL_REPORT", str(tmp_path / "jscpd.json"))
     (tmp_path / "jscpd.json").write_text('{"duplicates": []}', encoding="utf-8")
     for name in ("GRIMP", "DEPCRUISE"):
-        monkeypatch.setenv(f"AGENTIC_SPRAWL_{name}", "/nonexistent")
+        monkeypatch.setenv(f"AGENT_PRACTICE_SPRAWL_{name}", "/nonexistent")
     (tmp_path / "lizard.csv").write_text("", encoding="utf-8")
 
 
@@ -66,7 +66,7 @@ def opt_in(root: Path) -> None:
 
 @pytest.fixture
 def repo(git_repo: GitRepo, capsys: pytest.CaptureFixture[str]) -> Path:
-    """A committed repo with agentic-sprawl.toml, a baseline and the opt-in marker."""
+    """A committed repo with agent-practice-sprawl.toml, a baseline and the opt-in marker."""
     root = git_repo(
         {"src/a.py": "x = 1\n" * 10, "top.py": "y = 2\n" * 3, "AGENTS.md": "# a\n"}
     )
@@ -79,7 +79,7 @@ def repo(git_repo: GitRepo, capsys: pytest.CaptureFixture[str]) -> Path:
 
 
 def enforce(root: Path) -> None:
-    path = root / "agentic-sprawl.toml"
+    path = root / "agent-practice-sprawl.toml"
     path.write_text(
         path.read_text(encoding="utf-8").replace('"observe"', '"enforce"'),
         encoding="utf-8",
@@ -116,7 +116,9 @@ def test_tracked_marker_refused(git_repo: GitRepo) -> None:
     root = git_repo({MARKER: "", "a.py": "x = 1\n"})
     code, out = run(root)
     assert code == 0
-    assert out == {"systemMessage": "agentic-sprawl: refusing tracked opt-in marker"}
+    assert out == {
+        "systemMessage": "agent-practice-sprawl: refusing tracked opt-in marker"
+    }
     assert reports(root) == []
 
 
@@ -136,7 +138,7 @@ def test_observe_prints_system_message_never_blocks(repo: Path, tmp_path: Path) 
     assert "decision" not in out
     message = out["systemMessage"]
     assert isinstance(message, str)
-    assert message.startswith("agentic-sprawl: 1 fail, ")
+    assert message.startswith("agent-practice-sprawl: 1 fail, ")
     assert str(state_dir(repo) / "reports.jsonl") in message
     [line] = reports(repo)
     assert line["result"] == "findings"
@@ -154,7 +156,7 @@ def test_observe_prints_system_message_never_blocks(repo: Path, tmp_path: Path) 
 
 
 def test_config_change_warnings_listed_in_message(repo: Path) -> None:
-    path = repo / "agentic-sprawl.toml"
+    path = repo / "agent-practice-sprawl.toml"
     path.write_text(
         path.read_text(encoding="utf-8").replace(
             'mode = "observe"\n', 'mode = "observe"\ncyclomatic_limit = 99\n'
@@ -170,7 +172,7 @@ def test_config_change_warnings_listed_in_message(repo: Path) -> None:
 
 
 def test_config_change_lines_capped_at_ten(repo: Path) -> None:
-    path = repo / "agentic-sprawl.toml"
+    path = repo / "agent-practice-sprawl.toml"
     extra = "".join(f'\n[sections.s{i:02}]\nseverity = "warn"\n' for i in range(13))
     path.write_text(path.read_text(encoding="utf-8") + extra, encoding="utf-8")
     _, out = run(repo)
@@ -190,8 +192,9 @@ def test_block_reason_lists_fails_only_with_warn_count(
 ) -> None:
     enforce(repo)
     set_functions(tmp_path, big=40)
-    (repo / "agentic-sprawl.toml").write_text(
-        (repo / "agentic-sprawl.toml").read_text(encoding="utf-8") + "\n# edited\n"
+    (repo / "agent-practice-sprawl.toml").write_text(
+        (repo / "agent-practice-sprawl.toml").read_text(encoding="utf-8")
+        + "\n# edited\n"
         '[sections.smells]\nseverity = "warn"\n',
         encoding="utf-8",
     )
@@ -222,8 +225,9 @@ def test_enforce_blocks_once_then_allows_and_logs_unresolved(
     reason = out["reason"]
     assert isinstance(reason, str)
     assert "FAIL functions src/a.py::big" in reason
-    assert f"{PLUGIN / 'scripts' / 'agentic-sprawl'} accept <section> <identity>" in (
-        reason
+    assert (
+        f"{PLUGIN / 'scripts' / 'agent-practice-sprawl'} accept <section> <identity>"
+        in (reason)
     )
     assert "if the owner would agree" in reason
     # The event carries no stop_hook_active field, as Grok may send none.
@@ -324,7 +328,7 @@ def test_repo_sprawl_recipe_preferred_over_plugin_command(
         pytest.skip("just is not installed")
     args_file = tmp_path / "recipe-args.txt"
     (repo / "justfile").write_text(
-        "agentic-sprawl *ARGS:\n"
+        "agent-practice-sprawl *ARGS:\n"
         f"    @echo '{{{{ARGS}}}}' > {args_file}\n"
         """    @echo '{"findings": [], "measurement": {}}'\n""",
         encoding="utf-8",
@@ -335,27 +339,27 @@ def test_repo_sprawl_recipe_preferred_over_plugin_command(
     assert args_file.read_text(encoding="utf-8").strip() == "--format json"
     [line] = reports(repo)
     assert line["result"] == "ok"
-    assert line["runner"] == "just agentic-sprawl"
+    assert line["runner"] == "just agent-practice-sprawl"
 
 
 def test_recipe_printed_by_init_runs_under_the_hook(repo: Path) -> None:
     if shutil.which("just") is None:
         pytest.skip("just is not installed")
-    text = snippets(shlex.quote(str(PLUGIN / "scripts" / "agentic-sprawl")))
+    text = snippets(shlex.quote(str(PLUGIN / "scripts" / "agent-practice-sprawl")))
     recipe = text.split("justfile:\n\n", 1)[1].split("\n\n", 1)[0]
-    assert recipe.startswith("agentic-sprawl *ARGS:\n")
+    assert recipe.startswith("agent-practice-sprawl *ARGS:\n")
     (repo / "justfile").write_text(recipe + "\n", encoding="utf-8")
     code, _ = run(repo)
     assert code == 0
     [line] = reports(repo)
-    assert line["runner"] == "just agentic-sprawl"
+    assert line["runner"] == "just agent-practice-sprawl"
     assert line["result"] in {"ok", "findings"}, line
 
 
 def test_plugin_command_used_without_recipe(repo: Path) -> None:
     run(repo)
     [line] = reports(repo)
-    assert line["runner"] == str(PLUGIN / "scripts" / "agentic-sprawl")
+    assert line["runner"] == str(PLUGIN / "scripts" / "agent-practice-sprawl")
 
 
 def test_check_error_logged_and_allows(git_repo: GitRepo) -> None:
@@ -366,15 +370,15 @@ def test_check_error_logged_and_allows(git_repo: GitRepo) -> None:
     assert out is not None
     message = out["systemMessage"]
     assert isinstance(message, str)
-    assert message.startswith("agentic-sprawl: check failed")
-    assert "agentic-sprawl.toml" in message
+    assert message.startswith("agent-practice-sprawl: check failed")
+    assert "agent-practice-sprawl.toml" in message
     [line] = reports(root)
     assert line["result"] == "error"
 
 
 def test_timeout_logged_and_allows(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("FAKE_TOOL_SLEEP", "15")
-    monkeypatch.setenv("AGENTIC_SPRAWL_HOOK_TIMEOUT", "1")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_HOOK_TIMEOUT", "1")
     started = time.monotonic()
     code, out = run(repo)
     assert time.monotonic() - started < 8
@@ -395,7 +399,7 @@ def test_state_files_are_readable_by_other_uids(repo: Path) -> None:
 
 def test_state_dir_names_repo_and_root_hash(repo: Path, tmp_path: Path) -> None:
     folder = state_dir(repo)
-    assert folder.parent == tmp_path / "state" / "agentic-sprawl"
+    assert folder.parent == tmp_path / "state" / "agent-practice-sprawl"
     assert folder.name.startswith("repo-")
     assert len(folder.name) == len("repo-") + 8
 
@@ -431,7 +435,9 @@ def test_unstartable_check_logged_as_error(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     def missing(_root: Path) -> tuple[list[str], str]:
-        return ["/nonexistent/agentic-sprawl"], "/nonexistent/agentic-sprawl"
+        return [
+            "/nonexistent/agent-practice-sprawl"
+        ], "/nonexistent/agent-practice-sprawl"
 
     monkeypatch.setattr(hook, "_command", missing)
     code, out = run(repo)
@@ -643,12 +649,12 @@ def test_state_file_without_the_new_key_still_loads(repo: Path) -> None:
 
 
 def test_unloadable_config_skips_the_since_pass_check(repo: Path) -> None:
-    (repo / "agentic-sprawl.toml").write_text("not [valid", encoding="utf-8")
+    (repo / "agent-practice-sprawl.toml").write_text("not [valid", encoding="utf-8")
     add_lines(repo, "a.txt", 1001)
     code, out = run(repo)
     assert code == 0
     assert out is not None
-    assert "agentic-sprawl.toml" in str(out["systemMessage"])
+    assert "agent-practice-sprawl.toml" in str(out["systemMessage"])
     assert not (state_dir(repo) / "objects").exists()
 
 
@@ -702,7 +708,7 @@ def test_overlapping_boundary_charters_do_not_crash_the_hook(repo: Path) -> None
         'reason = "r"\nmay_import = []\n'
         '\n[[module]]\nname = "b"\npaths = ["src/a.py"]\nbudget_lines = 99\nreason = "r"\n'
     )
-    with (repo / "agentic-sprawl.toml").open("a", encoding="utf-8") as fh:
+    with (repo / "agent-practice-sprawl.toml").open("a", encoding="utf-8") as fh:
         _ = fh.write(overlap)
     code, _ = run(repo)
     assert code == 0

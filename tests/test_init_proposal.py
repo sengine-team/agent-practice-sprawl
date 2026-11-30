@@ -9,25 +9,25 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from agentic_sprawl.baseline import load_baseline
-from agentic_sprawl.cli import main
-from agentic_sprawl.config import load_config, parse_config
-from agentic_sprawl.files import TEST_GLOBS
-from agentic_sprawl.graph import python_packages
-from agentic_sprawl.lines import module_of
-from agentic_sprawl.proposal import (
+from agent_practice_sprawl.baseline import load_baseline
+from agent_practice_sprawl.cli import main
+from agent_practice_sprawl.config import load_config, parse_config
+from agent_practice_sprawl.files import TEST_GLOBS
+from agent_practice_sprawl.graph import python_packages
+from agent_practice_sprawl.lines import module_of
+from agent_practice_sprawl.proposal import (
     PathScope,
     PathsError,
     ProposedModule,
     parse_paths,
     propose,
 )
-from agentic_sprawl.scaffold import agentic_sprawl_toml
+from agent_practice_sprawl.scaffold import agent_practice_sprawl_toml
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
-    from agentic_sprawl.proposal import Layout
+    from agent_practice_sprawl.proposal import Layout
 
     type GitRepo = Callable[[dict[str, str]], Path]
 
@@ -57,9 +57,9 @@ def by_name(layout: Layout) -> dict[str, ProposedModule]:
 
 
 def assert_module_of_agrees(layout: Layout, paths: list[str]) -> None:
-    """``module_of`` (first match, in agentic-sprawl.toml order) gives each file the
+    """``module_of`` (first match, in agent-practice-sprawl.toml order) gives each file the
     module whose ``files`` hold it."""
-    text = agentic_sprawl_toml(layout, dict.fromkeys(paths, 1), date(2026, 1, 1))
+    text = agent_practice_sprawl_toml(layout, dict.fromkeys(paths, 1), date(2026, 1, 1))
     cfg = parse_config(text)
     for path in paths:
         expected = [m.name for m in layout.modules if path in m.files]
@@ -250,15 +250,15 @@ def monorepo(
 ) -> Path:
     """Two plugins in one repo, with fake lizard and jscpd."""
     root = git_repo(MONOREPO)
-    monkeypatch.setenv("AGENTIC_SPRAWL_LIZARD", FAKE_TOOL)
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_LIZARD", FAKE_TOOL)
     monkeypatch.setenv("FAKE_TOOL_OUTPUT", str(tmp_path / "lizard.csv"))
-    monkeypatch.setenv("AGENTIC_SPRAWL_JSCPD", FAKE_TOOL)
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_JSCPD", FAKE_TOOL)
     monkeypatch.setenv("FAKE_TOOL_REPORT", str(tmp_path / "jscpd.json"))
     (tmp_path / "jscpd.json").write_text('{"duplicates": []}', encoding="utf-8")
     (tmp_path / "lizard.csv").write_text("", encoding="utf-8")
-    monkeypatch.setenv("AGENTIC_SPRAWL_GRIMP", NO_EDGES)
-    monkeypatch.setenv("AGENTIC_SPRAWL_DEPCRUISE", "/nonexistent")
-    monkeypatch.setenv("AGENTIC_SPRAWL_ASTGREP", "true")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_GRIMP", NO_EDGES)
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_DEPCRUISE", "/nonexistent")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_ASTGREP", "true")
     return root
 
 
@@ -344,7 +344,7 @@ def test_init_rejects_bad_paths(
     assert code == 2
     assert len(err.splitlines()) == 1
     assert message in err
-    assert not (monorepo / "agentic-sprawl.toml").exists()
+    assert not (monorepo / "agent-practice-sprawl.toml").exists()
 
 
 def test_init_rejects_nested_paths(

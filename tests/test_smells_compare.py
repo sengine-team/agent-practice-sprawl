@@ -9,19 +9,19 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from agentic_sprawl import measure as measure_module
-from agentic_sprawl.baseline import Baseline, Entry, load_baseline
-from agentic_sprawl.cli import main
-from agentic_sprawl.compare import compare, follow_moves, improve
-from agentic_sprawl.config import ConfigError, parse_config
-from agentic_sprawl.findings import Finding, judged_sections
-from agentic_sprawl.jsonshape import is_object
-from agentic_sprawl.measure import measure, measurement_to_json
-from agentic_sprawl.records import Measurement, SourceResult
-from agentic_sprawl.report import render_text, with_fixes
-from agentic_sprawl.seeding import seed_baseline
-from agentic_sprawl.smells import CATALOGUE_PATH, FULL_SUFFIX, load_catalogue
-from agentic_sprawl.smells_combine import (
+from agent_practice_sprawl import measure as measure_module
+from agent_practice_sprawl.baseline import Baseline, Entry, load_baseline
+from agent_practice_sprawl.cli import main
+from agent_practice_sprawl.compare import compare, follow_moves, improve
+from agent_practice_sprawl.config import ConfigError, parse_config
+from agent_practice_sprawl.findings import Finding, judged_sections
+from agent_practice_sprawl.jsonshape import is_object
+from agent_practice_sprawl.measure import measure, measurement_to_json
+from agent_practice_sprawl.records import Measurement, SourceResult
+from agent_practice_sprawl.report import render_text, with_fixes
+from agent_practice_sprawl.seeding import seed_baseline
+from agent_practice_sprawl.smells import CATALOGUE_PATH, FULL_SUFFIX, load_catalogue
+from agent_practice_sprawl.smells_combine import (
     ASTGREP_SOURCE,
     COMBINED,
     FUNCTIONS_SOURCE,
@@ -30,20 +30,20 @@ from agentic_sprawl.smells_combine import (
     TS_SOURCE,
     combine_smells,
 )
-from agentic_sprawl.sources import (
+from agent_practice_sprawl.sources import (
     ALL_IDS_PREFIX,
     REGISTRY,
     SharedInputs,
     Source,
     section_severity,
 )
-from agentic_sprawl.tools import ToolResult, failed
+from agent_practice_sprawl.tools import ToolResult, failed
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
 
-    from agentic_sprawl.baseline import Counts
-    from agentic_sprawl.config import Config
+    from agent_practice_sprawl.baseline import Counts
+    from agent_practice_sprawl.config import Config
 
 type GitRepo = Callable[[dict[str, str]], Path]
 
@@ -316,7 +316,7 @@ def test_generated_and_vendored_files_have_no_function_smells(
         for path in ("gen/a.py", "vendor/b.py", "src/c.py")
     )
     (tmp_path / "lizard.csv").write_text(rows, encoding="utf-8")
-    monkeypatch.setenv("AGENTIC_SPRAWL_LIZARD", FAKE_TOOL)
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_LIZARD", FAKE_TOOL)
     monkeypatch.setenv("FAKE_TOOL_OUTPUT", str(tmp_path / "lizard.csv"))
     cfg = cfg_of('generated = ["gen/**"]\nvendor = ["vendor/**"]\n')
     chosen = [s for s in REGISTRY if s.name in {"lizard", FUNCTIONS_SOURCE}]
@@ -355,13 +355,13 @@ def fake_fast_tools(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Quiet lizard, jscpd and ast-grep; no grimp or depcruise."""
     (tmp_path / "quiet.json").write_text('{"duplicates": []}', encoding="utf-8")
     (tmp_path / "lizard.csv").write_text("", encoding="utf-8")
-    monkeypatch.setenv("AGENTIC_SPRAWL_LIZARD", FAKE_TOOL)
-    monkeypatch.setenv("AGENTIC_SPRAWL_JSCPD", FAKE_TOOL)
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_LIZARD", FAKE_TOOL)
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_JSCPD", FAKE_TOOL)
     monkeypatch.setenv("FAKE_TOOL_OUTPUT", str(tmp_path / "lizard.csv"))
     monkeypatch.setenv("FAKE_TOOL_REPORT", str(tmp_path / "quiet.json"))
-    monkeypatch.setenv("AGENTIC_SPRAWL_ASTGREP", "true")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_ASTGREP", "true")
     for name in ("GRIMP", "DEPCRUISE"):
-        monkeypatch.setenv(f"AGENTIC_SPRAWL_{name}", "/nonexistent")
+        monkeypatch.setenv(f"AGENT_PRACTICE_SPRAWL_{name}", "/nonexistent")
 
 
 def _empty_python_tools(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -371,9 +371,9 @@ def _empty_python_tools(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None
     empty_text = tmp_path / "empty.txt"
     empty_text.write_text("", encoding="utf-8")
     fake = f"{sys.executable} {PLUGIN / 'tests' / 'fixtures' / 'fake_smell_tool.py'}"
-    monkeypatch.setenv("AGENTIC_SPRAWL_RUFF", f"{fake} {empty_json} - 0")
-    monkeypatch.setenv("AGENTIC_SPRAWL_PYDOCLINT", f"{fake} {empty_text} - 0")
-    monkeypatch.setenv("AGENTIC_SPRAWL_COMPLEXIPY", f"{fake} - {empty_json} 0")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_RUFF", f"{fake} {empty_json} - 0")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_PYDOCLINT", f"{fake} {empty_text} - 0")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_COMPLEXIPY", f"{fake} - {empty_json} 0")
 
 
 def test_init_writes_other_sources_when_a_smell_producer_is_unavailable(
@@ -384,13 +384,16 @@ def test_init_writes_other_sources_when_a_smell_producer_is_unavailable(
 ) -> None:
     root = git_repo({"src/a.py": "x = 1\n", "AGENTS.md": "# a\n"})
     fake_fast_tools(tmp_path, monkeypatch)
-    monkeypatch.setenv("AGENTIC_SPRAWL_RUFF", str(tmp_path / "no-such-ruff"))
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_RUFF", str(tmp_path / "no-such-ruff"))
     assert main(["init", "--root", str(root)]) == 0, capsys.readouterr()
     out = capsys.readouterr().out
-    assert "wrote agentic-sprawl.toml and .agentic-sprawl/baseline.json" in out
+    assert (
+        "wrote agent-practice-sprawl.toml and .agent-practice-sprawl/baseline.json"
+        in out
+    )
     assert f"source {PYTHON_SOURCE} (" in out
     assert "was not seeded" in out
-    assert (root / "agentic-sprawl.toml").is_file()
+    assert (root / "agent-practice-sprawl.toml").is_file()
     baseline = load_baseline(root)
     assert "functions" in baseline.sections
     assert "smell-doc-signature-mismatch" not in baseline.sections
@@ -452,14 +455,14 @@ def test_init_baselines_existing_smells_then_a_new_one_warns_then_fails(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     for name in ("RUFF", "PYDOCLINT", "COMPLEXIPY", "LIZARD", "ASTGREP"):
-        monkeypatch.delenv(f"AGENTIC_SPRAWL_{name}", raising=False)
+        monkeypatch.delenv(f"AGENT_PRACTICE_SPRAWL_{name}", raising=False)
     for name in ("GRIMP", "DEPCRUISE", "JSCPD"):
-        monkeypatch.setenv(f"AGENTIC_SPRAWL_{name}", "/nonexistent")
+        monkeypatch.setenv(f"AGENT_PRACTICE_SPRAWL_{name}", "/nonexistent")
     root = git_repo({"app.py": E2E_SOURCE, "AGENTS.md": "# a\n"})
     # jscpd is not under test here; stand in a quiet one.
     report = root.parent / "jscpd.json"
     report.write_text('{"duplicates": []}', encoding="utf-8")
-    monkeypatch.setenv("AGENTIC_SPRAWL_JSCPD", FAKE_TOOL)
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_JSCPD", FAKE_TOOL)
     monkeypatch.setenv("FAKE_TOOL_REPORT", str(report))
     assert main(["init", "--root", str(root)]) == 0, capsys.readouterr()
     baseline = load_baseline(root)
@@ -483,7 +486,7 @@ def test_init_baselines_existing_smells_then_a_new_one_warns_then_fails(
         out.splitlines()
     ), out
 
-    toml = root / "agentic-sprawl.toml"
+    toml = root / "agent-practice-sprawl.toml"
     text = toml.read_text(encoding="utf-8").replace('"observe"', '"enforce"')
     toml.write_text(text + '\n[smells.placeholder]\nseverity = "fail"\n', "utf-8")
     assert main(["check", "--root", str(root), "--no-update"]) == 1

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the wheel, install it into a scratch dir, and run agentic-sprawl check there.
+# Build the wheel, install it into a scratch dir, and run agent-practice-sprawl check there.
 # The scratch dir is removed on exit. Nothing is installed for the user.
 # Bash 5.3 is what this machine has (the same floor as tests/test_build_plugin.bash).
 set -euo pipefail
@@ -31,16 +31,16 @@ import zipfile
 
 names = set(zipfile.ZipFile(sys.argv[1]).namelist())
 required = (
-    "agentic_sprawl/rules/licenses.toml",
-    "agentic_sprawl/rules/smells/catalogue.toml",
-    "agentic_sprawl/rules/sgconfig.yml",
-    "agentic_sprawl/tools/grimp_dump.py",
-    "agentic_sprawl/tools/symbols_dump.py",
+    "agent_practice_sprawl/rules/licenses.toml",
+    "agent_practice_sprawl/rules/smells/catalogue.toml",
+    "agent_practice_sprawl/rules/sgconfig.yml",
+    "agent_practice_sprawl/tools/grimp_dump.py",
+    "agent_practice_sprawl/tools/symbols_dump.py",
 )
 missing = [name for name in required if name not in names]
-tools = sorted(name for name in names if name.startswith("agentic_sprawl/tools/") and name.endswith(".py"))
+tools = sorted(name for name in names if name.startswith("agent_practice_sprawl/tools/") and name.endswith(".py"))
 if missing or not tools:
-    sys.stderr.write(f"wheel-smoke: missing {missing or 'agentic_sprawl/tools/*.py'}\n")
+    sys.stderr.write(f"wheel-smoke: missing {missing or 'agent_practice_sprawl/tools/*.py'}\n")
     sys.exit(1)
 print(f"wheel lists {len(tools)} tool modules")
 PY
@@ -48,13 +48,13 @@ PY
 export UV_TOOL_DIR="$scratch/tools"
 export UV_TOOL_BIN_DIR="$scratch/bin"
 uv tool install --python 3.13 "$wheel"
-installed="$scratch/bin/agentic-sprawl"
+installed="$scratch/bin/agent-practice-sprawl"
 if [[ ! -x $installed ]]; then
 	printf 'wheel-smoke: %s is not executable\n' "$installed" >&2
 	exit 1
 fi
-if [[ $("$installed" --version) != "agentic-sprawl $version" ]]; then
-	printf 'wheel-smoke: version %s, expected agentic-sprawl %s\n' "$("$installed" --version)" "$version" >&2
+if [[ $("$installed" --version) != "agent-practice-sprawl $version" ]]; then
+	printf 'wheel-smoke: version %s, expected agent-practice-sprawl %s\n' "$("$installed" --version)" "$version" >&2
 	exit 1
 fi
 
@@ -66,7 +66,7 @@ fi
 export WHEEL_SMOKE_SOURCE="$root"
 "$py" -c 'import os
 from pathlib import Path
-from agentic_sprawl.root import TOOL_ROOT
+from agent_practice_sprawl.root import TOOL_ROOT
 root = TOOL_ROOT
 source = Path(os.environ["WHEEL_SMOKE_SOURCE"]).resolve()
 assert root.resolve() != source, root

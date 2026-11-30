@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
-from agentic_sprawl.portfolio.report import Proposal, proposals, render_markdown, streak
+from agent_practice_sprawl.portfolio.report import (
+    Proposal,
+    proposals,
+    render_markdown,
+    streak,
+)
 
 WEEKS = ("2026-11-23", "2026-11-16", "2026-11-09", "2026-11-02")
 

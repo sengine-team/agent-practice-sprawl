@@ -1,4 +1,4 @@
-"""``agentic-sprawl check`` runs the ceiling and repeated-raise checks."""
+"""``agent-practice-sprawl check`` runs the ceiling and repeated-raise checks."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import json
 from typing import TYPE_CHECKING
 
 import pytest
-from agentic_sprawl.cli import main
+from agent_practice_sprawl.cli import main
 from gitrepo import budgets, commit, config, init
 
 if TYPE_CHECKING:
@@ -26,7 +26,9 @@ def test_check_lists_ceiling_and_exits_by_mode(
     root = init(tmp_path / "r")
     text = config(big=9000).replace("enforce", mode)
     commit(
-        root, {"agentic-sprawl.toml": text, "big/a.py": "x = 1\n" * 4001}, "2026-01-01"
+        root,
+        {"agent-practice-sprawl.toml": text, "big/a.py": "x = 1\n" * 4001},
+        "2026-01-01",
     )
     status, found = run(root, capsys)
     assert (status, "module-ceiling" in found) == (code, True)

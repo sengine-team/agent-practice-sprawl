@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from agentic_sprawl.functions import (
+from agent_practice_sprawl.functions import (
     FunctionMetric,
     enclosing,
     function_id,
@@ -13,7 +13,7 @@ from agentic_sprawl.functions import (
     parse_lizard_csv,
     run_lizard,
 )
-from agentic_sprawl.tools import ToolResult, run_tool
+from agent_practice_sprawl.tools import ToolResult, run_tool
 
 if TYPE_CHECKING:
     import pytest
@@ -97,8 +97,8 @@ def test_enclosing_returns_innermost_or_module() -> None:
 def test_tool_missing_returns_failed_result(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setenv("AGENTIC_SPRAWL_LIZARD", "/nonexistent")
-    result = run_tool("AGENTIC_SPRAWL_LIZARD", ("lizard",), [], tmp_path, 5)
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_LIZARD", "/nonexistent")
+    result = run_tool("AGENT_PRACTICE_SPRAWL_LIZARD", ("lizard",), [], tmp_path, 5)
     assert result.ok is False
     assert "not found" in result.error
     assert "\n" not in result.error
@@ -107,10 +107,10 @@ def test_tool_missing_returns_failed_result(
 def test_tool_nonzero_exit_is_failure(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setenv("AGENTIC_SPRAWL_LIZARD", FAKE_TOOL)
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_LIZARD", FAKE_TOOL)
     monkeypatch.setenv("FAKE_TOOL_EXIT", "3")
     monkeypatch.setenv("FAKE_TOOL_STDERR", "boom\nsecond line")
-    result = run_tool("AGENTIC_SPRAWL_LIZARD", ("lizard",), [], tmp_path, 30)
+    result = run_tool("AGENT_PRACTICE_SPRAWL_LIZARD", ("lizard",), [], tmp_path, 30)
     assert result.ok is False
     assert "3" in result.error
     assert "second line" in result.error
@@ -120,32 +120,32 @@ def test_tool_nonzero_exit_is_failure(
 def test_tool_error_skips_npm_notice_and_warn_lines(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setenv("AGENTIC_SPRAWL_LIZARD", FAKE_TOOL)
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_LIZARD", FAKE_TOOL)
     monkeypatch.setenv("FAKE_TOOL_EXIT", "1")
     monkeypatch.setenv(
         "FAKE_TOOL_STDERR",
         "npm notice New version\nnpm warn deprecated x\nreal error here\nnpm notice tail",
     )
-    result = run_tool("AGENTIC_SPRAWL_LIZARD", ("npx",), [], tmp_path, 30)
+    result = run_tool("AGENT_PRACTICE_SPRAWL_LIZARD", ("npx",), [], tmp_path, 30)
     assert result.error.endswith("exit 1: real error here")
 
 
 def test_tool_error_falls_back_to_exit_when_only_npm_lines(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setenv("AGENTIC_SPRAWL_LIZARD", FAKE_TOOL)
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_LIZARD", FAKE_TOOL)
     monkeypatch.setenv("FAKE_TOOL_EXIT", "1")
     monkeypatch.setenv("FAKE_TOOL_STDERR", "npm notice only")
-    result = run_tool("AGENTIC_SPRAWL_LIZARD", ("npx",), [], tmp_path, 30)
+    result = run_tool("AGENT_PRACTICE_SPRAWL_LIZARD", ("npx",), [], tmp_path, 30)
     assert result.error.endswith("exit 1")
 
 
 def test_tool_timeout_is_failure(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setenv("AGENTIC_SPRAWL_LIZARD", FAKE_TOOL)
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_LIZARD", FAKE_TOOL)
     monkeypatch.setenv("FAKE_TOOL_SLEEP", "5")
-    result = run_tool("AGENTIC_SPRAWL_LIZARD", ("lizard",), [], tmp_path, 0.2)
+    result = run_tool("AGENT_PRACTICE_SPRAWL_LIZARD", ("lizard",), [], tmp_path, 0.2)
     assert result.ok is False
     assert "timeout" in result.error
 
@@ -153,9 +153,13 @@ def test_tool_timeout_is_failure(
 def test_tool_uses_default_when_env_unset(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.delenv("AGENTIC_SPRAWL_LIZARD", raising=False)
+    monkeypatch.delenv("AGENT_PRACTICE_SPRAWL_LIZARD", raising=False)
     result = run_tool(
-        "AGENTIC_SPRAWL_LIZARD", (sys.executable, "-c", "print('hi')"), [], tmp_path, 30
+        "AGENT_PRACTICE_SPRAWL_LIZARD",
+        (sys.executable, "-c", "print('hi')"),
+        [],
+        tmp_path,
+        30,
     )
     assert result == ToolResult(ok=True, stdout="hi\n", error="")
 
@@ -163,7 +167,7 @@ def test_tool_uses_default_when_env_unset(
 def test_run_lizard_passes_paths_by_list_file(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setenv("AGENTIC_SPRAWL_LIZARD", FAKE_TOOL)
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_LIZARD", FAKE_TOOL)
     monkeypatch.setenv("FAKE_TOOL_OUTPUT", str(FIXTURES / "lizard.csv"))
     captured = tmp_path / "captured.txt"
     monkeypatch.setenv("FAKE_TOOL_CAPTURE_LIST", str(captured))
@@ -179,7 +183,7 @@ def test_run_lizard_passes_paths_by_list_file(
 def test_run_lizard_returns_failed_result(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setenv("AGENTIC_SPRAWL_LIZARD", "/nonexistent")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_LIZARD", "/nonexistent")
     result = run_lizard(tmp_path, ["a.py"])
     assert isinstance(result, ToolResult)
     assert result.ok is False
@@ -193,10 +197,10 @@ def test_run_lizard_with_no_paths_skips_the_tool(tmp_path: Path) -> None:
 def test_unbalanced_quote_in_env_is_failure(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setenv("AGENTIC_SPRAWL_LIZARD", "python3 'oops")
-    result = run_tool("AGENTIC_SPRAWL_LIZARD", ("lizard",), [], tmp_path, 5)
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_LIZARD", "python3 'oops")
+    result = run_tool("AGENT_PRACTICE_SPRAWL_LIZARD", ("lizard",), [], tmp_path, 5)
     assert result.ok is False
-    assert result.error == "AGENTIC_SPRAWL_LIZARD: invalid command line"
+    assert result.error == "AGENT_PRACTICE_SPRAWL_LIZARD: invalid command line"
 
 
 def test_run_lizard_garbage_output_is_failure(
@@ -206,7 +210,7 @@ def test_run_lizard_garbage_output_is_failure(
     for bad in ("1,2,3\n", "x,y\nnot,a,row\n", "name,ccn\nf,1\n", huge):
         garbage = tmp_path / "garbage.csv"
         garbage.write_text(bad, encoding="utf-8")
-        monkeypatch.setenv("AGENTIC_SPRAWL_LIZARD", FAKE_TOOL)
+        monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_LIZARD", FAKE_TOOL)
         monkeypatch.setenv("FAKE_TOOL_OUTPUT", str(garbage))
         result = run_lizard(tmp_path, ["a.py"])
         assert isinstance(result, ToolResult)
@@ -217,8 +221,10 @@ def test_failure_message_on_stdout_is_kept_when_stderr_is_empty(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     script = "import sys; print('bad input file'); sys.exit(2)"
-    monkeypatch.setenv("AGENTIC_SPRAWL_LIZARD", f'{sys.executable} -c "{script}"')
-    result = run_tool("AGENTIC_SPRAWL_LIZARD", ("lizard",), [], tmp_path, 10)
+    monkeypatch.setenv(
+        "AGENT_PRACTICE_SPRAWL_LIZARD", f'{sys.executable} -c "{script}"'
+    )
+    result = run_tool("AGENT_PRACTICE_SPRAWL_LIZARD", ("lizard",), [], tmp_path, 10)
     assert not result.ok
     assert result.error.endswith("exit 2: bad input file")
 
@@ -226,7 +232,7 @@ def test_failure_message_on_stdout_is_kept_when_stderr_is_empty(
 def test_windows_npx_uses_node_executable(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from agentic_sprawl import tools
+    from agent_practice_sprawl import tools
 
     node = tmp_path / "Node install" / "node.exe"
     npx = node.parent / "node_modules" / "npm" / "bin" / "npx-cli.js"
@@ -240,11 +246,11 @@ def test_windows_npx_uses_node_executable(
         return subprocess.CompletedProcess(command, 0, stdout="report", stderr="")
 
     monkeypatch.setattr(tools.subprocess, "run", run)
-    monkeypatch.delenv("AGENTIC_SPRAWL_JSCPD", raising=False)
+    monkeypatch.delenv("AGENT_PRACTICE_SPRAWL_JSCPD", raising=False)
     with monkeypatch.context() as platform:
         platform.setattr(sys, "platform", "win32")
         result = run_tool(
-            "AGENTIC_SPRAWL_JSCPD",
+            "AGENT_PRACTICE_SPRAWL_JSCPD",
             ("npx", "--yes", "jscpd"),
             ["src/a & b.py"],
             tmp_path,

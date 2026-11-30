@@ -3,9 +3,9 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from agentic_sprawl.config import Config, Hygiene, Module
-from agentic_sprawl.graph import FileEdge
-from agentic_sprawl.scope import (
+from agent_practice_sprawl.config import Config, Hygiene, Module
+from agent_practice_sprawl.graph import FileEdge
+from agent_practice_sprawl.scope import (
     big_cluster_count,
     cluster_signal,
     clusters,

@@ -1,0 +1,123 @@
+"""Measure a repo: module lines, large files and every source's sections."""
+
+from __future__ import annotations
+
+import time
+from typing import TYPE_CHECKING, Final
+
+from agent_practice_sprawl.baseline import ID_SEP
+from agent_practice_sprawl.files import left_out_notes, listed_files, tracked_files
+from agent_practice_sprawl.functions import MODULE_SCOPE, function_id
+from agent_practice_sprawl.graph import EDGE_IMPORTERS
+from agent_practice_sprawl.lines import count_lines, large_files, module_lines
+from agent_practice_sprawl.records import Measurement
+from agent_practice_sprawl.smells_combine import (
+    COMBINED,
+    PRESENT_KEY,
+    PRODUCERS,
+    combine_smells,
+)
+from agent_practice_sprawl.smells_python import UNPARSED_PATHS
+from agent_practice_sprawl.sources import (
+    REGISTRY,
+    SharedInputs,
+    run_sources,
+    selected_sources,
+)
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from pathlib import Path
+
+    from agent_practice_sprawl.baseline import Baseline
+    from agent_practice_sprawl.config import Config
+    from agent_practice_sprawl.sources import Source
+
+DEFAULT_BUDGET_S: Final = 20.0
+LEFT_OUT_NOTES: Final = "left-out-notes"
+
+
+def measure(
+    root: Path,
+    cfg: Config,
+    full: bool = False,
+    *,
+    budget_s: float = DEFAULT_BUDGET_S,
+    registry: Sequence[Source] | None = None,
+    baseline: Baseline | None = None,
+) -> Measurement:
+    """Measure ``root``. Fills ``SharedInputs`` once, then runs the sources.
+
+    ``sections_by_source`` names every source that ran, with the sections it
+    owns minus those it skipped. Sections of sources that did not run, and
+    skipped sections, are absent, so they are not judged. ``runtimes`` holds
+    seconds per source, plus ``lines`` for the line counting done here.
+    ``baseline`` is the loaded baseline (None before ``init``), which ``scope``
+    reads to hold values until a signal fires.
+
+    When any smell producer is selected, their counts are combined into the
+    ``smell-<id>`` sections listed under ``smells`` (see ``smells_combine``).
+    """
+    listed = listed_files(root)
+    shared = SharedInputs(
+        files=tracked_files(root, cfg, listed=listed),
+        test_files=tracked_files(root, cfg, include_tests=True, listed=listed),
+        baseline=baseline,
+    )
+    sources = REGISTRY if registry is None else registry
+    lines_started = time.monotonic()
+    lines = count_lines(root, shared.files)
+    test_lines = count_lines(root, shared.test_files)
+    lines_s = time.monotonic() - lines_started
+    run = run_sources(root, cfg, full, budget_s, shared=shared, registry=sources)
+    counts, extra, unavailable, runtimes, skipped = run
+    selected = selected_sources(sources, full)
+    by_source = {
+        source.name: [
+            s for s in source.sections if s not in skipped.get(source.name, [])
+        ]
+        for source in selected
+    }
+    cat = shared.catalogue or {}
+    if any(source.name in PRODUCERS for source in selected):
+        ok = {source.name for source in selected} - set(unavailable)
+        smells = combine_smells(cat, shared.smells, ok)
+        counts.update(smells)
+        by_source[COMBINED] = list(smells)
+        extra[PRESENT_KEY] = _smell_places(shared)
+    if notes := left_out_notes(listed, cfg):
+        extra[LEFT_OUT_NOTES] = notes
+    return Measurement(
+        module_lines=module_lines(cfg, lines, test_lines),
+        module_source_lines=module_lines(cfg, lines),
+        counts=counts,
+        extra=extra,
+        large_files=large_files(lines, cfg.warn_lines),
+        unavailable=unavailable,
+        sections_by_source=by_source,
+        runtimes={**runtimes, "lines": lines_s},
+        full_only=[s.name for s in selected if s.cost == "full"],
+        smell_fixes={smell.id: smell.fix for smell in cat.values()},
+    )
+
+
+def _smell_places(shared: SharedInputs) -> list[str]:
+    """Every file's ``<module>`` identity and every bare function identity."""
+    places = {f"{p}{ID_SEP}{MODULE_SCOPE}" for p in [*shared.files, *shared.test_files]}
+    places.update(function_id(metric) for metric in shared.functions or [])
+    return sorted(places)
+
+
+def measurement_to_json(m: Measurement) -> dict[str, object]:
+    """Return a JSON-ready dict of the measurement, without the long lists of
+    smell places and edge importers."""
+    hidden = {PRESENT_KEY, EDGE_IMPORTERS, UNPARSED_PATHS}
+    return {
+        "module_lines": m.module_lines,
+        "counts": m.counts,
+        "extra": {key: value for key, value in m.extra.items() if key not in hidden},
+        "large_files": m.large_files,
+        "unavailable": m.unavailable,
+        "sections_by_source": m.sections_by_source,
+        "runtimes": {name: round(s, 3) for name, s in m.runtimes.items()},
+    }

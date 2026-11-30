@@ -8,10 +8,10 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from agentic_sprawl import sources
-from agentic_sprawl.baseline import BASELINE_PATH, load_baseline
-from agentic_sprawl.cli import main
-from agentic_sprawl.graph import GRAPH_RULE, PythonPackages
+from agent_practice_sprawl import sources
+from agent_practice_sprawl.baseline import BASELINE_PATH, load_baseline
+from agent_practice_sprawl.cli import main
+from agent_practice_sprawl.graph import GRAPH_RULE, PythonPackages
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
@@ -26,7 +26,7 @@ FILES = {
     f"{PKG}/y.py": "VALUE = 1\n",
     f"{PKG}/z.py": "VALUE = 2\n",
 }
-AGENTIC_SPRAWL_TOML = f"""[growth]
+AGENT_PRACTICE_SPRAWL_TOML = f"""[growth]
 mode = "enforce"
 
 [[module]]
@@ -58,7 +58,7 @@ def _setup(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> Path:
-    root = git_repo({**FILES, "agentic-sprawl.toml": AGENTIC_SPRAWL_TOML})
+    root = git_repo({**FILES, "agent-practice-sprawl.toml": AGENT_PRACTICE_SPRAWL_TOML})
     edges = tmp_path / "grimp.json"
     edges.write_text(
         json.dumps(
@@ -71,13 +71,13 @@ def _setup(
         f"import sys\nsys.stdout.write(open({str(edges)!r}).read())\n",
         encoding="utf-8",
     )
-    monkeypatch.setenv("AGENTIC_SPRAWL_GRIMP", f"{sys.executable} {grimp}")
-    monkeypatch.setenv("AGENTIC_SPRAWL_LIZARD", "true")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_GRIMP", f"{sys.executable} {grimp}")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_LIZARD", "true")
     report = tmp_path / "jscpd.json"
     report.write_text('{"duplicates": []}', encoding="utf-8")
-    monkeypatch.setenv("AGENTIC_SPRAWL_JSCPD", f"{sys.executable} {FAKE_TOOL}")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_JSCPD", f"{sys.executable} {FAKE_TOOL}")
     monkeypatch.setenv("FAKE_TOOL_REPORT", str(report))
-    monkeypatch.setenv("AGENTIC_SPRAWL_ASTGREP", "true")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_ASTGREP", "true")
     return root
 
 

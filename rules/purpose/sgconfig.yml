@@ -1,5 +1,5 @@
 # What a function is for. One rule set serves the portfolio scan (this file)
-# and `agentic-sprawl check`, whose ../sgconfig.yml lists the same rules folder
+# and `agent-practice-sprawl check`, whose ../sgconfig.yml lists the same rules folder
 # for the `reimplementation` section.
 # Each rule matches the whole function, so a match starts on its `def` line.
 ruleDirs:

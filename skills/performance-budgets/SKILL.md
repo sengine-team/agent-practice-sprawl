@@ -24,13 +24,13 @@ Do these in order, before the refactor or the cache lands.
    change anything. This is the test that proves your change kept the saving.
 3. Make the change. Rerun the test.
 4. Put the test's counts in a `[[perf]]` budget of kind `count` (examples below), and seed
-   the baseline once. Until `agentic-sprawl` is installed, the command is
-   `<plugin root>/scripts/agentic-sprawl perf`. After `uv tool install` from a release checkout,
-   the same command is `agentic-sprawl perf`.
-5. Commit the test, the `agentic-sprawl.toml` entry and `.agentic-sprawl/baseline.json` together with the change.
+   the baseline once. Until `agent-practice-sprawl` is installed, the command is
+   `<plugin root>/scripts/agent-practice-sprawl perf`. After `uv tool install` from a release checkout,
+   the same command is `agent-practice-sprawl perf`.
+5. Commit the test, the `agent-practice-sprawl.toml` entry and `.agent-practice-sprawl/baseline.json` together with the change.
 
 A change that raises a count is a regression. Fix it, or run
-`agentic-sprawl accept perf <identity> --reason '...'` with a reason the owner would agree with.
+`agent-practice-sprawl accept perf <identity> --reason '...'` with a reason the owner would agree with.
 
 ## Count the work per key (pytest)
 
@@ -148,7 +148,7 @@ Print `{"queries.order_list": len(queries)}` as the last line for a `count` budg
 - Bundle size: `size-limit` for the shipped bundle, or a `bytes` budget on the build output
   globs.
 
-## agentic-sprawl.toml entries
+## agent-practice-sprawl.toml entries
 
 ```toml
 [[perf]]
@@ -164,7 +164,7 @@ command = [".venv/bin/python", "-m", "thumbnails.bench"]
 reason = "Valgrind instruction count of the thumbnail request path, tolerance 2%"
 ```
 
-`agentic-sprawl` runs `valgrind --tool=callgrind <command>` and does not follow child processes.
+`agent-practice-sprawl` runs `valgrind --tool=callgrind <command>` and does not follow child processes.
 The command must be the process doing the work, such as a direct interpreter or a built binary,
 not `uv run`. Valgrind must be installed, or the budget reports tool unavailable.
 
@@ -185,7 +185,7 @@ and `perf` exits nonzero. That is never a pass. `perf` also writes drops back to
 unless you pass `--no-update`. It prints `seeded <identity> at <value>` for each budget it
 seeds, and `FAIL` or `WARN` before each finding. A `wall` value is shown in microseconds. A key
 that vanishes from a `count` budget's output fails ("missing from this run"), a new key warns and
-is seeded, and baseline entries of a budget removed from `agentic-sprawl.toml` warn and stay until you
+is seeded, and baseline entries of a budget removed from `agent-practice-sprawl.toml` warn and stay until you
 delete them.
 
 ## Why wall-clock time only warns

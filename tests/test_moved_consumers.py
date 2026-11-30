@@ -8,25 +8,25 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from agentic_sprawl import moved_consumers
-from agentic_sprawl.baseline import Baseline, Entry
-from agentic_sprawl.cli import main
-from agentic_sprawl.config import parse_config
-from agentic_sprawl.graph import edge_id
-from agentic_sprawl.moved_consumers import (
+from agent_practice_sprawl import moved_consumers
+from agent_practice_sprawl.baseline import Baseline, Entry
+from agent_practice_sprawl.cli import main
+from agent_practice_sprawl.config import parse_config
+from agent_practice_sprawl.graph import edge_id
+from agent_practice_sprawl.moved_consumers import (
     consumer_origins,
     renamed_importers,
     with_consumers,
 )
-from agentic_sprawl.moves import OUT_OF_TIME, Moves
-from agentic_sprawl.scope_measure import CONSUMER_SECTION
+from agent_practice_sprawl.moves import OUT_OF_TIME, Moves
+from agent_practice_sprawl.scope_measure import CONSUMER_SECTION
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping
 
     import pytest
-    from agentic_sprawl.config import Config
-    from agentic_sprawl.gitcalls import Deadline
+    from agent_practice_sprawl.config import Config
+    from agent_practice_sprawl.gitcalls import Deadline
 
 type GitRepo = Callable[[dict[str, str]], Path]
 
@@ -49,7 +49,7 @@ consumers = [{2}]
 
 
 def toml(*modules: tuple[str, str, str]) -> str:
-    """agentic-sprawl.toml text for ``(name, path glob, listed consumer or "")`` modules."""
+    """agent-practice-sprawl.toml text for ``(name, path glob, listed consumer or "")`` modules."""
     body = "".join(
         MODULE.format(name, glob, f'"{user}"' if user else "")
         for name, glob, user in modules
@@ -162,7 +162,7 @@ def test_with_consumers_keeps_entries_and_skips_an_unjudged_section() -> None:
     assert with_consumers(unjudged, origins, LISTED) == unjudged
 
 
-# End to end: check after a split made in agentic-sprawl.toml alone ----------------------
+# End to end: check after a split made in agent-practice-sprawl.toml alone ----------------------
 
 FILES = {
     "AGENTS.md": "# a\n",
@@ -193,11 +193,11 @@ def fake_tools(
     )
     jscpd = tmp_path / "jscpd.json"
     jscpd.write_text(json.dumps({"duplicates": []}), encoding="utf-8")
-    monkeypatch.setenv("AGENTIC_SPRAWL_GRIMP", f"{sys.executable} {grimp}")
-    monkeypatch.setenv("AGENTIC_SPRAWL_LIZARD", "true")
-    monkeypatch.setenv("AGENTIC_SPRAWL_JSCPD", f"{sys.executable} {FAKE_TOOL}")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_GRIMP", f"{sys.executable} {grimp}")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_LIZARD", "true")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_JSCPD", f"{sys.executable} {FAKE_TOOL}")
     monkeypatch.setenv("FAKE_TOOL_REPORT", str(jscpd))
-    monkeypatch.setenv("AGENTIC_SPRAWL_ASTGREP", "true")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_ASTGREP", "true")
 
 
 def _consumer_lines(
@@ -216,14 +216,14 @@ def _split_repo(
     files: Mapping[str, str] = FILES,
 ) -> Path:
     """A repo with a committed baseline, then ``old/user.py`` split into its
-    own module ``split`` in a committed agentic-sprawl.toml change."""
-    root = git_repo({**files, "agentic-sprawl.toml": toml(LIB, OLD, OTHER)})
+    own module ``split`` in a committed agent-practice-sprawl.toml change."""
+    root = git_repo({**files, "agent-practice-sprawl.toml": toml(LIB, OLD, OTHER)})
     fake_tools(tmp_path, monkeypatch, [[USER, UTIL]])
     main(["check", "--root", str(root)])
     capsys.readouterr()
     git(root, "add", "-A")
     git(root, "commit", "-qm", "baseline")
-    (root / "agentic-sprawl.toml").write_text(
+    (root / "agent-practice-sprawl.toml").write_text(
         toml(LIB, SPLIT, OLD, OTHER), encoding="utf-8"
     )
     git(root, "commit", "-qam", "split user out of old")

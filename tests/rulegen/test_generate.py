@@ -6,21 +6,21 @@ import json
 from datetime import date
 from typing import TYPE_CHECKING
 
-from agentic_sprawl.cli import main
-from agentic_sprawl.config import parse_config
-from agentic_sprawl.edgecheck.findings import boundary_findings
-from agentic_sprawl.edgecheck.rust import parse_dot
-from agentic_sprawl.rulegen.charter import HEADER
-from agentic_sprawl.rulegen.generate import render_rules, stale_rules
-from agentic_sprawl.rulegen.native import native_findings
-from agentic_sprawl.rulegen.pypackages import dotted
-from agentic_sprawl.rulegen.python import only_unmatched
+from agent_practice_sprawl.cli import main
+from agent_practice_sprawl.config import parse_config
+from agent_practice_sprawl.edgecheck.findings import boundary_findings
+from agent_practice_sprawl.edgecheck.rust import parse_dot
+from agent_practice_sprawl.rulegen.charter import HEADER
+from agent_practice_sprawl.rulegen.generate import render_rules, stale_rules
+from agent_practice_sprawl.rulegen.native import native_findings
+from agent_practice_sprawl.rulegen.pypackages import dotted
+from agent_practice_sprawl.rulegen.python import only_unmatched
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     import pytest
-    from agentic_sprawl.config import Config
+    from agent_practice_sprawl.config import Config
 
 PY = ("app/__init__", "app/cli", "store/__init__", "store/db", "util/__init__")
 TS = ("app/main", "util/index", "util/inner")
@@ -46,7 +46,7 @@ def _cfg(app_extra: str = "", util_extra: str = "") -> Config:
 
 
 def _repo(root: Path, toml: str) -> None:
-    (root / "agentic-sprawl.toml").write_text(toml, encoding="utf-8")
+    (root / "agent-practice-sprawl.toml").write_text(toml, encoding="utf-8")
     for path in FILES:
         (root / path).parent.mkdir(parents=True, exist_ok=True)
         (root / path).write_text("x = 1\n", encoding="utf-8")
@@ -134,12 +134,12 @@ def test_hand_edit_is_rules_stale(tmp_path: Path) -> None:
     _git(tmp_path)
     assert main(["rules", "generate", "--root", str(tmp_path)]) == 0
     assert stale_rules(tmp_path, _cfg()) == []
-    ini = tmp_path / ".agentic-sprawl/rules/importlinter.ini"
+    ini = tmp_path / ".agent-practice-sprawl/rules/importlinter.ini"
     ini.write_text(ini.read_text(encoding="utf-8") + "# widened\n", encoding="utf-8")
     [found] = stale_rules(tmp_path, _cfg())
     assert (found.kind, found.identity) == (
         "rules-stale",
-        ".agentic-sprawl/rules/importlinter.ini",
+        ".agent-practice-sprawl/rules/importlinter.ini",
     )
     assert main(["rules", "generate", "--root", str(tmp_path)]) == 0
     assert stale_rules(tmp_path, _cfg()) == []
@@ -152,9 +152,9 @@ def test_diff_prints_unified_diff_and_writes_nothing(
     _git(tmp_path)
     assert main(["rules", "generate", "--diff", "--root", str(tmp_path)]) == 0
     out = capsys.readouterr().out
-    assert "+++ .agentic-sprawl/rules/importlinter.ini" in out
+    assert "+++ .agent-practice-sprawl/rules/importlinter.ini" in out
     assert "+[importlinter:contract:app]" in out
-    assert not (tmp_path / ".agentic-sprawl").exists()
+    assert not (tmp_path / ".agent-practice-sprawl").exists()
 
 
 def test_diff_against_proposed_charters_file(
@@ -171,7 +171,9 @@ def test_diff_against_proposed_charters_file(
     out = capsys.readouterr().out
     assert "+    util\n" in out
     assert "may import no other module" in out
-    on_disk = (tmp_path / ".agentic-sprawl/rules/importlinter.ini").read_text("utf-8")
+    on_disk = (tmp_path / ".agent-practice-sprawl/rules/importlinter.ini").read_text(
+        "utf-8"
+    )
     assert "may import only util;" in on_disk
 
 
@@ -196,13 +198,16 @@ def test_rust_cycle_is_boundary_finding(
     }
     (tmp_path / "meta.json").write_text(json.dumps({"packages": [package]}), "utf-8")
     monkeypatch.setenv(
-        "AGENTIC_SPRAWL_CARGO", _fake(tmp_path, "cargo", f"cat {tmp_path}/meta.json")
+        "AGENT_PRACTICE_SPRAWL_CARGO",
+        _fake(tmp_path, "cargo", f"cat {tmp_path}/meta.json"),
     )
     modules = 'case "$*" in *--acyclic*) echo "Error: circular dependency between \\`core::a\\` and \\`core::b\\`." >&2; exit 1;; esac'
     monkeypatch.setenv(
-        "AGENTIC_SPRAWL_CARGO_MODULES", _fake(tmp_path, "modules", modules)
+        "AGENT_PRACTICE_SPRAWL_CARGO_MODULES", _fake(tmp_path, "modules", modules)
     )
-    monkeypatch.setenv("AGENTIC_SPRAWL_CARGO_DENY", _fake(tmp_path, "deny", "exit 0"))
+    monkeypatch.setenv(
+        "AGENT_PRACTICE_SPRAWL_CARGO_DENY", _fake(tmp_path, "deny", "exit 0")
+    )
     cfg = parse_config(
         '[growth]\n[[module]]\nname = "core"\npaths = ["src/**", "Cargo.toml"]\n'
         'budget_lines = 9\nreason = "r"\nowns = "The core job."\nmay_import = []\n'
@@ -219,12 +224,16 @@ def test_native_tool_missing_is_tool_unavailable(
 ) -> None:
     _repo(tmp_path, _toml())
     for path, text in render_rules(_cfg(), FILES).items():
-        (tmp_path / ".agentic-sprawl/rules" / path).parent.mkdir(
+        (tmp_path / ".agent-practice-sprawl/rules" / path).parent.mkdir(
             parents=True, exist_ok=True
         )
-        (tmp_path / ".agentic-sprawl/rules" / path).write_text(text, encoding="utf-8")
-    monkeypatch.setenv("AGENTIC_SPRAWL_LINT_IMPORTS", "/nonexistent/lint-imports")
-    monkeypatch.setenv("AGENTIC_SPRAWL_DEPCRUISE", "/nonexistent/depcruise")
+        (tmp_path / ".agent-practice-sprawl/rules" / path).write_text(
+            text, encoding="utf-8"
+        )
+    monkeypatch.setenv(
+        "AGENT_PRACTICE_SPRAWL_LINT_IMPORTS", "/nonexistent/lint-imports"
+    )
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_DEPCRUISE", "/nonexistent/depcruise")
     found = native_findings(tmp_path, _cfg(), FILES)
     assert {(f.kind, f.identity, f.severity) for f in found} == {
         ("tool-unavailable", "python", "warn"),
@@ -250,15 +259,17 @@ def test_native_findings_quote_owns_and_leave_unmatched_to_the_edge_check(
 ) -> None:
     """Lines recorded from import-linter 2.17 and dependency-cruiser 18.9."""
     _repo(tmp_path, _toml())
-    (tmp_path / ".agentic-sprawl/rules").mkdir(parents=True)
+    (tmp_path / ".agent-practice-sprawl/rules").mkdir(parents=True)
     for name in ("importlinter.ini", "dependency-cruiser.cjs"):
-        (tmp_path / ".agentic-sprawl/rules" / name).write_text("x\n", encoding="utf-8")
+        (tmp_path / ".agent-practice-sprawl/rules" / name).write_text(
+            "x\n", encoding="utf-8"
+        )
     out = "No matches for ignored import app.** -> store.gone.\n-   app.cli -> store.db (l.1)"
     lint = _fake(tmp_path, "lint", f"printf '%s\\n' '{out}'; exit 1")
     ts = "error app: web/app/main.ts → web/store/s.ts"
-    monkeypatch.setenv("AGENTIC_SPRAWL_LINT_IMPORTS", lint)
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_LINT_IMPORTS", lint)
     monkeypatch.setenv(
-        "AGENTIC_SPRAWL_DEPCRUISE", _fake(tmp_path, "dc", f"echo '{ts}'; exit 1")
+        "AGENT_PRACTICE_SPRAWL_DEPCRUISE", _fake(tmp_path, "dc", f"echo '{ts}'; exit 1")
     )
     found = native_findings(tmp_path, _cfg(), FILES)
     assert [(f.kind, f.identity) for f in found] == [
@@ -289,8 +300,8 @@ def test_unsafe_or_shared_crate_names_get_a_finding_not_a_file(tmp_path: Path) -
     found = stale_rules(tmp_path, cfg, [*FILES, *names])
     assert {f.severity for f in found} == {"fail"}
     assert sorted(f.identity for f in found if f.kind == "rules-stale") == [
-        ".agentic-sprawl/rules/dependency-cruiser.cjs",
-        ".agentic-sprawl/rules/importlinter.ini",
+        ".agent-practice-sprawl/rules/dependency-cruiser.cjs",
+        ".agent-practice-sprawl/rules/importlinter.ini",
         *sorted(names),
     ]
 
@@ -298,16 +309,16 @@ def test_unsafe_or_shared_crate_names_get_a_finding_not_a_file(tmp_path: Path) -
 def test_generate_refuses_to_write_outside_the_rules_folder(tmp_path: Path) -> None:
     _repo(tmp_path, _toml())
     _git(tmp_path)
-    (tmp_path / ".agentic-sprawl/rules").mkdir(parents=True)
+    (tmp_path / ".agent-practice-sprawl/rules").mkdir(parents=True)
     outside = tmp_path / "outside.txt"
     outside.write_text("keep\n", encoding="utf-8")
-    (tmp_path / ".agentic-sprawl/rules/importlinter.ini").symlink_to(outside)
+    (tmp_path / ".agent-practice-sprawl/rules/importlinter.ini").symlink_to(outside)
     assert main(["rules", "generate", "--root", str(tmp_path)]) == 2
     assert outside.read_text(encoding="utf-8") == "keep\n"
 
 
 def test_dotted_exception_in_mixed_rust_module_is_judged_unmatched() -> None:
-    """Ruling 7: a dotted target is Python only; here as agentic_sprawl.edgecheck has no room."""
+    """Ruling 7: a dotted target is Python only; here as agent_practice_sprawl.edgecheck has no room."""
     reason = "reason = 'the legacy loader still needs it'"
     cfg = _cfg(
         f"exceptions = [{{ import = 'store.db', {reason}, expires = '{EXPIRES}' }}]\n"
@@ -335,12 +346,12 @@ def test_single_file_modules_stay_out_of_importlinter(
     one = ("pkg/one.py",)
     cfg = parse_config(_toml().replace('"pkg/store/**"', f'"pkg/store/**", "{one[0]}"'))
     assert "    one\n" not in render_rules(cfg, FILES + one)["importlinter.ini"]
-    (tmp_path / ".agentic-sprawl/rules").mkdir(parents=True)
-    (tmp_path / ".agentic-sprawl/rules/importlinter.ini").write_text(
+    (tmp_path / ".agent-practice-sprawl/rules").mkdir(parents=True)
+    (tmp_path / ".agent-practice-sprawl/rules/importlinter.ini").write_text(
         "x\n", encoding="utf-8"
     )
     why = "'one' is a module, not a package."
     lint = _fake(tmp_path, "l", f'echo "{why}"; exit 1')
-    monkeypatch.setenv("AGENTIC_SPRAWL_LINT_IMPORTS", lint)
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_LINT_IMPORTS", lint)
     [found] = native_findings(tmp_path, cfg, [p for p in FILES if p.endswith(".py")])
     assert (found.kind, found.detail) == ("tool-unavailable", f"lint-imports: {why}")

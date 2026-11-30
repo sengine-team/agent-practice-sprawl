@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from agentic_sprawl.portfolio.edges import farm_scan_args, folder_files
+from agent_practice_sprawl.portfolio.edges import farm_scan_args, folder_files
 
 if TYPE_CHECKING:
     from pathlib import Path

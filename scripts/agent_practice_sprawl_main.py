@@ -1,0 +1,13 @@
+"""Entry point for ``scripts/agent-practice-sprawl``. All logic lives in ``agent-practice-sprawl``."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+
+from agent_practice_sprawl.cli import main
+
+if __name__ == "__main__":
+    sys.exit(main())

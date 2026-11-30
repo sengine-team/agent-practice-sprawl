@@ -5,10 +5,10 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
-from agentic_sprawl.architecture import Definition
-from agentic_sprawl.astgrep import Match, run_astgrep
-from agentic_sprawl.portfolio.farm import build_farm
-from agentic_sprawl.portfolio.helper_groups import (
+from agent_practice_sprawl.architecture import Definition
+from agent_practice_sprawl.astgrep import Match, run_astgrep
+from agent_practice_sprawl.portfolio.farm import build_farm
+from agent_practice_sprawl.portfolio.helper_groups import (
     DEFAULT_IGNORE,
     PURPOSE_SGCONFIG,
     HelperGroup,
@@ -16,8 +16,8 @@ from agentic_sprawl.portfolio.helper_groups import (
     normalize,
     scan_helpers,
 )
-from agentic_sprawl.portfolio.repos import find_repos
-from agentic_sprawl.tools import ToolResult
+from agent_practice_sprawl.portfolio.repos import find_repos
+from agent_practice_sprawl.tools import ToolResult
 from test_repos import NOW, cfg, make_repo
 
 if TYPE_CHECKING:
@@ -130,8 +130,8 @@ def test_ctags_missing_falls_back_or_reports_unavailable(
         make_repo(root / name, files)
     repos = find_repos(cfg(root), NOW)
     farm = build_farm(repos, tmp_path / "farm")
-    monkeypatch.setenv("AGENTIC_SPRAWL_SYMBOLS", "ctags")
-    monkeypatch.setenv("AGENTIC_SPRAWL_CTAGS", str(tmp_path / "no-such-ctags"))
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_SYMBOLS", "ctags")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_CTAGS", str(tmp_path / "no-such-ctags"))
     scan = scan_helpers(farm, tmp_path / "farm")
     assert scan.groups == []
     assert sorted(u.repo for u in scan.unavailable) == list(REPOS)
@@ -142,8 +142,8 @@ def test_ctags_missing_falls_back_or_reports_unavailable(
 def test_scan_finds_atomic_write_in_three_repos(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.delenv("AGENTIC_SPRAWL_TREE_SITTER")
-    monkeypatch.delenv("AGENTIC_SPRAWL_SYMBOLS")
+    monkeypatch.delenv("AGENT_PRACTICE_SPRAWL_TREE_SITTER")
+    monkeypatch.delenv("AGENT_PRACTICE_SPRAWL_SYMBOLS")
     root = tmp_path / "src"
     for name, fname in zip(
         REPOS, ("write_atomic", "writeAtomic", "save_safely"), strict=True
@@ -269,8 +269,8 @@ def {name}(path):
 def test_scan_confirms_the_real_variants(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.delenv("AGENTIC_SPRAWL_TREE_SITTER")
-    monkeypatch.delenv("AGENTIC_SPRAWL_SYMBOLS")
+    monkeypatch.delenv("AGENT_PRACTICE_SPRAWL_TREE_SITTER")
+    monkeypatch.delenv("AGENT_PRACTICE_SPRAWL_SYMBOLS")
     head = "import hashlib\nimport json\nimport os\nimport tempfile\n\n\n"
     util = {
         "alpha": ATOMIC_BODY.format(name="atomic_write")

@@ -11,22 +11,26 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from agentic_sprawl.config import parse_config
-from agentic_sprawl.portfolio import osv, supply
-from agentic_sprawl.portfolio.osv import Advisory, stage_lockfiles, vulnerabilities
-from agentic_sprawl.portfolio.repos import discover
-from agentic_sprawl.portfolio.scancache import (
+from agent_practice_sprawl.config import parse_config
+from agent_practice_sprawl.portfolio import osv, supply
+from agent_practice_sprawl.portfolio.osv import (
+    Advisory,
+    stage_lockfiles,
+    vulnerabilities,
+)
+from agent_practice_sprawl.portfolio.repos import discover
+from agent_practice_sprawl.portfolio.scancache import (
     MAX_SCAN_ERRORS,
     ScanCache,
     Seen,
     blob_sha,
 )
-from agentic_sprawl.portfolio.supply import (
+from agent_practice_sprawl.portfolio.supply import (
     CopiedFile,
     CopiedScan,
     copied_files,
 )
-from agentic_sprawl.tools import ToolResult, tool_deadline
+from agent_practice_sprawl.tools import ToolResult, tool_deadline
 from test_repos import NOW, cfg, git, make_repo
 
 if TYPE_CHECKING:

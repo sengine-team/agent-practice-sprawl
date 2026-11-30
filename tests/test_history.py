@@ -5,9 +5,9 @@ import time
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from agentic_sprawl.config import Config, Hygiene, Module
-from agentic_sprawl.history import cochange_pairs, commit_file_sets
-from agentic_sprawl.tools import tool_deadline
+from agent_practice_sprawl.config import Config, Hygiene, Module
+from agent_practice_sprawl.history import cochange_pairs, commit_file_sets
+from agent_practice_sprawl.tools import tool_deadline
 
 if TYPE_CHECKING:
     from collections.abc import Callable

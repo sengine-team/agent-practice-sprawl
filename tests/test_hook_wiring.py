@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 import pytest
-from agentic_sprawl.jsonshape import is_object
+from agent_practice_sprawl.jsonshape import is_object
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -28,9 +28,9 @@ if TYPE_CHECKING:
 PLUGIN: Final = Path(__file__).resolve().parents[1]
 FIXTURES: Final = PLUGIN / "tests" / "fixtures"
 FAKE_TOOL: Final = f"{sys.executable} {FIXTURES / 'fake_tool.py'}"
-MARKER: Final = ".claude/agentic-sprawl-gate.local"
+MARKER: Final = ".claude/agent-practice-sprawl-gate.local"
 REJECTED: Final = "src/app/legacy/shim.py"
-AGENTIC_SPRAWL_TOML: Final = """\
+AGENT_PRACTICE_SPRAWL_TOML: Final = """\
 [growth]
 mode = "enforce"
 source = ["src/**"]
@@ -112,12 +112,12 @@ def host_env(
     (tmp_path / "lizard.csv").write_text("", encoding="utf-8")
     (tmp_path / "jscpd.json").write_text('{"duplicates": []}', encoding="utf-8")
     for name in ("GRIMP", "DEPCRUISE"):
-        monkeypatch.setenv(f"AGENTIC_SPRAWL_{name}", "/nonexistent")
-    monkeypatch.setenv("AGENTIC_SPRAWL_LIZARD", FAKE_TOOL)
+        monkeypatch.setenv(f"AGENT_PRACTICE_SPRAWL_{name}", "/nonexistent")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_LIZARD", FAKE_TOOL)
     monkeypatch.setenv("FAKE_TOOL_OUTPUT", str(tmp_path / "lizard.csv"))
-    monkeypatch.setenv("AGENTIC_SPRAWL_JSCPD", FAKE_TOOL)
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_JSCPD", FAKE_TOOL)
     monkeypatch.setenv("FAKE_TOOL_REPORT", str(tmp_path / "jscpd.json"))
-    monkeypatch.delenv("AGENTIC_SPRAWL_HOOK_TIMEOUT", raising=False)
+    monkeypatch.delenv("AGENT_PRACTICE_SPRAWL_HOOK_TIMEOUT", raising=False)
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
     env = dict(os.environ)
@@ -132,10 +132,10 @@ def host_env(
 
 @pytest.fixture
 def app(git_repo: GitRepo, host_env: dict[str, str]) -> Path:
-    """A small committed app with an enforce agentic-sprawl.toml, a baseline and the opt-in."""
+    """A small committed app with an enforce agent-practice-sprawl.toml, a baseline and the opt-in."""
     root = git_repo(
         {
-            "agentic-sprawl.toml": AGENTIC_SPRAWL_TOML,
+            "agent-practice-sprawl.toml": AGENT_PRACTICE_SPRAWL_TOML,
             "src/app/__init__.py": "",
             "src/app/core/__init__.py": "VALUE = 1\n",
             "tests/test_core.py": "def test_core() -> None:\n    assert True\n",
@@ -145,7 +145,7 @@ def app(git_repo: GitRepo, host_env: dict[str, str]) -> Path:
     marker.parent.mkdir(parents=True)
     marker.write_text("", encoding="utf-8")
     with (root / ".git" / "info" / "exclude").open("a", encoding="utf-8") as fh:
-        fh.write(f"{MARKER}\n.agentic-sprawl/\n")
+        fh.write(f"{MARKER}\n.agent-practice-sprawl/\n")
     return root
 
 
@@ -182,7 +182,7 @@ def grok_wiring(env: Mapping[str, str], home: Path) -> Wiring:
         timeout=60,
     )
     assert done.returncode == 0, done.stderr
-    installed = home / ".grok" / "hooks" / "agentic-sprawl-gate.json"
+    installed = home / ".grok" / "hooks" / "agent-practice-sprawl-gate.json"
     assert installed.is_file()
     written = sorted(p.relative_to(home) for p in home.rglob("*") if p.is_file())
     assert written == [installed.relative_to(home)]
@@ -233,7 +233,7 @@ def run_cases(wiring: Wiring, root: Path) -> None:
     """The cases every host must pass, in the order a session meets them."""
     # The first stop on a new tree runs the check: nothing fails, so the hook
     # sends only the summary, never a block.
-    assert message(stop(wiring, root)).startswith("agentic-sprawl: 0 fail,")
+    assert message(stop(wiring, root)).startswith("agent-practice-sprawl: 0 fail,")
     assert stop(wiring, root) is None  # case 4: unchanged tree, no reply
 
     add_rejected(root)  # case 1: a rejected file blocks
@@ -251,7 +251,7 @@ def run_cases(wiring: Wiring, root: Path) -> None:
     assert "1 fail still unresolved after one block" in again
 
     (root / REJECTED).unlink()  # case 3: the file removed gives the summary
-    assert message(stop(wiring, root)).startswith("agentic-sprawl: 0 fail")
+    assert message(stop(wiring, root)).startswith("agent-practice-sprawl: 0 fail")
     assert stop(wiring, root) is None  # case 4 again: still unchanged
 
 
@@ -267,7 +267,7 @@ def test_codex_shipped_hook_runs_the_recorded_stop_events(
     app: Path, host_env: dict[str, str]
 ) -> None:
     wiring = codex_wiring(host_env)
-    assert "AGENTIC_SPRAWL_HOOK_HOST=codex" in wiring.command
+    assert "AGENT_PRACTICE_SPRAWL_HOOK_HOST=codex" in wiring.command
     run_cases(wiring, app)
     run_regression(wiring, app)
 
@@ -277,7 +277,7 @@ def test_grok_installed_hook_runs_the_recorded_stop_events(
     app: Path, host_env: dict[str, str], scratch_home: Path
 ) -> None:
     wiring = grok_wiring(host_env, scratch_home)
-    assert "AGENTIC_SPRAWL_HOOK_HOST=grok" in wiring.command
+    assert "AGENT_PRACTICE_SPRAWL_HOOK_HOST=grok" in wiring.command
     run_cases(wiring, app)
     # Case 5: a shutdown Stop with a changed tree is a no-op and remembers nothing.
     add_rejected(app)
@@ -288,7 +288,9 @@ def test_grok_installed_hook_runs_the_recorded_stop_events(
     assert blocked["decision"] == "block"
 
 
-RENDERER: Final = PLUGIN / "scripts" / "lib" / "agentic_sprawl" / "install_gate.py"
+RENDERER: Final = (
+    PLUGIN / "scripts" / "lib" / "agent_practice_sprawl" / "install_gate.py"
+)
 
 
 def _run_renderer(*args: str) -> subprocess.CompletedProcess[str]:
@@ -309,7 +311,7 @@ def test_replace_root_quotes_only_command_strings(tmp_path: Path) -> None:
     template.write_text(
         json.dumps(
             {
-                "command": "run __PLUGIN_ROOT__/agentic-sprawl",
+                "command": "run __PLUGIN_ROOT__/agent-practice-sprawl",
                 "note": "see __PLUGIN_ROOT__",
                 "hooks": [{"command": "__PLUGIN_ROOT__/x", "n": 1}],
             }
@@ -321,7 +323,7 @@ def test_replace_root_quotes_only_command_strings(tmp_path: Path) -> None:
     assert done.returncode == 0, done.stderr
     quoted = shlex.quote(root)
     assert json.loads(target.read_text(encoding="utf-8")) == {
-        "command": f"run {quoted}/agentic-sprawl",
+        "command": f"run {quoted}/agent-practice-sprawl",
         "note": f"see {root}",
         "hooks": [{"command": f"{quoted}/x", "n": 1}],
     }
@@ -374,7 +376,7 @@ def test_installer_quotes_a_plugin_root_with_a_space(
     )
     assert done.returncode == 0, done.stderr
     installed = json.loads(
-        (hooks / "agentic-sprawl-gate.json").read_text(encoding="utf-8")
+        (hooks / "agent-practice-sprawl-gate.json").read_text(encoding="utf-8")
     )
     command = installed["hooks"]["Stop"][0]["hooks"][0]["command"]
     assert isinstance(command, str)
@@ -420,7 +422,7 @@ def test_grok_gate_template_and_installer_render_the_same_hook(
 ) -> None:
     """The shell installer and the marketplace substitution write the same hook."""
     wiring = grok_wiring(host_env, scratch_home)
-    installed = scratch_home / ".grok" / "hooks" / "agentic-sprawl-gate.json"
-    rendered = render_language_hook("agentic-sprawl", PLUGIN)
+    installed = scratch_home / ".grok" / "hooks" / "agent-practice-sprawl-gate.json"
+    rendered = render_language_hook("agent-practice-sprawl", PLUGIN)
     assert json.loads(rendered) == json.loads(installed.read_text("utf-8"))
     assert str(PLUGIN) in wiring.command

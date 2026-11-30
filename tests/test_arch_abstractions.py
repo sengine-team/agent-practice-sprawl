@@ -7,22 +7,22 @@ import shutil
 from typing import TYPE_CHECKING
 
 import pytest
-from agentic_sprawl import sources
-from agentic_sprawl.abstractions import single_impl
-from agentic_sprawl.architecture import MIDDLE_MAN, PASSTHROUGH, SINGLE_IMPL
-from agentic_sprawl.astgrep import ASTGREP_ENV, SGCONFIG, Match, run_astgrep
-from agentic_sprawl.config import Config, parse_config
-from agentic_sprawl.functions import FunctionMetric
-from agentic_sprawl.leftovers import arch_detail
-from agentic_sprawl.passthroughs import (
+from agent_practice_sprawl import sources
+from agent_practice_sprawl.abstractions import single_impl
+from agent_practice_sprawl.architecture import MIDDLE_MAN, PASSTHROUGH, SINGLE_IMPL
+from agent_practice_sprawl.astgrep import ASTGREP_ENV, SGCONFIG, Match, run_astgrep
+from agent_practice_sprawl.config import Config, parse_config
+from agent_practice_sprawl.functions import FunctionMetric
+from agent_practice_sprawl.leftovers import arch_detail
+from agent_practice_sprawl.passthroughs import (
     argument_names,
     middle_men,
     parameter_names,
     passthroughs,
 )
-from agentic_sprawl.sources import SharedInputs, section_severity
-from agentic_sprawl.structure import structure_counts
-from agentic_sprawl.tools import ToolResult
+from agent_practice_sprawl.sources import SharedInputs, section_severity
+from agent_practice_sprawl.structure import structure_counts
+from agent_practice_sprawl.tools import ToolResult
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

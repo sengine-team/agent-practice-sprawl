@@ -1,22 +1,22 @@
 #!/usr/bin/env bash
-# Stage the agentic-sprawl plugin as a Claude marketplace and a Codex marketplace.
+# Stage the agent-practice-sprawl plugin as a Claude marketplace and a Codex marketplace.
 #
 # Usage: scripts/build-plugin [--out DIR]
 #
 # DIR defaults to dist/<VERSION> in this repo. It holds:
-#   claude/.claude-plugin/marketplace.json   marketplace agentic-sprawl-local
-#   claude/plugins/agentic-sprawl/                   skills, hooks, scripts, rules, tools
-#   codex/.agents/plugins/marketplace.json   marketplace agentic-sprawl-local
-#   codex/plugins/agentic-sprawl/                    the same plugin files
+#   claude/.claude-plugin/marketplace.json   marketplace agent-practice-sprawl-local
+#   claude/plugins/agent-practice-sprawl/                   skills, hooks, scripts, rules, tools
+#   codex/.agents/plugins/marketplace.json   marketplace agent-practice-sprawl-local
+#   codex/plugins/agent-practice-sprawl/                    the same plugin files
 # Grok installs from the Claude tree. Manifest versions come from VERSION.
 # An existing DIR is replaced only when an earlier build made it, or it is empty.
 # Needs jq. Prints DIR. Exit codes: 0 built; 1 refused or failed; 2 bad use.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
-PLUGIN=agentic-sprawl
-MARKETPLACE=agentic-sprawl-local
-MARKER=.agentic-sprawl-build
+PLUGIN=agent-practice-sprawl
+MARKETPLACE=agent-practice-sprawl-local
+MARKER=.agent-practice-sprawl-build
 
 die() { # die CODE MESSAGE
 	local code="$1"
@@ -48,7 +48,7 @@ version="$(tr -d '[:space:]' <"$ROOT/VERSION")"
 
 if [ -e "$out" ] || [ -L "$out" ]; then
 	[ -d "$out" ] && [ ! -L "$out" ] || die 1 "refusing to replace $out: not a directory"
-	if [ ! -f "$out/$MARKER" ] && [ ! -f "$out/.sprawl-build" ]; then
+	if [ ! -f "$out/$MARKER" ]; then
 		names="$(ls -A -- "$out")" || die 1 "cannot list $out"
 		[ -z "$names" ] || die 1 "refusing to replace $out: not empty and not an earlier build"
 	fi
@@ -91,8 +91,7 @@ stage_plugin() { # stage_plugin DEST
 	printf '%s\n' "$version" >"$dest/VERSION"
 	find "$dest" -type d -exec chmod 0755 {} +
 	find "$dest" -type f -exec chmod 0644 {} +
-	# growth-check stays. It is the old command name and still runs agentic-sprawl.
-	for path in scripts/agentic-sprawl scripts/growth-check hooks/grok/install_grok_hooks.sh; do
+	for path in scripts/agent-practice-sprawl hooks/grok/install_grok_hooks.sh; do
 		chmod 0755 "$dest/$path"
 	done
 }
@@ -115,7 +114,7 @@ with_version "$ROOT/.claude-plugin/plugin.json" "$claude_root/.claude-plugin/plu
 json_file "$stage/claude/.claude-plugin/marketplace.json" '{
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   name: $name,
-  description: "Local agentic-sprawl plugin marketplace.",
+  description: "Local agent-practice-sprawl plugin marketplace.",
   owner: {name: "sengine-team"},
   plugins: [{
     name: $plugin,
@@ -132,7 +131,7 @@ with_version "$ROOT/.codex-plugin/plugin.json" "$codex_root/.codex-plugin/plugin
 # shellcheck disable=SC2016 # a jq filter; $name and $plugin are jq variables
 json_file "$stage/codex/.agents/plugins/marketplace.json" '{
   name: $name,
-  interface: {displayName: "Agentic Sprawl Local"},
+  interface: {displayName: "Agent Practice Sprawl Local"},
   plugins: [{
     name: $plugin,
     source: {source: "local", path: ("./plugins/" + $plugin)},
@@ -141,7 +140,7 @@ json_file "$stage/codex/.agents/plugins/marketplace.json" '{
   }]
 }'
 
-printf 'agentic-sprawl plugin build %s\n' "$version" >"$stage/$MARKER"
+printf 'agent-practice-sprawl plugin build %s\n' "$version" >"$stage/$MARKER"
 find "$stage" -type d -exec chmod 0755 {} +
 chmod 0644 "$stage/$MARKER"
 

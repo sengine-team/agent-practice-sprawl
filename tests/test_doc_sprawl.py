@@ -5,7 +5,7 @@ import shutil
 from typing import TYPE_CHECKING
 
 import pytest
-from agentic_sprawl.cli import main
+from agent_practice_sprawl.cli import main
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -38,7 +38,7 @@ def test_doc_sprawl_inventory(
         "  'docs/z.md'",
         "empty: 'docs/empty.md'",
         "identical bytes: 'docs/a.MD', 'docs/z.md'",
-        "agentic-docs: no agentic-docs.toml or docgraph.toml",
+        "agent-practice-docs: no agent-practice-docs.toml",
     ]
     for _ in range(2):
         assert main(["doc-sprawl", "--root", str(root)]) == 0
@@ -50,25 +50,25 @@ def test_doc_sprawl_inventory(
     } == before
 
 
-@pytest.mark.parametrize("docgraph_available", [False, True])
-def test_doc_sprawl_handoff(
+@pytest.mark.parametrize("docs_available", [False, True])
+def test_preview_lists_the_canonical_docs_command(
     git_repo: Callable[[dict[str, str]], Path],
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     *,
-    docgraph_available: bool,
+    docs_available: bool,
 ) -> None:
     root = git_repo(
-        {"docgraph.toml": "schema_version = 1\n", "README.md": "# Example\n"}
+        {"agent-practice-docs.toml": "schema_version = 1\n", "README.md": "# Example\n"}
     )
     git = shutil.which("git")
     assert git is not None
     (tmp_path / "git").symlink_to(git)
     monkeypatch.setenv("PATH", str(tmp_path))
-    marker = root / "docgraph-ran"
-    if docgraph_available:
-        tool = tmp_path / "docgraph"
+    marker = root / "agent-practice-docs-ran"
+    if docs_available:
+        tool = tmp_path / "agent-practice-docs"
         tool.write_text(f"#!/bin/sh\n: >{shlex.quote(str(marker))}\n", encoding="utf-8")
         tool.chmod(0o755)
     assert main(["doc-sprawl", "--root", str(root)]) == 0
@@ -77,24 +77,27 @@ def test_doc_sprawl_handoff(
     lines = result.out.splitlines()
     assert lines[:2] == ["1 Markdown file (read-only preview)", "  'README.md'"]
     assert lines[2:] == [
-        "docgraph preview: "
+        "agent-practice-docs preview: "
         + shlex.join(
-            ["docgraph", "cleanup", "--repo", str(root), "--dry-run", "--json"]
+            [
+                "agent-practice-docs",
+                "cleanup",
+                "--repo",
+                str(root),
+                "--dry-run",
+                "--json",
+            ]
         )
-        if docgraph_available
-        else "docgraph: configured but unavailable on PATH"
+        if docs_available
+        else "agent-practice-docs: configured but unavailable on PATH"
     ]
     assert not marker.exists()
 
 
 @pytest.mark.parametrize(
-    ("tool_name", "option"),
-    [("agentic-docs", "--agentic-docs"), ("docgraph", "--docgraph")],
-)
-@pytest.mark.parametrize(
     ("configured", "available", "status", "diagnostic"),
     [
-        (False, True, 2, "no agentic-docs.toml or docgraph.toml"),
+        (False, True, 2, "no agent-practice-docs.toml"),
         (True, False, 2, "configured but unavailable on PATH"),
         (True, True, 0, ""),
         (True, True, 7, "mocked Docgraph failure"),
@@ -105,8 +108,6 @@ def test_doc_sprawl_delegation(
     monkeypatch: pytest.MonkeyPatch,
     capfd: pytest.CaptureFixture[str],
     *,
-    tool_name: str,
-    option: str,
     configured: bool,
     available: bool,
     status: int,
@@ -116,10 +117,10 @@ def test_doc_sprawl_delegation(
     root.mkdir()
     (root / ".nobackup").touch()
     if configured:
-        (root / f"{tool_name}.toml").touch()
+        (root / "agent-practice-docs.toml").touch()
     monkeypatch.setenv("PATH", str(tmp_path))
     if available:
-        tool = tmp_path / tool_name
+        tool = tmp_path / "agent-practice-docs"
         tool.write_text(
             "#!/bin/sh\n"
             f'test "$#" -eq 5 && test "$1" = cleanup && test "$2" = --repo && '
@@ -131,12 +132,23 @@ def test_doc_sprawl_delegation(
             encoding="utf-8",
         )
         tool.chmod(0o755)
-    assert main(["doc-sprawl", "--root", str(root), option]) == status
+    assert main(["doc-sprawl", "--root", str(root), "--agent-practice-docs"]) == status
     result = capfd.readouterr()
     if configured and available:
         assert result.out == '{"ok":false,"applied":false}\n'
         assert result.err == (f"{diagnostic}\n" if diagnostic else "")
     else:
         assert result.out == ""
-        expected_tool = tool_name if configured else "agentic-docs"
-        assert result.err == f"agentic-sprawl: error: {expected_tool}: {diagnostic}\n"
+        assert (
+            result.err
+            == f"agent-practice-sprawl: error: agent-practice-docs: {diagnostic}\n"
+        )
+
+
+@pytest.mark.parametrize("filename", ["agentic-docs.toml", "docgraph.toml"])
+def test_preview_requires_the_migrated_docs_config(
+    filename: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / filename).touch()
+    assert main(["doc-sprawl", "--root", str(tmp_path), "--agent-practice-docs"]) == 2
+    assert "no agent-practice-docs.toml" in capsys.readouterr().err

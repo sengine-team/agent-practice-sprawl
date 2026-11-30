@@ -8,18 +8,18 @@ import stat
 from typing import TYPE_CHECKING
 
 import pytest
-from agentic_sprawl import history
-from agentic_sprawl.portfolio.farm import build_farm
-from agentic_sprawl.portfolio.repos import (
+from agent_practice_sprawl import history
+from agent_practice_sprawl.portfolio.farm import build_farm
+from agent_practice_sprawl.portfolio.repos import (
     GIT_ENV,
     find_repos,
     lazy_fetch_off,
     repo_names,
 )
-from agentic_sprawl.portfolio.scan import commit_history
-from agentic_sprawl.portfolio.sizer import GIT_SIZER_ENV, history_size
-from agentic_sprawl.portfolio.symlinks import committed_symlinks
-from agentic_sprawl.tools import ToolResult
+from agent_practice_sprawl.portfolio.scan import commit_history
+from agent_practice_sprawl.portfolio.sizer import GIT_SIZER_ENV, history_size
+from agent_practice_sprawl.portfolio.symlinks import committed_symlinks
+from agent_practice_sprawl.tools import ToolResult
 from test_repos import NOW, cfg, git, make_repo
 
 if TYPE_CHECKING:

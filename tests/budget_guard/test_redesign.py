@@ -6,14 +6,14 @@ from datetime import date
 from typing import TYPE_CHECKING
 
 import pytest
-from agentic_sprawl.budget_guard.redesign import redesign_findings
-from agentic_sprawl.config import load_config
+from agent_practice_sprawl.budget_guard.redesign import redesign_findings
+from agent_practice_sprawl.config import load_config
 from gitrepo import budgets, commit, config, git, init
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from agentic_sprawl.findings import Finding
+    from agent_practice_sprawl.findings import Finding
 
 TODAY = date(2026, 6, 1)
 WORDS = '"the parser needs a new shape, agreed"'
@@ -96,5 +96,5 @@ def test_unread_history_warns(tmp_path: Path) -> None:
 
 def test_removed_module_gives_no_finding(tmp_path: Path) -> None:
     root = due_repo(tmp_path)
-    commit(root, {"agentic-sprawl.toml": config(b=5)}, "2026-01-11")
+    commit(root, {"agent-practice-sprawl.toml": config(b=5)}, "2026-01-11")
     assert run(root) == []

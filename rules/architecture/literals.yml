@@ -1,4 +1,4 @@
-# Candidate literals for the repeated-literal smell (agentic-sprawl/literals.py
+# Candidate literals for the repeated-literal smell (agent-practice-sprawl/literals.py
 # keeps only the path, port, socket and localhost-URL shapes, and the UPPER_SNAKE
 # env-var names). The rules cut out the contexts: plain strings, never
 # docstrings, imports, route decorators and route-call arguments, or interpolated f-strings and template strings.

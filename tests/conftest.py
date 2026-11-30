@@ -1,4 +1,4 @@
-"""Put the plugin's scripts directory on sys.path so tests import agentic_sprawl."""
+"""Put the plugin's scripts directory on sys.path so tests import agent_practice_sprawl."""
 
 from __future__ import annotations
 
@@ -49,15 +49,15 @@ def quiet_smell_tools(monkeypatch: pytest.MonkeyPatch) -> None:
     """Stand in for ruff, pydoclint, complexipy, ESLint and the symbols tool with
     tools that find nothing.
 
-    Every ``agentic-sprawl`` run measures smells, so without this each CLI test
+    Every ``agent-practice-sprawl`` run measures smells, so without this each CLI test
     would start the real linters through uvx and npx. A test of a real tool
     removes its variable with ``monkeypatch.delenv``.
     """
     for name in SMELL_TOOLS:
-        monkeypatch.setenv(f"AGENTIC_SPRAWL_{name}", QUIET_SMELL_TOOL)
-    monkeypatch.setenv("AGENTIC_SPRAWL_KNIP", QUIET_KNIP)
-    monkeypatch.setenv("AGENTIC_SPRAWL_SYMBOLS", "tree-sitter")
-    monkeypatch.setenv("AGENTIC_SPRAWL_TREE_SITTER", QUIET_SYMBOLS_TOOL)
+        monkeypatch.setenv(f"AGENT_PRACTICE_SPRAWL_{name}", QUIET_SMELL_TOOL)
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_KNIP", QUIET_KNIP)
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_SYMBOLS", "tree-sitter")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_TREE_SITTER", QUIET_SYMBOLS_TOOL)
 
 
 def _git(root: Path, *args: str) -> None:

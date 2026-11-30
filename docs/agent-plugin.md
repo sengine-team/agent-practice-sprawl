@@ -4,9 +4,9 @@ status: active
 last_verified: 2026-11-28
 ---
 
-# Install the optional Agentic Sprawl agent plugin
+# Install the optional Agent Practice Sprawl agent plugin
 
-Build Agentic Sprawl's plugin from a checkout that contains `scripts/agentic-sprawl` to use its skills and hooks in Claude Code
+Build Agent Practice Sprawl's plugin from a checkout that contains `scripts/agent-practice-sprawl` to use its skills and hooks in Claude Code
 or Codex. The checkout also has a separate hook installer for Grok. For command-line workflows,
 see the [usage guide](usage.md).
 
@@ -14,8 +14,8 @@ see the [usage guide](usage.md).
 
 - **Kind:** reference
 - **Status:** active
-- **Read when:** installing or troubleshooting Agentic Sprawl's agent plugin, configuring the Stop hook, or finding hook reports.
-- **Search terms:** Claude Code, Codex, Grok, agentic-sprawl-local, build-plugin, Stop hook, opt-in marker, reports.jsonl
+- **Read when:** installing or troubleshooting Agent Practice Sprawl's agent plugin, configuring the Stop hook, or finding hook reports.
+- **Search terms:** Claude Code, Codex, Grok, agent-practice-sprawl-local, build-plugin, Stop hook, opt-in marker, reports.jsonl
 
 ## Build the Claude Code and Codex marketplaces
 
@@ -27,7 +27,7 @@ plugin_build=$(scripts/build-plugin)
 ```
 
 The command prints the absolute `dist/<version>` path. It builds two local marketplaces, both
-named `agentic-sprawl-local`. Keep the build in place and install for your host.
+named `agent-practice-sprawl-local`. Keep the build in place and install for your host.
 
 For the source layout and build tests, see the [development guide](development.md).
 
@@ -35,17 +35,17 @@ For the source layout and build tests, see the [development guide](development.m
 
 ```bash
 claude plugin marketplace add "$plugin_build/claude"
-claude plugin install agentic-sprawl@agentic-sprawl-local
+claude plugin install agent-practice-sprawl@agent-practice-sprawl-local
 ```
 
 **Codex**
 
 ```bash
 codex plugin marketplace add "$plugin_build/codex"
-codex plugin add agentic-sprawl@agentic-sprawl-local
+codex plugin add agent-practice-sprawl@agent-practice-sprawl-local
 ```
 
-The marketplaces package the [Agentic Sprawl](../skills/agentic-sprawl/SKILL.md),
+The marketplaces package the [Agent Practice Sprawl](../skills/agent-practice-sprawl/SKILL.md),
 [performance budgets](../skills/performance-budgets/SKILL.md), and
 [clean-room](../skills/clean-room/SKILL.md) skills.
 
@@ -57,24 +57,24 @@ Run the installer from the checkout. The hook commands point to that checkout.
 hooks/grok/install_grok_hooks.sh
 ```
 
-The script writes `agentic-sprawl-gate.json` under `$GROK_HOME/hooks` or `~/.grok/hooks`. Start a new
+The script writes `agent-practice-sprawl-gate.json` under `$GROK_HOME/hooks` or `~/.grok/hooks`. Start a new
 Grok session or run `/hooks reload` to load the file. To remove it, run the same installer with
 `--uninstall`.
 
 ## The Stop hook runs only in repos that opt in
 
-Create an untracked `.claude/agentic-sprawl-gate.local` file in the repository you want the hook to
-check. Add `/.claude/agentic-sprawl-gate.local` to the repository's local Git exclude file, whose path
+Create an untracked `.claude/agent-practice-sprawl-gate.local` file in the repository you want the hook to
+check. Add `/.claude/agent-practice-sprawl-gate.local` to the repository's local Git exclude file, whose path
 you can find with `git rev-parse --git-path info/exclude`. The hook stays silent without a marker
 and refuses to run if the marker is tracked.
 
 ```bash
 mkdir -p .claude
-touch .claude/agentic-sprawl-gate.local
-git check-ignore .claude/agentic-sprawl-gate.local
+touch .claude/agent-practice-sprawl-gate.local
+git check-ignore .claude/agent-practice-sprawl-gate.local
 ```
 
-With no `mode` setting, the hook uses observe mode. `agentic-sprawl init` also sets observe mode. In
+With no `mode` setting, the hook uses observe mode. `agent-practice-sprawl init` also sets observe mode. In
 observe mode, a check with findings reports a summary and lets the stop continue. The summary
 gives the total failures and warnings. It lists up to ten `config-change` warnings and ten
 `plan-approval` warnings, then counts any remaining warnings of each kind. A check with no
@@ -88,14 +88,14 @@ failures clears remembered blocks.
 
 ## How the hook checks a repository
 
-When the working tree changes, the hook uses the repository's `just agentic-sprawl --format json` recipe,
+When the working tree changes, the hook uses the repository's `just agent-practice-sprawl --format json` recipe,
 if available. It also accepts the older `sprawl` and `growth` recipes. Without a matching recipe, it calls the
-bundled `scripts/agentic-sprawl` directly. The check has a 30-second limit. `AGENTIC_SPRAWL_HOOK_TIMEOUT` can
+bundled `scripts/agent-practice-sprawl` directly. The check has a 30-second limit. `AGENT_PRACTICE_SPRAWL_HOOK_TIMEOUT` can
 lower that limit. A timeout or check error is logged and lets the stop continue.
 
 The hook measures changes since the last passing check. It keeps that check's snapshot in an
 `objects` folder beside its state. The state and `reports.jsonl` are under
-`~/.local/state/agentic-sprawl/<repo-name>-<root SHA-1, first 8 characters>/`. Set `XDG_STATE_HOME` to
+`~/.local/state/agent-practice-sprawl/<repo-name>-<root SHA-1, first 8 characters>/`. Set `XDG_STATE_HOME` to
 use a different state location.
 
 In opted-in repositories, the plugin also guards generated rule files against manual edits through
@@ -106,4 +106,4 @@ the [configuration reference](configuration.md).
 | --- | --- |
 | Claude Code | `hooks/hooks.json` |
 | Codex | `hooks/codex/hooks.json` |
-| Grok | `hooks/grok/agentic-sprawl-gate.json` |
+| Grok | `hooks/grok/agent-practice-sprawl-gate.json` |

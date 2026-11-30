@@ -12,8 +12,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from agentic_sprawl import cli, sources
-from agentic_sprawl.architecture import (
+from agent_practice_sprawl import cli, sources
+from agent_practice_sprawl.architecture import (
     DEAD_SHIM,
     PAIR_CALLERS_KEY,
     SHIM,
@@ -23,8 +23,8 @@ from agentic_sprawl.architecture import (
     definitions,
     parse_tags,
 )
-from agentic_sprawl.astgrep import ASTGREP_ENV, SGCONFIG, Match, run_astgrep
-from agentic_sprawl.baseline import (
+from agent_practice_sprawl.astgrep import ASTGREP_ENV, SGCONFIG, Match, run_astgrep
+from agent_practice_sprawl.baseline import (
     Baseline,
     BaselineError,
     Entry,
@@ -33,23 +33,23 @@ from agentic_sprawl.baseline import (
     parse_baseline,
     save_baseline,
 )
-from agentic_sprawl.compare import (
+from agent_practice_sprawl.compare import (
     Finding,
     compare,
     config_changes,
     follow_moves,
     improve,
 )
-from agentic_sprawl.config import Config, ConfigError, parse_config
-from agentic_sprawl.duplication import run_jscpd
-from agentic_sprawl.graph import FileEdge, ts_read_files
-from agentic_sprawl.leftovers import ArchInputs, leftover_counts, shim_counts
-from agentic_sprawl.records import Measurement, SourceResult
-from agentic_sprawl.seeding import record_first_seen
-from agentic_sprawl.shim_modules import Shim, shims
-from agentic_sprawl.sources import SharedInputs, section_severity
-from agentic_sprawl.tools import ToolResult
-from agentic_sprawl.version_pairs import (
+from agent_practice_sprawl.config import Config, ConfigError, parse_config
+from agent_practice_sprawl.duplication import run_jscpd
+from agent_practice_sprawl.graph import FileEdge, ts_read_files
+from agent_practice_sprawl.leftovers import ArchInputs, leftover_counts, shim_counts
+from agent_practice_sprawl.records import Measurement, SourceResult
+from agent_practice_sprawl.seeding import record_first_seen
+from agent_practice_sprawl.shim_modules import Shim, shims
+from agent_practice_sprawl.sources import SharedInputs, section_severity
+from agent_practice_sprawl.tools import ToolResult
+from agent_practice_sprawl.version_pairs import (
     VersionPair,
     live_pairs,
     pair_counts,
@@ -307,7 +307,7 @@ def test_first_seen_date_must_be_iso() -> None:
 def test_first_seen_edits_are_config_changes(
     git_repo: Callable[[dict[str, str]], Path],
 ) -> None:
-    root = git_repo({"agentic-sprawl.toml": ""})
+    root = git_repo({"agent-practice-sprawl.toml": ""})
     other = "pkg/io.py::load"
     save_baseline(
         root,
@@ -657,8 +657,8 @@ def test_definitions_use_ctags_when_forced(
     out = tmp_path / "tags.json"
     out.write_text(CTAGS_LINES, encoding="utf-8")
     argv = tmp_path / "argv.json"
-    monkeypatch.setenv("AGENTIC_SPRAWL_SYMBOLS", "ctags")
-    monkeypatch.setenv("AGENTIC_SPRAWL_CTAGS", FAKE_TOOL)
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_SYMBOLS", "ctags")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_CTAGS", FAKE_TOOL)
     monkeypatch.setenv("FAKE_TOOL_OUTPUT", str(out))
     monkeypatch.setenv("FAKE_TOOL_ARGV", str(argv))
     found = definitions(tmp_path, ["pkg/store.py"], "repo")
@@ -675,7 +675,7 @@ def test_cold_grammar_cache_names_the_warm_command(
     monkeypatch.setenv("FAKE_TOOL_STDERR", "symbols: grammars not cached (offline)")
     found = definitions(tmp_path, ["a.py"], "repo")
     assert isinstance(found, ToolResult)
-    assert found.error.endswith("agentic-sprawl warm")
+    assert found.error.endswith("agent-practice-sprawl warm")
     assert "grammars not cached" in found.error
 
 
@@ -698,10 +698,10 @@ def test_warm_command_runs_the_helper_with_warm(
 def test_unknown_symbols_tool_is_a_failure(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("AGENTIC_SPRAWL_SYMBOLS", "ctag")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_SYMBOLS", "ctag")
     found = definitions(tmp_path, ("a.py",), "repo")
     assert isinstance(found, ToolResult)
-    assert "AGENTIC_SPRAWL_SYMBOLS='ctag'" in found.error
+    assert "AGENT_PRACTICE_SPRAWL_SYMBOLS='ctag'" in found.error
 
 
 def test_definitions_failure_is_a_tool_result(
@@ -796,8 +796,10 @@ def test_architecture_table_rejects_unknown_keys() -> None:
 def test_architecture_edits_are_config_changes(
     git_repo: Callable[[dict[str, str]], Path],
 ) -> None:
-    root = git_repo({"agentic-sprawl.toml": '[architecture]\nseams = ["a.py::A"]\n'})
-    (root / "agentic-sprawl.toml").write_text(
+    root = git_repo(
+        {"agent-practice-sprawl.toml": '[architecture]\nseams = ["a.py::A"]\n'}
+    )
+    (root / "agent-practice-sprawl.toml").write_text(
         '[architecture]\nseams = ["a.py::A", "b.py::B"]\n', encoding="utf-8"
     )
     assert [(f.kind, f.identity) for f in config_changes(root)] == [

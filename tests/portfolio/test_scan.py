@@ -11,23 +11,23 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from agentic_sprawl.portfolio import scan as scan_module
-from agentic_sprawl.portfolio.clones import groups_from_pairs
-from agentic_sprawl.portfolio.helper_groups import HelperScan
-from agentic_sprawl.portfolio.osv import Advisory
-from agentic_sprawl.portfolio.repos import Portfolio, discover
-from agentic_sprawl.portfolio.scan import Clock, commit_history, scan
-from agentic_sprawl.portfolio.supply import CopiedFile, CopiedScan
-from agentic_sprawl.tools import ToolResult, failed
+from agent_practice_sprawl.portfolio import scan as scan_module
+from agent_practice_sprawl.portfolio.clones import groups_from_pairs
+from agent_practice_sprawl.portfolio.helper_groups import HelperScan
+from agent_practice_sprawl.portfolio.osv import Advisory
+from agent_practice_sprawl.portfolio.repos import Portfolio, discover
+from agent_practice_sprawl.portfolio.scan import Clock, commit_history, scan
+from agent_practice_sprawl.portfolio.supply import CopiedFile, CopiedScan
+from agent_practice_sprawl.tools import ToolResult, failed
 from test_clones import BLOCK
 from test_repos import NOW, cfg, clone, commit_in, git, make_repo
 
 if TYPE_CHECKING:
-    from agentic_sprawl.config import Config
-    from agentic_sprawl.portfolio.clones import CloneGroup
-    from agentic_sprawl.portfolio.farm import Farm
-    from agentic_sprawl.portfolio.packages import Candidate
-    from agentic_sprawl.portfolio.scancache import ScanCache
+    from agent_practice_sprawl.config import Config
+    from agent_practice_sprawl.portfolio.clones import CloneGroup
+    from agent_practice_sprawl.portfolio.farm import Farm
+    from agent_practice_sprawl.portfolio.packages import Candidate
+    from agent_practice_sprawl.portfolio.scancache import ScanCache
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 FAKE_TOOL = f"{sys.executable} {FIXTURES / 'fake_tool.py'}"
@@ -36,7 +36,7 @@ SIZER_JSON = {
     "uniqueTreeSize": {"value": 2, "levelOfConcern": 0.1},
     "uniqueBlobSize": {"value": 3, "levelOfConcern": 0.1},
 }
-AGENTIC_SPRAWL_TOML = '[growth]\nsource = ["**"]\ntests = ["tests/**"]\n'
+AGENT_PRACTICE_SPRAWL_TOML = '[growth]\nsource = ["**"]\ntests = ["tests/**"]\n'
 
 
 def shared_pairs(_farm: Path, index: dict[str, tuple[str, str]]) -> list[CloneGroup]:
@@ -61,7 +61,7 @@ def quiet(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(scan_module, "vulnerabilities", lambda *_args: [])
     output = tmp_path / "sizer.json"
     output.write_text(json.dumps(SIZER_JSON), encoding="utf-8")
-    monkeypatch.setenv("AGENTIC_SPRAWL_GIT_SIZER", FAKE_TOOL)
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_GIT_SIZER", FAKE_TOOL)
     monkeypatch.setenv("FAKE_TOOL_OUTPUT", str(output))
 
 
@@ -191,7 +191,7 @@ def test_size_cap_is_a_note_and_a_failed_listing_pauses(
     root = tmp_path / "w"
     make_repo(root / "big", {"big.py": "x = 1\n" * 100})
     make_repo(root / "small", {"s.py": "s = 1\n"})
-    monkeypatch.setattr("agentic_sprawl.portfolio.farm.MAX_REPO_BYTES", 100)
+    monkeypatch.setattr("agent_practice_sprawl.portfolio.farm.MAX_REPO_BYTES", 100)
     found = discover(cfg(root), NOW)
     snapshot = run_scan(found, tmp_path / "farm")
     assert snapshot["skipped"] == [
@@ -202,7 +202,7 @@ def test_size_cap_is_a_note_and_a_failed_listing_pauses(
     assert scanned["clone_groups"] is True
     assert scanned["package_candidates"] is True
 
-    monkeypatch.setenv("AGENTIC_SPRAWL_GIT", "agentic-sprawl-test-no-git")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_GIT", "agent-practice-sprawl-test-no-git")
     paused = run_scan(found, tmp_path / "farm2")
     scanned = paused["scanned"]
     assert isinstance(scanned, dict)
@@ -218,7 +218,7 @@ def test_tsconfig_files_reach_the_farm(
     make_repo(
         root / "web",
         {
-            "agentic-sprawl.toml": AGENTIC_SPRAWL_TOML,
+            "agent-practice-sprawl.toml": AGENT_PRACTICE_SPRAWL_TOML,
             "tsconfig.json": '{"extends": "./tsconfig.base.json"}\n',
             "tsconfig.base.json": "{}\n",
             "app/tsconfig.app.json": "{}\n",
@@ -227,21 +227,27 @@ def test_tsconfig_files_reach_the_farm(
             "notes.json": "{}\n",
         },
     )
-    seen: list[list[str]] = []
+    seen: list[dict[str, str]] = []
 
     def record(folder: Path, _cfg: Config) -> list[Candidate]:
         seen.append(
-            sorted(
-                p.relative_to(folder).as_posix()
+            {
+                p.relative_to(folder).as_posix(): p.read_text(encoding="utf-8")
                 for p in folder.rglob("*.json")
                 if p.is_file()
-            )
+            }
         )
         return []
 
     monkeypatch.setattr(scan_module, "package_candidates", record)
     run_scan(discover(cfg(root), NOW), tmp_path / "farm")
-    assert seen == [["app/tsconfig.app.json", "tsconfig.base.json", "tsconfig.json"]]
+    assert seen == [
+        {
+            "app/tsconfig.app.json": "{}\n",
+            "tsconfig.base.json": "{}\n",
+            "tsconfig.json": '{"extends": "./tsconfig.base.json"}\n',
+        }
+    ]
 
 
 def test_supply_findings_are_in_the_snapshot_with_timings(
@@ -392,8 +398,8 @@ def test_scancode_results_are_cached_in_the_state_folder(
     root = tmp_path / "w"
     make_repo(root / "app", {"a.py": "a = 1\n"})
     monkeypatch.undo()  # drop the stubs: the real copied_files, a fake ScanCode
-    monkeypatch.setenv("AGENTIC_SPRAWL_SCANCODE", FAKE_TOOL)
-    monkeypatch.setenv("AGENTIC_SPRAWL_OSV_SCANNER", FAKE_TOOL)
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_SCANCODE", FAKE_TOOL)
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_OSV_SCANNER", FAKE_TOOL)
     report = tmp_path / "scancode.json"
     entry = {"path": "app/a.py", "type": "file", "holders": [], "scan_errors": []}
     report.write_text(json.dumps({"files": [entry]}), encoding="utf-8")

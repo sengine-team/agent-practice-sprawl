@@ -4,17 +4,17 @@ from datetime import date
 from typing import TYPE_CHECKING
 
 import pytest
-from agentic_sprawl.config import ConfigError, load_config
-from agentic_sprawl.files import TEST_GLOBS
-from agentic_sprawl.proposal import PathScope, propose
-from agentic_sprawl.scaffold import agentic_sprawl_toml
+from agent_practice_sprawl.config import ConfigError, load_config
+from agent_practice_sprawl.files import TEST_GLOBS
+from agent_practice_sprawl.proposal import PathScope, propose
+from agent_practice_sprawl.scaffold import agent_practice_sprawl_toml
 
 if TYPE_CHECKING:
     from pathlib import Path
 
 
 def write(root: Path, text: str) -> None:
-    (root / "agentic-sprawl.toml").write_text(text)
+    (root / "agent-practice-sprawl.toml").write_text(text)
 
 
 def test_defaults_when_only_growth_table(tmp_path: Path) -> None:
@@ -79,13 +79,13 @@ def test_duplicate_boundary_names_rejected(tmp_path: Path) -> None:
 
 
 def test_missing_file_is_config_error(tmp_path: Path) -> None:
-    with pytest.raises(ConfigError, match=r"agentic-sprawl\.toml"):
+    with pytest.raises(ConfigError, match=r"agent-practice-sprawl\.toml"):
         load_config(tmp_path)
 
 
 def test_invalid_toml_is_config_error(tmp_path: Path) -> None:
     write(tmp_path, "[growth\n")
-    with pytest.raises(ConfigError, match=r"agentic-sprawl\.toml"):
+    with pytest.raises(ConfigError, match=r"agent-practice-sprawl\.toml"):
         load_config(tmp_path)
 
 
@@ -287,7 +287,7 @@ def test_glob_lists_wrong_type_name_key(tmp_path: Path, key: str) -> None:
 
 def test_init_proposes_eight_line_copies(tmp_path: Path) -> None:
     layout = propose(["src/a.py"], PathScope(), {}, TEST_GLOBS)
-    text = agentic_sprawl_toml(layout, {"src/a.py": 3}, date(2026, 1, 1))
+    text = agent_practice_sprawl_toml(layout, {"src/a.py": 3}, date(2026, 1, 1))
     assert "dup_min_lines = 8\n" in text
     write(tmp_path, text)
     assert load_config(tmp_path).dup_min_lines == 8

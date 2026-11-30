@@ -8,10 +8,10 @@ from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from agentic_sprawl.config import Config, Hygiene, Module
-from agentic_sprawl.graph import FileEdge
-from agentic_sprawl.portfolio.edges import all_edges
-from agentic_sprawl.portfolio.packages import (
+from agent_practice_sprawl.config import Config, Hygiene, Module
+from agent_practice_sprawl.graph import FileEdge
+from agent_practice_sprawl.portfolio.edges import all_edges
+from agent_practice_sprawl.portfolio.packages import (
     has_own_tests,
     instability,
     is_pure,
@@ -19,7 +19,7 @@ from agentic_sprawl.portfolio.packages import (
     package_candidates,
     stable_enough,
 )
-from agentic_sprawl.tools import ToolResult
+from agent_practice_sprawl.tools import ToolResult
 
 if TYPE_CHECKING:
     import pytest
@@ -67,7 +67,7 @@ def scratch(
         (root / name).write_text("x = 1\n", encoding="utf-8")
     output = tmp_path / "edges.json"
     output.write_text(json.dumps({"edges": pairs}), encoding="utf-8")
-    monkeypatch.setenv("AGENTIC_SPRAWL_GRIMP", FAKE_TOOL)
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_GRIMP", FAKE_TOOL)
     monkeypatch.setenv("FAKE_TOOL_OUTPUT", str(output))
     return root
 
@@ -150,7 +150,7 @@ def test_has_own_tests_true(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
 
 def test_grimp_failure_is_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     root = scratch(tmp_path, monkeypatch, BASE)
-    monkeypatch.setenv("AGENTIC_SPRAWL_GRIMP", str(tmp_path / "no-such-grimp"))
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_GRIMP", str(tmp_path / "no-such-grimp"))
     assert isinstance(package_candidates(root, cfg()), ToolResult)
 
 
@@ -165,7 +165,7 @@ def fake_grimp(
 ) -> None:
     output = tmp_path / "grimp.json"
     output.write_text(json.dumps({"edges": pairs}), encoding="utf-8")
-    monkeypatch.setenv("AGENTIC_SPRAWL_GRIMP", FAKE_TOOL)
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_GRIMP", FAKE_TOOL)
     monkeypatch.setenv("FAKE_TOOL_OUTPUT", str(output))
 
 
@@ -267,7 +267,7 @@ def test_typescript_candidate_with_tests_beside_src(
     output = tmp_path / "dc.json"
     output.write_text(json.dumps({"modules": modules}), encoding="utf-8")
     argv = tmp_path / "argv.json"
-    monkeypatch.setenv("AGENTIC_SPRAWL_DEPCRUISE", FAKE_TOOL)
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_DEPCRUISE", FAKE_TOOL)
     monkeypatch.setenv("FAKE_TOOL_OUTPUT", str(output))
     monkeypatch.setenv("FAKE_TOOL_ARGV", str(argv))
     assert has_own_tests(root, ts_cfg(), "util") is True

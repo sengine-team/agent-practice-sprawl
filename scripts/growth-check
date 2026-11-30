@@ -1,7 +1,0 @@
-#!/usr/bin/env bash
-# growth-check is the name agentic-sprawl had before decision 42. This runs agentic-sprawl
-# with the same arguments, after a one-line note naming the new command.
-set -euo pipefail
-here=$(dirname -- "$(readlink -f -- "$0")")
-printf 'growth-check: renamed to agentic-sprawl; run %s/agentic-sprawl instead\n' "$here" >&2
-exec "$here/agentic-sprawl" "$@"

@@ -1,6 +1,6 @@
 """Print each file's functions, methods and classes, one JSON object per line.
 
-agentic-sprawl runs this under ``uv run --no-project --with
+agent-practice-sprawl runs this under ``uv run --no-project --with
 tree-sitter-language-pack`` when universal-ctags is not installed. The
 arguments are file paths relative to the current folder. Each line is
 ``{"path", "name", "kind", "line"}`` with a 1-based line, the shape
@@ -59,7 +59,7 @@ def main(argv: Sequence[str]) -> int:
     """List symbols, or with ``--warm`` download every grammar into the cache.
 
     A grammar that is not cached and cannot be downloaded exits 3 with a
-    line agentic-sprawl recognises, so it can name the warm command. Both
+    line agent-practice-sprawl recognises, so it can name the warm command. Both
     ``download`` and ``process`` raise ``DownloadError`` then (checked offline
     with an empty cache and with only the manifest cached, version 1.25.2).
     """

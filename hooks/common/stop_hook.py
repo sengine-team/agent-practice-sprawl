@@ -1,4 +1,4 @@
-"""Stop hook entry for Claude, Codex and Grok. All logic is in agentic_sprawl.hook."""
+"""Stop hook entry for Claude, Codex and Grok. All logic is in agent_practice_sprawl.hook."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts" / "lib"))
 
-from agentic_sprawl.hook import main
+from agent_practice_sprawl.hook import main
 
 if __name__ == "__main__":
     sys.exit(main())
