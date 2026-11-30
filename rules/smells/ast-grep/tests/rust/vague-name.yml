@@ -1,0 +1,17 @@
+id: smell-vague-name-rust
+valid:
+  - "struct WindowManager;"
+  - "fn process_rows() {}"
+  - "mod utils;"
+  - "let data = 1;"
+  - "#[cfg(test)]\nmod tests {\n    fn process() {}\n}"
+  - "impl Broker {\n    fn handle(&self) {}\n}"
+  - "impl Drop for A {\n    fn data() {}\n}"
+  - "trait T {\n    fn process(&self);\n    fn data(&self) {}\n}"
+invalid:
+  - "fn process() {}"
+  - "struct Manager;"
+  - "mod utils { }"
+  - "trait Helper {}"
+  - "mod m {\n    fn handle() {}\n}"
+  - "impl A {\n    fn f() {\n        fn process() {}\n    }\n}"

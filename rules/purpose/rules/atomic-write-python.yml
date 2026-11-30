@@ -1,0 +1,46 @@
+# A function that writes a file and then renames or replaces it into place.
+# `$P.replace(...)` counts only when `$P` was made in the same function by a
+# tempfile call or a `.with_suffix(...)` call, so `str.replace` never matches.
+id: purpose-atomic-write
+language: python
+severity: hint
+message: Atomic file write
+rule:
+  kind: function_definition
+  all:
+    - any:
+        - has:
+            stopBy:
+              any:
+                - kind: function_definition
+                - kind: lambda
+            any:
+              - pattern: os.replace($$$)
+              - pattern: os.rename($$$)
+        - all:
+            - has:
+                stopBy:
+                  any:
+                    - kind: function_definition
+                    - kind: lambda
+                pattern: $P.replace($Q)
+            - has:
+                stopBy:
+                  any:
+                    - kind: function_definition
+                    - kind: lambda
+                any:
+                  - pattern: $P = tempfile.$FN($$$)
+                  - pattern: $P = $X.with_suffix($$$)
+    - has:
+        stopBy:
+          any:
+            - kind: function_definition
+            - kind: lambda
+        any:
+          - pattern: $F.write_text($$$)
+          - pattern: $F.write_bytes($$$)
+          - pattern: $F.write($$$)
+          - pattern: tempfile.$FN($$$)
+          - pattern: NamedTemporaryFile($$$)
+          - pattern: mkstemp($$$)

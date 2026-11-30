@@ -1,0 +1,63 @@
+"""The ``agentic-sprawl perf`` command and the measuring step of ``accept perf``."""
+
+from __future__ import annotations
+
+import sys
+from typing import TYPE_CHECKING, Final
+
+from agentic_sprawl.baseline import baseline_text, load_baseline, save_baseline
+from agentic_sprawl.perf import (
+    PERF_SECTION,
+    measure_perf,
+    orphan_findings,
+    ratchet_perf,
+)
+from agentic_sprawl.records import Measurement
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from agentic_sprawl.config import Config
+
+EXIT_OK: Final = 0
+EXIT_REGRESSION: Final = 1
+
+
+class PerfError(Exception):
+    """A usage or tool problem; ``main`` prints it as one line and exits 2."""
+
+
+def perf_measurement(root: Path, cfg: Config, ident: str) -> Measurement:
+    """Run the budget that owns ``ident``; perf values are not part of ``measure``."""
+    owners = [b for b in cfg.perf if ident == b.name or ident.startswith(f"{b.name}.")]
+    run = measure_perf(root, owners, {})
+    if run.unavailable:
+        named = ", ".join(f"{n} ({why})" for n, why in sorted(run.unavailable.items()))
+        raise PerfError(f"perf budget unavailable: {named}")
+    return Measurement({}, {PERF_SECTION: run.values}, {}, {}, {}, {})
+
+
+def run_perf(root: Path, cfg: Config, named: str | None, *, update: bool) -> int:
+    """Run the ``[[perf]]`` budgets, ratchet them when ``update``, and print the result."""
+    budgets = [b for b in cfg.perf if named in (None, b.name)]
+    if not budgets:
+        raise PerfError(
+            f"no [[perf]] budget {named}" if named else "no [[perf]] budgets"
+        )
+    loaded = load_baseline(root)
+    run = measure_perf(root, budgets, loaded.sections.get(PERF_SECTION, {}))
+    if update:
+        new = ratchet_perf(loaded, run.values)
+        if baseline_text(new) != baseline_text(loaded):
+            save_baseline(root, new)
+    section = loaded.sections.get(PERF_SECTION, {})
+    for ident, shown in sorted(run.seeded.items()):
+        sys.stdout.write(f"seeded {ident} at {shown}\n")
+    for finding in [*run.findings, *orphan_findings(cfg.perf, section)]:
+        sys.stdout.write(
+            f"{finding.severity.upper()} perf {finding.identity}: {finding.detail}\n"
+        )
+    for name, why in sorted(run.unavailable.items()):
+        sys.stdout.write(f"perf {name}: tool unavailable: {why}\n")
+    blocking = cfg.mode == "enforce" and any(f.severity == "fail" for f in run.findings)
+    return EXIT_REGRESSION if blocking or run.unavailable else EXIT_OK

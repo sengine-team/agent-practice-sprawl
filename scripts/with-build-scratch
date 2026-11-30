@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Hold the run directory lock while the command and its children use TMPDIR.
+set -euo pipefail
+
+if [[ ! -v BUILD_SCRATCH_ROOT ]]; then
+	exec "$@"
+fi
+
+if [[ -z $BUILD_SCRATCH_ROOT ]] || ! scratch_root="$(CDPATH='' cd -- "$BUILD_SCRATCH_ROOT" 2>/dev/null && pwd -P)"; then
+	printf 'build scratch: BUILD_SCRATCH_ROOT is not an accessible directory: %s\n' "${BUILD_SCRATCH_ROOT:-<empty>}" >&2
+	exit 1
+fi
+if ! command -v flock >/dev/null 2>&1; then
+	printf 'build scratch: flock is required when BUILD_SCRATCH_ROOT is set\n' >&2
+	exit 1
+fi
+if ! run_dir="$(mktemp -d -- "$scratch_root/agentic-sprawl.XXXXXXXX")"; then
+	printf 'build scratch: cannot create a private run directory under %s\n' "$scratch_root" >&2
+	exit 1
+fi
+
+export TMPDIR="$run_dir"
+exec flock --exclusive "$run_dir" sh -ec ": > \"\$1/.build-scratch-run\"; shift; exec \"\$@\"" sh "$run_dir" "$@"

@@ -1,0 +1,23 @@
+id: smell-test-without-assertion-python
+valid:
+  - "def test_a():\n    assert f() == 1"
+  - "def test_a():\n    with pytest.raises(ValueError):\n        f()"
+  - "def test_a(m):\n    f(m)\n    m.assert_called_once_with(1)"
+  - "class T(TestCase):\n    def test_a(self):\n        self.assertEqual(f(), 1)"
+  - "def test_a():\n    assert_frame_equal(a, b)"
+  - "def check_rows(x):\n    assert x\n\ndef test_a():\n    check_rows(f())"
+  - "def helper():\n    f()"
+  - "def test_a():\n    _assert_rows(f())"
+  - "from pytest import raises\ndef test_a():\n    with raises(ValueError):\n        f()"
+  - "class T:\n    def test_a(self):\n        self.check_rows(f())"
+  - "class T:\n    def test_a(self):\n        self.verify_state()"
+  - "def test_a():\n    if not f():\n        pytest.fail('no rows')"
+  - "class T(TestCase):\n    def test_a(self):\n        if not f():\n            self.fail('no rows')"
+  - "def _check_rows(x):\n    assert x\n\ndef test_a():\n    _check_rows(f())"
+invalid:
+  - "def test_a():\n    f()"
+  - "def test_a():\n    verify_remote(f())"
+  - "class T:\n    def test_a(self):\n        self.run()"
+  - "def test_a():\n    _check_rows(f())"
+  - "def test_a():\n    self_check(f())"
+  - "def test_a():\n    fail_soft()"

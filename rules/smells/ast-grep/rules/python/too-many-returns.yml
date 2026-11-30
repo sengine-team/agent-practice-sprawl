@@ -1,0 +1,13 @@
+# One match per `return`. The consumer groups them by enclosing function and
+# flags a function with more than the threshold. $FN names the innermost
+# enclosing function, for grouping when no function metric covers the line.
+id: smell-too-many-returns-python
+language: python
+severity: hint
+message: Return statement
+rule:
+  kind: return_statement
+  inside:
+    kind: function_definition
+    stopBy: end
+    has: {field: name, pattern: $FN}

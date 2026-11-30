@@ -1,0 +1,39 @@
+{
+ "versionKey": {
+  "system": "PYPI",
+  "name": "backoff",
+  "version": "2.2.1"
+ },
+ "publishedAt": "2022-10-05T19:19:30Z",
+ "isDefault": true,
+ "isDeprecated": false,
+ "deprecatedReason": "",
+ "licenses": [
+  "MIT"
+ ],
+ "advisoryKeys": [],
+ "links": [
+  {
+   "label": "SOURCE_REPO",
+   "url": "https://github.com/fixture-retry-org/backoff"
+  }
+ ],
+ "slsaProvenances": [],
+ "attestations": [],
+ "registries": [
+  "https://pypi.org/simple"
+ ],
+ "relatedProjects": [
+  {
+   "projectKey": {
+    "id": "github.com/fixture-retry-org/backoff"
+   },
+   "relationProvenance": "UNVERIFIED_METADATA",
+   "relationType": "SOURCE_REPO"
+  }
+ ],
+ "projectStatus": {
+  "status": "active",
+  "reason": ""
+ }
+}

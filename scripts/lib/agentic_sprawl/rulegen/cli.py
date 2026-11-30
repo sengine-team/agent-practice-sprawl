@@ -1,0 +1,111 @@
+"""The ``agentic-sprawl rules generate [--diff] [--charters FILE]`` command, and the ``boundaries-native`` source."""
+
+from __future__ import annotations
+
+import difflib
+import sys
+from pathlib import Path
+from typing import TYPE_CHECKING, Final, Protocol
+
+from agentic_sprawl.config import load_config, parse_config
+from agentic_sprawl.files import tracked_files
+from agentic_sprawl.findings import Finding
+from agentic_sprawl.jsonshape import is_list
+from agentic_sprawl.records import SourceResult
+from agentic_sprawl.rulegen.charter import RULES_DIR, charted
+from agentic_sprawl.rulegen.generate import on_disk, rendered_for, stale_rules
+from agentic_sprawl.rulegen.native import native_findings
+
+if TYPE_CHECKING:
+    import argparse
+
+    from agentic_sprawl.config import Config
+    from agentic_sprawl.records import Measurement
+
+HELP: Final = "generate the native boundary rule files from the charters"
+EXIT_OK: Final = 0
+EXIT_ERROR: Final = 2
+KEY: Final = "native-rule-findings"
+
+
+class Inputs(Protocol):
+    """What the source reads from ``sources.SharedInputs``."""
+
+    @property
+    def files(self) -> list[str]: ...
+
+
+def add_arguments(parser: argparse.ArgumentParser) -> None:
+    """Add ``generate`` and its options under ``agentic-sprawl rules``."""
+    sub = parser.add_subparsers(dest="rules_command", required=True)
+    gen = sub.add_parser("generate", help=HELP)
+    gen.add_argument("--root", type=Path, default=None, help="repo root")
+    gen.add_argument(
+        "--diff", action="store_true", help="print the diff, write nothing"
+    )
+    gen.add_argument(
+        "--charters", type=Path, default=None, help="charters file to read"
+    )
+
+
+def _diff(old: str | None, new: str | None, path: str) -> str:
+    lines = difflib.unified_diff(
+        (old or "").splitlines(keepends=True),
+        (new or "").splitlines(keepends=True),
+        fromfile=path if old is not None else "/dev/null",
+        tofile=path if new is not None else "/dev/null",
+    )
+    return "".join(lines)
+
+
+def cli_main(args: argparse.Namespace) -> int:
+    """Write the rule files, or print their unified diff with ``--diff``."""
+    root: Path = args.root or Path.cwd()
+    charters: Path | None = args.charters
+    text = None if charters is None else charters.read_text(encoding="utf-8")
+    cfg = load_config(root) if text is None else parse_config(text)
+    want = rendered_for(root, cfg, tracked_files(root, cfg))
+    have = on_disk(root)
+    changed = [p for p in sorted({*want, *have}) if want.get(p) != have.get(p)]
+    as_diff: bool = args.diff
+    limit = root.resolve() / RULES_DIR
+    escapes = [p for p in changed if not (limit / p).resolve().is_relative_to(limit)]
+    if escapes and not as_diff:
+        sys.stderr.write(f"agentic-sprawl: error: {escapes} resolve outside {limit}\n")
+        return EXIT_ERROR
+    for path in changed:
+        target = root / RULES_DIR / path
+        if as_diff:
+            sys.stdout.write(
+                _diff(have.get(path), want.get(path), f"{RULES_DIR}/{path}")
+            )
+        elif path in want:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(want[path], encoding="utf-8")
+        else:
+            target.unlink()
+    return EXIT_OK
+
+
+def native_source(root: Path, cfg: Config, shared: Inputs) -> SourceResult:
+    """``rules-stale`` and the native tools' findings, stored as rows."""
+    if not charted(cfg) and not (root / RULES_DIR).is_dir():
+        return SourceResult(counts={}, extra={})
+    found = [
+        *stale_rules(root, cfg, shared.files),
+        *native_findings(root, cfg, shared.files),
+    ]
+    rows = [[f.kind, f.identity, f.detail, f.severity] for f in found]
+    return SourceResult(counts={}, extra={KEY: rows} if rows else {})
+
+
+def native_rule_findings(m: Measurement) -> list[Finding]:
+    """The findings ``native_source`` stored in ``m.extra``."""
+    rows = m.extra.get(KEY)
+    findings: list[Finding] = []
+    for row in rows if is_list(rows) else []:
+        if is_list(row) and len(row) == 4:
+            kind, identity, detail, severity = row
+            level = "fail" if severity == "fail" else "warn"
+            findings.append(Finding(str(kind), str(identity), str(detail), level))
+    return findings

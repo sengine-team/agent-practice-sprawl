@@ -1,0 +1,16 @@
+# A read of a private attribute, `$OBJ._name`, such as `session._pool`. Dunder
+# names are not private. An object rooted at `self` or `cls` is the class's own
+# state, so it never matches. The consumer keeps only objects that come from a
+# third-party import.
+id: internals-private
+language: python
+severity: hint
+message: Reads a private attribute of an imported object
+rule:
+  pattern: $OBJ.$ATTR
+constraints:
+  ATTR:
+    regex: '^_[^_]'
+  OBJ:
+    not:
+      regex: '^(self|cls)\b'

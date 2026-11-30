@@ -1,0 +1,14 @@
+# A comment (not a `#!` line) that reads as code: an assignment such as
+# `# NAME=value`, a lone `fi`, `done`, `esac`, `then`, `do` or `else`, or a
+# line ending in `; then` or `; do`.
+id: smell-commented-out-code-bash
+language: bash
+severity: hint
+message: Commented-out code
+rule:
+  kind: comment
+  regex: '^#[^!]'
+  any:
+    - regex: '^#\s*[A-Za-z_][A-Za-z0-9_]*=\S'
+    - regex: '^#\s*(fi|done|esac|then|do|else)\s*$'
+    - regex: ';\s*(then|do)\s*$'

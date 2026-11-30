@@ -1,0 +1,29 @@
+# A free function, class, struct or namespace named exactly one of the vague
+# words. `WindowManager` is left alone. Member functions are skipped, because
+# the class gives them context (decision 16): those defined in a class body,
+# any marked `override` or `final`, and those defined outside it under a qualified
+# name such as `Broker::handle`. A free function defined as `ns::handle` is
+# skipped too, since its qualifier looks the same.
+id: smell-vague-name-cpp
+language: cpp
+severity: hint
+message: Vague name $NAME
+rule:
+  pattern: $NAME
+  regex: '(?i)^(data|info|manager|util|utils|helper|helpers|handle|process|do_it|stuff|thing)$'
+  any:
+    - kind: identifier
+      inside:
+        kind: function_declarator
+        field: declarator
+        not: {has: {kind: virtual_specifier}}
+        inside:
+          kind: function_definition
+          stopBy: {not: {any: [{kind: pointer_declarator}, {kind: reference_declarator}]}}
+          not: {inside: {kind: field_declaration_list}}
+    - kind: type_identifier
+      inside:
+        any: [{kind: class_specifier}, {kind: struct_specifier}]
+        field: name
+    - kind: namespace_identifier
+      inside: {kind: namespace_definition, field: name}

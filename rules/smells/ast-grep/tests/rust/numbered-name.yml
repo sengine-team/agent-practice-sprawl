@@ -1,0 +1,18 @@
+id: smell-numbered-name-rust
+valid:
+  - "fn vec2() {}"
+  - "fn sha2() {}"
+  - "fn log2() {}"
+  - "let parse_v2 = 1;"
+  - "fn md5() {}"
+  - "#[cfg(test)]\nmod tests {\n    fn parse_v2() {}\n}"
+  - "fn _fixed() {}"
+  - "fn _v2() {}"
+  - "fn _1() {}"
+invalid:
+  - "fn parse_v2() {}"
+  - "struct Report_final;"
+  - "enum Kind_old { A }"
+  - "mod build_copy {}"
+  - "fn deep_copy() {}"
+  - "fn _load_v2() {}"

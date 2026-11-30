@@ -1,0 +1,20 @@
+# A comment or attribute that silences a lint: `#[allow(`, `#![allow(`,
+# `lizard forgives` or `jscpd:ignore`.
+id: smell-suppression-rust
+language: rust
+severity: hint
+message: Suppression
+rule:
+  any:
+    - any: [{kind: attribute_item}, {kind: inner_attribute_item}]
+      regex: '^#!?\[allow\('
+    - any: [{kind: line_comment}, {kind: block_comment}]
+      regex: 'lizard forgives|jscpd:ignore'
+  not:
+    inside:
+      kind: mod_item
+      stopBy: end
+      follows:
+        kind: attribute_item
+        regex: '^#\[cfg\(test\)\]$'
+        stopBy: {not: {any: [{kind: attribute_item}, {kind: line_comment}, {kind: block_comment}]}}

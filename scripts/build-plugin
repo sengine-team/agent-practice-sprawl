@@ -1,0 +1,160 @@
+#!/usr/bin/env bash
+# Stage the agentic-sprawl plugin as a Claude marketplace and a Codex marketplace.
+#
+# Usage: scripts/build-plugin [--out DIR]
+#
+# DIR defaults to dist/<VERSION> in this repo. It holds:
+#   claude/.claude-plugin/marketplace.json   marketplace agentic-sprawl-local
+#   claude/plugins/agentic-sprawl/                   skills, hooks, scripts, rules, tools
+#   codex/.agents/plugins/marketplace.json   marketplace agentic-sprawl-local
+#   codex/plugins/agentic-sprawl/                    the same plugin files
+# Grok installs from the Claude tree. Manifest versions come from VERSION.
+# An existing DIR is replaced only when an earlier build made it, or it is empty.
+# Needs jq. Prints DIR. Exit codes: 0 built; 1 refused or failed; 2 bad use.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+PLUGIN=agentic-sprawl
+MARKETPLACE=agentic-sprawl-local
+MARKER=.agentic-sprawl-build
+
+die() { # die CODE MESSAGE
+	local code="$1"
+	shift
+	printf 'build-plugin: %s\n' "$*" >&2
+	exit "$code"
+}
+
+out=""
+while [ "$#" -gt 0 ]; do
+	case "$1" in
+	--out)
+		[ "$#" -ge 2 ] && [ -n "$2" ] || die 2 "--out needs a directory"
+		out="$2"
+		shift 2
+		;;
+	-h | --help)
+		awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "${BASH_SOURCE[0]}"
+		exit 0
+		;;
+	*) die 2 "unknown argument: $1 (usage: build-plugin [--out DIR])" ;;
+	esac
+done
+
+command -v jq >/dev/null 2>&1 || die 1 "jq is required"
+version="$(tr -d '[:space:]' <"$ROOT/VERSION")"
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][A-Za-z0-9.-]+)?$ ]] || die 1 "VERSION is not a version: $version"
+[ -n "$out" ] || out="$ROOT/dist/$version"
+
+if [ -e "$out" ] || [ -L "$out" ]; then
+	[ -d "$out" ] && [ ! -L "$out" ] || die 1 "refusing to replace $out: not a directory"
+	if [ ! -f "$out/$MARKER" ] && [ ! -f "$out/.sprawl-build" ]; then
+		names="$(ls -A -- "$out")" || die 1 "cannot list $out"
+		[ -z "$names" ] || die 1 "refusing to replace $out: not empty and not an earlier build"
+	fi
+fi
+
+parent="$(dirname -- "$out")"
+mkdir -p -- "$parent"
+stage="$(mktemp -d "$parent/.build-plugin.XXXXXX")"
+old=""
+cleanup() {
+	[ -z "$stage" ] || rm -rf -- "$stage"
+	[ -z "$old" ] || rm -rf -- "$old"
+}
+trap cleanup EXIT
+# A failed staging command must exit 1, including a failure inside a
+# function. Without errtrace the ERR trap is not inherited, so jq (2, 3
+# or 5) and xargs (123) would keep their own status. die still exits 2,
+# because exit does not raise ERR.
+set -o errtrace
+trap 'exit 1' ERR
+
+copy_tree() { # copy_tree SRC DEST
+	local src="$1" dest="$2"
+	[ -d "$src" ] || die 1 "missing $src"
+	mkdir -p -- "$dest"
+	cp -a -- "$src"/. "$dest"/
+	find "$dest" -type d -name __pycache__ -print0 | xargs -0 -r rm -rf --
+	find "$dest" -type f -name '*.pyc' -delete
+}
+
+stage_plugin() { # stage_plugin DEST
+	local dest="$1" path
+	copy_tree "$ROOT/skills" "$dest/skills"
+	copy_tree "$ROOT/hooks" "$dest/hooks"
+	copy_tree "$ROOT/scripts" "$dest/scripts"
+	copy_tree "$ROOT/rules" "$dest/rules"
+	copy_tree "$ROOT/tools" "$dest/tools"
+	cp -- "$ROOT/README.md" "$dest/README.md"
+	cp -- "$ROOT/LICENSE" "$dest/LICENSE"
+	printf '%s\n' "$version" >"$dest/VERSION"
+	find "$dest" -type d -exec chmod 0755 {} +
+	find "$dest" -type f -exec chmod 0644 {} +
+	# growth-check stays. It is the old command name and still runs agentic-sprawl.
+	for path in scripts/agentic-sprawl scripts/growth-check hooks/grok/install_grok_hooks.sh; do
+		chmod 0755 "$dest/$path"
+	done
+}
+
+with_version() { # with_version SRC DEST
+	jq --arg v "$version" '. + {version: $v}' "$1" >"$2"
+	chmod 0644 "$2"
+}
+
+json_file() { # json_file DEST
+	jq -n --arg name "$MARKETPLACE" --arg plugin "$PLUGIN" "$2" >"$1"
+	chmod 0644 "$1"
+}
+
+claude_root="$stage/claude/plugins/$PLUGIN"
+stage_plugin "$claude_root"
+mkdir -p "$claude_root/.claude-plugin" "$stage/claude/.claude-plugin"
+with_version "$ROOT/.claude-plugin/plugin.json" "$claude_root/.claude-plugin/plugin.json"
+# shellcheck disable=SC2016 # a jq filter; $name and $plugin are jq variables
+json_file "$stage/claude/.claude-plugin/marketplace.json" '{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  name: $name,
+  description: "Local agentic-sprawl plugin marketplace.",
+  owner: {name: "sengine-team"},
+  plugins: [{
+    name: $plugin,
+    source: ("./plugins/" + $plugin),
+    description: "Catch code growth that outruns a repo'\''s declared limits.",
+    author: {name: "sengine-team"}
+  }]
+}'
+
+codex_root="$stage/codex/plugins/$PLUGIN"
+stage_plugin "$codex_root"
+mkdir -p "$codex_root/.codex-plugin" "$stage/codex/.agents/plugins"
+with_version "$ROOT/.codex-plugin/plugin.json" "$codex_root/.codex-plugin/plugin.json"
+# shellcheck disable=SC2016 # a jq filter; $name and $plugin are jq variables
+json_file "$stage/codex/.agents/plugins/marketplace.json" '{
+  name: $name,
+  interface: {displayName: "Agentic Sprawl Local"},
+  plugins: [{
+    name: $plugin,
+    source: {source: "local", path: ("./plugins/" + $plugin)},
+    policy: {installation: "AVAILABLE", authentication: "ON_INSTALL"},
+    category: "Developer Tools"
+  }]
+}'
+
+printf 'agentic-sprawl plugin build %s\n' "$version" >"$stage/$MARKER"
+find "$stage" -type d -exec chmod 0755 {} +
+chmod 0644 "$stage/$MARKER"
+
+if [ -e "$out" ]; then
+	old="$(mktemp -d "$parent/.build-plugin-old.XXXXXX")"
+	mv -- "$out" "$old/previous"
+fi
+if ! mv -- "$stage" "$out"; then
+	if [ -n "$old" ] && ! mv -- "$old/previous" "$out"; then
+		printf 'build-plugin: the previous build is kept in %s\n' "$old/previous" >&2
+		old=""
+	fi
+	die 1 "cannot move the build to $out"
+fi
+stage=""
+printf '%s\n' "$out"

@@ -1,0 +1,9 @@
+id: smell-test-without-assertion-cpp
+valid:
+  - "TEST(S, N) { EXPECT_EQ(f(), 1); }"
+  - "TEST_F(Fix, N) { ASSERT_TRUE(f()); }"
+  - "void check_rows(int x) { EXPECT_GT(x, 0); }\nTEST(S, N) { check_rows(f()); }"
+  - "void helper() { f(); }"
+invalid:
+  - "TEST(S, N) { f(); }"
+  - "TEST_P(Fix, N) { verify_remote(); }"

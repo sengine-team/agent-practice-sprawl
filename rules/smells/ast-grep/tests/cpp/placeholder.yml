@@ -1,0 +1,8 @@
+id: smell-placeholder-cpp
+valid:
+  - "void f() { g(); }"
+  - "void f() {\n  // fine\n}"
+  - "void f() {\n  // TODO later\n  g();\n}"
+invalid:
+  - "void f() {\n  // TODO write it\n}"
+  - "int A::f() {\n  /* TODO */\n}"

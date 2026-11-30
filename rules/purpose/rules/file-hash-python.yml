@@ -1,0 +1,44 @@
+# A function that feeds a hashlib digest from a file: a read passed to the hash or
+# to update(), or update() in a loop over reads. hashlib.file_digest is the
+# recommended replacement, so it does not count.
+id: purpose-file-hash
+language: python
+severity: hint
+message: File hash
+rule:
+  kind: function_definition
+  any:
+    - has:
+        stopBy:
+          any:
+            - kind: function_definition
+            - kind: lambda
+        any:
+          - pattern: hashlib.$A($F.read($$$))
+          - pattern: hashlib.$A($F.read_bytes($$$))
+          - pattern: $H.update($F.read($$$))
+          - pattern: $H.update($F.read_bytes($$$))
+    - all:
+        - has:
+            stopBy:
+              any:
+                - kind: function_definition
+                - kind: lambda
+            pattern: hashlib.$ALGO($$$)
+        - has:
+            stopBy:
+              any:
+                - kind: function_definition
+                - kind: lambda
+            any:
+              - kind: while_statement
+              - kind: for_statement
+            all:
+              - has:
+                  stopBy: end
+                  pattern: $H.update($$$)
+              - has:
+                  stopBy: end
+                  any:
+                    - pattern: $F.read($$$)
+                    - pattern: iter($$$)

@@ -1,0 +1,11 @@
+id: smell-suppression-typescript
+valid:
+  - "// eslint is the linter"
+  - "const s = '// @ts-ignore';"
+invalid:
+  - "// eslint-disable-next-line no-console"
+  - "/* eslint-disable */"
+  - "// @ts-ignore"
+  - "// @ts-expect-error wrong"
+  - "// jscpd:ignore-start"
+  - "// lizard forgives"

@@ -1,0 +1,11 @@
+id: smell-changelog-comment-rust
+valid:
+  - "// the date format is 2026-01-02"
+  - "let s = \"changed by alice\";"
+  - "// the value is changed by the caller"
+  - "#[cfg(test)]\nmod tests {\n    // changed by alice\n    fn f() {}\n}"
+invalid:
+  - "// changed by alice"
+  - "// Changed on Monday"
+  - "// Fixed bug 12"
+  - "// 2026-01-02 fixed the loop"

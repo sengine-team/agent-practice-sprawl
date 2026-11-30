@@ -1,0 +1,20 @@
+# A function whose body is only `:` or `true` (comments may stand beside it).
+# `: "${VAR:=default}"` has an argument, so it is not a placeholder.
+id: smell-placeholder-bash
+language: bash
+severity: hint
+message: Placeholder left in
+utils:
+  no-op:
+    kind: command
+    has: {field: name, regex: '^(:|true)$'}
+    not: {has: {field: argument, pattern: $_}}
+rule:
+  matches: no-op
+  inside:
+    kind: compound_statement
+    not:
+      has:
+        not:
+          any: [{matches: no-op}, {kind: comment}, {regex: '^[{};]$'}]
+    inside: {kind: function_definition, field: body}

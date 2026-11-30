@@ -1,0 +1,37 @@
+# A function that reads sys.argv and compares it with option strings by hand.
+# A function that uses argparse, click or typer is not hand-parsing.
+id: purpose-argv-parse
+language: python
+severity: hint
+message: Hand-written command-line parsing
+rule:
+  kind: function_definition
+  all:
+    - has:
+        stopBy:
+          any:
+            - kind: function_definition
+            - kind: lambda
+        pattern: sys.argv
+    - has:
+        stopBy:
+          any:
+            - kind: function_definition
+            - kind: lambda
+        kind: string
+        regex: '^[rbf]?["'']-{1,2}[A-Za-z]'
+    - not:
+        has:
+          stopBy: end
+          any:
+            - pattern: ArgumentParser($$$)
+            - pattern: $M.ArgumentParser($$$)
+            - pattern: $P.add_argument($$$)
+            - pattern: $P.parse_args($$$)
+            - pattern: $P.parse_known_args($$$)
+    - not:
+        inside:
+          kind: decorated_definition
+          has:
+            kind: decorator
+            regex: '^@\s*(click|typer|app|cli)\b'

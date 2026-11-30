@@ -1,0 +1,32 @@
+# A function that reads `key = value` or `key: value` lines and skips `#` comments.
+id: purpose-toml-yaml-parse
+language: python
+severity: hint
+message: Hand-written TOML or YAML parsing
+rule:
+  kind: function_definition
+  all:
+    - has:
+        stopBy:
+          any:
+            - kind: function_definition
+            - kind: lambda
+        any:
+          - pattern: $X.partition("=")
+          - pattern: $X.partition(":")
+          - pattern: $X.split("=", $N)
+          - pattern: $X.split(":", $N)
+    - has:
+        stopBy:
+          any:
+            - kind: function_definition
+            - kind: lambda
+        any:
+          - pattern: $Y.startswith("#")
+          - pattern: $Y.startswith('#')
+    - has:
+        stopBy:
+          any:
+            - kind: function_definition
+            - kind: lambda
+        kind: for_statement

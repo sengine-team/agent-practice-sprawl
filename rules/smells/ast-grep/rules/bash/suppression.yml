@@ -1,0 +1,8 @@
+# A comment that silences a lint, type checker or duplication check.
+id: smell-suppression-bash
+language: bash
+severity: hint
+message: Suppression comment
+rule:
+  kind: comment
+  regex: 'lizard forgives|jscpd:ignore'

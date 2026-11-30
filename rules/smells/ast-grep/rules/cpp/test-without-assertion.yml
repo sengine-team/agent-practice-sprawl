@@ -1,0 +1,31 @@
+# A `TEST(...)`, `TEST_F(...)` or `TEST_P(...)` body with no `EXPECT_*` or
+# `ASSERT_*` call and no call to a `check_*` or `verify_*` helper defined in
+# the same file.
+id: smell-test-without-assertion-cpp
+language: cpp
+severity: hint
+message: Test without assertion
+rule:
+  kind: function_definition
+  has:
+    field: declarator
+    kind: function_declarator
+    has: {field: declarator, regex: '^TEST(_F|_P)?$'}
+  not:
+    has:
+      field: body
+      has:
+        stopBy: end
+        any:
+          - kind: call_expression
+            has: {field: function, regex: '^(EXPECT|ASSERT)_'}
+          - kind: call_expression
+            has: {field: function, regex: '^(check|verify)_\w*$', pattern: $HELPER}
+            inside:
+              kind: translation_unit
+              stopBy: end
+              has:
+                kind: function_declarator
+                stopBy: end
+                inside: {kind: function_definition, stopBy: end}
+                has: {field: declarator, pattern: $HELPER}

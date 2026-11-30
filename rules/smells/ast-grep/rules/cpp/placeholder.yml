@@ -1,0 +1,15 @@
+# A `// TODO` in a function body that holds nothing but comments.
+id: smell-placeholder-cpp
+language: cpp
+severity: hint
+message: Placeholder left in
+rule:
+  kind: comment
+  regex: '\bTODO\b'
+  inside:
+    kind: compound_statement
+    not:
+      has:
+        not:
+          any: [{kind: comment}, {regex: '^[{}]$'}]
+    inside: {kind: function_definition, field: body}

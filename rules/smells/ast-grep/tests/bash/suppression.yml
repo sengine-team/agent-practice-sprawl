@@ -1,0 +1,7 @@
+id: smell-suppression-bash
+valid:
+  - "# shell notes"
+  - "x='# jscpd:ignore'"
+invalid:
+  - "# jscpd:ignore-start"
+  - "f() { # lizard forgives\n  :\n}"

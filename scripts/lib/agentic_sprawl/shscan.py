@@ -1,0 +1,158 @@
+"""Scan shell scripts with ``shfmt --to-json``: what each sources, defines and calls.
+
+In shell a module is a sourced library file, and its interface is the functions
+it defines. ``agentic-sprawl sh-scan`` prints a scan; the boundary checks read
+``source_edges``.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import shutil
+from functools import partial
+from pathlib import Path, PurePosixPath
+from typing import TYPE_CHECKING, Final
+
+from agentic_sprawl.files import listed_files
+from agentic_sprawl.shtree import ShFile, ShFunction, read_tree
+from agentic_sprawl.tools import ToolResult, failed, parse_text, run_tool
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
+__all__ = ["ShFile", "ShFunction", "scan_shell", "shell_files", "source_edges"]
+
+ENV_VAR: Final = "AGENTIC_SPRAWL_SHFMT"
+PINNED: Final = ("mise", "x", "shfmt@3.14.1", "--", "shfmt")
+"""The command when no ``shfmt`` is on ``PATH``."""
+TIMEOUT: Final = 30.0
+SHELL_SUFFIXES: Final = frozenset({".sh", ".bash"})
+POSIX_SHELLS: Final = frozenset({"sh", "dash", "ash"})
+SHELLS: Final = POSIX_SHELLS | {"bash"}
+SHEBANG_BYTES: Final = 256
+PARSE_ERROR: Final = 1
+"""shfmt's exit code for a script it cannot parse, or for its own failure."""
+SHFMT_ERROR: Final = re.compile(r"^\d+:\d+: .*$", re.MULTILINE)
+"""How shfmt reports a parse error on stdin: ``line:col: message``."""
+SCRIPTDIR: Final = "SCRIPTDIR/"
+MAX_DETAIL: Final = 200
+
+
+def _inside(base: Path, path: Path) -> str | None:
+    """``path`` as a repo-relative path when it is a file under ``base``."""
+    path = path.resolve()
+    if not path.is_relative_to(base) or not path.is_file():
+        return None
+    return path.relative_to(base).as_posix()
+
+
+def _resolve(base: Path, script_dir: Path, target: str) -> str | None:
+    """Resolve a sourced path from the repo root, then the script's folder.
+
+    A leading ``SCRIPTDIR/``, as in shellcheck's directives, means the
+    script's folder only.
+    """
+    if not target:
+        return None
+    if target.startswith(SCRIPTDIR):
+        return _inside(base, script_dir / target.removeprefix(SCRIPTDIR))
+    return _inside(base, base / target) or _inside(base, script_dir / target)
+
+
+def _parsed(root: Path, path: str, data: bytes, text: str) -> ShFile:
+    base = root.resolve()
+    script_dir = (base / path).parent
+    return read_tree(path, data, json.loads(text), partial(_resolve, base, script_dir))
+
+
+def interpreter(head: bytes) -> str | None:
+    """The shell a ``#!`` line names, through ``env`` too."""
+    if not head.startswith(b"#!"):
+        return None
+    words = head[2:].decode(errors="replace").split()
+    if words and PurePosixPath(words[0]).name == "env":
+        words = [word for word in words[1:] if not word.startswith("-")]
+    return PurePosixPath(words[0]).name if words else None
+
+
+def _dialect(data: bytes) -> str:
+    first = data.split(b"\n", 1)[0]
+    return "posix" if interpreter(first) in POSIX_SHELLS else "bash"
+
+
+def _default_command() -> tuple[str, ...]:
+    return ("shfmt",) if shutil.which("shfmt") else PINNED
+
+
+def _scan_one(root: Path, command: tuple[str, ...], path: str) -> ShFile | ToolResult:
+    try:
+        data = (root / path).read_bytes()
+    except OSError as error:
+        return ShFile(path, (), (), (), (), error=f"cannot read: {error.strerror}")
+    result = run_tool(
+        ENV_VAR,
+        command,
+        ["--to-json", "-ln", _dialect(data)],
+        root,
+        TIMEOUT,
+        # surrogateescape keeps one character per bad byte, and the
+        # encoder turns each into one "?", so byte offsets still match.
+        stdin=data.decode(errors="surrogateescape"),
+        ok_codes=(0, PARSE_ERROR),
+    )
+    if not result.ok:
+        return failed(f"{path}: {result.error}")
+    if result.returncode == PARSE_ERROR:
+        match = SHFMT_ERROR.search(result.stderr)
+        if match is None:
+            detail = " ".join(result.stderr.split())[:MAX_DETAIL]
+            return failed(f"{path}: {command[0]}: exit {PARSE_ERROR}: {detail}")
+        return ShFile(path, (), (), (), (), error=match.group(0).strip())
+    return parse_text(
+        result.stdout,
+        partial(_parsed, root, path, data),
+        f"{path}: shfmt printed JSON agentic-sprawl cannot read",
+        (ValueError, IndexError),
+    )
+
+
+def scan_shell(root: Path, paths: Sequence[str]) -> dict[str, ShFile] | ToolResult:
+    """Scan each repo-relative path with ``shfmt --to-json``.
+
+    A ``source`` or ``.`` whose path is literal, or has a ``# shellcheck
+    source=`` directive above it, resolves from the repo root, then from the
+    script's folder; any other goes in ``unresolved`` with its line.
+    ``AGENTIC_SPRAWL_SHFMT`` replaces the command. A missing or failing ``shfmt``
+    gives a failed ``ToolResult``. A script shfmt cannot parse, or a path that
+    cannot be read, gives an ``ShFile`` with only its ``error`` set; callers
+    must report those files, since their empty tuples are not a clean result.
+    """
+    command = _default_command()
+    scanned: dict[str, ShFile] = {}
+    for path in paths:
+        found = _scan_one(root, command, path)
+        if isinstance(found, ToolResult):
+            return found
+        scanned[path] = found
+    return scanned
+
+
+def source_edges(scan: Mapping[str, ShFile]) -> list[tuple[str, str]]:
+    """Each ``(script, sourced file)`` pair, sorted."""
+    return sorted({(path, s) for path, file in scan.items() for s in file.sources})
+
+
+def shell_files(root: Path) -> list[str]:
+    """Listed files with a shell suffix, or no suffix and a shell ``#!`` line."""
+    chosen: list[str] = []
+    for path in listed_files(root):
+        suffix = PurePosixPath(path).suffix
+        if suffix in SHELL_SUFFIXES:
+            chosen.append(path)
+        elif not suffix:
+            with (root / path).open("rb") as handle:
+                head = handle.readline(SHEBANG_BYTES)
+            if interpreter(head) in SHELLS:
+                chosen.append(path)
+    return chosen

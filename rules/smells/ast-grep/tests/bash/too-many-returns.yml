@@ -1,0 +1,6 @@
+id: smell-too-many-returns-bash
+valid:
+  - "f() {\n  echo returned\n}"
+invalid:
+  - "f() {\n  [ -f x ] && return 1\n  return 0\n}"
+  - "return 0"

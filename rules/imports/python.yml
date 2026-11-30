@@ -1,0 +1,31 @@
+# Captures the imported module as $M. `from` imports also capture $NAMES.
+# importlib.import_module("x") and __import__("x") with a plain string literal
+# count as an import of "x"; f-strings and variables are not resolved.
+id: import-python
+language: python
+severity: hint
+message: Python import of $M
+rule:
+  any:
+    - kind: dotted_name
+      pattern: $M
+      inside: {kind: import_statement}
+    - kind: dotted_name
+      pattern: $M
+      inside:
+        kind: aliased_import
+        field: name
+        inside: {kind: import_statement}
+    - pattern: from $M import $$$NAMES
+    - kind: call
+      all:
+        - has:
+            field: function
+            regex: '^(importlib\.import_module|import_module|__import__)$'
+        - has:
+            field: arguments
+            has:
+              nthChild: 1
+              kind: string
+              not: {has: {kind: interpolation}}
+              has: {kind: string_content, pattern: $M}

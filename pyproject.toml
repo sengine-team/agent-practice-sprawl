@@ -1,0 +1,109 @@
+# Standalone agentic-sprawl tool. The console script is `agentic-sprawl`. A checkout can
+# still run `scripts/agentic-sprawl`. The dev group is the gate `just ci` runs.
+
+[project]
+name = "agentic-sprawl"
+dynamic = ["version"]
+description = "Catch code growth that outruns a repo's declared module budgets, complexity limit, clone limit and boundaries."
+readme = "README.md"
+requires-python = ">=3.13"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "sengine-team" }]
+dependencies = []
+
+[project.scripts]
+agentic-sprawl = "agentic_sprawl.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-timeout>=2.3",
+    "ruff>=0.9",
+    "basedpyright>=1.28",
+    "import-linter>=2.17",
+]
+
+[tool.uv]
+default-groups = ["dev"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "VERSION"
+pattern = "(?P<version>\\S+)"
+
+# The library lives at scripts/lib/agentic_sprawl. The wheel also ships rules/ and
+# tools/ inside the package so an installed console script can find them.
+[tool.hatch.build.targets.wheel]
+packages = ["scripts/lib/agentic_sprawl"]
+
+[tool.hatch.build.targets.wheel.sources]
+"scripts/lib" = ""
+
+[tool.hatch.build.targets.wheel.force-include]
+"rules" = "agentic_sprawl/rules"
+"tools" = "agentic_sprawl/tools"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# 120 s leaves room for cold uv or eslint starts in the real-tool tests.
+timeout = 120
+
+[tool.ruff]
+extend-exclude = ["dist", "tests/fixtures"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F", "I", "B", "UP", "SIM", "C4", "PERF", "RET", "PT", "RUF",
+    "FA", "PTH", "TC", "PIE", "PLE",
+]
+ignore = [
+    "E501",
+    "COM812",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["PT011"]
+"**/__init__.py" = ["F401"]
+
+[tool.basedpyright]
+typeCheckingMode = "strict"
+reportUnannotatedClassAttribute = true
+reportUnnecessaryTypeIgnoreComment = true
+reportImplicitOverride = true
+failOnWarnings = true
+include = ["scripts"]
+extraPaths = ["scripts/lib"]
+exclude = ["tests", "**/__pycache__"]
+
+# Run the library import contract with `just import-contract`. The library is one
+# flat folder, so each layer names its files; files joined with ":" share a
+# layer and may import each other.
+[tool.importlinter]
+root_package = "agentic_sprawl"
+
+[[tool.importlinter.contracts]]
+name = "agentic-sprawl modules import only downward"
+type = "layers"
+layers = [
+    "agentic_sprawl.hook | agentic_sprawl.rulesguard",
+    "agentic_sprawl.cli : agentic_sprawl.report",
+    "agentic_sprawl.budget_guard : agentic_sprawl.compare : agentic_sprawl.doc_sprawl : agentic_sprawl.exceptions : agentic_sprawl.measure : agentic_sprawl.repo_checks : agentic_sprawl.seeding : agentic_sprawl.sources : agentic_sprawl.adrfront : agentic_sprawl.adrlint : agentic_sprawl.planbudget : agentic_sprawl.planlint : agentic_sprawl.planmarkdown : agentic_sprawl.planrules : agentic_sprawl.planunits : agentic_sprawl.excluded : agentic_sprawl.proposal : agentic_sprawl.scaffold : agentic_sprawl.moved_consumers : agentic_sprawl.moved_edges : agentic_sprawl.moves : agentic_sprawl.library_search : agentic_sprawl.perf : agentic_sprawl.perf_bytes : agentic_sprawl.perf_cli : agentic_sprawl.perf_config : agentic_sprawl.perf_measure : agentic_sprawl.diffsize : agentic_sprawl.perf_since : agentic_sprawl.since_pass",
+    "agentic_sprawl.rulegen",
+    "agentic_sprawl.edgecheck",
+    "agentic_sprawl.boundaries",
+    "agentic_sprawl.portfolio",
+    "agentic_sprawl.scope : agentic_sprawl.scope_findings : agentic_sprawl.scope_measure : agentic_sprawl.abstractions : agentic_sprawl.apibreaks : agentic_sprawl.arch_history : agentic_sprawl.architecture : agentic_sprawl.deadcode : agentic_sprawl.deadpython : agentic_sprawl.deadstubs : agentic_sprawl.leftovers : agentic_sprawl.literals : agentic_sprawl.passthroughs : agentic_sprawl.shim_modules : agentic_sprawl.smells : agentic_sprawl.smells_astgrep : agentic_sprawl.smells_combine : agentic_sprawl.smells_common : agentic_sprawl.smells_python : agentic_sprawl.smells_ts : agentic_sprawl.structure : agentic_sprawl.toolgates : agentic_sprawl.version_pairs : agentic_sprawl.reuse",
+    "agentic_sprawl.astgrep : agentic_sprawl.duplication : agentic_sprawl.functions : agentic_sprawl.gitcalls : agentic_sprawl.graph : agentic_sprawl.history : agentic_sprawl.tools",
+    "agentic_sprawl.baseline : agentic_sprawl.config : agentic_sprawl.files : agentic_sprawl.findings : agentic_sprawl.jsonshape : agentic_sprawl.lines : agentic_sprawl.records",
+    "agentic_sprawl.renamed",
+    "agentic_sprawl.root",
+]
+ignore_imports = [
+    "agentic_sprawl.config -> agentic_sprawl.reuse.settings",
+    "agentic_sprawl.config -> agentic_sprawl.perf_config",
+    "agentic_sprawl.reuse.registry -> agentic_sprawl.sources",
+]

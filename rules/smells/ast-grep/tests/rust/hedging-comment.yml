@@ -1,0 +1,14 @@
+id: smell-hedging-comment-rust
+valid:
+  - "// the count of rows"
+  - "let s = \"for now\";"
+  - "// write to a temporary file first"
+  - "// Temporary directory for the build"
+  - "#[cfg(test)]\nmod tests {\n    // for now\n    fn f() {}\n}"
+  - "// a temporary fix"
+  - "// temporary test trees"
+invalid:
+  - "// for now"
+  - "// For now this skips it"
+  - "// this should work"
+  - "// quick hack"

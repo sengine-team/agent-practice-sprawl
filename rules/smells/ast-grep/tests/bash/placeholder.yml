@@ -1,0 +1,10 @@
+id: smell-placeholder-bash
+valid:
+  - "f() {\n  echo hi\n}"
+  - "f() {\n  : \"${X:=1}\"\n}"
+  - "true"
+  - "if x; then\n  :\nfi"
+invalid:
+  - "f() {\n  :\n}"
+  - "f() {\n  # later\n  true\n}"
+  - "function f { :; }"

@@ -1,0 +1,11 @@
+id: smell-suppression-rust
+valid:
+  - "#[derive(Debug)]\nstruct A;"
+  - "// allow list"
+  - "let s = \"#[allow(x)]\";"
+  - "#[cfg(test)]\nmod tests {\n    #[allow(dead_code)]\n    fn f() {}\n}"
+invalid:
+  - "#[allow(dead_code)]\nfn f() {}"
+  - "#![allow(clippy::all)]"
+  - "// jscpd:ignore-start"
+  - "// lizard forgives"

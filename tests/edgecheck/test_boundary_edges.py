@@ -1,0 +1,346 @@
+"""Tests for the one edge check that judges imports against charters (plan 12)."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from datetime import date
+from typing import TYPE_CHECKING
+
+import pytest
+from agentic_sprawl.astgrep import Match
+from agentic_sprawl.baseline import Baseline, Entry
+from agentic_sprawl.compare import compare
+from agentic_sprawl.config import parse_config
+from agentic_sprawl.edgecheck.check import boundaries_source, edge_findings
+from agentic_sprawl.edgecheck.edges import Edge, external_edges, shell_edges
+from agentic_sprawl.edgecheck.findings import (
+    EDGE_SECTION,
+    boundary_findings,
+    edge_counts,
+    module_langs,
+)
+from agentic_sprawl.graph import FileEdge
+from agentic_sprawl.records import Measurement
+from agentic_sprawl.shscan import ShFile
+from agentic_sprawl.sources import SharedInputs
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from agentic_sprawl.config import Config
+    from agentic_sprawl.findings import Finding
+
+TODAY = date(2026, 11, 25)
+HINT = "ask the owner to change the charter"
+
+
+def module(name: str, extra: str = "") -> str:
+    return (
+        f'[[module]]\nname = "{name}"\npaths = ["src/{name}/**"]\n'
+        f'budget_lines = 100\nreason = "r"\nowns = "The {name} job."\n{extra}'
+    )
+
+
+def config(*modules: str, head: str = "") -> Config:
+    return parse_config("[growth]\n" + head + "".join(modules))
+
+
+def exception(target: str, expires: str = "2027-02-01", tail: str = "") -> str:
+    return (
+        f'exceptions = [{{ import = "{target}", '
+        f'reason = "this import goes away in plan X", expires = {expires}{tail} }}]\n'
+    )
+
+
+def ids(findings: list[Finding]) -> list[tuple[str, str]]:
+    return [(f.kind, f.identity) for f in findings]
+
+
+def test_import_outside_may_import_fails_with_owns_and_hint() -> None:
+    cfg = config(module("a", 'may_import = ["b"]\n'), module("b"), module("c"))
+    edges = [
+        Edge("src/a/x.py", "src/b/y.py", "python", 0),
+        Edge("src/a/x.py", "src/c/z.py", "python", 4),
+    ]
+    [found] = boundary_findings(cfg, edges, TODAY)
+    assert (found.kind, found.identity) == ("boundary", "src/a/x.py -> src/c/z.py")
+    assert found.severity == "warn"
+    assert '"The a job."' in found.detail
+    assert "import from b" in found.detail
+    assert found.detail.endswith(HINT)
+    strict = config(
+        module("a", 'may_import = ["b"]\n'),
+        module("b"),
+        module("c"),
+        head='[sections.boundary]\nseverity = "fail"\n',
+    )
+    assert [f.severity for f in boundary_findings(strict, edges, TODAY)] == ["fail"]
+
+
+def test_import_of_non_public_file_fails() -> None:
+    cfg = config(module("a"), module("b", 'public = ["src/b/__init__.py"]\n'))
+    edges = [
+        Edge("src/a/x.py", "src/b/__init__.py", "python", 0),
+        Edge("src/a/x.py", "src/b/inner.py", "python", 0),
+    ]
+    [found] = boundary_findings(cfg, edges, TODAY)
+    assert found.identity == "src/a/x.py -> src/b/inner.py"
+    assert "use a public file of b (src/b/__init__.py)" in found.detail
+    assert '"The b job."' in found.detail
+
+
+def test_external_package_not_listed_fails() -> None:
+    cfg = config(module("a", 'external = ["pypdf", "lodash"]\n'), module("b"))
+    matches = [
+        Match("import-python", "src/a/x.py", 1, {"M": "requests.adapters"}),
+        Match("import-python", "src/a/x.py", 2, {"M": "pypdf.pages"}),
+        Match("import-python", "src/a/x.py", 3, {"M": "os.path"}),
+        Match("import-python", "src/a/x.py", 4, {"M": ".sibling"}),
+        Match("import-python", "src/a/x.py", 5, {"M": "b.thing"}),
+        Match("import-ts", "src/a/y.ts", 1, {"M": "lodash/fp"}),
+        Match("import-ts", "src/a/y.ts", 2, {"M": "@scope/pkg/sub"}),
+        Match("import-ts", "src/a/y.ts", 3, {"M": "node:fs"}),
+        Match("import-ts", "src/a/y.ts", 4, {"M": "./z"}),
+        Match("surface-python", "src/a/x.py", 9, {"M": "requests"}),
+    ]
+    edges = external_edges(matches, {"b"})
+    assert [(e.dst, e.line) for e in edges] == [
+        ("requests", 1),
+        ("pypdf", 2),
+        ("lodash", 1),
+        ("@scope/pkg", 2),
+    ]
+    found = boundary_findings(cfg, edges, TODAY)
+    assert ids(found) == [
+        ("boundary", "src/a/x.py -> requests"),
+        ("boundary", "src/a/y.ts -> @scope/pkg"),
+    ]
+    assert "src/a/x.py:1" in found[0].detail
+    assert "external package requests" in found[0].detail
+    assert found[0].detail.endswith(HINT)
+    assert boundary_findings(config(module("a")), edges, TODAY) == []
+
+
+def test_layer_upward_import_fails() -> None:
+    cfg = config(
+        module("a", 'layer = "domain"\n'),
+        module("b", 'layer = "app"\n'),
+        module("c", 'layer = "core"\n'),
+        module("d", 'layer = "domain"\n'),
+        module("e"),
+        head='[layers]\norder = ["app", "domain", "core"]\n',
+    )
+    edges = [
+        Edge("src/a/x.py", target, "python", 0)
+        for target in ("src/b/y.py", "src/c/y.py", "src/d/y.py", "src/e/y.py")
+    ]
+    [found] = boundary_findings(cfg, edges, TODAY)
+    assert found.identity == "src/a/x.py -> src/b/y.py"
+    assert "layer domain imports layer app above it" in found.detail
+    assert found.detail.endswith(HINT)
+
+
+def test_reexport_judged_on_named_module() -> None:
+    """``from b import settings`` reads ``b/__init__.py``, even when it
+    re-exports ``settings`` from c: the edge is judged on b, the module named."""
+    cfg = config(
+        module("a", 'may_import = ["b"]\n'),
+        module("b", 'public = ["src/b/__init__.py"]\n'),
+        module("c", 'public = ["src/c/__init__.py"]\n'),
+    )
+    edges = [Edge("src/a/x.py", "src/b/__init__.py", "python", 0)]
+    assert boundary_findings(cfg, edges, TODAY) == []
+    deep = [Edge("src/a/x.py", "src/c/settings.py", "python", 0)]
+    [found] = boundary_findings(cfg, deep, TODAY)
+    assert "import from b" in found.detail
+    assert "use a public file of c" in found.detail
+
+
+def test_stdlib_and_unassigned_and_tests_edges_skipped() -> None:
+    cfg = config(
+        module("a", "may_import = []\nexternal = []\n"),
+        '[[module]]\nname = "tests"\npaths = ["tests/**"]\nbudget_lines = 0\n'
+        'reason = "r"\n',
+    )
+    edges = [
+        Edge("src/a/x.py", "other/z.py", "python", 0),
+        Edge("other/z.py", "src/a/x.py", "python", 0),
+        Edge("src/a/x.py", "tests/test_x.py", "python", 0),
+        Edge("tests/test_x.py", "src/a/x.py", "python", 0),
+        *external_edges(
+            [Match("import-python", "src/a/x.py", 1, {"M": "json"})], set()
+        ),
+    ]
+    assert boundary_findings(cfg, edges, TODAY) == []
+
+
+def test_expired_exception_fails() -> None:
+    cfg = config(
+        module("a", "may_import = []\n" + exception("b.two", "2026-11-24")),
+        module("b"),
+    )
+    edges = [Edge("src/a/x.py", "src/b/two.py", "python", 0)]
+    [found] = boundary_findings(cfg, edges, TODAY)
+    assert (found.kind, found.identity) == ("boundary-exception", "a: b.two")
+    assert "expired on 2026-11-24" in found.detail
+    assert '"The a job."' in found.detail
+    assert found.detail.endswith(HINT)
+
+
+def test_unmatched_exception_fails() -> None:
+    cfg = config(module("a", "may_import = []\n" + exception("b.gone")), module("b"))
+    edges = [Edge("src/a/x.py", "src/b/two.py", "python", 0)]
+    found = boundary_findings(cfg, edges, TODAY)
+    assert ids(found) == [
+        ("boundary", "src/a/x.py -> src/b/two.py"),
+        ("boundary-exception", "a: b.gone"),
+    ]
+    assert "matches no import" in found[1].detail
+    narrowed = config(
+        module(
+            "a", "may_import = []\n" + exception("b.two", tail=', from = "src/a/y.py"')
+        ),
+        module("b"),
+    )
+    assert ids(boundary_findings(narrowed, edges, TODAY)) == [
+        ("boundary", "src/a/x.py -> src/b/two.py"),
+        ("boundary-exception", "a: b.two"),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("target", "edge"),
+    [
+        ("b.two", Edge("src/a/x.py", "src/b/two.py", "python", 0)),
+        ("b", Edge("src/a/x.py", "src/b/__init__.py", "python", 0)),
+        ("src/b/two.ts", Edge("src/a/x.ts", "src/b/two.ts", "ts", 0)),
+        ("src/b/two.sh", Edge("src/a/x.sh", "src/b/two.sh", "shell", 0)),
+        ("crate::b::two", Edge("src/a/x.rs", "src/b/two.rs", "rust", 0)),
+        ("crate::b", Edge("src/a/x.rs", "src/b/mod.rs", "rust", 0)),
+        ("pypdf", Edge("src/a/x.py", "pypdf", "python", 3, external=True)),
+    ],
+)
+def test_matching_exception_passes(target: str, edge: Edge) -> None:
+    cfg = config(
+        module("a", "may_import = []\nexternal = []\n" + exception(target)),
+        module("b"),
+    )
+    assert boundary_findings(cfg, [edge], TODAY) == []
+
+
+def test_shell_source_edge_checked_like_imports() -> None:
+    cfg = config(module("a", 'may_import = ["b"]\n'), module("b"), module("c"))
+    scan = {
+        "src/a/run.sh": ShFile(
+            "src/a/run.sh", ("src/b/ok.sh", "src/c/lib.sh"), ((7, "$dir/x.sh"),), (), ()
+        ),
+        "src/a/bad.sh": ShFile("src/a/bad.sh", (), (), (), (), error="1:4: oops"),
+    }
+    edges, warnings = shell_edges(scan)
+    assert edges == [
+        Edge("src/a/run.sh", "src/b/ok.sh", "shell", 0),
+        Edge("src/a/run.sh", "src/c/lib.sh", "shell", 0),
+    ]
+    assert ids(boundary_findings(cfg, edges, TODAY)) == [
+        ("boundary", "src/a/run.sh -> src/c/lib.sh")
+    ]
+    assert ids(warnings) == [
+        ("boundary", "src/a/bad.sh"),
+        ("boundary", "src/a/run.sh:7"),
+    ]
+    assert all(w.severity == "warn" for w in warnings)
+    assert "shfmt cannot read it: 1:4: oops" in warnings[0].detail
+    assert "unresolved source $dir/x.sh" in warnings[1].detail
+
+
+def _measured(counts: dict[str, int]) -> Measurement:
+    return Measurement(
+        module_lines={},
+        counts={EDGE_SECTION: counts},
+        extra={},
+        large_files={},
+        unavailable={},
+        sections_by_source={"boundaries": [EDGE_SECTION]},
+    )
+
+
+def test_cross_module_count_ratchets() -> None:
+    cfg = config(module("a", 'may_import = ["b"]\n'), module("b"))
+    edges = [
+        Edge("src/a/x.py", "src/b/y.py", "python", 0),
+        Edge("src/a/w.py", "src/b/y.py", "python", 0),
+        Edge("src/a/w.py", "src/b/y.py", "python", 0),
+        Edge("src/a/w.py", "src/a/x.py", "python", 0),
+        Edge("src/a/w.py", "other/z.py", "python", 0),
+        Edge("src/a/w.py", "pypdf", "python", 1, external=True),
+    ]
+    counts = edge_counts(cfg, edges)
+    assert counts == {"a->b": 2}
+    assert edge_counts(config(module("a"), module("b")), edges) == {}
+    # A pair counts when either side has a boundary charter.
+    target_only = config(module("a"), module("b", "may_import = []\n"))
+    assert edge_counts(target_only, edges) == {"a->b": 2}
+    base = Baseline(sections={EDGE_SECTION: {"a->b": Entry(value=2)}})
+    assert compare(_measured(counts), base, cfg) == []
+    [rose] = compare(_measured({"a->b": 3}), base, cfg)
+    assert (rose.kind, rose.identity, rose.severity) == (EDGE_SECTION, "a->b", "warn")
+    assert compare(_measured({"a->b": 1}), base, cfg) == []
+
+
+def test_source_rows_become_check_findings(
+    git_repo: Callable[[dict[str, str]], Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A missing shfmt is a shell warning; Python edges are still judged."""
+    monkeypatch.setenv("AGENTIC_SPRAWL_SHFMT", "false")
+    root = git_repo({"src/a/run.sh": "echo\n", "src/a/x.py": "", "src/b/y.py": ""})
+    cfg = config(module("a", "may_import = []\n"), module("b"))
+    shared = SharedInputs(
+        files=["src/a/run.sh", "src/a/x.py", "src/b/y.py"],
+        test_files=[],
+        edges=[FileEdge("src/a/x.py", "src/b/y.py")],
+        matches=[],
+    )
+    result = boundaries_source(root, cfg, shared)
+    assert result.counts == {EDGE_SECTION: {"a->b": 1}}
+    found = edge_findings(replace(_measured({}), extra=result.extra))
+    assert ids(found) == [
+        ("boundary", "src/a/x.py -> src/b/y.py"),
+        ("tool-unavailable", "shell"),
+    ]
+
+
+def test_unmatched_judged_only_for_languages_scanned() -> None:
+    """A shell exception is not unmatched when shfmt is missing, nor a Rust
+    third-party one in a fast run that reads no Rust."""
+    cfg = config(
+        module("a", "may_import = []\n" + exception("src/b/two.sh")),
+        module("r", exception("serde")),
+        module("b"),
+    )
+    present = module_langs(cfg, ["src/a/run.sh", "src/r/lib.rs", "src/b/two.sh"])
+    no_shfmt = boundary_findings(
+        cfg, [], TODAY, scanned={"python", "ts"}, present=present
+    )
+    assert no_shfmt == []
+    fast = boundary_findings(
+        cfg, [], TODAY, scanned={"python", "ts", "shell"}, present=present
+    )
+    assert ids(fast) == [("boundary-exception", "a: src/b/two.sh")]
+    full = boundary_findings(cfg, [], TODAY, scanned={"rust"}, present=present)
+    assert ids(full) == [("boundary-exception", "r: serde")]
+
+
+def test_scripts_of_every_module_are_scanned_once_a_charter_exists(
+    git_repo: Callable[[dict[str, str]], Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("AGENTIC_SPRAWL_SHFMT", "false")
+    root = git_repo({"src/c/run.sh": "echo\n", "src/a/x.py": ""})
+    shared = SharedInputs(files=["src/a/x.py", "src/c/run.sh"], test_files=[])
+    charted = config(module("a", "may_import = []\n"), module("c"))
+    found = edge_findings(
+        replace(_measured({}), extra=boundaries_source(root, charted, shared).extra)
+    )
+    assert ids(found) == [("tool-unavailable", "shell")]
+    plain = boundaries_source(root, config(module("a"), module("c")), shared)
+    assert (plain.counts, plain.extra) == ({EDGE_SECTION: {}}, {})

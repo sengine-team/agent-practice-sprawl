@@ -1,0 +1,19 @@
+# Each variant of an enum that derives clap's Subcommand. Other attributes and
+# comments may sit between the derive and the enum.
+id: surface-cli-rust
+language: rust
+severity: hint
+message: CLI subcommand $NAME
+rule:
+  kind: enum_variant
+  has: {field: name, pattern: $NAME}
+  inside:
+    kind: enum_variant_list
+    inside:
+      kind: enum_item
+      follows:
+        kind: attribute_item
+        regex: 'derive\([^)]*\bSubcommand\b'
+        stopBy:
+          not:
+            any: [{kind: attribute_item}, {kind: line_comment}, {kind: block_comment}]

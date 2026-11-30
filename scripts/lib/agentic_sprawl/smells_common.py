@@ -1,0 +1,139 @@
+"""Shared pieces of the per-language smell sources: tally, batching, guards."""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from pathlib import PurePosixPath
+from typing import TYPE_CHECKING, Final, TypeGuard
+
+from agentic_sprawl.functions import MODULE_SCOPE, enclosing, function_ids
+from agentic_sprawl.smells import ONLY_IN_TESTS, SECTION_PREFIX
+from agentic_sprawl.tools import ToolResult, failed
+
+if TYPE_CHECKING:
+    from collections.abc import Collection, Iterator, Mapping, Sequence
+
+    from agentic_sprawl.functions import FunctionMetric
+    from agentic_sprawl.smells import Smell
+
+BATCH: Final = 400
+"""Files per tool call, so a large repo cannot overflow the argument limit."""
+
+Counts = dict[str, dict[str, int]]
+
+
+def is_int(value: object) -> TypeGuard[int]:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def batches(files: Sequence[str]) -> Iterator[list[str]]:
+    for start in range(0, len(files), BATCH):
+        yield list(files[start : start + BATCH])
+
+
+def tool_rules(
+    cat: Mapping[str, Smell], index: Mapping[tuple[str, str], str], tool: str
+) -> dict[str, str]:
+    """Map each rule of ``tool`` that belongs to an enabled smell to its smell id."""
+    return {
+        rule: smell_id
+        for (name, rule), smell_id in index.items()
+        if name == tool and cat[smell_id].severity != "off"
+    }
+
+
+class Tally:
+    """Counts places per section and identity.
+
+    A ``(smell, path, line)`` counts once, however many rules fire on it. A
+    smell whose ``in_tests`` is false, such as a comment, naming or placeholder
+    smell, drops findings in test files and test code, and test smells drop
+    them elsewhere by their ``kind`` (rulings 1b-D, 1b-K and 1b-M, decision 16).
+    """
+
+    def __init__(
+        self,
+        funcs: Sequence[FunctionMetric],
+        test_files: Collection[str],
+        cat: Mapping[str, Smell],
+    ) -> None:
+        self._funcs: Sequence[FunctionMetric] = funcs
+        self._tests: frozenset[str] = frozenset(
+            PurePosixPath(name).as_posix() for name in test_files
+        )
+        self._skip_in_tests: frozenset[str] = frozenset(
+            smell.id for smell in cat.values() if not smell.in_tests
+        )
+        self._only_in_tests: frozenset[str] = frozenset(
+            smell.id for smell in cat.values() if smell.kind in ONLY_IN_TESTS
+        )
+        self._places: set[tuple[str, str, int]] = set()
+        self.counts: Counts = defaultdict(lambda: defaultdict(int))
+
+    def add(
+        self, smell_id: str, path: str, line: int, *, test_code: bool = False
+    ) -> None:
+        """Count a place. ``test_code`` marks test code outside a test file,
+        such as a Rust ``#[cfg(test)]`` module."""
+        posix = PurePosixPath(path).as_posix()
+        in_tests = test_code or posix in self._tests
+        if in_tests and smell_id in self._skip_in_tests:
+            return
+        if not in_tests and smell_id in self._only_in_tests:
+            return
+        place = (smell_id, posix, line)
+        if place in self._places:
+            return
+        self._places.add(place)
+        identity = f"{posix}::{enclosing(self._funcs, posix, line)}"
+        self.counts[SECTION_PREFIX + smell_id][identity] += 1
+
+
+def unparsed(tool: str, paths: Collection[str]) -> ToolResult:
+    return failed(f"{tool}: cannot parse {', '.join(sorted(paths))}")
+
+
+PARAMETERS: Final = "too-many-parameters"
+NESTING: Final = "deep-nesting"
+FILE_COMPLEXITY: Final = "file-complexity"
+
+
+def function_smells(
+    funcs: Sequence[FunctionMetric], cat: Mapping[str, Smell]
+) -> dict[str, dict[str, int]]:
+    """Count too-many-parameters, deep-nesting and file-complexity from lizard.
+
+    The result maps ``smell-<id>`` to ``{identity: count}``. A function over a
+    threshold counts 1 under ``<path>::<function>``, with the ``#2`` suffix of
+    ``function_ids`` for overloads. A file whose functions' cyclomatic
+    complexity sums to more than the threshold counts 1 under
+    ``<path>::<module>``. Values must be greater than the threshold to fire.
+    A smell that is ``off`` gets no section. A function with no nesting value
+    never fires deep-nesting. ``self``, ``cls`` and ``this`` count as
+    parameters, as lizard counts them. Exempt files are the caller's to drop.
+    """
+    sections: dict[str, dict[str, int]] = {}
+    for smell_id in (PARAMETERS, NESTING, FILE_COMPLEXITY):
+        smell = cat.get(smell_id)
+        if (
+            smell is not None
+            and smell.severity != "off"
+            and smell.threshold is not None
+        ):
+            sections[SECTION_PREFIX + smell_id] = {}
+    limits = {name: cat[name[len(SECTION_PREFIX) :]].threshold for name in sections}
+    totals: dict[str, int] = defaultdict(int)
+    for identity, m in function_ids(funcs):
+        totals[m.path] += m.ccn
+        for smell_id, value in ((PARAMETERS, m.params), (NESTING, m.nesting)):
+            name = SECTION_PREFIX + smell_id
+            limit = limits.get(name)
+            if limit is not None and value is not None and value > limit:
+                sections[name][identity] = 1
+    name = SECTION_PREFIX + FILE_COMPLEXITY
+    limit = limits.get(name)
+    if limit is not None:
+        for path, total in totals.items():
+            if total > limit:
+                sections[name][f"{path}::{MODULE_SCOPE}"] = 1
+    return sections

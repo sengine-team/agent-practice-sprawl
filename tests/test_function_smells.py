@@ -1,0 +1,85 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+from agentic_sprawl.config import parse_config
+from agentic_sprawl.functions import FunctionMetric, parse_lizard_csv
+from agentic_sprawl.smells import Smell, load_catalogue
+from agentic_sprawl.smells_common import function_smells
+
+CATALOGUE = (
+    Path(__file__).resolve().parent.parent / "rules" / "smells" / "catalogue.toml"
+)
+
+
+def catalogue(config: str = "[growth]\n") -> dict[str, Smell]:
+    return load_catalogue(CATALOGUE, parse_config(config))
+
+
+def fn(
+    name: str,
+    *,
+    path: str = "a.py",
+    ccn: int = 1,
+    params: int = 0,
+    nesting: int | None = 0,
+    line: int = 1,
+) -> FunctionMetric:
+    return FunctionMetric(path, name, ccn, 3, line, line + 2, params, nesting)
+
+
+def test_six_params_fires_five_does_not() -> None:
+    funcs = [fn("six", params=6), fn("five", params=5, line=10)]
+    result = function_smells(funcs, catalogue())
+    assert result["smell-too-many-parameters"] == {"a.py::six": 1}
+
+
+def test_file_complexity_sums_ccn() -> None:
+    funcs = [
+        fn("a", ccn=30),
+        fn("b", ccn=20, line=10),
+        fn("c", ccn=30, path="b.py"),
+        fn("d", ccn=21, path="b.py", line=10),
+    ]
+    result = function_smells(funcs, catalogue())
+    assert result["smell-file-complexity"] == {"b.py::<module>": 1}
+
+
+def test_nesting_none_when_extension_missing() -> None:
+    row = '5,4,27,6,5,"f@1-5@a.py","a.py","f","f( a )",1,5\n'
+    (parsed,) = parse_lizard_csv(row)
+    assert parsed.nesting is None
+    assert parsed.params == 6
+    result = function_smells([parsed], catalogue())
+    assert result["smell-deep-nesting"] == {}
+
+
+def test_nesting_column_is_read_and_over_five_fires() -> None:
+    rows = (
+        '5,4,27,2,5,"deep@1-5@a.py","a.py","deep","deep( a )",1,5,6\n'
+        '5,4,27,2,5,"flat@9-12@a.py","a.py","flat","flat( a )",9,12,5\n'
+    )
+    result = function_smells(parse_lizard_csv(rows), catalogue())
+    assert result["smell-deep-nesting"] == {"a.py::deep": 1}
+
+
+def test_threshold_override_and_off() -> None:
+    cat = catalogue(
+        "[smells.too-many-parameters]\nthreshold = 2\n"
+        "[smells.deep-nesting]\nseverity = 'off'\n"
+    )
+    result = function_smells([fn("f", params=3, nesting=9)], cat)
+    assert result["smell-too-many-parameters"] == {"a.py::f": 1}
+    assert "smell-deep-nesting" not in result
+
+
+def test_overloads_count_separately() -> None:
+    funcs = [fn("f", params=6), fn("f", params=7, line=10)]
+    result = function_smells(funcs, catalogue())
+    assert result["smell-too-many-parameters"] == {"a.py::f": 1, "a.py::f#2": 1}
+
+
+def test_self_counts_as_a_parameter() -> None:
+    row = '3,1,20,6,3,"m@1-3@a.py","a.py","m","m( self , a , b , c , d , e )",1,3,0\n'
+    result = function_smells(parse_lizard_csv(row), catalogue())
+    assert result["smell-too-many-parameters"] == {"a.py::m": 1}

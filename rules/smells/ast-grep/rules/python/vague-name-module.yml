@@ -1,0 +1,12 @@
+# A module named exactly one of the vague words: `utils.py` or `utils/__init__.py`.
+# The match is the file's root node and captures nothing, which tells the
+# consumer to count it at module scope.
+id: smell-vague-name-module-python
+language: python
+severity: hint
+message: Vague module name
+files:
+  - '**/{data,info,manager,util,utils,helper,helpers,handle,process,do_it,stuff,thing}.py'
+  - '**/{data,info,manager,util,utils,helper,helpers,handle,process,do_it,stuff,thing}/__init__.py'
+rule:
+  kind: module

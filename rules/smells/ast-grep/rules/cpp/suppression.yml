@@ -1,0 +1,8 @@
+# A comment that silences a lint, type checker or duplication check.
+id: smell-suppression-cpp
+language: cpp
+severity: hint
+message: Suppression comment
+rule:
+  kind: comment
+  regex: '(//|/\*)\s*NOLINT|lizard forgives|jscpd:ignore'

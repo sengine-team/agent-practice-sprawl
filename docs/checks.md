@@ -1,0 +1,378 @@
+---
+kind: reference
+status: active
+created: 2026-11-28
+last_verified: 2026-11-28
+---
+
+# Agentic Sprawl check reference
+
+Use this reference to look up what each check measures, when it runs, and how to
+configure its findings. The [usage guide](usage.md) explains how to run a check and read
+its result. See [configuration](configuration.md) for module, import, budget, and
+baseline settings.
+
+- [Measurement tools and overrides](#measuring-tools-are-pinned-by-version)
+- [Code smells](#code-smells-are-ratcheted-per-smell-and-every-one-starts-as-a-warning)
+- Architecture checks for [version pairs and shims](#architecture-leftovers-v2-pairs-and-shims),
+  [structure and history](#architecture-smells-from-structure-plus-history),
+  [abstractions and pass-throughs](#architecture-leftovers-one-implementation-abstractions-and-pass-throughs),
+  and [API breaks and unused code](#api-breaks-dead-code-and-unused-dependencies)
+- [Reuse and dependency licenses](#reuse-a-library-before-writing-one-and-check-its-license-first)
+- [Plans](#plans-are-linted-for-a-complexity-budget-and-a-library-search) and [decision records](#decision-records-are-linted-when-docsadr-exists)
+
+The [Agentic Sprawl skill](../skills/agentic-sprawl/SKILL.md) lists finding names and ways to address them.
+
+## Agent Index
+
+- **Kind:** reference
+- **Status:** active
+- **Read when:** investigating an Agentic Sprawl finding, selecting checks, or diagnosing an unavailable measuring tool.
+- **Search terms:** check --full, check --strict, tool-unavailable, smells, architecture, dependencies, licenses, reuse, plan-lint, adr-lint
+
+## Measuring tools are pinned by version
+
+`check` runs `uvx lizard==1.26.1` for function complexity, `npx --yes jscpd@5.4.3` for copied
+code, `grimp==3.20` with `dependency-cruiser@18.9.0` for imports, and
+`uvx --from ast-grep-cli==0.51.3 ast-grep` for imports by name and public surface. A tool that is missing or
+offline gives a `tool-unavailable` warning for its sections. It never counts as a pass. The
+environment variables `AGENTIC_SPRAWL_LIZARD`, `AGENTIC_SPRAWL_JSCPD`, `AGENTIC_SPRAWL_GRIMP`,
+`AGENTIC_SPRAWL_DEPCRUISE` and `AGENTIC_SPRAWL_ASTGREP` replace each tool's command.
+
+`agentic-sprawl sh-scan` reads shell scripts with `shfmt --to-json`: `shfmt` from `PATH`, else
+`mise x shfmt@3.14.1 -- shfmt`. `AGENTIC_SPRAWL_SHFMT` replaces the command. A missing `shfmt` is a
+`tool-unavailable` warning and exit 2, never a pass.
+
+The smell tools are pinned the same way: `uvx ruff@0.17.6`, `uvx pydoclint==0.12.0` and
+`uvx complexipy==9.0.0` for Python, and ESLint 10.15.0 with eslint-plugin-sonarjs 4.2.2 and
+typescript-eslint 8.73.0 through `npx` for TypeScript and JavaScript. `AGENTIC_SPRAWL_RUFF`,
+`AGENTIC_SPRAWL_PYDOCLINT`, `AGENTIC_SPRAWL_COMPLEXIPY` and `AGENTIC_SPRAWL_ESLINT` replace them.
+pydoclint parses with the Python that runs it, so it runs as `uvx --python X.Y` with the minimum
+of `requires-python` in the repo's `pyproject.toml`, when there is one. ruff and complexipy have
+their own parsers and read every Python version's syntax.
+
+Agentic Sprawl reads definitions for the architecture checks from universal-ctags when `ctags` is
+on `PATH`. Otherwise it runs `tools/symbols_dump.py` using
+`uv run --no-project --with tree-sitter-language-pack==1.25.2`. Both extract definitions
+for Python, TypeScript, JavaScript and Rust.
+
+Run `agentic-sprawl warm` with network access to cache the Python, TypeScript, TSX, JavaScript,
+and Rust grammars for offline use. When the architecture check needs a grammar and cannot
+download it, Agentic Sprawl reports `tool-unavailable` and points to `agentic-sprawl warm`.
+`AGENTIC_SPRAWL_SYMBOLS=ctags` or `AGENTIC_SPRAWL_SYMBOLS=tree-sitter` selects one tool. Any other value
+makes the source unavailable. `AGENTIC_SPRAWL_CTAGS` and `AGENTIC_SPRAWL_TREE_SITTER` replace their commands.
+
+`check --strict` exits 1 in any mode when a fast source is unavailable or timed out, and names the
+sources on stderr. A gate such as `make test` uses it so a missing tool cannot pass silently. Without
+`--strict` the missing tool is only a `tool-unavailable` warning, and the Stop hook stays that way.
+
+jscpd always gets `--min-tokens 50` and `--min-lines <dup_min_lines>` as appended arguments, so they
+also apply under a `AGENTIC_SPRAWL_JSCPD` override. The smallest copied block is `dup_min_lines` in
+`[growth]`: `init` proposes 8, and the built-in default for a config without the key is 12.
+
+## Code smells are ratcheted per smell, and every one starts as a warning
+
+`rules/smells/catalogue.toml` lists 23 smells, such as swallowed exceptions, placeholders, TODOs
+without an owner, tests without assertions and too many parameters. Each smell has its own section,
+`smell-<id>`, whose identities are `<path>::<enclosing function>` (`<module>` for top-level code)
+with a count of places. A new identity or a higher count is a finding, and the report adds the
+catalogue's one-line fix to it. A smell entry moves to another file only when its own function
+or file is gone, as after a rename or a split; a smell fixed in one file never hides a new one in
+another.
+
+Every smell starts as `warn`. To make one fail in enforce mode, set
+`[smells.<id>] severity = "fail"` or `[sections.smell-<id>] severity = "fail"`; if both are set
+they must agree. `severity = "off"` stops measuring the smell, and its baseline entries are kept
+untouched. `[smells.<id>] threshold` changes a function smell's limit.
+
+Four sources produce smells: `smells-python` (ruff, pydoclint, complexipy), `smells-astgrep`
+(the one ast-grep scan), `smells-functions` (lizard's metrics) and, with `check --full` only,
+`smells-ts` (ESLint). After they run, their counts are summed into the smell sections. A smell
+section is judged only when every fast source that feeds it succeeded, so a missing linter gives
+a `tool-unavailable` warning and leaves that smell's baseline alone. ESLint's places go in a
+separate section, `smell-<id>-full`, so the fast `smell-<id>` section has the same value with
+or without `--full`.
+
+Linters run with isolated configs and ignore suppression comments, which the `suppression` smell
+counts instead. Generated and vendored files have no smells. Test files have no comment or
+naming smells and no placeholders (`in_tests = false`), and only test files have test smells. A
+baseline written before smells existed gets each smell section seeded on its next check,
+with one `baseline` warning per section.
+
+## Architecture leftovers: v2 pairs and shims
+
+The `architecture` source flags what a half-finished migration leaves behind. Its sections use
+`<path>::<name>` identities, with `<module>` for a whole file.
+
+| Section | What it holds | Default severity |
+| --- | --- | --- |
+| `arch-version-pair` | Two live copies, such as `store.py` and `store_v2.py`, valued by the old copy's callers | warn |
+| `arch-dead-shim` | A shim or re-export module that nothing imports | fail |
+| `arch-shim` | A shim that still has importers, valued by their count | warn |
+
+A v2 pair is two names that match once a version marker is stripped. The strong markers are
+`_v<N>`, `new_`, `old_`, `legacy_`, `_compat`, `_legacy`, `_old` and `_new`, and their camelCase
+forms such as `StoreV2`, `newStore`, `LegacyClient` and `ClientCompat`. Files with a strong marker
+pair within one folder, and so do definitions. A trailing `2` is a weak marker: it pairs
+definitions within one file only, and never after `log`, `atan`, `sha`, `md`, `vec`, `base`,
+`http` or `utf`. A name that starts with `_` once stripped never pairs. Both copies must have
+importers or callers outside the tests. A pair is judged once it is more than 30 days old, or
+sooner when the old copy gains callers. A name outside the marker list, such as `store_next`, is
+not a pair, but its copied code still shows up in the `clones` section.
+
+The baseline keeps each live pair's first-seen date and lowest old-copy caller count under
+`first_seen`. The 30 days start at the first check that saves the baseline: a plain `check` or
+`update` saves it, and `check --no-update` never does, so a pair seen only by `--no-update` runs
+is never judged on age. `improve` and `accept` keep the dates, and a rename carries them to the
+new path. A pair that disappears loses its date and starts again if it comes back.
+
+A shim is a module whose module-level statements are 90% or more re-exports. It is also a shim
+when its header comment, before the first statement, carries a marker such as "deprecated",
+"backwards compat", "legacy shim" or "kept for compatibility", or when it calls
+`warnings.warn(..., DeprecationWarning)` at module level anywhere in the file. A re-export is
+`export ... from`, `pub use`, Python's `__all__`, or a Python `from X import ...` that is a star
+import, aliases every name to itself, lists every name in `__all__`, or sits in a module with no
+function or class. So a module with nine imports and one function is not a shim. A package's own
+`__init__.py`, `index.ts` or `mod.rs` re-exports its API on purpose, so it counts only with a
+marker, or when its folder is named compat, legacy or shim. Importers come from the import graph
+and exclude tests. A file the graph did not read, such as Rust, unpackaged Python or TypeScript
+with no tsconfig above it, goes in `arch-shim` with value 0 and never fails.
+
+## Architecture smells from structure plus history
+
+The `arch-history` source runs only in `check --full`. It reads the import graph and the same
+git history as `module-cochange`, which is read once per run. Source files only count. All three
+sections warn by default. An edge counts as coupled when its two files changed in the same commit
+more than 2 times.
+
+| Section | What it holds |
+| --- | --- |
+| `arch-unstable-interface` | A file over 10 files import, more than 10 of them coupled to it |
+| `arch-crossing` | A file with more than 4 coupled importers and more than 4 coupled imports |
+| `arch-divergent` | A file whose commits form 3 or more groups of at least 2 commits, commits joined when they share another source file |
+
+When the history rule is not met (shallow clone, fewer than 20 commits, git failing), the three
+sections are skipped with an info note and keep their baseline entries. When reading the history
+times out, the `history` source is a `tool-unavailable` warning, and so are `cochange` and
+`arch-history` with the reason `needs history`. Their sections are not judged and keep their
+entries.
+
+## Architecture leftovers: one-implementation abstractions and pass-throughs
+
+The `structure` source adds three sections, all warn by default, from the same ast-grep scan and
+the lizard function list. The rules are `rules/architecture/abstractions/` and
+`rules/architecture/passthrough.yml`.
+
+| Section | What it holds | Identity |
+| --- | --- | --- |
+| `arch-single-impl` | A Python `Protocol` or `ABC`, a TypeScript `interface`, a Rust `trait` or a C++ class with a pure virtual function, with exactly one implementer outside tests | `<path>::<Name>` |
+| `arch-passthrough` | The number of functions in a file whose whole body is one `return F(args)` or `F(args)` with exactly the function's own parameters | `<path>::<module>` |
+| `arch-middle-man` | A class with at least two methods where at least half are pass-throughs | `<path>::<Class>` |
+
+Implementers are matched to abstractions by name within one language: explicit subclassing,
+`implements` and `impl Trait for`. A Protocol that is only satisfied structurally has none. Files
+under the `tests` globs hold neither abstractions nor implementers, because test doubles implement
+an interface on purpose. A class that is itself an abstraction does not implement another one, and
+two abstractions with the same name in one language are not reported. List a deliberate one in
+`[architecture] seams` as `path::Name`.
+
+A pass-through compares text. A leading `self`, `cls`, `this` or Rust `self` is dropped from the
+parameters, and one leading argument of that kind from the arguments. Annotations, defaults, `?`
+and `mut` are dropped, and `*args`, `**kw` and `...rest` must be passed the same way. A keyword
+argument `a=a` forwards `a`; `a=b` does not. Reordered, added, dropped or computed arguments are
+not a forward. A function with no parameters counts only when it calls a method on an object (the
+callee has a `.`), so a bare `run()` entry point does not. Constructors and Python functions with
+a decorator other than `staticmethod`, `classmethod`, `property` or `override` are left out. A
+function the lizard list does not contain is not counted. Pass-throughs and middle men are judged
+in source files only.
+
+## API breaks, dead code and unused dependencies
+
+Two more sources run only in `check --full`: `api-break` and `dead-code`. A tool runs only when
+its condition holds, and a tool that holds its condition but cannot run makes the source a
+`tool-unavailable` warning, never a pass. Counts ratchet like the other sections.
+
+| Section | What it holds | Identity | Default severity |
+| --- | --- | --- | --- |
+| `arch-api-break` | A break in the public API of an `[architecture] public_packages` entry since the merge-base, from griffe for Python and `cargo-semver-checks` for a crate | `<package>::<object>: <message>` | fail when new |
+| `arch-dead-code` | Unused code from vulture (source files only) and knip (unused files, exports and types) | `<path>::<name>`; `<path>::<file>` for a whole unused file | fail when new or higher |
+| `arch-unused-dependency` | Unused dependencies from deptry (DEP002), knip (`dependencies`, `devDependencies`) and `cargo-machete` | `<manifest>::<dependency>`, such as `pyproject.toml::requests` | warn |
+| `reimplementation` | A function that does by hand what the standard library covers: atomic write, JSON file I/O, file hash, retry with backoff, argument parsing, path containment, hex or base64 coding, TOML or YAML parsing, date parsing (`rules/purpose`, see its README). Only functions of at most 25 lines count. Utilities, vendored, generated and test files are left out; `[reuse] utilities` lists the utilities | `<path>::<function>#<purpose>` | warn |
+
+vulture names the code it finds, so its names repeat: `os` for an unused import, `unreachable` for
+unreachable code. An entry follows a file rename, but it never moves to another file with the
+same name, so removing one dead import does not hide a new one elsewhere. The same holds for every
+`arch-*` section.
+
+Unused dependencies only warn. deptry and knip run outside the project's environment, so they can
+miss a package that is imported under another name, such as `pillow` imported as `PIL`. Remove
+the dependency, or `accept` it with the reason it is used.
+
+The base for API breaks is the merge-base of `HEAD` with `origin/HEAD`'s branch, else `master`,
+else `main`. With none, the section is skipped with a note. A package that is new since the
+merge-base is skipped with a note while the rest still run.
+
+To change a severity, set `[sections.<name>] severity`, for example
+`[sections.arch-dead-shim] severity = "warn"`. The `[smells.<id>]` table is for the smell
+catalogue only. The `[architecture]` table holds `seams`, `literal_allowlist` and
+`public_packages` for the later architecture checks; `config_changes` reports every edit to it.
+
+## Reuse a library before writing one, and check its license first
+
+The reuse checks find code that a library or the standard library already covers, and dependency
+licenses that do not fit how the repo ships. They also point to `library-search` before new code is
+written, and to the clean-room skill when a license rules out copying.
+
+### Sections and the license finding
+
+| Kind | When it runs | What it means | Default severity |
+| --- | --- | --- | --- |
+| `reimplementation` | every `check` | A function of at most 25 lines does by hand what the standard library covers (see the table above). | warn |
+| `fork-or-upstream` | every `check` | Code reaches into a dependency's internals in more than 3 places: it patches the dependency's attributes or reads its private names. `self` and `cls` never count. | warn |
+| `vendor-or-clean-room` | `check --full` | A dependency is used for at most 2 imported names but brings 20 or more packages. Large frameworks are never proposed, such as torch, numpy, django or react. | warn |
+| `license` | `check --full`, with a `[licenses]` table | A dependency's license does not fit `[licenses] ship`. | fail or warn, see below |
+
+`fork-or-upstream` proposes a fork, or asking upstream for a public way to do the same thing.
+`vendor-or-clean-room` proposes vendoring the part the repo uses, or a clean-room rewrite. Its
+detail carries the dependency's license verdict when `check --full` read one. Add more frameworks
+that should never be proposed with `[reuse] frameworks`.
+
+### When a license finding fails
+
+A `license` finding fails when a dependency the repo declares itself has an `avoid` or
+`clean-room` verdict. A dependency that only arrives with another one, such as the CUDA packages
+torch installs, is installed but not shipped. On such a dependency the same verdicts only warn. Set
+`[licenses] bundles = true` when the repo ships its whole environment, and they fail too. A
+`dynamic-link-only` verdict always warns.
+
+Each ecosystem's tool reads only what ships:
+
+- **Python.** pip-licenses reads the repo's `.venv`. It keeps the packages that `uv export
+  --no-dev --frozen` lists, so dependency groups and dev extras such as `dev` or `test` are left
+  out. Without a `uv.lock`, or when `uv export` fails, it judges the direct runtime dependencies
+  and warns that it did.
+- **Rust.** `cargo metadata --offline --locked` follows normal and build dependencies only.
+- **npm.** license-checker reads `node_modules` with `--production`. It reads only the `package.json`
+  and `node_modules` at the repo root. Packages in subfolders are not checked.
+
+A repo that declares runtime dependencies but has no `.venv` or `node_modules`, or one that holds
+none of them, gets a `tool-unavailable` warning that says to run `uv sync` or `npm ci`. It never
+passes with nothing read. When only some declared packages are installed, the check warns and
+names the missing ones.
+
+Python license checks read `pyproject.toml` projects only. A repo whose dependencies sit only in
+`requirements*.txt`, `setup.py` or `setup.cfg` reports `no pyproject.toml dependency list to read`,
+and `uv sync` does not fix it. Either add a dependency list to `[project]` in `pyproject.toml`, or
+accept that the Python license check is unavailable for that repo.
+
+To clear a failing license, check the upstream license by hand. Then record it in
+`[licenses.overrides]`. The key is the finding's identity: `python:<name>`, `npm:<name>` or
+`rust:<name>`. Write Python and Rust names the way the code does: lower case, with each run of `-`,
+`_` and `.` as a single `-`, so `Foo_Bar` becomes `python:foo-bar`. npm names stay as written. The
+`license` must be an SPDX id that `rules/licenses.toml` knows; an unknown id is `avoid` again. The
+`reason` needs at least 5 words:
+
+```toml
+[licenses.overrides."python:some-package"]
+license = "MIT"
+reason = "upstream LICENSE file says MIT"
+```
+
+If the real license is proprietary and no SPDX id fits, remove the dependency, or rebuild what it
+does with the [clean-room skill](../skills/clean-room/SKILL.md). A dependency that is installed but
+not shipped, and has no declared license, already only warns unless `[licenses] bundles = true`.
+
+### The `[licenses]` and `[reuse]` tables
+
+| Key | Default | What it sets |
+| --- | --- | --- |
+| `[licenses] ship` | `"private"` | How the repo ships. `private`: the code stays in house, so copyleft dependencies are allowed (AGPL warns, and no license is `avoid`). `permissive`: the code is distributed under a permissive license, so permissive code is vendored with notice, weak copyleft is dynamic-link only, and strong copyleft needs a clean-room rewrite. `proprietary`: the code is distributed closed, so strong copyleft is `avoid` and weak copyleft is dynamic-link only or clean-room. Any `[licenses]` table turns the license check on, even an empty one. |
+| `[licenses] bundles` | `false` | `true` when the repo ships its whole environment, so transitive verdicts fail like direct ones. |
+| `[licenses.overrides."<ecosystem>:<package>"]` | none | `license` (an SPDX id) and `reason` (5 or more words) for a package whose printed license is wrong or missing. |
+| `[reuse] utilities` | `[]` | Folders, files or globs where hand-written helpers belong; `reimplementation` skips them. |
+| `[reuse] own_copyright` | `[]` | Copyright holders that are the owner's, so the weekly copied-file check skips their files. |
+| `[reuse] frameworks` | `[]` | More frameworks `vendor-or-clean-room` never proposes, by distribution or import name. |
+
+The license table itself is `rules/licenses.toml`. It maps SPDX ids to families, gives each family
+a verdict per way of shipping, and lists the names tools print instead of SPDX ids. A license it
+does not know is `avoid`.
+
+### Search for a library before building one
+
+Run `agentic-sprawl library-search` before writing a module of more than about 150 lines, and before
+writing anything that parses, talks to another process, authenticates, retries, handles files or
+handles time:
+
+```bash
+agentic-sprawl library-search --terms "retry backoff" --need "retry flaky HTTP calls" --out docs/library-search/retry.md
+```
+
+It queries PyPI, npm and crates.io by default. To add GitHub, name every source you want:
+`--ecosystems pypi,npm,crates,github`. It writes a Markdown table of candidates with each license
+verdict for the repo's `ship`, Scorecard and advisories. The report ends with an empty verdict
+section to fill in. A plan links the report under `## Library search`.
+
+`library-search` sends only `--terms`, which must be 1 to 5 generic words. `--need` stays in
+the report. The tests use recorded answers and never touch the network. `uvx` and `npx` may also download the
+pinned tools on first use, such as pip-licenses, license-checker-rseidelsohn, ScanCode, ast-grep,
+jscpd and lizard.
+
+A term that names a repo under the portfolio roots is refused before any request. The command reads
+those roots from `--roots <repo folders>`, or else from `$XDG_CONFIG_HOME/agentic-sprawl/portfolio.toml`
+(`~/.config/agentic-sprawl/portfolio.toml` when the variable is unset). `--roots` takes precedence.
+With neither, the command exits 2 and asks for them.
+
+### Weekly proposals: copied library files and known vulnerabilities
+
+`agentic-sprawl portfolio` adds two proposals to its weekly report:
+
+- **`copied-library-file`.** ScanCode reads each repo's files at `HEAD` from a copy outside the
+  repo. A file is proposed when it carries a copyright line from a holder that `[reuse]
+  own_copyright` does not list. A license header alone does not flag a file. Vendored, test and
+  generated files are skipped. Results are cached by file content. A file ScanCode fails on in 2
+  runs is not sent again, and the report notes how many there are per repo.
+- **`vulnerability`.** osv-scanner reads the lockfiles at `HEAD` and looks the package names and
+  versions up at osv.dev. It does not resolve manifests online (`--no-resolve`). When osv.dev
+  can't be reached it reports itself unavailable, and the reason says so. Install `osv-scanner`
+  separately to run this check.
+
+## Plans are linted for a complexity budget and a library search
+
+`agentic-sprawl plan-lint [--all]` checks the plan files that match `[plans] globs` (default
+`["docs/**/plans/*.md"]`). Only plans that differ from `HEAD`, are untracked, or were added or changed in
+commits on the branch since its merge base with the base branch (`[growth] base`, else
+`origin/HEAD`, `main`, `master`, the same base `diff-size` uses) are checked, so old plans never
+fail; `--all` checks every plan. A note says which base was used (`plan-lint: linted plans changed
+since <sha> (<base>)`; stderr for `plan-lint`, an INFO line in `check`). A stale `origin/HEAD`
+makes old plans count as branch changes, so set `[growth] base` then. A plan renamed on the branch
+is linted under its new name, and a deleted plan is not linted. `check` finds the merge base once
+for `diff-size` and plan-lint. All the git calls that find the base and its changed plans share
+5 s. When no base branch is found, only plans that differ from `HEAD` are checked, and the note
+says so. When git takes longer than that, no plans are checked: a `plan plan-lint` warning and the
+note say so and say to run `--all`, so the run never reads as a pass. `--all` looks up no base.
+It prints `<plan>: <problem>` per problem and exits 1 when any exists, in any mode. `check` runs
+the same lint: each problem is a `plan` fail finding (blocking only in enforce mode), and an
+owner-approval line that is new or changed against the merge base, so one committed on the branch
+counts too, is a `plan-approval` warning that quotes it. With `--all` or no base branch the line
+is compared with `HEAD`. A plan renamed on the branch has no file under its new name at the merge
+base, so each of its approval lines warns as added. A plan needs a `## Complexity budget` table (new
+modules at most 3, no new services, protocols or abstraction layers), a `## Library search` that
+links an existing report or says `not needed: <reason>`, no `[NEEDS CLARIFICATION]` marker, a
+valid `## Units` table (`id | title | modules | depends_on | skeleton | check`, a skeleton row when
+it lists several units, module names from `agentic-sprawl.toml`) whenever it has a `## Units` section, and `Surprises`, `Decision log` and `Outcomes`
+sections whenever it has `## Progress`. The lint code is in `scripts/lib/agentic_sprawl/planlint.py`.
+
+## Decision records are linted when `docs/adr/` exists
+
+`agentic-sprawl adr-lint` checks every `docs/adr/*.md` whose name starts with a digit; `check` runs
+the same lint whenever the folder exists, and each problem is an `adr` fail finding. Names that
+start with a letter, such as `README.md` or `template.md`, are skipped; other digit-led names must
+read `NNNN-kebab-title.md` (4 digits) and carry unique numbers. Two records made in parallel
+worktrees with the same number fail after the merge, and the detail names the next free number.
+Front matter between `---` lines needs `status: proposed | accepted | superseded | rejected` and
+`date: YYYY-MM-DD`. A superseded record needs `superseded_by: NNNN` naming an existing record. A
+rejected record that lists `paths:` (as `- item` lines or `[a, b]`) must have them all within one
+`[[rejected]]` entry in `agentic-sprawl.toml` (a subset of that entry's globs), or name the entry with
+`rejected: <name>`, in which case the paths must be a subset of that entry's. Front matter is read
+with a small standard-library parser: a leading BOM and trailing ` # comments` are ignored, unknown
+keys are ignored, and a repeated key fails. The code is `scripts/lib/agentic_sprawl/adrlint.py` and `adrfront.py`.

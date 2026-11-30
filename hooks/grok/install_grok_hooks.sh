@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# This file belongs to the agentic-sprawl repo. Edit it here. Do not regenerate it with make hooks.
+# agent-plugins owns the generator: marketplace/shared/hooks/install_grok_hooks.sh.tmpl, run by make hooks, which writes only that repo's plugin copy.
+# The standalone script is not a generated file.
+# install_grok_hooks.sh — install agentic-sprawl into ~/.grok/hooks/ (global, always trusted)
+#
+#   install_grok_hooks.sh [--plugin-root PATH] [--hooks-dir PATH] [--uninstall]
+#
+# Coexists with peon (~/.grok/hooks/peon-bridge.json). Does not touch Claude
+# settings or plugin_hooks. After install, start a new Grok session or /hooks reload.
+set -euo pipefail
+
+here="$(cd "$(dirname "$0")" && pwd)"
+plugin_root="$(cd "$here/../.." && pwd)"
+hooks_dir="${GROK_HOME:-$HOME/.grok}/hooks"
+uninstall=0
+name="agentic-sprawl-gate.json"
+
+while [[ $# -gt 0 ]]; do
+	case "$1" in
+	--plugin-root)
+		plugin_root="$(cd "$2" && pwd)"
+		shift 2
+		;;
+	--hooks-dir)
+		hooks_dir="$2"
+		shift 2
+		;;
+	--uninstall)
+		uninstall=1
+		shift
+		;;
+	-h | --help)
+		sed -n '5,10p' "$0"
+		exit 0
+		;;
+	*)
+		echo "unknown arg: $1" >&2
+		exit 2
+		;;
+	esac
+done
+
+template="$here/agentic-sprawl-gate.json"
+target="$hooks_dir/$name"
+[[ -f "$template" ]] || {
+	echo "missing $template" >&2
+	exit 1
+}
+
+if [[ "$uninstall" -eq 1 ]]; then
+	rm -f "$target"
+	echo "uninstalled $target"
+	exit 0
+fi
+
+mkdir -p "$hooks_dir"
+# Refuse to clobber peon file if misconfigured
+if [[ "$(basename "$target")" == "peon-bridge.json" ]]; then
+	echo "refusing to overwrite peon-bridge.json" >&2
+	exit 1
+fi
+
+# Quote the root only inside a command string. --plugin-root changes the
+# substituted path, not which renderer runs: the copy next to this script does.
+renderer="$here/../../scripts/lib/agentic_sprawl/install_gate.py"
+[[ -f "$renderer" ]] || {
+	echo "missing $renderer" >&2
+	exit 1
+}
+python3 -I "$renderer" "$plugin_root" "$template" "$target"

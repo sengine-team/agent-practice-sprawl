@@ -1,0 +1,7 @@
+id: smell-complex-boolean-bash
+valid:
+  - "echo a; echo b"
+  - "a | b"
+invalid:
+  - "a && b"
+  - "[[ -f x && ! -f y ]] || exit 1"

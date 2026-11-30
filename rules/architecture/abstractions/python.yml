@@ -1,0 +1,22 @@
+# A Protocol or ABC class: a base named Protocol or ABC, or metaclass=ABCMeta.
+# Implementers are every class with bases; matching the base names
+# to abstractions happens in abstractions.py.
+id: arch-abstract-python
+language: python
+severity: hint
+message: abstraction $NAME
+rule:
+  kind: class_definition
+  all:
+    - has: {field: name, pattern: $NAME}
+    - has: {field: superclasses, regex: '\b(Protocol|ABC)\b|metaclass\s*=\s*(abc\.)?ABCMeta'}
+---
+id: arch-implements-python
+language: python
+severity: hint
+message: class $NAME with bases $BASES
+rule:
+  kind: class_definition
+  all:
+    - has: {field: name, pattern: $NAME}
+    - has: {field: superclasses, pattern: $BASES}

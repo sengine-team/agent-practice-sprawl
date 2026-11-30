@@ -1,0 +1,8 @@
+id: smell-or-true-bash
+valid:
+  - "rm x || echo failed"
+  - "rm x && true"
+  - "true"
+invalid:
+  - "rm x || true"
+  - "cd dir && make || true"

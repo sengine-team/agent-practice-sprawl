@@ -1,0 +1,71 @@
+{
+  "duplicates": [
+    {
+      "firstFile": {
+        "end": 8,
+        "endLoc": {
+          "column": 10,
+          "line": 8,
+          "position": 464
+        },
+        "name": "/sample-root/src/a.py",
+        "start": 1,
+        "startLoc": {
+          "column": 9,
+          "line": 1,
+          "position": 9
+        }
+      },
+      "format": "python",
+      "fragment": "def first(value, offset, scale_factor):\n    first_total = compute_total(value, offset, scale_factor)\n    second_total = compute_total(first_total, offset + 1, scale_factor * 2)\n    third_total = compute_total(second_total, offset + 2, scale_factor * 3)\n    log_result(\"totals\", first_total, second_total, third_total)\n    summary = {\"a\": first_total, \"b\": second_total, \"c\": third_total}\n    store_summary(summary, destination=\"reports\", overwrite=True)\n    return summary",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 8,
+      "secondFile": {
+        "end": 11,
+        "endLoc": {
+          "column": 10,
+          "line": 11,
+          "position": 484
+        },
+        "name": "/sample-root/src/b.py",
+        "start": 4,
+        "startLoc": {
+          "column": 10,
+          "line": 4,
+          "position": 29
+        }
+      },
+      "tokens": 84
+    }
+  ],
+  "statistics": {
+    "detectionDate": "2026-11-23T00:00:00.000Z",
+    "formats": {
+      "python": {
+        "clones": 1,
+        "duplicatedLines": 8,
+        "duplicatedTokens": 84,
+        "lines": 19,
+        "newClones": 0,
+        "newDuplicatedLines": 0,
+        "percentage": 42.10526315789473,
+        "percentageTokens": 47.19101123595505,
+        "sources": 2,
+        "tokens": 178
+      }
+    },
+    "total": {
+      "clones": 1,
+      "duplicatedLines": 8,
+      "duplicatedTokens": 84,
+      "lines": 19,
+      "newClones": 0,
+      "newDuplicatedLines": 0,
+      "percentage": 42.10526315789473,
+      "percentageTokens": 47.19101123595505,
+      "sources": 2,
+      "tokens": 178
+    }
+  }
+}

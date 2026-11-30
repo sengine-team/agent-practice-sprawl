@@ -1,0 +1,15 @@
+id: smell-changelog-comment-python
+valid:
+  - "# the date format is 2026-01-02"
+  - "x = 'changed by the user'"
+  - "# the value is changed by the caller"
+  - "x = 1  # the bug is fixed by the retry below"
+invalid:
+  - "# changed by alice"
+  - "# fixed on Monday"
+  - "# fix bug 12"
+  - "# fixed issue #34"
+  - "# 2026-01-02: fixed the loop"
+  - "# Changed by alice"
+  - "#   modified on 2026-01-02"
+  - "# Fixed Bug 12"

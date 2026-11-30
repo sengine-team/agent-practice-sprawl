@@ -1,0 +1,23 @@
+# A function, class or function-valued variable named exactly one of the
+# vague words, in any letter case. `WindowManager` is left alone, and so are
+# methods of classes and object literals, getters and `override` methods
+# among them, whose name the class gives context (decision 16).
+id: smell-vague-name-tsx
+language: tsx
+severity: hint
+message: Vague name $NAME
+rule:
+  pattern: $NAME
+  regex: '(?i)^(data|info|manager|util|utils|helper|helpers|handle|process|do_it|stuff|thing)$'
+  all:
+    - any: [{kind: identifier}, {kind: type_identifier}]
+    - any:
+        - inside:
+            any: [{kind: function_declaration}, {kind: generator_function_declaration}, {kind: class_declaration}, {kind: abstract_class_declaration}]
+            field: name
+        - inside:
+            kind: variable_declarator
+            field: name
+            has:
+              field: value
+              any: [{kind: arrow_function}, {kind: function_expression}]

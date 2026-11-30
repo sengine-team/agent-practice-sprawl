@@ -1,0 +1,259 @@
+# Pass-throughs: a function whose whole body (after an optional Python
+# docstring) is one `return F(args)` or `F(args)`. The scan captures the
+# parameter list and the argument list as text; passthrough.py decides whether
+# the arguments are exactly the parameters (see its docstring for self, cls and
+# keyword arguments). arch-method-* lists the methods of each class, the
+# middle-man denominator. It climbs from the method to its class and stops at
+# the first ancestor that is not the class body (or a Python decorator), so a
+# nested function is not a method. ast-grep prints every node a positive
+# `inside` passes through, so naming the class body as a step would print the
+# class twice per method. Constructors are neither: they chain to a parent on
+# purpose. A Python function with a decorator other than staticmethod,
+# classmethod, property or override changes what its body means, so it is not
+# a pass-through.
+id: arch-passthrough-python
+language: python
+severity: hint
+message: forwards its arguments
+utils:
+  callish:
+    any:
+      - {kind: call, all: [{has: {field: function, pattern: $CALLEE}}, {has: {field: arguments, pattern: $ARGS}}]}
+      - kind: await
+        has: {kind: call, all: [{has: {field: function, pattern: $CALLEE}}, {has: {field: arguments, pattern: $ARGS}}]}
+  forwards:
+    any:
+      - kind: return_statement
+        has: {matches: callish}
+      - kind: expression_statement
+        has: {matches: callish}
+  docstring:
+    kind: expression_statement
+    has: {kind: string}
+rule:
+  kind: function_definition
+  all:
+    - has: {field: name, pattern: $NAME}
+    - not: {has: {field: name, regex: '^__(init|new)__$'}}
+    - has: {field: parameters, pattern: $PARAMS}
+    - has:
+        field: body
+        kind: block
+        any:
+          - all:
+              - has: {nthChild: {position: 1, ofRule: {not: {kind: comment}}}, matches: forwards}
+              - not: {has: {nthChild: {position: 2, ofRule: {not: {kind: comment}}}}}
+          - all:
+              - has: {nthChild: {position: 1, ofRule: {not: {kind: comment}}}, matches: docstring}
+              - has: {nthChild: {position: 2, ofRule: {not: {kind: comment}}}, matches: forwards}
+              - not: {has: {nthChild: {position: 3, ofRule: {not: {kind: comment}}}}}
+    - not:
+        inside:
+          kind: decorated_definition
+          has: {kind: decorator, not: {regex: '^@(staticmethod|classmethod|property|override|typing\.override)$'}}
+---
+id: arch-method-python
+language: python
+severity: hint
+message: method of $CLS
+rule:
+  kind: function_definition
+  all:
+    - not: {has: {field: name, regex: '^__(init|new)__$'}}
+    - inside:
+        kind: class_definition
+        has: {field: name, pattern: $CLS}
+        stopBy: {not: {any: [{kind: block}, {kind: decorated_definition}]}}
+---
+id: arch-passthrough-ts
+language: typescript
+severity: hint
+message: forwards its arguments
+utils:
+  callish:
+    any:
+      - {kind: call_expression, all: [{has: {field: function, pattern: $CALLEE}}, {has: {field: arguments, pattern: $ARGS}}]}
+      - kind: await_expression
+        has: {kind: call_expression, all: [{has: {field: function, pattern: $CALLEE}}, {has: {field: arguments, pattern: $ARGS}}]}
+  forwards:
+    any:
+      - kind: return_statement
+        has: {matches: callish}
+      - kind: expression_statement
+        has: {matches: callish}
+rule:
+  any:
+    - kind: function_declaration
+    - kind: method_definition
+    - kind: arrow_function
+      inside:
+        any: [{kind: variable_declarator}, {kind: public_field_definition}]
+  all:
+    - not: {has: {field: name, regex: '^constructor$'}}
+    - any:
+        - has: {field: parameters, pattern: $PARAMS}
+        - has: {field: parameter, pattern: $PARAMS}
+    - has:
+        field: body
+        any:
+          - kind: statement_block
+            all:
+              - has: {nthChild: {position: 1, ofRule: {not: {kind: comment}}}, matches: forwards}
+              - not: {has: {nthChild: {position: 2, ofRule: {not: {kind: comment}}}}}
+          - matches: callish
+---
+id: arch-method-ts
+language: typescript
+severity: hint
+message: method of $CLS
+rule:
+  kind: method_definition
+  all:
+    - not: {has: {field: name, regex: '^constructor$'}}
+    - inside:
+        any: [{kind: class_declaration}, {kind: abstract_class_declaration}]
+        has: {field: name, pattern: $CLS}
+        stopBy: {not: {kind: class_body}}
+---
+id: arch-passthrough-tsx
+language: tsx
+severity: hint
+message: forwards its arguments
+utils:
+  callish:
+    any:
+      - {kind: call_expression, all: [{has: {field: function, pattern: $CALLEE}}, {has: {field: arguments, pattern: $ARGS}}]}
+      - kind: await_expression
+        has: {kind: call_expression, all: [{has: {field: function, pattern: $CALLEE}}, {has: {field: arguments, pattern: $ARGS}}]}
+  forwards:
+    any:
+      - kind: return_statement
+        has: {matches: callish}
+      - kind: expression_statement
+        has: {matches: callish}
+rule:
+  any:
+    - kind: function_declaration
+    - kind: method_definition
+    - kind: arrow_function
+      inside:
+        any: [{kind: variable_declarator}, {kind: public_field_definition}]
+  all:
+    - not: {has: {field: name, regex: '^constructor$'}}
+    - any:
+        - has: {field: parameters, pattern: $PARAMS}
+        - has: {field: parameter, pattern: $PARAMS}
+    - has:
+        field: body
+        any:
+          - kind: statement_block
+            all:
+              - has: {nthChild: {position: 1, ofRule: {not: {kind: comment}}}, matches: forwards}
+              - not: {has: {nthChild: {position: 2, ofRule: {not: {kind: comment}}}}}
+          - matches: callish
+---
+id: arch-method-tsx
+language: tsx
+severity: hint
+message: method of $CLS
+rule:
+  kind: method_definition
+  all:
+    - not: {has: {field: name, regex: '^constructor$'}}
+    - inside:
+        any: [{kind: class_declaration}, {kind: abstract_class_declaration}]
+        has: {field: name, pattern: $CLS}
+        stopBy: {not: {kind: class_body}}
+---
+id: arch-passthrough-javascript
+language: javascript
+severity: hint
+message: forwards its arguments
+utils:
+  callish:
+    any:
+      - {kind: call_expression, all: [{has: {field: function, pattern: $CALLEE}}, {has: {field: arguments, pattern: $ARGS}}]}
+      - kind: await_expression
+        has: {kind: call_expression, all: [{has: {field: function, pattern: $CALLEE}}, {has: {field: arguments, pattern: $ARGS}}]}
+  forwards:
+    any:
+      - kind: return_statement
+        has: {matches: callish}
+      - kind: expression_statement
+        has: {matches: callish}
+rule:
+  any:
+    - kind: function_declaration
+    - kind: method_definition
+    - kind: arrow_function
+      inside:
+        any: [{kind: variable_declarator}, {kind: field_definition}]
+  all:
+    - not: {has: {field: name, regex: '^constructor$'}}
+    - any:
+        - has: {field: parameters, pattern: $PARAMS}
+        - has: {field: parameter, pattern: $PARAMS}
+    - has:
+        field: body
+        any:
+          - kind: statement_block
+            all:
+              - has: {nthChild: {position: 1, ofRule: {not: {kind: comment}}}, matches: forwards}
+              - not: {has: {nthChild: {position: 2, ofRule: {not: {kind: comment}}}}}
+          - matches: callish
+---
+id: arch-method-javascript
+language: javascript
+severity: hint
+message: method of $CLS
+rule:
+  kind: method_definition
+  all:
+    - not: {has: {field: name, regex: '^constructor$'}}
+    - inside:
+        kind: class_declaration
+        has: {field: name, pattern: $CLS}
+        stopBy: {not: {kind: class_body}}
+---
+id: arch-passthrough-rust
+language: rust
+severity: hint
+message: forwards its arguments
+utils:
+  callish:
+    any:
+      - {kind: call_expression, all: [{has: {field: function, pattern: $CALLEE}}, {has: {field: arguments, pattern: $ARGS}}]}
+      - kind: await_expression
+        has: {kind: call_expression, all: [{has: {field: function, pattern: $CALLEE}}, {has: {field: arguments, pattern: $ARGS}}]}
+  forwards:
+    any:
+      - matches: callish
+      - kind: expression_statement
+        has:
+          any:
+            - matches: callish
+            - kind: return_expression
+              has: {matches: callish}
+      - kind: return_expression
+        has: {matches: callish}
+rule:
+  kind: function_item
+  all:
+    - has: {field: parameters, pattern: $PARAMS}
+    - has:
+        field: body
+        kind: block
+        all:
+          - has: {nthChild: {position: 1, ofRule: {not: {any: [{kind: line_comment}, {kind: block_comment}]}}}, matches: forwards}
+          - not: {has: {nthChild: {position: 2, ofRule: {not: {any: [{kind: line_comment}, {kind: block_comment}]}}}}}
+---
+id: arch-method-rust
+language: rust
+severity: hint
+message: method of $CLS
+rule:
+  kind: function_item
+  inside:
+    kind: impl_item
+    has: {field: type, pattern: $CLS}
+    stopBy: {not: {kind: declaration_list}}

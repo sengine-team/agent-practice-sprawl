@@ -1,0 +1,9 @@
+id: smell-narrating-comment-typescript
+valid:
+  - "// the second step resets it"
+  - "const s = '// Step 1: no';"
+invalid:
+  - "// Step 1: load"
+  - "// Now we parse"
+  - "// Here we check"
+  - "// Let's retry"

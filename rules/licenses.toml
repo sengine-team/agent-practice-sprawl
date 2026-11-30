@@ -1,0 +1,173 @@
+# How each upstream license may be reused, by how this repo ships.
+#
+# The rows are the license table in the reuse spec. A lookup tries the SPDX id
+# under [rules] first, then the family the id belongs to under [families].
+# Verdicts, from the least to the most restrictive: allow, vendor-with-notice,
+# dynamic-link-only, clean-room, avoid. A rule with warn = true raises a
+# warning even when its verdict is allow.
+
+# Trove classifiers and phrases tools print next to a license that say something
+# about it rather than name one, lower case. They are dropped before judging.
+qualifiers = [
+  "osi approved", "dfsg approved", "freely distributable", "dependency licenses",
+]
+
+[families]
+permissive = [
+  "MIT", "MIT-0", "BSD-2-Clause", "BSD-3-Clause", "0BSD", "ISC", "Unlicense",
+  "CC0-1.0", "Zlib", "BSL-1.0", "PSF-2.0", "Python-2.0", "WTFPL",
+  "Unicode-3.0", "Unicode-DFS-2016", "BlueOak-1.0.0", "CC-BY-3.0", "CC-BY-4.0",
+  "HPND", "MIT-CMU", "LicenseRef-Public-Domain",
+]
+weak-copyleft = [
+  "LGPL-2.0", "LGPL-2.1", "LGPL-3.0", "EPL-1.0", "EPL-2.0", "CDDL-1.0",
+  "CDDL-1.1",
+]
+strong-copyleft = ["GPL-1.0", "GPL-2.0", "GPL-3.0"]
+network-copyleft = ["AGPL-1.0", "AGPL-3.0"]
+source-available = [
+  "BUSL-1.1", "SSPL-1.0", "Elastic-2.0", "PolyForm-Noncommercial-1.0.0",
+  "PolyForm-Small-Business-1.0.0",
+]
+none = ["NONE", "UNKNOWN", "UNLICENSED", "NOASSERTION"]
+
+# A known exception to a copyleft license. The base license is judged as the
+# family named here, unless that is stricter than the base itself. An exception
+# not listed here leaves the base license's verdict as it is.
+[exceptions]
+"Classpath-exception-2.0" = "weak-copyleft"
+"GCC-exception-3.1" = "weak-copyleft"
+"Bison-exception-2.2" = "weak-copyleft"
+"LLVM-exception" = "permissive"
+
+# Names the tools print instead of an SPDX id, lower case.
+[aliases]
+"mit license" = "MIT"
+"bsd license" = "BSD-3-Clause"
+"bsd" = "BSD-3-Clause"
+"isc license (iscl)" = "ISC"
+"apache software license" = "Apache-2.0"
+"apache license 2.0" = "Apache-2.0"
+"apache 2.0" = "Apache-2.0"
+"mozilla public license 2.0 (mpl 2.0)" = "MPL-2.0"
+"gnu lesser general public license v3 (lgplv3)" = "LGPL-3.0"
+"gnu lesser general public license v2 or later (lgplv2+)" = "LGPL-2.1"
+"gnu general public license v3 (gplv3)" = "GPL-3.0"
+"gnu general public license v2 (gplv2)" = "GPL-2.0"
+"gnu affero general public license v3" = "AGPL-3.0"
+"python software foundation license" = "PSF-2.0"
+"the unlicense (unlicense)" = "Unlicense"
+"apache license, version 2.0" = "Apache-2.0"
+"gnu general public license v3 or later (gplv3+)" = "GPL-3.0"
+"gnu general public license v2 or later (gplv2+)" = "GPL-2.0"
+"bsd-3-clause license" = "BSD-3-Clause"
+"bsd 3-clause license" = "BSD-3-Clause"
+"bsd 3-clause" = "BSD-3-Clause"
+"3-clause bsd license" = "BSD-3-Clause"
+"modified bsd license" = "BSD-3-Clause"
+"new bsd license" = "BSD-3-Clause"
+"bsd-2-clause license" = "BSD-2-Clause"
+"bsd 2-clause license" = "BSD-2-Clause"
+"bsd 2-clause" = "BSD-2-Clause"
+"2-clause bsd license" = "BSD-2-Clause"
+"simplified bsd license" = "BSD-2-Clause"
+"apache 2" = "Apache-2.0"
+"apache 2.0 license" = "Apache-2.0"
+"apache-2" = "Apache-2.0"
+"apache license" = "Apache-2.0"
+"gnu library or lesser general public license (lgpl)" = "LGPL-2.1"
+"gnu lesser general public license v2 (lgplv2)" = "LGPL-2.0"
+"psf license" = "PSF-2.0"
+"psf" = "PSF-2.0"
+"the unlicense" = "Unlicense"
+"zlib/libpng license" = "Zlib"
+"zlib license" = "Zlib"
+"mit no attribution license (mit-0)" = "MIT-0"
+"historical permission notice and disclaimer (hpnd)" = "HPND"
+"public domain" = "LicenseRef-Public-Domain"
+"cc0 1.0 universal (cc0 1.0) public domain dedication" = "CC0-1.0"
+
+# MIT, BSD, ISC.
+[rules.permissive.private]
+verdict = "allow"
+note = "depend; vendor part"
+[rules.permissive.permissive]
+verdict = "vendor-with-notice"
+note = "vendor with notice"
+[rules.permissive.proprietary]
+verdict = "vendor-with-notice"
+note = "vendor with notice"
+
+[rules."Apache-2.0".private]
+verdict = "allow"
+note = "depend; vendor part"
+[rules."Apache-2.0".permissive]
+verdict = "vendor-with-notice"
+note = "vendor with NOTICE and change marks"
+[rules."Apache-2.0".proprietary]
+verdict = "vendor-with-notice"
+note = "same as permissive: vendor with NOTICE and change marks"
+
+[rules."MPL-2.0".private]
+verdict = "allow"
+note = "depend; fork"
+[rules."MPL-2.0".permissive]
+verdict = "vendor-with-notice"
+note = "vendored files stay MPL"
+[rules."MPL-2.0".proprietary]
+verdict = "vendor-with-notice"
+note = "keep MPL files separate"
+
+# LGPL and the other weak copyleft licenses.
+[rules.weak-copyleft.private]
+verdict = "allow"
+note = "depend; fork"
+[rules.weak-copyleft.permissive]
+verdict = "dynamic-link-only"
+note = "dynamic linking only; do not copy its code"
+[rules.weak-copyleft.proprietary]
+verdict = "dynamic-link-only"
+note = "dynamic linking only, or clean-room; do not copy its code"
+
+[rules.strong-copyleft.private]
+verdict = "allow"
+note = "depend; fork"
+[rules.strong-copyleft.permissive]
+verdict = "clean-room"
+note = "clean-room or avoid"
+[rules.strong-copyleft.proprietary]
+verdict = "avoid"
+note = "avoid or clean-room"
+
+[rules.network-copyleft.private]
+verdict = "allow"
+note = "fork only if never served to others"
+warn = true
+[rules.network-copyleft.permissive]
+verdict = "avoid"
+note = "avoid"
+[rules.network-copyleft.proprietary]
+verdict = "avoid"
+note = "avoid"
+
+# BUSL and other source-available licenses.
+[rules.source-available.private]
+verdict = "allow"
+note = "read the terms"
+warn = true
+[rules.source-available.permissive]
+verdict = "clean-room"
+note = "clean-room from docs"
+[rules.source-available.proprietary]
+verdict = "clean-room"
+note = "clean-room from docs"
+
+[rules.none.private]
+verdict = "avoid"
+note = "no license: avoid"
+[rules.none.permissive]
+verdict = "avoid"
+note = "no license: avoid"
+[rules.none.proprietary]
+verdict = "avoid"
+note = "no license: avoid"

@@ -1,0 +1,10 @@
+id: smell-suppression-cpp
+valid:
+  - "// lint notes"
+  - "auto s = \"// NOLINT\";"
+invalid:
+  - "int x = f(); // NOLINT"
+  - "// NOLINTNEXTLINE(bugprone-x)"
+  - "/* NOLINT */"
+  - "// jscpd:ignore-end"
+  - "// lizard forgives"

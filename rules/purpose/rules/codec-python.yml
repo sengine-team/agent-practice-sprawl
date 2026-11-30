@@ -1,0 +1,47 @@
+# A function that turns bytes into hex or base64 text, or back, by hand: the base64
+# alphabet, hex formatting inside a loop or join, or int(s[i:j], 16) over slices.
+# Formatting one value with %02x (a colour, say) is not a codec.
+id: purpose-codec
+language: python
+severity: hint
+message: Hand-written hex or base64 codec
+rule:
+  kind: function_definition
+  any:
+    - has:
+        stopBy:
+          any:
+            - kind: function_definition
+            - kind: lambda
+        kind: string
+        regex: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+    - all:
+        - has:
+            stopBy:
+              any:
+                - kind: function_definition
+                - kind: lambda
+            kind: string
+            regex: '02[xX]'
+        - has:
+            stopBy:
+              any:
+                - kind: function_definition
+                - kind: lambda
+            any:
+              - kind: for_statement
+              - kind: for_in_clause
+              - pattern: $S.join($$$)
+    - all:
+        - has:
+            stopBy:
+              any:
+                - kind: function_definition
+                - kind: lambda
+            pattern: int($S, 16)
+        - has:
+            stopBy:
+              any:
+                - kind: function_definition
+                - kind: lambda
+            kind: slice

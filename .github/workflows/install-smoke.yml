@@ -1,0 +1,72 @@
+name: Install smoke
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wheel:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: astral-sh/setup-uv@v7
+      - name: Exercise the shell installer
+        if: runner.os != 'Windows'
+        shell: sh
+        run: |
+          export UV_TOOL_DIR="$RUNNER_TEMP/installer tools" UV_TOOL_BIN_DIR="$RUNNER_TEMP/installer bin"
+          sh ./install.sh
+      - name: Install wheel and check a separate repository
+        shell: pwsh
+        env:
+          AGENTIC_SPRAWL_SYMBOLS: tree-sitter
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $version = (Get-Content -Raw VERSION).Trim()
+          $scratch = Join-Path ([IO.Path]::GetTempPath()) ("sprawl smoke " + [guid]::NewGuid())
+          New-Item -ItemType Directory -Path $scratch | Out-Null
+          $env:UV_TOOL_DIR = Join-Path $scratch 'tools'
+          $env:UV_TOOL_BIN_DIR = Join-Path $scratch 'bin'
+          $env:PATH = $env:UV_TOOL_BIN_DIR + [IO.Path]::PathSeparator + $env:PATH
+
+          uv build --wheel --out-dir (Join-Path $scratch 'wheel')
+          $wheels = @(Get-ChildItem (Join-Path $scratch 'wheel') -Filter '*.whl')
+          if ($wheels.Count -ne 1) { throw "Expected one wheel, found $($wheels.Count)" }
+          uv tool install --python 3.13 $wheels[0].FullName
+          if ((agentic-sprawl --version) -ne "agentic-sprawl $version") {
+            throw "Installed CLI did not report version $version"
+          }
+          agentic-sprawl warm
+
+          $repo = Join-Path $scratch 'fixture'
+          New-Item -ItemType Directory -Path (Join-Path $repo 'src/sample') | Out-Null
+          '# Smoke fixture' | Set-Content -Encoding utf8 (Join-Path $repo 'AGENTS.md')
+          '"""Smoke fixture."""' | Set-Content -Encoding utf8 (Join-Path $repo 'src/sample/__init__.py')
+          @'
+          def double(value: int) -> int:
+              return value * 2
+          '@ | Set-Content -Encoding utf8 (Join-Path $repo 'src/sample/helpers.py')
+          git -C $repo init -q
+          git -C $repo add AGENTS.md src
+          git -C $repo -c user.name=Smoke -c user.email=smoke@example.invalid -c commit.gpgsign=false commit -qm fixture
+          agentic-sprawl init --root $repo
+          $report = agentic-sprawl check --root $repo --no-update --strict --verbose
+          $report
+          foreach ($source in 'lizard', 'jscpd', 'graph', 'astgrep', 'architecture', 'smells-python') {
+            if (-not ($report -match "^source ${source}: .* \(ok\)$")) {
+              throw "Source $source did not run successfully"
+            }
+          }

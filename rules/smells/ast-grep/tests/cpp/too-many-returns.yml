@@ -1,0 +1,5 @@
+id: smell-too-many-returns-cpp
+valid:
+  - "void f() { g(); }"
+invalid:
+  - "int f(bool x) { if (x) { return 1; } return 2; }"

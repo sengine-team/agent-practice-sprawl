@@ -1,0 +1,16 @@
+# `throw new Error("not implemented")`, in any letter case.
+id: smell-placeholder-tsx
+language: tsx
+severity: hint
+message: Placeholder left in
+rule:
+  kind: throw_statement
+  has:
+    kind: new_expression
+    all:
+      - has: {field: constructor, regex: '^Error$'}
+      - has:
+          field: arguments
+          has:
+            any: [{kind: string}, {kind: template_string}]
+            regex: '(?i)not implemented'

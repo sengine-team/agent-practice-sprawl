@@ -1,0 +1,127 @@
+"""Tests for the Rust edges: cargo-modules DOT and cargo metadata (plan 12)."""
+
+from __future__ import annotations
+
+import json
+from datetime import date
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+from agentic_sprawl.config import parse_config
+from agentic_sprawl.edgecheck.cargo import crate_edges
+from agentic_sprawl.edgecheck.edges import Edge
+from agentic_sprawl.edgecheck.findings import boundary_findings
+from agentic_sprawl.edgecheck.rust import dot_edges, parse_dot, rust_edges
+from agentic_sprawl.tools import ToolResult
+
+if TYPE_CHECKING:
+    import pytest
+
+DOT = Path(__file__).with_name("modules.dot")
+"""Written in cargo-modules 0.28's ``dependencies`` DOT format, by hand:
+cargo-modules is not installed where these tests run."""
+
+
+def _touch(root: Path, *paths: str) -> None:
+    for path in paths:
+        (root / path).parent.mkdir(parents=True, exist_ok=True)
+        (root / path).write_text("", encoding="utf-8")
+
+
+def test_rust_dot_edges_parsed(tmp_path: Path) -> None:
+    text = DOT.read_text(encoding="utf-8")
+    assert parse_dot(text) == [
+        ("demo::app", "demo::core::store::Store"),
+        ("demo::app", "demo::core"),
+        ("demo::app", "core::option::Option"),
+        ("other_crate::Thing", "demo::core"),
+        ("demo::core::store", "demo::core::store::Store"),
+    ]
+    src = "rs/demo/src"
+    _touch(tmp_path, f"{src}/lib.rs", f"{src}/app.rs", f"{src}/core/mod.rs")
+    _touch(tmp_path, f"{src}/core/store.rs")
+    # The sysroot and other-crate edges give no edge.
+    assert dot_edges(text, tmp_path, f"{src}/lib.rs", "demo") == [
+        Edge(f"{src}/app.rs", f"{src}/core/store.rs", "rust", 0),
+        Edge(f"{src}/app.rs", f"{src}/core/mod.rs", "rust", 0),
+    ]
+
+
+def _metadata(root: Path) -> str:
+    def dep(name: str, path: str | None = None, kind: str | None = None) -> object:
+        return {"name": name, "kind": kind, "path": path}
+
+    app = {
+        "name": "app",
+        "manifest_path": str(root / "crates/app/Cargo.toml"),
+        "targets": [{"kind": ["lib"], "src_path": str(root / "crates/app/src/lib.rs")}],
+        "dependencies": [
+            dep("store", str(root / "crates/store")),
+            dep("util", str(root / "crates/util")),
+            dep("serde"),
+            dep("proptest", kind="dev"),
+        ],
+    }
+    return json.dumps({"packages": [app]})
+
+
+def test_rust_crate_dependency_outside_may_import_fails(tmp_path: Path) -> None:
+    _touch(tmp_path, "crates/store/src/lib.rs", "crates/util/Cargo.toml")
+    edges = crate_edges(_metadata(tmp_path), tmp_path)
+    lib = "crates/app/src/lib.rs"
+    assert edges == [
+        Edge(lib, "crates/store/src/lib.rs", "rust", 0),
+        Edge(lib, "crates/util/Cargo.toml", "rust", 0),
+        Edge(lib, "serde", "rust", 0, external=True),
+    ]
+    cfg = parse_config(
+        "[growth]\n"
+        + "".join(
+            f'[[module]]\nname = "{name}"\npaths = ["crates/{name}/**"]\n'
+            f'budget_lines = 9\nreason = "r"\nowns = "The {name} job."\n{extra}'
+            for name, extra in (
+                ("app", 'may_import = ["util"]\nexternal = ["serde"]\n'),
+                ("store", ""),
+                ("util", ""),
+            )
+        )
+    )
+    [found] = boundary_findings(cfg, edges, date(2026, 11, 25))
+    assert found.identity == f"{lib} -> crates/store/src/lib.rs"
+    assert "import from util" in found.detail
+
+
+def test_rust_edges_without_crates_runs_nothing(tmp_path: Path) -> None:
+    assert rust_edges(tmp_path, []) == []
+
+
+def test_rust_edges_missing_tool_is_unavailable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _touch(tmp_path, "Cargo.toml")
+    monkeypatch.setenv("AGENTIC_SPRAWL_CARGO", "/nonexistent/cargo")
+    found = rust_edges(tmp_path, ["Cargo.toml"])
+    assert isinstance(found, ToolResult)
+    assert not found.ok
+
+
+def test_cargo_modules_runs_without_sysroot_once_per_manifest(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A workspace manifest and a member list the same crate: cargo-modules runs once."""
+    _touch(tmp_path, "Cargo.toml", "crates/app/Cargo.toml", "crates/app/src/main.rs")
+    app = str(tmp_path / "crates/app")
+    main = {"kind": ["bin"], "name": "app-cli", "src_path": f"{app}/src/main.rs"}
+    package = {"name": "app", "manifest_path": f"{app}/Cargo.toml", "targets": [main]}
+    (tmp_path / "meta.json").write_text(json.dumps({"packages": [package]}))
+    log = tmp_path / "args.log"
+    monkeypatch.setenv(
+        "AGENTIC_SPRAWL_CARGO", f"sh -c 'cat {tmp_path / 'meta.json'}' x"
+    )
+    monkeypatch.setenv(
+        "AGENTIC_SPRAWL_CARGO_MODULES", f"sh -c 'echo \"$*\" >> {log}' x"
+    )
+    assert rust_edges(tmp_path, ["Cargo.toml", "crates/app/Cargo.toml"]) == []
+    [line] = log.read_text(encoding="utf-8").splitlines()
+    assert "--no-sysroot" in line.split()
+    assert line.endswith("--bin app-cli")

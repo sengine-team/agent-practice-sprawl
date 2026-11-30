@@ -1,0 +1,24 @@
+# `todo!()` and `unimplemented!()`. Inside a `#[cfg(test)]` module the match
+# captures the module's name as $TEST_MODULE, which tells the consumer it is
+# test code, where placeholders do not count (decision 16).
+id: smell-placeholder-rust
+language: rust
+severity: hint
+message: Placeholder left in
+utils:
+  test-module:
+    kind: mod_item
+    follows:
+      kind: attribute_item
+      regex: '^#\[cfg\(test\)\]$'
+      stopBy: {not: {any: [{kind: attribute_item}, {kind: line_comment}, {kind: block_comment}]}}
+rule:
+  kind: macro_invocation
+  all:
+    - has: {field: macro, regex: '(^|::)(todo|unimplemented)$'}
+    - any:
+        - inside:
+            matches: test-module
+            stopBy: end
+            has: {field: name, pattern: $TEST_MODULE}
+        - not: {inside: {matches: test-module, stopBy: end}}

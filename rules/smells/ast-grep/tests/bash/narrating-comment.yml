@@ -1,0 +1,9 @@
+id: smell-narrating-comment-bash
+valid:
+  - "# the second step resets it"
+  - "x='# Step 1: no'"
+invalid:
+  - "# Step 1: load"
+  - "# Now we parse"
+  - "# Here we check"
+  - "# Let's retry"

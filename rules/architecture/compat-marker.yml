@@ -1,0 +1,67 @@
+# A module-level comment, or Python string statement, that marks the module
+# as kept for old callers. architecture.py counts it only in the file's
+# header, before the first statement, so one deprecated function in a large
+# module does not make the module a shim.
+# `not: {inside: {not: {kind: module}}}` says "the parent is the file's root
+# node". A plain `inside: {kind: module}` means the same, but ast-grep then
+# prints the whole file with every match, which made the scan output huge.
+id: arch-compat-marker-python
+language: python
+severity: hint
+message: compat marker
+rule:
+  any:
+    - kind: comment
+      not: {inside: {not: {kind: module}}}
+    - kind: string
+      inside: {kind: expression_statement, not: {inside: {not: {kind: module}}}}
+  regex: '(?i)(backward[s]? compat|deprecated|legacy shim|kept for compatibility)'
+---
+# A module-level `warnings.warn(..., DeprecationWarning)` marks the whole
+# module, wherever it sits in the file.
+id: arch-deprecation-python
+language: python
+severity: hint
+message: module-level deprecation warning
+rule:
+  kind: call
+  all:
+    - has: {field: function, regex: '^(warnings\.)?warn$'}
+    - has: {field: arguments, has: {regex: 'DeprecationWarning$'}}
+  inside: {kind: expression_statement, not: {inside: {not: {kind: module}}}}
+---
+id: arch-compat-marker-ts
+language: typescript
+severity: hint
+message: compat marker
+rule:
+  kind: comment
+  not: {inside: {not: {kind: program}}}
+  regex: '(?i)(backward[s]? compat|deprecated|legacy shim|kept for compatibility)'
+---
+id: arch-compat-marker-tsx
+language: tsx
+severity: hint
+message: compat marker
+rule:
+  kind: comment
+  not: {inside: {not: {kind: program}}}
+  regex: '(?i)(backward[s]? compat|deprecated|legacy shim|kept for compatibility)'
+---
+id: arch-compat-marker-javascript
+language: javascript
+severity: hint
+message: compat marker
+rule:
+  kind: comment
+  not: {inside: {not: {kind: program}}}
+  regex: '(?i)(backward[s]? compat|deprecated|legacy shim|kept for compatibility)'
+---
+id: arch-compat-marker-rust
+language: rust
+severity: hint
+message: compat marker
+rule:
+  any: [{kind: line_comment}, {kind: block_comment}]
+  not: {inside: {not: {kind: source_file}}}
+  regex: '(?i)(backward[s]? compat|deprecated|legacy shim|kept for compatibility)'

@@ -1,0 +1,12 @@
+# A module file named exactly one of the vague words: `utils.rs` or
+# `utils/mod.rs`. The match is the file's root node and captures nothing,
+# which tells the consumer to count it at module scope.
+id: smell-vague-name-module-rust
+language: rust
+severity: hint
+message: Vague module name
+files:
+  - '**/{data,info,manager,util,utils,helper,helpers,handle,process,do_it,stuff,thing}.rs'
+  - '**/{data,info,manager,util,utils,helper,helpers,handle,process,do_it,stuff,thing}/mod.rs'
+rule:
+  kind: source_file

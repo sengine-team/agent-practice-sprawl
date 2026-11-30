@@ -1,0 +1,12 @@
+id: smell-test-without-assertion-tsx
+valid:
+  - "it('a', () => { expect(f()).toBe(1); });"
+  - "test('a', function () { assert.equal(f(), 1); });"
+  - "function checkRows(x) { expect(x).toBeTruthy(); }\nit('a', () => { checkRows(f()); });"
+  - "describe('x', () => { f(); });"
+  - "it('a', () => { expectValid(f()); });"
+  - "it('a', () => { f(); sinon.assert.calledOnce(spy); });"
+invalid:
+  - "it('a', () => { f(); });"
+  - "test('a', async () => { await verifyRemote(); });"
+  - "it('a', () => { runAll(); f(); });"

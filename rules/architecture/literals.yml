@@ -1,0 +1,202 @@
+# Candidate literals for the repeated-literal smell (agentic-sprawl/literals.py
+# keeps only the path, port, socket and localhost-URL shapes, and the UPPER_SNAKE
+# env-var names). The rules cut out the contexts: plain strings, never
+# docstrings, imports, route decorators and route-call arguments, or interpolated f-strings and template strings.
+# Every kept shape holds a `/` or `:` or ends `.sock`, so the rules also drop
+# literals with none of them; most strings are not captured at all, which keeps
+# the scan output small.
+# `arch-literal-*` captures the whole literal as $LIT, quotes included.
+# `arch-envvar-*` captures the variable name as $NAME.
+id: arch-literal-python
+language: python
+severity: hint
+message: string literal
+rule:
+  regex: '[/:]|\.sock'
+  kind: string
+  pattern: $LIT
+  not:
+    any:
+      - has: {kind: interpolation}
+      - inside: {kind: expression_statement}
+      - inside: {kind: decorator, stopBy: end}
+---
+id: arch-envvar-python
+language: python
+severity: hint
+message: environment variable $NAME
+constraints:
+  NAME: {kind: string}
+rule:
+  any:
+    - pattern: os.environ[$NAME]
+    - pattern: os.environ.get($NAME)
+    - pattern: os.environ.get($NAME, $$$)
+    - pattern: os.getenv($NAME)
+    - pattern: os.getenv($NAME, $$$)
+---
+id: arch-literal-ts
+language: typescript
+severity: hint
+message: string literal
+rule:
+  regex: '[/:]|\.sock'
+  pattern: $LIT
+  any:
+    - kind: string
+    - kind: template_string
+      not: {has: {kind: template_substitution}}
+  not:
+    inside:
+      any:
+        - kind: import_statement
+        - kind: export_statement
+        - kind: arguments
+          inside:
+            kind: call_expression
+            has:
+              field: function
+              kind: member_expression
+              has: {field: property, regex: '^(get|post|put|patch|delete|head|options|route|all|use|websocket|ws)$'}
+---
+id: arch-literal-tsx
+language: tsx
+severity: hint
+message: string literal
+rule:
+  regex: '[/:]|\.sock'
+  pattern: $LIT
+  any:
+    - kind: string
+    - kind: template_string
+      not: {has: {kind: template_substitution}}
+  not:
+    inside:
+      any:
+        - kind: import_statement
+        - kind: export_statement
+        - kind: arguments
+          inside:
+            kind: call_expression
+            has:
+              field: function
+              kind: member_expression
+              has: {field: property, regex: '^(get|post|put|patch|delete|head|options|route|all|use|websocket|ws)$'}
+---
+id: arch-literal-javascript
+language: javascript
+severity: hint
+message: string literal
+rule:
+  regex: '[/:]|\.sock'
+  pattern: $LIT
+  any:
+    - kind: string
+    - kind: template_string
+      not: {has: {kind: template_substitution}}
+  not:
+    inside:
+      any:
+        - kind: import_statement
+        - kind: export_statement
+        - kind: arguments
+          inside:
+            kind: call_expression
+            has:
+              field: function
+              kind: member_expression
+              has: {field: property, regex: '^(get|post|put|patch|delete|head|options|route|all|use|websocket|ws)$'}
+---
+id: arch-envvar-ts
+language: typescript
+severity: hint
+message: environment variable $NAME
+rule:
+  pattern: process.env.$NAME
+---
+id: arch-envvar-ts-index
+language: typescript
+severity: hint
+message: environment variable $NAME
+constraints:
+  NAME: {kind: string}
+rule:
+  pattern: process.env[$NAME]
+---
+id: arch-envvar-tsx
+language: tsx
+severity: hint
+message: environment variable $NAME
+rule:
+  pattern: process.env.$NAME
+---
+id: arch-envvar-tsx-index
+language: tsx
+severity: hint
+message: environment variable $NAME
+constraints:
+  NAME: {kind: string}
+rule:
+  pattern: process.env[$NAME]
+---
+id: arch-envvar-javascript
+language: javascript
+severity: hint
+message: environment variable $NAME
+rule:
+  pattern: process.env.$NAME
+---
+id: arch-envvar-javascript-index
+language: javascript
+severity: hint
+message: environment variable $NAME
+constraints:
+  NAME: {kind: string}
+rule:
+  pattern: process.env[$NAME]
+---
+id: arch-literal-rust
+language: rust
+severity: hint
+message: string literal
+rule:
+  regex: '[/:]|\.sock'
+  pattern: $LIT
+  any:
+    - kind: string_literal
+    - kind: raw_string_literal
+  not:
+    any:
+      - inside: {kind: attribute_item, stopBy: end}
+      - inside:
+          kind: arguments
+          inside:
+            kind: call_expression
+            has:
+              field: function
+              kind: field_expression
+              has: {field: field, regex: '^(get|post|put|patch|delete|head|options|route|all|use|websocket|ws)$'}
+---
+id: arch-envvar-rust
+language: rust
+severity: hint
+message: environment variable $NAME
+constraints:
+  NAME: {kind: string_literal}
+rule:
+  any:
+    - pattern: std::env::var($NAME)
+    - pattern: env::var($NAME)
+    - pattern: std::env::var_os($NAME)
+    - pattern: env::var_os($NAME)
+---
+id: arch-envvar-cpp
+language: cpp
+severity: hint
+message: environment variable $NAME
+constraints:
+  NAME: {kind: string_literal}
+rule:
+  any:
+    - pattern: getenv($NAME)
+    - pattern: {context: "void f() { std::getenv($NAME); }", selector: call_expression}

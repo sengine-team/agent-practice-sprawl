@@ -1,0 +1,8 @@
+id: smell-commented-out-code-cpp
+valid:
+  - "// the parser keeps state"
+  - "/// int x = 1;"
+invalid:
+  - "// int x = compute();"
+  - "// }"
+  - "// #include <vector>"

@@ -1,0 +1,11 @@
+id: smell-narrating-comment-python
+valid:
+  - "# the second step resets the cache"
+  - "x = '# Step 1: not a comment'"
+  - "# lets the caller decide"
+invalid:
+  - "# Step 1: load the file"
+  - "# Now we parse it"
+  - "# now let's go"
+  - "# Here we check the size"
+  - "# Let's try again"

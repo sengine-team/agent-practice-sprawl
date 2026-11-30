@@ -1,0 +1,12 @@
+id: smell-todo-without-owner-typescript
+valid:
+  - "// TODO(alice): split this"
+  - "// TODO see https://example.invalid/i/4"
+  - "// FIXME #123 later"
+  - "// TODO ABC-42 move it"
+  - "// a todo list"
+  - "const s = 'TODO later';"
+invalid:
+  - "// TODO split this"
+  - "// FIXME later"
+  - "// TODO: () empty owner"

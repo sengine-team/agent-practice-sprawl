@@ -1,0 +1,11 @@
+id: smell-suppression-python
+valid:
+  - "x = 1  # the noqa docs explain it"
+  - "x = '# noqa'"
+invalid:
+  - "import os  # noqa"
+  - "import os  # noqa: F401"
+  - "x: int = f()  # type: ignore[assignment]"
+  - "x = f()  # pyright: ignore[reportAny]"
+  - "def f():  # lizard forgives\n    pass"
+  - "# jscpd:ignore-start"

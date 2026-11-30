@@ -1,0 +1,500 @@
+from __future__ import annotations
+
+import json
+import stat
+import subprocess
+from dataclasses import replace
+from datetime import date
+from typing import TYPE_CHECKING
+
+import pytest
+from agentic_sprawl.baseline import (
+    BASELINE_PATH,
+    Baseline,
+    BaselineError,
+    Entry,
+    load_baseline,
+    save_baseline,
+)
+from agentic_sprawl.compare import (
+    AcceptError,
+    Finding,
+    accept,
+    compare,
+    config_changes,
+    follow_moves,
+    improve,
+)
+from agentic_sprawl.config import Config, Hygiene, Module, Severity
+from agentic_sprawl.graph import GRAPH_RULE
+from agentic_sprawl.records import Measurement
+from agentic_sprawl.sources import UNPACKAGED_PYTHON
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping
+    from pathlib import Path
+
+TODAY = date(2026, 11, 23)
+SOURCES = {"lizard": ["functions"], "jscpd": ["clones"], "graph": ["edges"]}
+
+
+def make_cfg(
+    *,
+    modules: tuple[Module, ...] = (),
+    section_severity: dict[str, Severity] | None = None,
+) -> Config:
+    return Config(
+        mode="observe",
+        source=("**",),
+        tests=("tests/**",),
+        modules=modules,
+        cyclomatic_limit=15,
+        warn_lines=800,
+        dup_min_lines=12,
+        rejected=(),
+        boundaries=(),
+        hygiene=Hygiene((), False, None),
+        section_severity=section_severity or {},
+    )
+
+
+def make_m(
+    counts: Mapping[str, dict[str, int]],
+    *,
+    module_lines: dict[str, int] | None = None,
+    extra: dict[str, object] | None = None,
+    large_files: dict[str, int] | None = None,
+    unavailable: dict[str, str] | None = None,
+    sections_by_source: dict[str, list[str]] | None = None,
+) -> Measurement:
+    by_source = dict(SOURCES) if sections_by_source is None else sections_by_source
+    for section in counts:
+        if not any(section in owned for owned in by_source.values()):
+            by_source[section] = [section]
+    return Measurement(
+        module_lines=module_lines or {},
+        counts=dict(counts),
+        extra=extra or {},
+        large_files=large_files or {},
+        unavailable=unavailable or {},
+        sections_by_source=by_source,
+    )
+
+
+def make_b(sections: Mapping[str, dict[str, int]]) -> Baseline:
+    return Baseline(
+        sections={
+            name: {ident: Entry(value) for ident, value in ids.items()}
+            for name, ids in sections.items()
+        }
+    )
+
+
+def values(b: Baseline) -> dict[str, dict[str, int]]:
+    return {
+        name: {ident: entry.value for ident, entry in ids.items()}
+        for name, ids in b.sections.items()
+    }
+
+
+def git(root: Path, *args: str) -> str:
+    done = subprocess.run(
+        ["git", *args], cwd=root, check=True, capture_output=True, text=True
+    )
+    return done.stdout
+
+
+def test_new_identity_in_any_section_uses_section_severity() -> None:
+    cfg = make_cfg(section_severity={"clones": "warn"})
+    m = make_m(
+        {
+            "functions": {"a.py::f": 20},
+            "clones": {"a.py <> b.py": 14},
+            "edges": {"a -> b : b/y.py": 1},
+            "smells": {"a.py::f#placeholder": 1},
+        },
+        sections_by_source={**SOURCES, "ast-grep": ["smells"]},
+    )
+    findings = compare(m, make_b({}), cfg)
+    assert findings == [
+        Finding("edges", "a -> b : b/y.py", "new import across modules", "fail"),
+        Finding(
+            "functions", "a.py::f", "cyclomatic 20 (baseline none, limit 15)", "fail"
+        ),
+        Finding("clones", "a.py <> b.py", "14 copied lines (baseline none)", "warn"),
+        Finding("smells", "a.py::f#placeholder", "1 (baseline none)", "warn"),
+    ]
+
+
+def test_known_same_value_passes_higher_fails() -> None:
+    b = make_b({"functions": {"a.py::f": 18, "a.py::g": 18}, "clones": {"x <> y": 9}})
+    m = make_m({"functions": {"a.py::f": 18, "a.py::g": 20}, "clones": {"x <> y": 8}})
+    assert compare(m, b, make_cfg()) == [
+        Finding(
+            "functions", "a.py::g", "cyclomatic 20 (baseline 18, limit 15)", "fail"
+        ),
+    ]
+
+
+def test_improve_drops_and_lowers_never_raises_across_sections() -> None:
+    b = make_b(
+        {
+            "functions": {"a.py::f": 18, "a.py::gone": 30, "a.py::g": 16},
+            "clones": {"x <> y": 20, "p <> q": 5},
+            "edges": {"a -> b : b/y.py": 1},
+        }
+    )
+    b.sections["functions"]["a.py::f"] = Entry(18, "kept for now: legacy parser", "d")
+    m = make_m(
+        {
+            "functions": {"a.py::f": 17, "a.py::g": 19, "a.py::new": 40},
+            "clones": {"x <> y": 12, "p <> q": 5},
+            "edges": {},
+        }
+    )
+    before = values(b)
+    improved = improve(b, m)
+    assert values(improved) == {
+        "functions": {"a.py::f": 17, "a.py::g": 16},
+        "clones": {"x <> y": 12, "p <> q": 5},
+        "edges": {},
+    }
+    assert improved.sections["functions"]["a.py::f"].reason == (
+        "kept for now: legacy parser"
+    )
+    assert values(b) == before
+
+
+def test_unavailable_source_keeps_its_sections() -> None:
+    b = make_b({"functions": {"a.py::f": 18}, "clones": {"x <> y": 20}})
+    m = make_m(
+        {"clones": {"x <> y": 30}},
+        unavailable={"lizard": "timeout"},
+    )
+    findings = compare(m, b, make_cfg())
+    assert findings == [
+        Finding("clones", "x <> y", "30 copied lines (baseline 20)", "fail"),
+        Finding("tool-unavailable", "lizard", "timeout", "warn"),
+    ]
+    assert values(improve(b, m)) == {
+        "functions": {"a.py::f": 18},
+        "clones": {"x <> y": 20},
+    }
+
+
+def test_section_of_source_not_run_is_kept() -> None:
+    b = make_b({"smells": {"a.py::f#x": 2}, "functions": {"a.py::f": 18}})
+    m = make_m({"functions": {}})
+    assert compare(m, b, make_cfg()) == []
+    assert values(improve(b, m)) == {"smells": {"a.py::f#x": 2}, "functions": {}}
+
+
+def test_git_rename_carries_entries_in_every_section() -> None:
+    b = make_b(
+        {
+            "functions": {"old.py::f": 18, "keep.py::g": 16},
+            "clones": {"keep.py <> old.py": 14},
+            "edges": {"a -> b : old.py": 1},
+            "smells": {"old.py::f#todo": 2},
+        }
+    )
+    m = make_m(
+        {
+            "functions": {"z/new.py::f": 18, "keep.py::g": 16},
+            "clones": {"keep.py <> z/new.py": 14},
+            "edges": {"a -> b : z/new.py": 1},
+            "smells": {"z/new.py::f#todo": 2},
+        }
+    )
+    moved = follow_moves(b, m, {"old.py": "z/new.py"})
+    assert values(moved) == {
+        "functions": {"z/new.py::f": 18, "keep.py::g": 16},
+        "clones": {"keep.py <> z/new.py": 14},
+        "edges": {"a -> b : z/new.py": 1},
+        "smells": {"z/new.py::f#todo": 2},
+    }
+    assert compare(m, moved, make_cfg()) == []
+    assert "old.py::f" in b.sections["functions"]
+
+
+def test_clone_pair_resorted_after_rename() -> None:
+    b = make_b({"clones": {"b.py <> m.py": 14}})
+    m = make_m({"clones": {"a.py <> m.py": 14}})
+    moved = follow_moves(b, m, {"b.py": "a.py"})
+    assert values(moved) == {"clones": {"a.py <> m.py": 14}}
+
+
+def test_split_file_followed_by_unique_name_and_subkey() -> None:
+    b = make_b(
+        {
+            "smells": {"big.py::f#placeholder": 3},
+            "functions": {"big.py::f": 18, "big.py::g": 20},
+        }
+    )
+    m = make_m(
+        {
+            "smells": {"part.py::f#placeholder": 2, "part.py::f#todo": 1},
+            "functions": {"part.py::f": 17, "other.py::g": 25},
+        }
+    )
+    moved = follow_moves(b, m, {})
+    assert values(moved) == {
+        "smells": {"part.py::f#placeholder": 3},
+        "functions": {"part.py::f": 18, "big.py::g": 20},
+    }
+
+
+def test_function_simplified_below_limit_is_not_carried_over() -> None:
+    b = make_b({"functions": {"a.py::main": 30}})
+    m = make_m(
+        {"functions": {"b.py::main": 20}},
+        extra={"all_ids:functions": ["a.py::main", "b.py::main"]},
+    )
+    moved = follow_moves(b, m, {})
+    assert values(moved) == {"functions": {"a.py::main": 30}}
+    assert compare(m, moved, make_cfg()) == [
+        Finding(
+            "functions", "b.py::main", "cyclomatic 20 (baseline none, limit 15)", "fail"
+        ),
+    ]
+
+
+def test_ambiguous_name_not_followed() -> None:
+    b = make_b({"functions": {"big.py::f": 18}})
+    m = make_m({"functions": {"a.py::f": 16, "b.py::f": 17}})
+    moved = follow_moves(b, m, {})
+    assert values(moved) == {"functions": {"big.py::f": 18}}
+
+
+def test_accept_rejects_short_and_repeated_reason() -> None:
+    b = make_b({"functions": {"a.py::g": 16}})
+    b.sections["functions"]["a.py::g"] = Entry(
+        16, "legacy parser kept until rewrite", "x"
+    )
+    m = make_m({"functions": {"a.py::f": 20, "a.py::g": 16}})
+    with pytest.raises(AcceptError, match="at least 5 words"):
+        accept(b, m, "functions", "a.py::f", "too short reason", TODAY)
+    with pytest.raises(AcceptError, match="differ"):
+        accept(b, m, "functions", "a.py::f", "Legacy  parser kept until rewrite", TODAY)
+    done = accept(
+        b, m, "functions", "a.py::f", "parser grows until the split lands", TODAY
+    )
+    assert done.sections["functions"]["a.py::f"] == Entry(
+        20, "parser grows until the split lands", "2026-11-23"
+    )
+    assert "a.py::f" not in b.sections["functions"]
+
+
+def test_accept_identity_missing_is_error() -> None:
+    m = make_m({"functions": {"a.py::f": 20}})
+    with pytest.raises(AcceptError, match="not in the current measurement"):
+        accept(
+            make_b({}), m, "functions", "a.py::nope", "one two three four five", TODAY
+        )
+    with pytest.raises(AcceptError, match="not in the current measurement"):
+        accept(make_b({}), m, "clones", "a.py::f", "one two three four five", TODAY)
+
+
+def test_module_budget_warn_at_90_and_fail_over_100() -> None:
+    cfg = make_cfg(
+        modules=(
+            Module("under", ("u/**",), 100, "r"),
+            Module("near", ("n/**",), 100, "r"),
+            Module("over", ("o/**",), 100, "r"),
+            Module("empty", ("e/**",), 0, "r"),
+        )
+    )
+    m = make_m(
+        {},
+        module_lines={
+            "under": 89,
+            "near": 90,
+            "over": 101,
+            "empty": 0,
+            "unassigned": 7,
+        },
+    )
+    assert compare(m, make_b({}), cfg) == [
+        Finding("module-budget", "over", "101 lines of budget 100", "fail"),
+        Finding("module-budget", "near", "90 lines of budget 100", "warn"),
+    ]
+
+
+def test_unassigned_with_budget_is_checked() -> None:
+    cfg = make_cfg(modules=(Module("unassigned", ("nothing/**",), 0, "r"),))
+    m = make_m({}, module_lines={"unassigned": 3})
+    assert compare(m, make_b({}), cfg) == [
+        Finding("module-budget", "unassigned", "3 lines of budget 0", "fail"),
+    ]
+
+
+def test_unpackaged_python_files_give_graph_coverage_warning() -> None:
+    m = make_m({}, extra={UNPACKAGED_PYTHON: 3})
+    assert compare(m, make_b({}), make_cfg()) == [
+        Finding(
+            "graph-coverage",
+            "python",
+            "3 Python files not in any package; imports between them are not checked",
+            "warn",
+        ),
+    ]
+    assert (
+        compare(make_m({}, extra={UNPACKAGED_PYTHON: 0}), make_b({}), make_cfg()) == []
+    )
+
+
+def test_non_ratcheted_findings_from_extras() -> None:
+    m = make_m(
+        {},
+        extra={
+            "rejected": {"plugins": ["src/plugins/a.py"]},
+            "boundaries": {"core": "pass", "ui": "fail", "db": "error: x: not found"},
+            "hygiene": ["missing README.md"],
+        },
+        large_files={"big.py": 900},
+        unavailable={"jscpd": "npx: not found"},
+    )
+    assert compare(m, make_b({}), make_cfg()) == [
+        Finding("boundary", "db", "error: x: not found", "fail"),
+        Finding("boundary", "ui", "command failed", "fail"),
+        Finding("hygiene", "missing README.md", "hygiene item failed", "fail"),
+        Finding("rejected", "plugins", "present: src/plugins/a.py", "fail"),
+        Finding("large-file", "big.py", "900 lines (warn above 800)", "warn"),
+        Finding("tool-unavailable", "jscpd", "npx: not found", "warn"),
+    ]
+
+
+def test_baseline_roundtrip_is_sorted_and_stable(tmp_path: Path) -> None:
+    b = make_b({"functions": {"b.py::f": 18, "a.py::f": 16}, "clones": {}})
+    b.sections["functions"]["a.py::f"] = Entry(
+        16, "five words of good reason", "2026-11-23"
+    )
+    assert load_baseline(tmp_path) == Baseline(sections={})
+    save_baseline(tmp_path, b)
+    path = tmp_path / BASELINE_PATH
+    text = path.read_text(encoding="utf-8")
+    assert text.endswith("}\n")
+    assert json.loads(text) == {
+        "version": 1,
+        "graph_rule": 0,
+        "sections": {
+            "clones": {},
+            "functions": {
+                "a.py::f": {
+                    "accepted": "2026-11-23",
+                    "reason": "five words of good reason",
+                    "value": 16,
+                },
+                "b.py::f": {"value": 18},
+            },
+        },
+    }
+    assert text == json.dumps(json.loads(text), indent=2, sort_keys=True) + "\n"
+    assert load_baseline(tmp_path) == b
+    save_baseline(tmp_path, load_baseline(tmp_path))
+    assert path.read_text(encoding="utf-8") == text
+    assert stat.S_IMODE(path.stat().st_mode) == 0o644
+    assert [p.name for p in path.parent.iterdir()] == ["baseline.json"]
+
+
+def test_bad_baseline_is_error(tmp_path: Path) -> None:
+    path = tmp_path / BASELINE_PATH
+    path.parent.mkdir()
+    path.write_text('{"version": 2, "sections": {}}\n', encoding="utf-8")
+    with pytest.raises(BaselineError):
+        load_baseline(tmp_path)
+
+
+@pytest.mark.parametrize("value", ['"1"', "-1", "true"])
+def test_bad_graph_rule_is_error(tmp_path: Path, value: str) -> None:
+    path = tmp_path / BASELINE_PATH
+    path.parent.mkdir()
+    text = f'{{"version": 1, "graph_rule": {value}, "sections": {{}}}}\n'
+    path.write_text(text, encoding="utf-8")
+    with pytest.raises(BaselineError, match="graph_rule"):
+        load_baseline(tmp_path)
+
+
+def test_graph_rule_round_trips_and_survives_improve(tmp_path: Path) -> None:
+    b = replace(make_b({"edges": {"a -> b : b.py": 1}}), graph_rule=GRAPH_RULE)
+    save_baseline(tmp_path, b)
+    loaded = load_baseline(tmp_path)
+    assert loaded.graph_rule == GRAPH_RULE
+    assert improve(loaded, make_m({"edges": {}})).graph_rule == GRAPH_RULE
+
+
+def test_config_change_reports_any_changed_key_path(
+    git_repo: Callable[[dict[str, str]], Path],
+) -> None:
+    toml = (
+        '[growth]\nmode = "observe"\n\n'
+        '[[module]]\nname = "proofs"\npaths = ["p/**"]\nbudget_lines = 100\nreason = "r"\n'
+    )
+    root = git_repo({"agentic-sprawl.toml": toml})
+    save_baseline(root, make_b({"functions": {"a.py::f": 18, "a.py::g": 16}}))
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "baseline")
+    (root / "agentic-sprawl.toml").write_text(
+        toml.replace('"observe"', '"enforce"').replace("100", "150")
+        + '\n[smells.placeholder]\nseverity = "fail"\n',
+        encoding="utf-8",
+    )
+    save_baseline(
+        root, make_b({"functions": {"a.py::f": 20, "a.py::g": 15, "a.py::h": 17}})
+    )
+    assert config_changes(root) == [
+        Finding("config-change", "baseline:functions/a.py::f", "18 -> 20", "warn"),
+        Finding("config-change", "baseline:functions/a.py::h", "none -> 17", "warn"),
+        Finding("config-change", "growth.mode", '"observe" -> "enforce"', "warn"),
+        Finding("config-change", "module.proofs.budget_lines", "100 -> 150", "warn"),
+        Finding(
+            "config-change", "smells.placeholder.severity", 'none -> "fail"', "warn"
+        ),
+    ]
+
+
+def test_config_change_without_head_is_silent(tmp_path: Path) -> None:
+    git(tmp_path, "init", "-q")
+    (tmp_path / "agentic-sprawl.toml").write_text(
+        '[growth]\nmode = "observe"\ncyclomatic_limit = 9\nwarn_lines = 9\n', "utf-8"
+    )
+    save_baseline(tmp_path, make_b({"functions": {"a.py::f": 18, "a.py::g": 16}}))
+    assert config_changes(tmp_path) == []
+
+
+def test_config_change_untracked_files_are_silent_until_committed(
+    git_repo: Callable[[dict[str, str]], Path],
+) -> None:
+    root = git_repo({"a.py": "x = 1\n"})
+    (root / "agentic-sprawl.toml").write_text(
+        '[growth]\nmode = "observe"\n\n[hygiene]\npytest_timeout = true\n', "utf-8"
+    )
+    save_baseline(root, make_b({"functions": {"a.py::f": 18}, "clones": {"x": 3}}))
+    assert config_changes(root) == []
+    git(root, "add", "agentic-sprawl.toml")
+    git(root, "commit", "-q", "-m", "config only")
+    assert config_changes(root) == []
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "baseline")
+    assert config_changes(root) == []
+    (root / "agentic-sprawl.toml").write_text(
+        '[growth]\nmode = "enforce"\n\n[hygiene]\npytest_timeout = true\n', "utf-8"
+    )
+    assert config_changes(root) == [
+        Finding("config-change", "growth.mode", '"observe" -> "enforce"', "warn"),
+    ]
+
+
+def test_config_change_works_from_a_subdirectory(
+    git_repo: Callable[[dict[str, str]], Path],
+) -> None:
+    toml = '[growth]\nmode = "observe"\n'
+    root = git_repo({"sub/agentic-sprawl.toml": toml})
+    sub = root / "sub"
+    assert config_changes(sub) == []
+    (sub / "agentic-sprawl.toml").write_text(
+        toml.replace("observe", "enforce"), "utf-8"
+    )
+    assert config_changes(sub) == [
+        Finding("config-change", "growth.mode", '"observe" -> "enforce"', "warn"),
+    ]

@@ -1,0 +1,583 @@
+"""The ``agentic-sprawl`` command: init, check, update, accept, plan-lint, adr-lint, warm and measure."""
+
+from __future__ import annotations
+
+import argparse
+import datetime
+import json
+import shlex
+import subprocess
+import sys
+from dataclasses import replace
+from importlib.metadata import PackageNotFoundError
+from importlib.metadata import version as dist_version
+from pathlib import Path
+from typing import TYPE_CHECKING, Final, NoReturn, override
+
+from agentic_sprawl import doc_sprawl
+from agentic_sprawl.adrlint import adr_findings, lint_adrs
+from agentic_sprawl.architecture import warm_symbols
+from agentic_sprawl.baseline import (
+    Baseline,
+    BaselineError,
+    Entry,
+    baseline_text,
+    load_baseline,
+    save_baseline,
+)
+from agentic_sprawl.budget_guard import budget_guard_findings
+from agentic_sprawl.compare import (
+    AcceptError,
+    Finding,
+    accept,
+    compare,
+    config_changes,
+    follow_moves,
+    improve,
+)
+from agentic_sprawl.config import Config, ConfigError, load_config, parse_config
+from agentic_sprawl.diffsize import DIFF_NOTE_KEY, check_diff
+from agentic_sprawl.edgecheck.check import edge_findings
+from agentic_sprawl.exceptions import SECTION as EXCEPTION_SECTION
+from agentic_sprawl.exceptions import proposed
+from agentic_sprawl.excluded import propose_excluded
+from agentic_sprawl.files import TEST_GLOBS, listed_files, matches
+from agentic_sprawl.findings import judged_sections, sort_key
+from agentic_sprawl.gitcalls import Deadline
+from agentic_sprawl.graph import GRAPH_RULE, python_packages
+from agentic_sprawl.library_search import search_command as search
+from agentic_sprawl.lines import count_lines
+from agentic_sprawl.measure import measure, measurement_to_json
+from agentic_sprawl.moved_consumers import Traced, trace, with_consumers
+from agentic_sprawl.moved_edges import edge_importers
+from agentic_sprawl.moves import (
+    MOVES_NOTES,
+    OUT_OF_TIME,
+    SKIPPED_DETAIL,
+    moves_since_baseline,
+)
+from agentic_sprawl.perf import PERF_SECTION
+from agentic_sprawl.perf_cli import PerfError, perf_measurement, run_perf
+from agentic_sprawl.planlint import PLAN_NOTE_KEY, branch_base, plan_findings
+from agentic_sprawl.portfolio import command as portfolio
+from agentic_sprawl.proposal import PathsError, parse_paths, propose, resolve_roots
+from agentic_sprawl.renamed import CONFIG, config_file
+from agentic_sprawl.report import (
+    info_notes,
+    render_json,
+    render_runtimes,
+    render_text,
+    with_fixes,
+)
+from agentic_sprawl.root import SHIM, TOOL_ROOT
+from agentic_sprawl.rulegen import cli as rules
+from agentic_sprawl.scaffold import (
+    Charter,
+    agentic_sprawl_toml,
+    detected_charters,
+    snippets,
+    source_files,
+    test_file_paths,
+)
+from agentic_sprawl.scope_measure import CAPABILITY_SECTION, CONSUMER_SECTION, module_id
+from agentic_sprawl.seeding import record_first_seen, seed_baseline
+from agentic_sprawl.shscan_cli import HELP as SH_SCAN_HELP
+from agentic_sprawl.shscan_cli import add_arguments as sh_scan_arguments
+from agentic_sprawl.shscan_cli import cli_main as sh_scan
+from agentic_sprawl.smells_combine import PRODUCERS
+from agentic_sprawl.smells_python import keep_unparsed_after_moves
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
+    from agentic_sprawl.proposal import Layout, PathScope
+    from agentic_sprawl.records import Measurement
+
+EXIT_OK: Final = 0
+EXIT_REGRESSION: Final = 1
+EXIT_ERROR: Final = 2
+COMMIT_STEP: Final = (
+    "\nLast, commit agentic-sprawl.toml and .agentic-sprawl/ before the first check. Config "
+    "changes are not reported until they are committed:\n\n"
+    "    git add agentic-sprawl.toml .agentic-sprawl\n"
+    "    git commit -m 'Add agentic-sprawl limits and baseline'\n"
+)
+UNREVIEWED: Final = "TODO"
+"""``exceptions --propose``'s reason when none is given: too short to load."""
+
+
+class CliError(Exception):
+    """A usage or setup problem; ``main`` prints it as one line and exits 2."""
+
+
+class _Parser(argparse.ArgumentParser):
+    @override
+    def error(self, message: str) -> NoReturn:
+        sys.stderr.write(f"agentic-sprawl: error: {message}\n")
+        raise SystemExit(EXIT_ERROR)
+
+
+def package_version() -> str:
+    """Return the installed distribution version, else the checkout VERSION file."""
+    try:
+        return dist_version("agentic-sprawl")
+    except PackageNotFoundError:
+        path = TOOL_ROOT / "VERSION"
+        try:
+            text = path.read_text(encoding="utf-8").strip()
+        except OSError as exc:
+            raise CliError(f"cannot read {path}") from exc
+        if not text:
+            raise CliError(f"{path} is empty") from None
+        return text
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    common = _Parser(add_help=False)
+    common.add_argument(
+        "--root", type=Path, default=None, help="repo root (default: current folder)"
+    )
+    parser = _Parser(prog="agentic-sprawl", description="Ratchet repo growth.")
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"agentic-sprawl {package_version()}",
+    )
+    sub = parser.add_subparsers(dest="command", required=True, parser_class=_Parser)
+    init = sub.add_parser(
+        "init", parents=[common], help="write agentic-sprawl.toml and a baseline"
+    )
+    init.add_argument(
+        "--paths",
+        nargs="+",
+        default=[],
+        metavar="GLOB",
+        help="measure only these folders, such as 'plugins/x/**' (default: all)",
+    )
+    check = sub.add_parser("check", parents=[common], help="compare with the baseline")
+    check.add_argument("--format", choices=("text", "json"), default="text")
+    check.add_argument("--no-update", action="store_true")
+    check.add_argument("--full", action="store_true", help="also run full sources")
+    check.add_argument(
+        "--strict",
+        action="store_true",
+        help="exit 1 when a fast source is unavailable or timed out, in any mode",
+    )
+    check.add_argument(
+        "--verbose", action="store_true", help="also print each source's runtime"
+    )
+    sub.add_parser("update", parents=[common], help="tighten the baseline only")
+    acc = sub.add_parser("accept", parents=[common], help="accept one regression")
+    acc.add_argument("section")
+    acc.add_argument("identity", nargs="?", help="omit for every new exception")
+    acc.add_argument("--reason", required=True)
+    lint = sub.add_parser(
+        "plan-lint", parents=[common], help="lint changed plans for a budget"
+    )
+    lint.add_argument(
+        "--all", action="store_true", help="lint every plan, not only changed ones"
+    )
+    sub.add_parser(
+        "adr-lint", parents=[common], help="lint decision records in docs/adr"
+    )
+    sub.add_parser(
+        "warm", parents=[common], help="download the tree-sitter grammars once"
+    )
+    perf = sub.add_parser(
+        "perf", parents=[common], help="run the [[perf]] budgets and ratchet them"
+    )
+    perf.add_argument("--name", help="run only this budget")
+    perf.add_argument("--no-update", action="store_true")
+    exc = sub.add_parser(
+        "exceptions", parents=[common], help="list or propose [[exception]] entries"
+    )
+    exc.add_argument(
+        "--propose", action="store_true", help="print one for each new crossing import"
+    )
+    exc.add_argument("--reason", default=UNREVIEWED, help="the reason to print")
+    meas = sub.add_parser("measure", parents=[common], help="print a measurement")
+    meas.add_argument("--json", action="store_true", help="the only format")
+    portfolio.add_arguments(sub.add_parser("portfolio", help=portfolio.HELP))
+    search.add_arguments(sub.add_parser("library-search", help=search.HELP))
+    sh_scan_arguments(sub.add_parser("sh-scan", parents=[common], help=SH_SCAN_HELP))
+    docs = sub.add_parser(
+        "doc-sprawl",
+        parents=[common],
+        help="preview Markdown inventory and cleanup candidates",
+    )
+    docs.add_argument(
+        "--docgraph", action="store_true", help="run Docgraph's JSON cleanup dry-run"
+    )
+    rules.add_arguments(sub.add_parser("rules", help=rules.HELP))
+    return parser
+
+
+def _root(args: argparse.Namespace) -> Path:
+    given: Path | None = args.root
+    return Path.cwd() if given is None else given
+
+
+def _load(root: Path) -> Config:
+    if not config_file(root).is_file():
+        raise CliError(f"no agentic-sprawl.toml in {root}; run {SHIM} init")
+    return load_config(root)
+
+
+def _judged_baseline(m: Measurement) -> Baseline:
+    """Baseline of every section whose source ran and succeeded."""
+    failed = {s for n in m.unavailable for s in m.sections_by_source.get(n, [])}
+    ran = {s for owned in m.sections_by_source.values() for s in owned} - failed
+    return Baseline(
+        sections={
+            s: {ident: Entry(value) for ident, value in m.counts.get(s, {}).items()}
+            for s in sorted(ran)
+        },
+        graph_rule=GRAPH_RULE,
+    )
+
+
+def _without_charters(b: Baseline, charters: Mapping[str, Charter]) -> Baseline:
+    """Drop capability and consumer entries that a charter now lists."""
+    listed = {
+        CAPABILITY_SECTION: {
+            module_id(name, c) for name, ch in charters.items() for c in ch.capabilities
+        },
+        CONSUMER_SECTION: {
+            module_id(name, c) for name, ch in charters.items() for c in ch.consumers
+        },
+    }
+    return replace(
+        b,
+        sections={
+            section: {
+                ident: entry
+                for ident, entry in ids.items()
+                if ident not in listed.get(section, set())
+            }
+            for section, ids in b.sections.items()
+        },
+    )
+
+
+def _prepared(
+    root: Path, loaded: Baseline, m: Measurement, cfg: Config
+) -> tuple[Baseline, list[Finding]]:
+    """Follow moves since the baseline's commit, seed unjudged sections and new
+    modules, then record first sightings."""
+    deadline = Deadline()
+    moves = moves_since_baseline(root, cfg, deadline=deadline)
+    traced = trace(root, moves, cfg, edge_importers(m.extra), deadline)
+    notes = list(moves.notes)
+    if deadline.ran_out and OUT_OF_TIME not in notes:
+        traced = Traced({}, {})
+        notes.append(OUT_OF_TIME)
+    if notes:
+        m.extra[MOVES_NOTES] = notes
+    moved = follow_moves(loaded, m, moves.renames, traced=traced.edges)
+    moved = with_consumers(moved, traced.consumers, moves.before)
+    keep_unparsed_after_moves(m, moved, cfg)
+    seeded, findings = seed_baseline(moved, m, cfg)
+    if moves.skipped:
+        findings.append(Finding("moves", "renames", SKIPPED_DETAIL, "warn"))
+    return record_first_seen(seeded, m, datetime.date.today()), findings
+
+
+def _save_improved(
+    root: Path, loaded: Baseline, prepared: Baseline, m: Measurement
+) -> None:
+    """Improve the prepared baseline and save it when it differs from ``loaded``."""
+    new = improve(prepared, m)
+    if baseline_text(new) != baseline_text(loaded):
+        save_baseline(root, new)
+
+
+def _check(args: argparse.Namespace) -> int:
+    root = _root(args)
+    cfg = _load(root)
+    loaded = load_baseline(root)
+    m = measure(root, cfg, full=args.full, baseline=loaded)
+    prepared, seeded = _prepared(root, loaded, m, cfg)
+    base = branch_base(root, cfg)
+    plans, plan_note = plan_findings(root, cfg, base)
+    if plan_note is not None:
+        m.extra[PLAN_NOTE_KEY] = plan_note
+    sha = None if base.found is None else base.found[1]
+    diff, diff_note = check_diff(root, cfg, sha, slow=base.slow)
+    if diff_note is not None:
+        m.extra[DIFF_NOTE_KEY] = diff_note
+    judged = [*compare(m, prepared, cfg), *seeded, *edge_findings(m)]
+    judged += rules.native_rule_findings(m)
+    judged.sort(key=sort_key)
+    changes = [
+        *config_changes(root),
+        *plans,
+        *adr_findings(root, cfg),
+        *diff,
+        *budget_guard_findings(root, cfg, m, sha or "HEAD"),
+    ]
+    findings = with_fixes([*judged, *changes], m.smell_fixes)
+    if not args.no_update:
+        _save_improved(root, loaded, prepared, m)
+    if args.format == "json":
+        sys.stdout.write(render_json(findings, m) + "\n")
+    else:
+        sys.stdout.write(render_text(findings, cfg.mode, info_notes(m)) + "\n")
+        if args.verbose:
+            sys.stdout.write(render_runtimes(m) + "\n")
+    blocking = cfg.mode == "enforce" and any(f.severity == "fail" for f in findings)
+    missing = _strict_missing(m) if args.strict else ""
+    if missing:
+        sys.stderr.write(f"strict: sources unavailable: {missing}\n")
+    return EXIT_REGRESSION if blocking or missing else EXIT_OK
+
+
+def _strict_missing(m: Measurement) -> str:
+    """Name each fast source that was unavailable or timed out, with its reason."""
+    return ", ".join(
+        f"{name} ({reason})"
+        for name, reason in sorted(m.unavailable.items())
+        if name not in m.full_only
+    )
+
+
+def _update(args: argparse.Namespace) -> int:
+    root = _root(args)
+    cfg = _load(root)
+    loaded = load_baseline(root)
+    m = measure(root, cfg, baseline=loaded)
+    prepared, seeded = _prepared(root, loaded, m, cfg)
+    _save_improved(root, loaded, prepared, m)
+    sys.stdout.writelines(f"{f.kind} {f.identity}: {f.detail}\n" for f in seeded)
+    sys.stdout.write("baseline tightened\n")
+    return EXIT_OK
+
+
+def _accept(args: argparse.Namespace) -> int:
+    root = _root(args)
+    cfg = _load(root)
+    # Full run: the section may belong to a source that only runs with --full.
+    loaded = load_baseline(root)
+    section: str = args.section
+    identity: str | None = args.identity
+    if identity is None and section != EXCEPTION_SECTION:
+        raise CliError(f"accept {section} needs an identity")
+    if section == PERF_SECTION and identity is not None:
+        m = perf_measurement(root, cfg, identity)
+    else:
+        m = measure(root, cfg, full=True, baseline=loaded)
+    today = datetime.date.today()
+    new = accept(loaded, m, section, identity, args.reason, today)
+    save_baseline(root, new)
+    before = loaded.sections.get(section, {})
+    for ident, entry in sorted(new.sections[section].items()):
+        if before.get(ident) != entry:
+            sys.stdout.write(
+                f"accepted {section} {ident}: value {entry.value}, "
+                f"{entry.accepted}, reason: {entry.reason}\n"
+            )
+    return EXIT_OK
+
+
+def _perf(args: argparse.Namespace) -> int:
+    root = _root(args)
+    return run_perf(root, _load(root), args.name, update=not args.no_update)
+
+
+def _plan_lint(args: argparse.Namespace) -> int:
+    root = _root(args)
+    cfg = _load(root)
+    base = None if args.all else branch_base(root, cfg)
+    findings, note = plan_findings(root, cfg, base)
+    if note is not None:
+        sys.stderr.write(note + "\n")
+    for finding in findings:
+        label = "" if finding.severity == "fail" else "warning: "
+        sys.stdout.write(f"{finding.identity}: {label}{finding.detail}\n")
+    return EXIT_REGRESSION if any(f.severity == "fail" for f in findings) else EXIT_OK
+
+
+def _adr_lint(args: argparse.Namespace) -> int:
+    root = _root(args)
+    lines = lint_adrs(root, _load(root))
+    sys.stdout.writelines(f"{line}\n" for line in lines)
+    return EXIT_REGRESSION if lines else EXIT_OK
+
+
+def _warm(args: argparse.Namespace) -> int:
+    """Cache the grammars, so later checks need no network."""
+    result = warm_symbols(_root(args))
+    if not result.ok:
+        raise CliError(f"warm failed: {result.error}")
+    sys.stdout.write(result.stdout)
+    return EXIT_OK
+
+
+def _exceptions(args: argparse.Namespace) -> int:
+    """List the exceptions, or print TOML for the new edges to review (decision 53)."""
+    root = _root(args)
+    cfg = _load(root)
+    propose: bool = args.propose
+    reason: str = args.reason
+    if not propose:
+        for item in cfg.exceptions:
+            sys.stdout.write(f"{item.since.isoformat()} {item.edge}: {item.reason}\n")
+        return EXIT_OK
+    loaded = load_baseline(root)
+    m = measure(root, cfg, baseline=loaded)
+    if "edges" not in judged_sections(m):
+        why = m.unavailable.get("graph", "not judged")
+        raise CliError(f"the import graph did not run: {why}")
+    prepared, _seeded = _prepared(root, loaded, m, cfg)
+    new = sorted(f.identity for f in compare(m, prepared, cfg) if f.kind == "edges")
+    sys.stdout.write(proposed(new, reason, datetime.date.today()))
+    return EXIT_OK
+
+
+def _measure(args: argparse.Namespace) -> int:
+    root = _root(args)
+    m = measure(root, _load(root))
+    sys.stdout.write(
+        json.dumps(measurement_to_json(m), indent=2, sort_keys=True) + "\n"
+    )
+    return EXIT_OK
+
+
+def _scoped(root: Path, given: Sequence[str]) -> tuple[PathScope, list[str]]:
+    """Return the ``--paths`` scope and the listed files inside it."""
+    try:
+        scope = parse_paths(root, given)
+        listed = [path for path in listed_files(root) if scope.contains(path)]
+        scope = resolve_roots(scope, listed)
+    except PathsError as error:
+        raise CliError(str(error)) from error
+    tests = scope.test_globs(TEST_GLOBS)
+    for glob in scope.globs() if scope.prefixes else ():
+        if not source_files([p for p in listed if matches(p, (glob,))], tests):
+            raise CliError(f"--paths {glob} holds no source files")
+    return scope, listed
+
+
+def _layout(root: Path, scope: PathScope, listed: Sequence[str]) -> Layout:
+    tests = scope.test_globs(TEST_GLOBS)
+    excluded = propose_excluded(listed)
+    paths = source_files(
+        listed, tests, (*excluded.generated, *excluded.vendor), scope.globs()
+    )
+    held = python_packages(root, paths).held
+    layout = propose(paths, scope, held, tests)
+    return replace(layout, generated=excluded.generated, vendor=excluded.vendor)
+
+
+def _init(args: argparse.Namespace) -> int:
+    root = _root(args)
+    if (found := config_file(root)).exists():
+        raise CliError(
+            f"{found.name} already exists in {root}; init will not overwrite"
+        )
+    scope, listed = _scoped(root, args.paths)
+    layout = _layout(root, scope, listed)
+    test_lines = sum(count_lines(root, test_file_paths(listed, layout.tests)).values())
+    lines = count_lines(root, [p for m in layout.modules for p in m.files])
+    lines.update(count_lines(root, layout.unassigned))
+    today = datetime.date.today()
+    text = agentic_sprawl_toml(layout, lines, today, test_lines)
+    draft = parse_config(text)
+    # Measure before writing, so a crash leaves nothing to block a retry.
+    # Full, so co-change pairs that exist today are in the baseline too.
+    # A source that cannot run does not block init. Its sections are omitted,
+    # so they do not start without a baseline. The first check that can run
+    # it seeds them. A full-only source is the same, seeded by check --full.
+    m = measure(root, draft, full=True)
+    missing = sorted(
+        n
+        for n in m.unavailable
+        if (m.sections_by_source.get(n) or n in PRODUCERS) and n not in m.full_only
+    )
+    later = sorted(n for n in m.unavailable if n in m.full_only)
+    names = [module.name for module in draft.modules]
+    charters, dropped = detected_charters(m.counts, names)
+    text = agentic_sprawl_toml(layout, lines, today, test_lines, charters)
+    parse_config(text)  # the charters must validate before anything is written
+    judged = record_first_seen(_judged_baseline(m), m, today)
+    save_baseline(root, _without_charters(judged, charters))
+    (root / CONFIG).write_text(text, encoding="utf-8")
+    skipped = (
+        f"consumers left out of charters (no such module): {', '.join(dropped)}\n"
+        if dropped
+        else ""
+    )
+    sys.stdout.write(
+        f"wrote agentic-sprawl.toml and .agentic-sprawl/baseline.json in observe mode\n"
+        f"unavailable sources: {', '.join(sorted(m.unavailable)) or 'none'}\n"
+        "each module's charter lists what init detected; write its owns line\n"
+        f"{skipped}{_init_notes(m, missing, later, layout)}\n"
+        + snippets(shlex.quote(str(SHIM)))
+        + COMMIT_STEP
+    )
+    return EXIT_OK
+
+
+def _init_notes(
+    m: Measurement, missing: Sequence[str], later: Sequence[str], layout: Layout
+) -> str:
+    """Notes on sections init left out: skipped, or from a source that did not run."""
+    lines = [f"note: {note}" for note in info_notes(m)]
+    if proposed := [*layout.generated, *layout.vendor]:
+        lines.append(f"note: proposed generated/vendor globs: {', '.join(proposed)}")
+    lines += [
+        f"note: source {name} ({m.unavailable[name]}) was not seeded; "
+        "the first check that can run it seeds its sections"
+        for name in missing
+    ]
+    lines += [
+        f"note: full source {name} ({m.unavailable[name]}) left out; "
+        "the first check --full seeds its section"
+        for name in later
+    ]
+    return "".join(f"{line}\n" for line in lines)
+
+
+_COMMANDS: Final = {
+    "init": _init,
+    "check": _check,
+    "update": _update,
+    "accept": _accept,
+    "plan-lint": _plan_lint,
+    "adr-lint": _adr_lint,
+    "measure": _measure,
+    "exceptions": _exceptions,
+    "perf": _perf,
+    "warm": _warm,
+    "portfolio": portfolio.cli_main,
+    "library-search": search.cli_main,
+    "sh-scan": sh_scan,
+    "rules": rules.cli_main,
+    "doc-sprawl": doc_sprawl.cli_main,
+}
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Run a command. Exit codes: 0 pass, 1 enforced regression, 2 error.
+
+    Delegated previews preserve Docgraph's exit status.
+    """
+    try:
+        args = _build_parser().parse_args(None if argv is None else list(argv))
+    except SystemExit as stop:
+        return stop.code if isinstance(stop.code, int) else EXIT_ERROR
+    except (CliError, OSError) as error:
+        sys.stderr.write(f"agentic-sprawl: error: {' '.join(str(error).split())}\n")
+        return EXIT_ERROR
+    try:
+        return _COMMANDS[args.command](args)
+    except (
+        CliError,
+        PerfError,
+        ConfigError,
+        AcceptError,
+        BaselineError,
+        subprocess.CalledProcessError,
+        OSError,
+    ) as error:
+        sys.stderr.write(f"agentic-sprawl: error: {' '.join(str(error).split())}\n")
+        return EXIT_ERROR

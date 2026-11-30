@@ -1,0 +1,8 @@
+# `cmd || true` at the end of a command, which hides the command's failure.
+id: smell-or-true-bash
+language: bash
+severity: hint
+message: Failure ignored with || true
+rule:
+  kind: list
+  pattern: $CMD || true

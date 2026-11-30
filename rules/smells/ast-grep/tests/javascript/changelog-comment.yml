@@ -1,0 +1,10 @@
+id: smell-changelog-comment-javascript
+valid:
+  - "// the date format is 2026-01-02"
+  - "const s = 'changed by alice';"
+  - "// the value is changed by the caller"
+invalid:
+  - "// changed by alice"
+  - "// Changed on Monday"
+  - "// Fixed bug 12"
+  - "// 2026-01-02 fixed the loop"

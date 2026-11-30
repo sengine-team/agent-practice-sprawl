@@ -1,0 +1,9 @@
+id: smell-commented-out-code-bash
+valid:
+  - "#!/usr/bin/env bash"
+  - "# set the value"
+  - "# the loop is done here"
+invalid:
+  - "# NAME=value"
+  - "# fi"
+  - "# if [ -f x ]; then"

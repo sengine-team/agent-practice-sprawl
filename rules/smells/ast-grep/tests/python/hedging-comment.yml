@@ -1,0 +1,19 @@
+id: smell-hedging-comment-python
+valid:
+  - "x = 1  # the count of rows"
+  - "x = 'for now this is a string'"
+  - "def f():\n    \"\"\"This should work for now.\"\"\""
+  - "# write to a temporary file first"
+  - "# Temporary directory for the build"
+  - "# the copy is in a temporary table"
+  - "# a temporary fix"
+  - "# temporary test trees"
+  - "# TEMPORARILY disabled"
+invalid:
+  - "x = 1  # for now"
+  - "# simplified version of the parser"
+  - "# this should work"
+  - "# hopefully fine"
+  - "# in a real implementation we would retry"
+  - "# quick hack"
+  - "# For now we skip it"

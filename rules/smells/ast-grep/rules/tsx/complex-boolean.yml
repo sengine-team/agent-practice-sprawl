@@ -1,0 +1,38 @@
+# One match per outermost `&&`/`||` expression. Parentheses and `!` join a
+# larger expression; any other node, such as a call or a comparison, starts a
+# new one. $OPS keeps only the operators, so the consumer counts them without
+# seeing strings.
+id: smell-complex-boolean-tsx
+language: tsx
+severity: hint
+message: Boolean expression
+utils:
+  boolean:
+    kind: binary_expression
+    has: {field: operator, regex: '^(&&|\|\|)$'}
+  joins:
+    any:
+      - matches: boolean
+      - kind: parenthesized_expression
+      - kind: unary_expression
+        has: {field: operator, regex: '^!$'}
+rule:
+  matches: boolean
+  pattern: $EXPR
+  not:
+    inside:
+      matches: boolean
+      stopBy: {not: {matches: joins}}
+transform:
+  OPS:
+    rewrite:
+      source: $EXPR
+      rewriters: [drop-operands]
+rewriters:
+  - id: drop-operands
+    rule:
+      not:
+        any:
+          - matches: joins
+          - regex: '^(&&|\|\|)$'
+    fix: ''

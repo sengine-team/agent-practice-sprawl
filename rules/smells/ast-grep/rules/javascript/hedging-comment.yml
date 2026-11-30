@@ -1,0 +1,9 @@
+# A comment that defers or hedges the work ("for now", "should work"), in any
+# letter case. "temporary" is not a hedge on its own (decision 16).
+id: smell-hedging-comment-javascript
+language: javascript
+severity: hint
+message: Hedging comment
+rule:
+  kind: comment
+  regex: '(?i)\b(for now|simplif(ied|y)|should work|hopefully|in a real (implementation|app)|quick (fix|hack))\b'

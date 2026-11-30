@@ -1,0 +1,16 @@
+{
+  "edges": [
+    [
+      "src/shop/api.py",
+      "src/shop/core.py"
+    ],
+    [
+      "src/shop/cli.py",
+      "src/shop/api.py"
+    ],
+    [
+      "src/shop/cli.py",
+      "src/shop/core.py"
+    ]
+  ]
+}

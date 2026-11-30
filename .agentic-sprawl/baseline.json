@@ -1,0 +1,528 @@
+{
+  "graph_rule": 1,
+  "sections": {
+    "arch-api-break": {},
+    "arch-crossing": {},
+    "arch-dead-code": {},
+    "arch-dead-shim": {},
+    "arch-divergent": {},
+    "arch-middle-man": {},
+    "arch-passthrough": {
+      "scripts/lib/agentic_sprawl/library_search/fetching.py::<module>": {
+        "value": 1
+      },
+      "scripts/lib/agentic_sprawl/portfolio/scancache.py::<module>": {
+        "value": 1
+      }
+    },
+    "arch-repeated-literal": {
+      "literal::XDG_STATE_HOME": {
+        "value": 2
+      }
+    },
+    "arch-shim": {},
+    "arch-single-impl": {},
+    "arch-unstable-interface": {},
+    "arch-unused-dependency": {},
+    "arch-version-pair": {},
+    "boundary-edges": {},
+    "boundary-edges-full": {},
+    "clones": {},
+    "edges": {
+      "agentic-sprawl -> agentic_sprawl.budget_guard : scripts/lib/agentic_sprawl/budget_guard/__init__.py": {
+        "value": 1
+      },
+      "agentic-sprawl -> agentic_sprawl.edgecheck : scripts/lib/agentic_sprawl/edgecheck/check.py": {
+        "value": 1
+      },
+      "agentic-sprawl -> agentic_sprawl.edgecheck : scripts/lib/agentic_sprawl/edgecheck/findings.py": {
+        "value": 1
+      },
+      "agentic-sprawl -> agentic_sprawl.library_search : scripts/lib/agentic_sprawl/library_search/search_command.py": {
+        "value": 1
+      },
+      "agentic-sprawl -> agentic_sprawl.portfolio : scripts/lib/agentic_sprawl/portfolio/command.py": {
+        "value": 1
+      },
+      "agentic-sprawl -> agentic_sprawl.reuse : scripts/lib/agentic_sprawl/reuse/licenses.py": {
+        "value": 1
+      },
+      "agentic-sprawl -> agentic_sprawl.reuse : scripts/lib/agentic_sprawl/reuse/registry.py": {
+        "value": 1
+      },
+      "agentic-sprawl -> agentic_sprawl.reuse : scripts/lib/agentic_sprawl/reuse/settings.py": {
+        "value": 1
+      },
+      "agentic-sprawl -> agentic_sprawl.rulegen : scripts/lib/agentic_sprawl/rulegen/cli.py": {
+        "value": 1
+      },
+      "agentic_sprawl.budget_guard -> agentic-sprawl : scripts/lib/agentic_sprawl/config.py": {
+        "value": 1
+      },
+      "agentic_sprawl.budget_guard -> agentic-sprawl : scripts/lib/agentic_sprawl/findings.py": {
+        "value": 1
+      },
+      "agentic_sprawl.budget_guard -> agentic-sprawl : scripts/lib/agentic_sprawl/gitcalls.py": {
+        "value": 1
+      },
+      "agentic_sprawl.budget_guard -> agentic-sprawl : scripts/lib/agentic_sprawl/jsonshape.py": {
+        "value": 1
+      },
+      "agentic_sprawl.budget_guard -> agentic-sprawl : scripts/lib/agentic_sprawl/lines.py": {
+        "value": 1
+      },
+      "agentic_sprawl.budget_guard -> agentic-sprawl : scripts/lib/agentic_sprawl/planlint.py": {
+        "value": 1
+      },
+      "agentic_sprawl.budget_guard -> agentic-sprawl : scripts/lib/agentic_sprawl/planmarkdown.py": {
+        "value": 1
+      },
+      "agentic_sprawl.budget_guard -> agentic-sprawl : scripts/lib/agentic_sprawl/records.py": {
+        "value": 1
+      },
+      "agentic_sprawl.budget_guard -> agentic-sprawl : scripts/lib/agentic_sprawl/renamed.py": {
+        "value": 1
+      },
+      "agentic_sprawl.edgecheck -> agentic-sprawl : scripts/lib/agentic_sprawl/astgrep.py": {
+        "value": 1
+      },
+      "agentic_sprawl.edgecheck -> agentic-sprawl : scripts/lib/agentic_sprawl/boundaries/charters.py": {
+        "value": 1
+      },
+      "agentic_sprawl.edgecheck -> agentic-sprawl : scripts/lib/agentic_sprawl/config.py": {
+        "value": 1
+      },
+      "agentic_sprawl.edgecheck -> agentic-sprawl : scripts/lib/agentic_sprawl/files.py": {
+        "value": 1
+      },
+      "agentic_sprawl.edgecheck -> agentic-sprawl : scripts/lib/agentic_sprawl/findings.py": {
+        "value": 1
+      },
+      "agentic_sprawl.edgecheck -> agentic-sprawl : scripts/lib/agentic_sprawl/graph.py": {
+        "value": 1
+      },
+      "agentic_sprawl.edgecheck -> agentic-sprawl : scripts/lib/agentic_sprawl/jsonshape.py": {
+        "value": 1
+      },
+      "agentic_sprawl.edgecheck -> agentic-sprawl : scripts/lib/agentic_sprawl/lines.py": {
+        "value": 1
+      },
+      "agentic_sprawl.edgecheck -> agentic-sprawl : scripts/lib/agentic_sprawl/records.py": {
+        "value": 1
+      },
+      "agentic_sprawl.edgecheck -> agentic-sprawl : scripts/lib/agentic_sprawl/shscan.py": {
+        "value": 1
+      },
+      "agentic_sprawl.edgecheck -> agentic-sprawl : scripts/lib/agentic_sprawl/tools.py": {
+        "value": 1
+      },
+      "agentic_sprawl.library_search -> agentic-sprawl : scripts/lib/agentic_sprawl/config.py": {
+        "value": 1
+      },
+      "agentic_sprawl.library_search -> agentic-sprawl : scripts/lib/agentic_sprawl/jsonshape.py": {
+        "value": 1
+      },
+      "agentic_sprawl.library_search -> agentic-sprawl : scripts/lib/agentic_sprawl/renamed.py": {
+        "value": 1
+      },
+      "agentic_sprawl.library_search -> agentic_sprawl.portfolio : scripts/lib/agentic_sprawl/portfolio/command.py": {
+        "value": 1
+      },
+      "agentic_sprawl.library_search -> agentic_sprawl.portfolio : scripts/lib/agentic_sprawl/portfolio/jsonfields.py": {
+        "value": 1
+      },
+      "agentic_sprawl.library_search -> agentic_sprawl.portfolio : scripts/lib/agentic_sprawl/portfolio/repos.py": {
+        "value": 1
+      },
+      "agentic_sprawl.library_search -> agentic_sprawl.reuse : scripts/lib/agentic_sprawl/reuse/license_table.py": {
+        "value": 1
+      },
+      "agentic_sprawl.library_search -> agentic_sprawl.reuse : scripts/lib/agentic_sprawl/reuse/spdx.py": {
+        "value": 1
+      },
+      "agentic_sprawl.portfolio -> agentic-sprawl : scripts/lib/agentic_sprawl/architecture.py": {
+        "value": 1
+      },
+      "agentic_sprawl.portfolio -> agentic-sprawl : scripts/lib/agentic_sprawl/astgrep.py": {
+        "value": 1
+      },
+      "agentic_sprawl.portfolio -> agentic-sprawl : scripts/lib/agentic_sprawl/config.py": {
+        "value": 1
+      },
+      "agentic_sprawl.portfolio -> agentic-sprawl : scripts/lib/agentic_sprawl/duplication.py": {
+        "value": 1
+      },
+      "agentic_sprawl.portfolio -> agentic-sprawl : scripts/lib/agentic_sprawl/files.py": {
+        "value": 1
+      },
+      "agentic_sprawl.portfolio -> agentic-sprawl : scripts/lib/agentic_sprawl/graph.py": {
+        "value": 1
+      },
+      "agentic_sprawl.portfolio -> agentic-sprawl : scripts/lib/agentic_sprawl/history.py": {
+        "value": 1
+      },
+      "agentic_sprawl.portfolio -> agentic-sprawl : scripts/lib/agentic_sprawl/jsonshape.py": {
+        "value": 1
+      },
+      "agentic_sprawl.portfolio -> agentic-sprawl : scripts/lib/agentic_sprawl/lines.py": {
+        "value": 1
+      },
+      "agentic_sprawl.portfolio -> agentic-sprawl : scripts/lib/agentic_sprawl/renamed.py": {
+        "value": 1
+      },
+      "agentic_sprawl.portfolio -> agentic-sprawl : scripts/lib/agentic_sprawl/scope.py": {
+        "value": 1
+      },
+      "agentic_sprawl.portfolio -> agentic-sprawl : scripts/lib/agentic_sprawl/tools.py": {
+        "value": 1
+      },
+      "agentic_sprawl.reuse -> agentic-sprawl : scripts/lib/agentic_sprawl/astgrep.py": {
+        "value": 1
+      },
+      "agentic_sprawl.reuse -> agentic-sprawl : scripts/lib/agentic_sprawl/baseline.py": {
+        "value": 1
+      },
+      "agentic_sprawl.reuse -> agentic-sprawl : scripts/lib/agentic_sprawl/config.py": {
+        "value": 1
+      },
+      "agentic_sprawl.reuse -> agentic-sprawl : scripts/lib/agentic_sprawl/files.py": {
+        "value": 1
+      },
+      "agentic_sprawl.reuse -> agentic-sprawl : scripts/lib/agentic_sprawl/functions.py": {
+        "value": 1
+      },
+      "agentic_sprawl.reuse -> agentic-sprawl : scripts/lib/agentic_sprawl/graph.py": {
+        "value": 1
+      },
+      "agentic_sprawl.reuse -> agentic-sprawl : scripts/lib/agentic_sprawl/jsonshape.py": {
+        "value": 1
+      },
+      "agentic_sprawl.reuse -> agentic-sprawl : scripts/lib/agentic_sprawl/records.py": {
+        "value": 1
+      },
+      "agentic_sprawl.reuse -> agentic-sprawl : scripts/lib/agentic_sprawl/root.py": {
+        "value": 1
+      },
+      "agentic_sprawl.reuse -> agentic-sprawl : scripts/lib/agentic_sprawl/sources.py": {
+        "value": 1
+      },
+      "agentic_sprawl.reuse -> agentic-sprawl : scripts/lib/agentic_sprawl/tools.py": {
+        "value": 1
+      },
+      "agentic_sprawl.rulegen -> agentic-sprawl : scripts/lib/agentic_sprawl/config.py": {
+        "value": 1
+      },
+      "agentic_sprawl.rulegen -> agentic-sprawl : scripts/lib/agentic_sprawl/files.py": {
+        "value": 1
+      },
+      "agentic_sprawl.rulegen -> agentic-sprawl : scripts/lib/agentic_sprawl/findings.py": {
+        "value": 1
+      },
+      "agentic_sprawl.rulegen -> agentic-sprawl : scripts/lib/agentic_sprawl/graph.py": {
+        "value": 1
+      },
+      "agentic_sprawl.rulegen -> agentic-sprawl : scripts/lib/agentic_sprawl/jsonshape.py": {
+        "value": 1
+      },
+      "agentic_sprawl.rulegen -> agentic-sprawl : scripts/lib/agentic_sprawl/records.py": {
+        "value": 1
+      },
+      "agentic_sprawl.rulegen -> agentic-sprawl : scripts/lib/agentic_sprawl/shscan.py": {
+        "value": 1
+      },
+      "agentic_sprawl.rulegen -> agentic-sprawl : scripts/lib/agentic_sprawl/tools.py": {
+        "value": 1
+      },
+      "agentic_sprawl.rulegen -> agentic_sprawl.edgecheck : scripts/lib/agentic_sprawl/edgecheck/cargo.py": {
+        "value": 1
+      },
+      "agentic_sprawl.rulegen -> agentic_sprawl.edgecheck : scripts/lib/agentic_sprawl/edgecheck/rules.py": {
+        "value": 1
+      },
+      "agentic_sprawl.rulegen -> agentic_sprawl.edgecheck : scripts/lib/agentic_sprawl/edgecheck/rust.py": {
+        "value": 1
+      },
+      "agentic_sprawl.rulesguard -> agentic-sprawl : scripts/lib/agentic_sprawl/jsonshape.py": {
+        "value": 1
+      },
+      "agentic_sprawl.rulesguard -> agentic-sprawl : scripts/lib/agentic_sprawl/renamed.py": {
+        "value": 1
+      },
+      "agentic_sprawl.rulesguard -> agentic_sprawl.rulegen : scripts/lib/agentic_sprawl/rulegen/charter.py": {
+        "value": 1
+      }
+    },
+    "exceptions": {},
+    "fork-or-upstream": {},
+    "functions": {},
+    "module-capability": {},
+    "module-cluster": {
+      "hooks::clusters": {
+        "value": 0
+      },
+      "rules::clusters": {
+        "value": 0
+      },
+      "agentic_sprawl.budget_guard::clusters": {
+        "value": 1
+      },
+      "agentic_sprawl.edgecheck::clusters": {
+        "value": 1
+      },
+      "agentic_sprawl.library_search::clusters": {
+        "value": 1
+      },
+      "agentic_sprawl.portfolio::clusters": {
+        "value": 1
+      },
+      "agentic_sprawl.reuse::clusters": {
+        "value": 1
+      },
+      "agentic_sprawl.rulegen::clusters": {
+        "value": 1
+      },
+      "agentic_sprawl.rulesguard::clusters": {
+        "value": 0
+      },
+      "agentic-sprawl::clusters": {
+        "value": 1
+      },
+      "tools::clusters": {
+        "value": 0
+      }
+    },
+    "module-cochange": {},
+    "module-consumer": {},
+    "module-prefixes": {
+      "agentic-sprawl::scripts/lib/agentic_sprawl/perf": {
+        "value": 1
+      },
+      "agentic-sprawl::scripts/lib/agentic_sprawl/smells": {
+        "value": 1
+      }
+    },
+    "module-surface": {
+      "agentic_sprawl.rulegen::cli": {
+        "value": 1
+      },
+      "agentic-sprawl::cli": {
+        "value": 14
+      },
+      "agentic-sprawl::export": {
+        "value": 25
+      }
+    },
+    "reimplementation": {
+      "scripts/lib/agentic_sprawl/hook.py::_load_state#json-io": {
+        "value": 1
+      },
+      "scripts/lib/agentic_sprawl/portfolio/scancache.py::_load#json-io": {
+        "value": 1
+      },
+      "scripts/lib/agentic_sprawl/portfolio/snapshot.py::_read#json-io": {
+        "value": 1
+      },
+      "scripts/lib/agentic_sprawl/reuse/manifests.py::npm_runtime#json-io": {
+        "value": 1
+      },
+      "scripts/lib/agentic_sprawl/reuse/manifests.py::package_name#json-io": {
+        "value": 1
+      },
+      "scripts/lib/agentic_sprawl/smells_ts.py::_config_text#json-io": {
+        "value": 1
+      }
+    },
+    "smell-async": {},
+    "smell-changelog-comment": {},
+    "smell-cognitive-complexity": {
+      "scripts/lib/agentic_sprawl/compare.py::_flatten": {
+        "value": 1
+      },
+      "scripts/lib/agentic_sprawl/config.py::_smells": {
+        "value": 1
+      },
+      "scripts/lib/agentic_sprawl/graph.py::parse_depcruise": {
+        "value": 1
+      },
+      "scripts/lib/agentic_sprawl/proposal.py::resolve_roots": {
+        "value": 1
+      },
+      "scripts/lib/agentic_sprawl/scope_findings.py::_signals": {
+        "value": 1
+      },
+      "scripts/lib/agentic_sprawl/smells_common.py::function_smells": {
+        "value": 1
+      },
+      "scripts/lib/agentic_sprawl/smells_ts.py::_messages": {
+        "value": 1
+      },
+      "scripts/lib/agentic_sprawl/smells_ts.py::_scan": {
+        "value": 1
+      },
+      "tests/fixtures/smells_python_sample/a.py::<module>": {
+        "value": 1
+      },
+      "tools/grimp_dump.py::main": {
+        "value": 1
+      }
+    },
+    "smell-cognitive-complexity-full": {
+      "tests/fixtures/smells_ts_sample/a.ts::<module>": {
+        "value": 1
+      }
+    },
+    "smell-commented-out-code": {},
+    "smell-commented-out-code-full": {},
+    "smell-complex-boolean": {},
+    "smell-deep-nesting": {},
+    "smell-doc-signature-mismatch": {
+      "tests/fixtures/smells_python_sample/a.py::<module>": {
+        "value": 1
+      }
+    },
+    "smell-file-complexity": {
+      "scripts/lib/agentic_sprawl/astgrep.py::<module>": {
+        "value": 1
+      },
+      "scripts/lib/agentic_sprawl/cli.py::<module>": {
+        "value": 1
+      },
+      "scripts/lib/agentic_sprawl/compare.py::<module>": {
+        "value": 1
+      },
+      "scripts/lib/agentic_sprawl/config.py::<module>": {
+        "value": 1
+      },
+      "scripts/lib/agentic_sprawl/graph.py::<module>": {
+        "value": 1
+      },
+      "scripts/lib/agentic_sprawl/hook.py::<module>": {
+        "value": 1
+      },
+      "scripts/lib/agentic_sprawl/portfolio/clones.py::<module>": {
+        "value": 1
+      },
+      "scripts/lib/agentic_sprawl/portfolio/helper_groups.py::<module>": {
+        "value": 1
+      },
+      "scripts/lib/agentic_sprawl/portfolio/pathexpr.py::<module>": {
+        "value": 1
+      },
+      "scripts/lib/agentic_sprawl/portfolio/report.py::<module>": {
+        "value": 1
+      },
+      "scripts/lib/agentic_sprawl/portfolio/repos.py::<module>": {
+        "value": 1
+      },
+      "scripts/lib/agentic_sprawl/portfolio/scan.py::<module>": {
+        "value": 1
+      },
+      "scripts/lib/agentic_sprawl/portfolio/splits.py::<module>": {
+        "value": 1
+      },
+      "scripts/lib/agentic_sprawl/proposal.py::<module>": {
+        "value": 1
+      },
+      "scripts/lib/agentic_sprawl/repo_checks.py::<module>": {
+        "value": 1
+      },
+      "scripts/lib/agentic_sprawl/scope.py::<module>": {
+        "value": 1
+      },
+      "scripts/lib/agentic_sprawl/smells.py::<module>": {
+        "value": 1
+      },
+      "scripts/lib/agentic_sprawl/smells_python.py::<module>": {
+        "value": 1
+      },
+      "scripts/lib/agentic_sprawl/smells_ts.py::<module>": {
+        "value": 1
+      },
+      "scripts/lib/agentic_sprawl/sources.py::<module>": {
+        "value": 1
+      }
+    },
+    "smell-furb": {
+      "scripts/lib/agentic_sprawl/planbudget.py::<module>": {
+        "value": 1
+      },
+      "scripts/lib/agentic_sprawl/planrules.py::<module>": {
+        "value": 1
+      },
+      "tests/test_astgrep.py::<module>": {
+        "value": 2
+      },
+      "tests/test_reuse_rules.py::<module>": {
+        "value": 1
+      },
+      "tests/test_smell_catalogue.py::<module>": {
+        "value": 2
+      },
+      "tests/test_smells_astgrep.py::<module>": {
+        "value": 5
+      }
+    },
+    "smell-hedging-comment": {},
+    "smell-narrating-comment": {},
+    "smell-numbered-name": {},
+    "smell-or-true": {
+      "tests/test_build_plugin.bash::<module>": {
+        "value": 1
+      }
+    },
+    "smell-perf": {},
+    "smell-placeholder": {},
+    "smell-skipped-test": {},
+    "smell-suppression": {},
+    "smell-swallowed-exception": {
+      "scripts/lib/agentic_sprawl/hook.py::main": {
+        "value": 1
+      },
+      "scripts/lib/agentic_sprawl/sources.py::_outcome": {
+        "value": 1
+      },
+      "tests/fixtures/smells_python_sample/a.py::<module>": {
+        "value": 1
+      }
+    },
+    "smell-swallowed-exception-full": {
+      "tests/fixtures/smells_ts_sample/a.ts::<module>": {
+        "value": 1
+      }
+    },
+    "smell-test-without-assertion": {},
+    "smell-todo-without-owner": {},
+    "smell-too-many-parameters": {
+      "scripts/lib/agentic_sprawl/compare.py::accept": {
+        "value": 1
+      },
+      "scripts/lib/agentic_sprawl/library_search/fetching.py::redirect_request": {
+        "value": 1
+      },
+      "scripts/lib/agentic_sprawl/measure.py::measure": {
+        "value": 1
+      },
+      "scripts/lib/agentic_sprawl/sources.py::run_sources": {
+        "value": 1
+      },
+      "scripts/lib/agentic_sprawl/tools.py::run_tool": {
+        "value": 1
+      }
+    },
+    "smell-too-many-returns": {
+      "scripts/lib/agentic_sprawl/hook.py::handle": {
+        "value": 1
+      },
+      "scripts/lib/agentic_sprawl/tools.py::run_tool": {
+        "value": 1
+      }
+    },
+    "smell-vague-name": {
+      "scripts/lib/agentic_sprawl/hook.py::handle": {
+        "value": 1
+      }
+    },
+    "vendor-or-clean-room": {}
+  },
+  "version": 1
+}

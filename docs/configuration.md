@@ -1,0 +1,305 @@
+---
+kind: reference
+status: active
+created: 2026-11-28
+last_verified: 2026-11-28
+---
+
+# Configure Agentic Sprawl
+
+`agentic-sprawl.toml` defines which files Agentic Sprawl measures, what each module owns, and which limits
+and boundaries apply. `.agentic-sprawl/baseline.json` records the values Agentic Sprawl compares against
+when checking for regressions. Start with [the usage guide](usage.md) to create those files.
+
+- [Choose files and modules](#init-can-measure-part-of-a-monorepo)
+- [Define module charters](#module-charters-say-what-each-module-is-for)
+- [Set import rules](#a-charter-can-say-what-a-module-may-import) and [record dated edge exceptions](#a-crossing-import-can-be-a-dated-exception)
+- [Set budgets](#module-budgets-and-ceilings), [choose the comparison branch](#choose-the-comparison-branch), and [run performance checks](#performance-budgets)
+- [Maintain the baseline](#the-baseline-only-drops-unless-someone-accepts-a-regression) and [follow moved files](#moved-files-keep-their-findings)
+
+See the [check reference](checks.md) for findings, severities, measurement tools, and
+license and reuse settings.
+
+## Agent Index
+
+- **Kind:** reference
+- **Status:** active
+- **Read when:** setting Agentic Sprawl limits, editing module charters, reviewing exceptions, or maintaining a baseline.
+- **Search terms:** agentic-sprawl.toml, source globs, monorepo, module budgets, charter, import rules, generated rules, baseline
+
+## Init can measure part of a monorepo
+
+`agentic-sprawl init --paths 'plugins/x/**' 'plugins/y/**'` measures only those folders. Each glob is a
+folder, a glob that matches only folders such as `plugins/*`, or a folder glob ending in `/**`,
+such as `plugins/*/**`. The `source` and `tests` globs that `init` writes stay inside them, so
+later checks do too. A glob whose folders another glob already covers is dropped. Two globs
+where one folder holds another, such as `plugins/**` and `plugins/x/**`, are an error. Without
+`--paths`, `init` measures the whole repo.
+
+`init` makes each first-level folder a module, named after the folder; under `--paths` the
+name leads with the `--paths` folder, such as `x-hooks`. Inside a folder, these get modules of
+their own: a Python package, each of its subpackages, such as `pkg.sub`, and each `hooks/`
+folder. Each one needs at least 3 source files, or its files stay with the module around it.
+When a folder keeps fewer than 3 files of its own after that, its largest inner module takes
+them and the folder's glob too.
+
+Module order in `agentic-sprawl.toml` matters. A file counts in the first module whose paths match it.
+The `tests` module comes first and overlaps the others on purpose, so a test file always counts
+as a test. Each other module takes `<folder>/**` and comes before the module around it, so a
+folder added later counts in the module around it, not in `unassigned`.
+
+A test file is one the `[growth] tests` globs match. By default its lines count toward the
+shared `tests` module. A `[[module]]` can instead claim its own tests with `tests = [globs]`,
+such as `tests = ["tests/test_store*.py"]`: a test file counts toward the first module whose
+`tests` globs match it. A test file no module's `tests` globs match counts toward the `tests`
+module when one is configured, and otherwise toward no module. A test file never counts
+toward two modules or toward `unassigned`. The `tests` key changes only line counts and
+budgets; tests stay out of the complexity, smell and architecture checks and out of each
+module's imports, surface and consumers. `init` still writes the shared `tests` module.
+
+## Module charters say what each module is for
+
+`init` gives each module a charter: `owns = ""` plus the `capabilities` and `consumers` it
+detected. The owner writes `owns`; until then the module gets a `no-charter` warning. Six
+signals score a module's new scope: unconnected file clusters, a new capability, a new consumer,
+public surface growth, file-name prefix groups and, with `check --full` only, files in two
+modules that change together in git history. A module scoring 3 or more gets `refactor-due`,
+which fails in enforce mode. Each kind of signal scores once per module. A section or module
+that has no baseline yet is seeded from its current values on its first check, with one warning.
+For a new module that `scope` warning also lists the scope signals it shows on that first check:
+clusters, capabilities and consumers outside its charter, and prefix groups, with their score and
+the note that `refactor-due` starts at 3. Nothing fails because of them on that check. An
+`__init__.py` that is empty or holds only a docstring, comments, `__all__` or `from __future__`
+lines is left out of the cluster count and the cluster ratio, so carving off packages does not
+lower the ratio by itself; one with real imports or code still counts.
+Files that match `[growth] generated` or `[growth] vendor` are left out of every signal. One
+ast-grep scan per check, configured by `rules/sgconfig.yml`, feeds the capability and surface
+signals; `rules/capabilities.toml` maps imports to capabilities. The
+skill lists each signal's threshold.
+
+`init` proposes the `generated` and `vendor` lists for the common cases it finds
+(`**/generated/**`, `*_pb2.py`, `dist/**`, `build/**`, `docs/**/templates/**`, design mock-up
+folders under `docs/`; `node_modules/**`, `vendor/**`, `third_party/**`) and prints them for
+review. Line counts and large-file warnings ignore these files too. Files under a top-level
+`docs/` folder are not source unless a `source` glob starts with `docs/`, such as
+`docs/**/*.py`. Every `check` prints an INFO note with the number of files these rules leave out.
+
+## A crossing import can be a dated exception
+
+An `[[exception]]` in `agentic-sprawl.toml` records a cross-module import you intend to keep, with a
+reason and a date. Agentic Sprawl excludes that edge from new `edges` findings and tracks the
+exception separately. Use this to record imports that were inside one module before a split
+and now cross the new boundary.
+
+```toml
+[[exception]]
+edge = "agentic-sprawl.base -> agentic-sprawl.check : scripts/lib/agentic_sprawl/measure.py"
+reason = "findings.py reads a Measurement until step 12 moves it"
+since = 2026-11-24
+```
+
+- `edge` is the `edges` finding's identity, `<importer module> -> <imported module> : <imported
+  path>`, matched exactly. It names no importer file, as the `edges` baseline does not, so
+  another file in the importer module that imports the same path is covered too.
+- `reason` needs at least 5 words; `since` is a TOML date. An unknown key, a missing one or a
+  repeated `edge` is a config error.
+- The set can only shrink. The `exceptions` section holds each exception under its edge id,
+  valued 1, and fails on any exception the baseline does not have yet. A first check never
+  seeds it from `agentic-sprawl.toml`: it starts empty, so every exception fails until it is accepted.
+  Swapping a stale exception for a new edge fails too, since the new edge is a new identity.
+  `agentic-sprawl accept exceptions --reason '...'` records every new exception under one reason in one
+  command; each shows as a `config-change`. Removing an exception drops its entry on the next
+  `check` or `update`, so adding it back fails again.
+- An exception whose import no longer exists warns as `exception <edge>: stale`, so it gets
+  removed. While the import graph did not run, no exception is called stale.
+- `check` prints `INFO exceptions: N dated import exceptions, oldest <date>`.
+- `agentic-sprawl exceptions` lists them. `agentic-sprawl exceptions --propose --reason '...'` prints an
+  `[[exception]]` entry for every `edges` finding that is new now, after moves are followed,
+  not only the imports a split made cross. So run it on a tree where only `agentic-sprawl.toml` changed,
+  and delete any entry that is not a split crossing before the owner reviews the rest. Without
+  `--reason` it prints `reason = "TODO"`, which the config refuses, so the output cannot be used
+  unread.
+- `config-change` names each exception's keys by its edge, such as `exception.<edge>.reason`,
+  so removing one does not renumber the others.
+
+## A charter can say what a module may import
+
+A charter can list what its module may import. Agentic Sprawl checks imports in Python,
+TypeScript, Rust and shell against that list, and writes the matching rule file for each
+language's own tool. The owner sets these keys, as with `owns`:
+
+```toml
+[[module]]
+name = "proofs"
+paths = ["src/book_workbench/proofs/**"]
+owns = "Building and keeping proof PDFs for a title"
+may_import = ["core", "production"]
+public = ["src/book_workbench/proofs/__init__.py"]
+external = ["pypdf"]
+layer = "domain"            # optional
+exceptions = [
+  { import = "app.settings", reason = "settings move into core in plan X", expires = "2027-02-01" },
+]
+
+[layers]
+order = ["app", "domain", "core"]   # top layer first
+```
+
+- `may_import` names the modules this one may import. Every other module is denied. Each entry
+  must name a configured module. Leaving the key out allows every module. An empty list allows none.
+- `public` lists the files other modules may import. Leaving the key out opens every file. An empty
+  list closes every file.
+- `external` lists the third-party packages the module may use. Standard-library imports, Node
+  built-ins and relative imports are never judged against it. Leaving the key out allows any
+  package. An empty list allows none.
+- `layer` is optional. A module may import from its own layer and from the layers after it in
+  `[layers] order`.
+- `exceptions` lists imports that break the rules today and stay for now. Each names the target,
+  a reason of at least 5 words and an `expires` date. Write the target the way the language
+  names it: a dotted module in Python, a repo-relative path in TypeScript and shell, a `crate::`
+  path in Rust, or a package name. An optional `from` glob limits it to some of the module's
+  files.
+
+A module that sets none of the five keys changes nothing. A module without `may_import` gets
+no generated native rule, but agentic-sprawl still checks its other keys itself. Files in no module,
+`tests` and `unassigned` are never judged, as importer or as target.
+
+Charter `exceptions` and the top-level `[[exception]]` table do different jobs. A charter
+exception excuses a `boundary` finding. An `[[exception]]` excuses an `edges` finding, keyed by
+its edge, as before. The two coexist until the owner decides to merge them.
+
+### The findings
+
+Each kind warns by default, and `[sections.<kind>] severity = "fail"` makes it fail. One case
+always fails: an overlap `charter-mismatch`, which is a config error.
+
+| Finding | When |
+| --- | --- |
+| `boundary` | An import breaks `may_import`, `public`, `external` or `layer`. Or a native tool reports a break, a cycle or an orphan. Or a shell `source` cannot be resolved: that one always warns, whatever the severity, and a `# shellcheck source=` directive above the line fixes it. |
+| `boundary-exception` | A charter exception has expired, or matches no import. |
+| `charter-mismatch` | A module's `consumers` and the other modules' `may_import` lists disagree. A target with no `consumers` list, an importer with no `may_import`, and the `app` consumer are not compared. Two modules whose `paths` match the same file give an overlap, with identity `overlap a, b`, which always fails. |
+| `charter-empty` | A module's `paths` match no files. |
+| `rules-stale` | A file under `.agentic-sprawl/rules/` differs from what `agentic-sprawl rules generate` would write, is missing, or is extra. |
+
+Overlaps and `charter-empty` are judged only for modules that set an import key. An overlap
+with `tests` or `unassigned` is never a finding. Nor is one where the module listed first sits
+inside the later one, such as `pkg.sub` listed before `pkg`: the first match decides where a file
+counts, as `agentic-sprawl init` lays modules out. Any other overlap fails.
+
+Each message names the module, quotes its `owns` and ends with a fix hint: change the import,
+or ask the owner to change the charter. The `boundary-edges` baseline section, and
+`boundary-edges-full` for Rust, holds one count per module pair, keyed `a->b`. The count is the
+number of distinct importing-file and imported-file pairs, not of import statements. It can only
+fall.
+
+### The rule files are generated, never written by hand
+
+`agentic-sprawl rules generate` writes the rule files into `.agentic-sprawl/rules/`. `--diff` prints what would
+change and writes nothing. `--charters FILE` reads the charters from a proposed file instead of
+`agentic-sprawl.toml`. It refuses to write outside `.agentic-sprawl/rules/`, as through a symlink.
+
+| Language | File | Tool `check --full` runs | Override |
+| --- | --- | --- | --- |
+| Python | `importlinter.ini`, one `forbidden` contract per module | import-linter 2.17 | `AGENTIC_SPRAWL_LINT_IMPORTS` |
+| TypeScript | `dependency-cruiser.cjs`, one rule per module | dependency-cruiser 18.9.0 | `AGENTIC_SPRAWL_DEPCRUISE` |
+| Rust | `deny/<crate>.toml`, `[bans]` per crate | cargo-deny 0.22, and cargo-modules 0.28 `dependencies --acyclic` and `orphans --deny` | `AGENTIC_SPRAWL_CARGO_DENY`, `AGENTIC_SPRAWL_CARGO_MODULES` |
+| Shell | none | shellcheck 0.11 with `-x`, reporting only sources it cannot follow | `AGENTIC_SPRAWL_SHELLCHECK` |
+
+Agentic Sprawl also checks edges itself. The fast check reads Python, TypeScript and shell edges
+from the import graph, ast-grep and `agentic-sprawl sh-scan`. `check --full` adds Rust module edges from
+cargo-modules' `dependencies` output, since stable Rust has no way to forbid a sibling import.
+
+Only `check --full` runs the native tools and the `rules-stale` comparison. A fast `check` and
+the Stop hook do not report `rules-stale`.
+
+A PreToolUse hook in [the optional agent plugin](agent-plugin.md) denies hand edits under
+`.agentic-sprawl/rules/` in a repo with the `.claude/agentic-sprawl-gate.local` marker. It catches the edit tools, Codex
+`apply_patch`, and shell commands that redirect into the folder or `tee` into it. It does not
+catch other shell writes, such as `cp`, `mv` or `sed -i`. `rules-stale` in `check --full` is the
+backstop for those. When a command cannot be split into words, such as one holding a heredoc,
+the hook scans the raw text, heredoc bodies included. If the hook itself fails, it allows the
+call and logs the error to the Stop hook's log.
+
+To widen a rule, change the charter and run `agentic-sprawl rules generate`. A charter change is an owner
+decision.
+
+## Module budgets and ceilings
+
+A module over 2,500 source lines gets a `module-ceiling` warning. Above 4,000 it fails
+unless the owner records a sign-off in the module's `[[module]]` table. The ceiling
+excludes test lines. The reason needs at least five words.
+
+```toml
+ceiling_signoff = { date = 2026-11-24, reason = "Keep current public interface together" }
+```
+
+The date may be a TOML date or a string. You can add `expires = 2026-12-24` inside the
+sign-off, also as a date or string. Agentic Sprawl fails the over-ceiling module again the day
+after expiration.
+
+A budget reallocation counts as a split when one commit cuts at least as much as it
+adds. This includes the full budget of a removed module. Agentic Sprawl counts none of that
+commit's increases as raises. A raise also stops counting if a later change, committed
+or in the working tree, restores the old limit or lowers it further.
+
+A module whose `budget_lines` rose a second time within 30 days fails with
+`redesign-due` until the owner records, in a plan that `[plans] globs` matches and outside code
+fences, `Owner approved redesign of <module>: <YYYY-MM-DD>: "<the owner's words>"`. The date
+must be on or after the day of the second raise. A line that starts that way but does not match
+is a `redesign-due` failure on the plan. An approval line not present at the branch base is a
+`redesign-approval` warning, so the owner sees what was added. Never write the line yourself.
+The raises are read from the git history of `agentic-sprawl.toml` and its old name `growth.toml`
+(the latest 200 commits, within 5 s), and an uncommitted raise counts as today. Only modules in
+the current config are judged. If git is missing, slow or shallow, one `redesign-due` warning
+named `history` says the history was not fully read.
+
+## Choose the comparison branch
+
+`[growth] base` is an optional branch name. The `diff-size` check measures changes from
+`git merge-base HEAD <base>`. Without a setting it tries `origin/HEAD`, then `main`, then
+`master`. The total for the branch warns above 400 changed lines or 20 changed files
+in either mode.
+
+The Stop hook compares with its last passing check and fails above 1,000 lines in
+enforce mode. After blocking once for size, it uses the blocked state as the new base.
+Both comparisons exclude lock files, `generated` and `vendor` globs, and `.agentic-sprawl/`.
+
+## Performance budgets
+
+Use `agentic-sprawl perf` to run the commands in `[[perf]]` budgets. Both `check` and the Stop hook
+skip them. If you use `just`, you can add a separate recipe.
+
+```just
+agentic-sprawl-perf:
+    agentic-sprawl perf
+```
+
+## Moved files keep their findings
+
+Findings are keyed by path, so `check` follows the files moved since the baseline's commit, the
+last commit that changed `.agentic-sprawl/baseline.json`, before it compares. git's rename detection finds
+committed, staged, unstaged and untracked moves, a move with small edits included (git's default
+50% similarity). A moved file keeps its baseline entries, such as its copies and function
+complexity, and a value that rose still counts as worse. With no committed baseline, or one that
+changed since its commit, only moves since `HEAD` are followed.
+
+A cross-module import edge and a module consumer follow a file that changed module only when the
+file's new module did not exist at the baseline's commit, as after a split, and the file imported
+the same path then. That holds for a split made in `agentic-sprawl.toml` alone, with no file moved, too.
+A file that joins a module that already existed brings a new edge and a new consumer, and a new
+import in a moved file is still new. Edges and consumers are traced through Python imports only,
+so a TypeScript file that moves to another module still shows its edges as new.
+
+A `moves renames` warning says git skipped inexact rename detection because too many files
+changed; a moved file with edits may then show as new, so raise git's `diff.renameLimit`. An
+`INFO` line says when moves were followed only in part: git took over 10 s, so no moves were
+followed that run, or the baseline commit's `agentic-sprawl.toml` could not be read, so moved files take
+their old modules from the current one.
+
+## The baseline only drops unless someone accepts a regression
+
+Each `check` lowers baseline values that improved and drops entries that are gone. Only
+`accept` raises a value, and it needs a reason of at least 5 words that no other entry already
+uses. Hand edits to `agentic-sprawl.toml` or the baseline show up as `config-change` warnings, compared
+with `HEAD`. So does a v2 pair's `first_seen` record that was removed, dated later or valued
+higher, since each restarts or slows its 30 days; a `first_seen` date must be `YYYY-MM-DD`. Commit both files after `init`. A file that is not committed gives no config-change warning.

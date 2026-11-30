@@ -1,0 +1,30 @@
+# A `test_*` function with no `assert`, no call to an `assert*` or `_assert*`
+# name (`assert_*`, `self.assert*`, `.assert_called*`), no `raises` or
+# `pytest.raises`, no `pytest.fail` or `self.fail`, no `self.check_*` or
+# `self.verify_*` method, and no call to a `check_*`, `verify_*`, `_check_*`
+# or `_verify_*` function defined in the same file.
+id: smell-test-without-assertion-python
+language: python
+severity: hint
+message: Test without assertion
+rule:
+  kind: function_definition
+  has: {field: name, regex: '^test_'}
+  not:
+    has:
+      stopBy: end
+      any:
+        - kind: assert_statement
+        - kind: call
+          has:
+            field: function
+            regex: '(^|\.)_?assert|(^|\.)raises$|^(pytest|self)\.fail$|^self\._?(check|verify)_'
+        - kind: call
+          has: {field: function, regex: '^_?(check|verify)_\w*$', pattern: $HELPER}
+          inside:
+            kind: module
+            stopBy: end
+            has:
+              kind: function_definition
+              stopBy: end
+              has: {field: name, pattern: $HELPER}

@@ -1,0 +1,18 @@
+id: smell-numbered-name-javascript
+valid:
+  - "function vec2() {}"
+  - "function sha2() {}"
+  - "const parse_v2 = 1;"
+  - "obj.load_old();"
+  - "function md5() {}"
+  - "function base64() {}"
+  - "function _fixed() {}"
+  - "function _v2() {}"
+  - "class A { _new() {} }"
+invalid:
+  - "function parse_v2() {}"
+  - "class Report_final {}"
+  - "class A { load_new() {} }"
+  - "const build_copy = () => 1;"
+  - "function deep_copy() {}"
+  - "function _load_v2() {}"

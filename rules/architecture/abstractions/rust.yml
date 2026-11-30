@@ -1,0 +1,18 @@
+# A `trait` and each `impl Trait for Type` block.
+id: arch-abstract-rust
+language: rust
+severity: hint
+message: abstraction $NAME
+rule:
+  kind: trait_item
+  has: {field: name, pattern: $NAME}
+---
+id: arch-implements-rust
+language: rust
+severity: hint
+message: $TRAIT implemented for $NAME
+rule:
+  kind: impl_item
+  all:
+    - has: {field: trait, pattern: $TRAIT}
+    - has: {field: type, pattern: $NAME}

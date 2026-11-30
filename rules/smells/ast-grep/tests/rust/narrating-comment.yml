@@ -1,0 +1,10 @@
+id: smell-narrating-comment-rust
+valid:
+  - "// the second step resets it"
+  - "let s = \"// Step 1: no\";"
+  - "#[cfg(test)]\nmod tests {\n    // Step 1: load\n    fn f() {}\n}"
+invalid:
+  - "// Step 1: load"
+  - "// Now we parse"
+  - "// Here we check"
+  - "// Let's retry"

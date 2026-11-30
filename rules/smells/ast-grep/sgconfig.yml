@@ -1,0 +1,6 @@
+# Test config for the smell pack only: `ast-grep test` run in this folder.
+# The production scan uses ../../sgconfig.yml, which lists `smells/ast-grep/rules`.
+ruleDirs:
+  - rules
+testConfigs:
+  - testDir: tests

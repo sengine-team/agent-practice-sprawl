@@ -1,0 +1,8 @@
+id: smell-complex-boolean-tsx
+valid:
+  - "const x = a + b;"
+  - "const y = a ?? b;"
+  - "const z = !a;"
+invalid:
+  - "const x = a && b;"
+  - "if ((a || b) && !c) {}"

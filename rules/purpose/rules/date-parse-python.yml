@@ -1,0 +1,34 @@
+# A function that cuts a date string apart by hand instead of using datetime.
+id: purpose-date-parse
+language: python
+severity: hint
+message: Hand-written date parsing
+rule:
+  kind: function_definition
+  all:
+    - has:
+        stopBy:
+          any:
+            - kind: function_definition
+            - kind: lambda
+        any:
+          - kind: string
+            regex: '\d\{4\}-\d\{2\}|\(\d\+\)-\(\d\+\)'
+          - any:
+              - pattern: $X.split("-")
+              - pattern: $X.split('-')
+    - has:
+        stopBy:
+          any:
+            - kind: function_definition
+            - kind: lambda
+        pattern: int($$$)
+    - has:
+        stopBy:
+          any:
+            - kind: function_definition
+            - kind: lambda
+        kind: call
+        has:
+          field: function
+          regex: '(^|\.)(date|datetime)$'

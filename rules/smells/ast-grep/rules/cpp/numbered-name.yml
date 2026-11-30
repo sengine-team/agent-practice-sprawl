@@ -1,0 +1,45 @@
+# A function, class, struct or namespace whose name ends in a version or copy
+# marker, such as `parse_v2`. `vec2`, `sha2` and `log2` do not match.
+# $STEM is the name without `_new`, `_old`, `_copy` or `_<digits>`; when it
+# differs from $NAME the consumer counts the match only if a function named
+# $STEM is defined in the same file.
+# A name that is only the marker, such as `_fixed` or `_v2`, does not match:
+# something other than underscores must come before it. $VERSION_BASE is the
+# name without `_v<digits>`; the consumer leaves out a versioned name when
+# another name in the same file has the same base and another version, so
+# `encode_v1` beside `encode_v2` does not count (decision 16).
+id: smell-numbered-name-cpp
+language: cpp
+severity: hint
+message: Numbered or versioned name $NAME
+rule:
+  pattern: $NAME
+  regex: '^(.*::)?_*[^_:][^:]*(_v\d+|_new|_old|_final|_fixed|_copy|_\d+)$'
+  any:
+    - any:
+        - {kind: identifier}
+        - {kind: field_identifier}
+        - {kind: qualified_identifier}
+      inside:
+        kind: function_declarator
+        field: declarator
+        inside:
+          kind: function_definition
+          stopBy: {not: {any: [{kind: pointer_declarator}, {kind: reference_declarator}]}}
+    - kind: type_identifier
+      inside:
+        any: [{kind: class_specifier}, {kind: struct_specifier}]
+        field: name
+    - kind: namespace_identifier
+      inside: {kind: namespace_definition, field: name}
+transform:
+  STEM:
+    replace:
+      source: $NAME
+      replace: '(_new|_old|_copy|_\d+)$'
+      by: ''
+  VERSION_BASE:
+    replace:
+      source: $NAME
+      replace: '_v\d+$'
+      by: ''

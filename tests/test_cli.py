@@ -1,0 +1,574 @@
+from __future__ import annotations
+
+import json
+import os
+import re
+import stat
+import subprocess
+import sys
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+import pytest
+from agentic_sprawl import cli as cli_module
+from agentic_sprawl import measure as measure_module
+from agentic_sprawl.baseline import load_baseline
+from agentic_sprawl.cli import main
+from agentic_sprawl.compare import Finding
+from agentic_sprawl.config import load_config
+from agentic_sprawl.records import SourceResult
+from agentic_sprawl.report import render_text
+from agentic_sprawl.sources import REGISTRY, SharedInputs, Source
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from agentic_sprawl.config import Config
+
+PLUGIN = Path(__file__).resolve().parents[1]
+FAKE_TOOL = f"{sys.executable} {PLUGIN / 'tests' / 'fixtures' / 'fake_tool.py'}"
+REASON = "the owner agreed this stays for now"
+FAST_SOURCES = {
+    "architecture",
+    "astgrep",
+    "boundaries",
+    "charters",
+    "exceptions",
+    "graph",
+    "jscpd",
+    "lines",
+    "literals",
+    "lizard",
+    "repo-checks",
+    "reuse",
+    "scope",
+    "smells-python",
+    "smells-astgrep",
+    "smells-functions",
+    "structure",
+}
+type GitRepo = Callable[[dict[str, str]], Path]
+
+
+def lizard_row(path: str, name: str, ccn: int) -> str:
+    return (
+        f'10,{ccn},50,1,10,"{name}@1-10@{path}","{path}","{name}","{name}( x )",1,10\n'
+    )
+
+
+@pytest.fixture
+def repo(git_repo: GitRepo, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A repo with fake lizard and jscpd; grimp and depcruise never run in it."""
+    root = git_repo(
+        {"src/a.py": "x = 1\n" * 10, "top.py": "y = 2\n" * 3, "AGENTS.md": "# a\n"}
+    )
+    monkeypatch.setenv("AGENTIC_SPRAWL_LIZARD", FAKE_TOOL)
+    monkeypatch.setenv("FAKE_TOOL_OUTPUT", str(tmp_path / "lizard.csv"))
+    monkeypatch.setenv("AGENTIC_SPRAWL_JSCPD", FAKE_TOOL)
+    monkeypatch.setenv("FAKE_TOOL_REPORT", str(tmp_path / "jscpd.json"))
+    (tmp_path / "jscpd.json").write_text('{"duplicates": []}', encoding="utf-8")
+    for name in ("GRIMP", "DEPCRUISE"):
+        monkeypatch.setenv(f"AGENTIC_SPRAWL_{name}", "/nonexistent")
+    # ``true`` prints nothing and exits 0: ast-grep finds no matches.
+    monkeypatch.setenv("AGENTIC_SPRAWL_ASTGREP", "true")
+    set_functions(tmp_path)
+    return root
+
+
+def set_functions(tmp_path: Path, **ccns: int) -> None:
+    rows = "".join(lizard_row("src/a.py", n, c) for n, c in ccns.items())
+    (tmp_path / "lizard.csv").write_text(rows, encoding="utf-8")
+
+
+def go(capsys: pytest.CaptureFixture[str], *argv: str) -> tuple[int, str, str]:
+    code = main(list(argv))
+    out = capsys.readouterr()
+    return code, out.out, out.err
+
+
+def enforce(root: Path) -> None:
+    path = root / "agentic-sprawl.toml"
+    path.write_text(
+        path.read_text(encoding="utf-8").replace('"observe"', '"enforce"'),
+        encoding="utf-8",
+    )
+
+
+def test_version_matches_the_checkout_file(capsys: pytest.CaptureFixture[str]) -> None:
+    code, out, err = go(capsys, "--version")
+    assert code == 0
+    assert err == ""
+    assert (
+        out.strip()
+        == f"agentic-sprawl {(PLUGIN / 'VERSION').read_text(encoding='utf-8').strip()}"
+    )
+
+
+def test_init_then_check_passes(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    code, out, _ = go(capsys, "init", "--root", str(repo))
+    assert code == 0
+    assert "git add agentic-sprawl.toml .agentic-sprawl" in out
+    assert (
+        "commit agentic-sprawl.toml and .agentic-sprawl/ before the first check" in out
+    )
+    assert "agentic-sprawl *ARGS:\n" in out
+    assert "scripts/agentic-sprawl check {{ARGS}}" in out
+    assert "just agentic-sprawl" in out
+    text = (repo / "agentic-sprawl.toml").read_text(encoding="utf-8")
+    assert 'name = "src"' in text
+    assert "budget_lines = 12" in text  # 10 lines + 15%
+    assert "current size plus 15%" in text
+    assert 'name = "unassigned"' in text
+    assert "budget_lines = 4" in text  # 3 lines + 15%
+    assert (repo / ".agentic-sprawl" / "baseline.json").is_file()
+    code, out, _ = go(capsys, "check", "--root", str(repo))
+    assert code == 0
+    assert "0 fail" in out.splitlines()[-1]
+
+
+def test_init_writes_tests_module_first(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (repo / "tests").mkdir()
+    (repo / "tests" / "test_a.py").write_text("t = 1\n" * 20, encoding="utf-8")
+    assert go(capsys, "init", "--root", str(repo))[0] == 0
+    cfg = load_config(repo)
+    first = cfg.modules[0]
+    assert first.name == "tests"
+    assert first.paths == cfg.tests
+    assert first.budget_lines == 23  # 20 lines + 15%
+    assert [m.name for m in cfg.modules].count("tests") == 1
+    _, out, _ = go(capsys, "check", "--root", str(repo))
+    assert "module-budget" not in out
+    (repo / "tests" / "test_b.py").write_text("t = 1\n" * 4, encoding="utf-8")
+    _, out, _ = go(capsys, "check", "--root", str(repo))
+    assert "FAIL module-budget tests: 24 lines of budget 23" in out
+
+
+def test_init_with_unavailable_source_writes_the_rest_then_check_seeds_it(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("AGENTIC_SPRAWL_LIZARD", "false")
+    code, out, err = go(capsys, "init", "--root", str(repo))
+    assert code == 0
+    assert err == ""
+    assert "wrote agentic-sprawl.toml and .agentic-sprawl/baseline.json" in out
+    assert "source lizard (false: exit 1)" in out
+    assert "was not seeded" in out
+    assert "the first check that can run it seeds its sections" in out
+    assert (repo / "agentic-sprawl.toml").is_file()
+    baseline = load_baseline(repo)
+    assert "functions" not in baseline.sections
+    assert "clones" in baseline.sections
+    monkeypatch.setenv("AGENTIC_SPRAWL_LIZARD", FAKE_TOOL)
+    code, out, err = go(capsys, "check", "--root", str(repo))
+    assert code == 0
+    assert err == ""
+    assert "baseline functions: seeded section" in out
+    assert "functions" in load_baseline(repo).sections
+
+
+def test_init_measures_before_writing_sprawl_toml(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    seen: list[bool] = []
+
+    def spy(root: Path, cfg: Config, full: bool = False) -> measure_module.Measurement:
+        seen.append((root / "agentic-sprawl.toml").exists())
+        return real(root, cfg, full)
+
+    real = cli_module.measure
+    monkeypatch.setattr(cli_module, "measure", spy)
+    assert go(capsys, "init", "--root", str(repo))[0] == 0
+    assert seen == [False]
+
+
+def test_init_writes_hygiene_checks(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert go(capsys, "init", "--root", str(repo))[0] == 0
+    cfg = load_config(repo)
+    assert cfg.hygiene.require_files == ("AGENTS.md",)
+    assert cfg.hygiene.pytest_timeout is True
+    assert cfg.hygiene.max_unpushed_commits == 30
+    (repo / "AGENTS.md").unlink()
+    _, out, _ = go(capsys, "check", "--root", str(repo))
+    assert "FAIL hygiene missing AGENTS.md: hygiene item failed" in out
+
+
+def test_root_defaults_to_current_folder(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(repo)
+    assert go(capsys, "init")[0] == 0
+    assert (repo / "agentic-sprawl.toml").is_file()
+    assert go(capsys, "check")[0] == 0
+
+
+def test_init_refuses_existing_config(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (repo / "agentic-sprawl.toml").write_text("[growth]\n", encoding="utf-8")
+    code, _, err = go(capsys, "init", "--root", str(repo))
+    assert code == 2
+    assert "agentic-sprawl.toml" in err
+    assert "Traceback" not in err
+
+
+def test_unassigned_budget_catches_growth(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    go(capsys, "init", "--root", str(repo))
+    (repo / "more.py").write_text("z = 1\n" * 2, encoding="utf-8")
+    _, out, _ = go(capsys, "check", "--root", str(repo))
+    assert "FAIL module-budget unassigned: 5 lines of budget 4" in out
+
+
+def test_enforce_regression_exits_1(
+    repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    go(capsys, "init", "--root", str(repo))
+    enforce(repo)
+    set_functions(tmp_path, f=20)
+    code, out, _ = go(capsys, "check", "--root", str(repo))
+    assert code == 1
+    assert "FAIL functions src/a.py::f: cyclomatic 20 (baseline none, limit 15)" in out
+    assert out.splitlines()[-1].startswith("1 fail, ")
+    assert out.splitlines()[-1].endswith("(enforce: blocking)")
+
+
+def test_observe_regression_exits_0_and_prints_fail(
+    repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    go(capsys, "init", "--root", str(repo))
+    set_functions(tmp_path, f=20)
+    code, out, _ = go(capsys, "check", "--root", str(repo))
+    assert code == 0
+    assert "FAIL functions src/a.py::f" in out
+    assert "(observe: not blocking)" in out.splitlines()[-1]
+
+
+def test_update_never_raises(
+    repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    set_functions(tmp_path, f=20)
+    go(capsys, "init", "--root", str(repo))
+    enforce(repo)
+    set_functions(tmp_path, f=25)
+    code, _, _ = go(capsys, "update", "--root", str(repo))
+    assert code == 0
+    assert load_baseline(repo).sections["functions"]["src/a.py::f"].value == 20
+    code, out, _ = go(capsys, "check", "--root", str(repo))
+    assert code == 1
+    assert "FAIL functions src/a.py::f" in out
+
+
+def test_check_tightens_baseline_after_improvement(
+    repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    set_functions(tmp_path, f=20)
+    go(capsys, "init", "--root", str(repo))
+    set_functions(tmp_path, f=16)
+    code, _, _ = go(capsys, "check", "--root", str(repo))
+    assert code == 0
+    assert load_baseline(repo).sections["functions"]["src/a.py::f"].value == 16
+
+
+def test_no_update_leaves_baseline(
+    repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    set_functions(tmp_path, f=20)
+    go(capsys, "init", "--root", str(repo))
+    set_functions(tmp_path, f=16)
+    go(capsys, "check", "--no-update", "--root", str(repo))
+    assert load_baseline(repo).sections["functions"]["src/a.py::f"].value == 20
+
+
+def test_accept_records_reason_in_baseline(
+    repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    go(capsys, "init", "--root", str(repo))
+    enforce(repo)
+    set_functions(tmp_path, f=20)
+    code, out, _ = go(
+        capsys,
+        "accept",
+        "functions",
+        "src/a.py::f",
+        "--reason",
+        REASON,
+        "--root",
+        str(repo),
+    )
+    assert code == 0
+    assert REASON in out
+    entry = load_baseline(repo).sections["functions"]["src/a.py::f"]
+    assert (entry.value, entry.reason) == (20, REASON)
+    assert entry.accepted is not None
+    code, _, _ = go(capsys, "check", "--root", str(repo))
+    assert code == 0
+
+
+def test_accept_rejects_short_reason(
+    repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    go(capsys, "init", "--root", str(repo))
+    set_functions(tmp_path, f=20)
+    code, _, err = go(
+        capsys, "accept", "functions", "src/a.py::f", "--reason", "too short",
+        "--root", str(repo),
+    )  # fmt: skip
+    assert code == 2
+    assert "5 words" in err
+
+
+def test_json_format_parses(
+    repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    go(capsys, "init", "--root", str(repo))
+    set_functions(tmp_path, f=20)
+    code, out, _ = go(capsys, "check", "--format", "json", "--root", str(repo))
+    assert code == 0
+    data = json.loads(out)
+    assert set(data) == {"findings", "measurement"}
+    kinds = {(f["kind"], f["severity"]) for f in data["findings"]}
+    assert ("functions", "fail") in kinds
+    assert data["measurement"]["counts"]["functions"] == {"src/a.py::f": 20}
+
+
+def test_measure_json_does_not_touch_baseline(
+    repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    go(capsys, "init", "--root", str(repo))
+    before = (repo / ".agentic-sprawl" / "baseline.json").read_bytes()
+    set_functions(tmp_path, f=20)
+    code, out, _ = go(capsys, "measure", "--json", "--root", str(repo))
+    assert code == 0
+    assert json.loads(out)["counts"]["functions"] == {"src/a.py::f": 20}
+    assert (repo / ".agentic-sprawl" / "baseline.json").read_bytes() == before
+
+
+def test_check_verbose_prints_each_sources_runtime(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    go(capsys, "init", "--root", str(repo))
+    monkeypatch.setenv("AGENTIC_SPRAWL_LIZARD", "/nonexistent")
+    code, out, _ = go(capsys, "check", "--verbose", "--root", str(repo))
+    assert code == 0
+    lines = [line for line in out.splitlines() if line.startswith("source ")]
+    assert [line.split(":")[0] for line in lines] == [
+        "source architecture",
+        "source astgrep",
+        "source boundaries",
+        "source charters",
+        "source exceptions",
+        "source graph",
+        "source jscpd",
+        "source lines",
+        "source literals",
+        "source lizard",
+        "source repo-checks",
+        "source reuse",
+        "source scope",
+        "source smells-astgrep",
+        "source smells-functions",
+        "source smells-python",
+        "source structure",
+    ]
+    # The smell producers need lizard for the enclosing function of each place.
+    assert lines[-1].endswith("(unavailable: needs lizard)")
+    assert re.fullmatch(r"source jscpd: \d+\.\d\d s \(ok\)", lines[6])
+    assert re.fullmatch(r"source graph: \d+\.\d\d s \(ok\)", lines[5])
+    assert re.fullmatch(r"source lizard: \d+\.\d\d s \(unavailable: .+\)", lines[9])
+    assert out.index("fail, ") < out.index("source architecture")
+
+
+def test_check_without_verbose_prints_no_runtimes(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    go(capsys, "init", "--root", str(repo))
+    _, out, _ = go(capsys, "check", "--root", str(repo))
+    assert "source " not in out
+
+
+def test_check_json_includes_runtimes_even_with_verbose(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    go(capsys, "init", "--root", str(repo))
+    _, out, _ = go(
+        capsys, "check", "--format", "json", "--verbose", "--root", str(repo)
+    )
+    runtimes = json.loads(out)["measurement"]["runtimes"]
+    assert set(runtimes) == FAST_SOURCES
+
+
+def test_measure_json_includes_runtimes(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    go(capsys, "init", "--root", str(repo))
+    _, out, _ = go(capsys, "measure", "--json", "--root", str(repo))
+    assert set(json.loads(out)["runtimes"]) == FAST_SOURCES
+
+
+def test_full_flag_runs_full_sources(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def run(_root: Path, _cfg: Config, _shared: SharedInputs) -> SourceResult:
+        return SourceResult(counts={"smells": {"a.py::x": 1}}, extra={})
+
+    full = Source("smells", "full", run, ("smells",))
+    monkeypatch.setattr(measure_module, "REGISTRY", [*REGISTRY, full])
+    go(capsys, "init", "--root", str(repo))
+    _, out, _ = go(capsys, "measure", "--json", "--root", str(repo))
+    assert "smells" not in json.loads(out)["counts"]
+    _, out, _ = go(capsys, "check", "--full", "--format", "json", "--root", str(repo))
+    assert json.loads(out)["measurement"]["counts"]["smells"] == {"a.py::x": 1}
+
+
+@pytest.mark.parametrize("command", ["check", "update", "measure"])
+def test_missing_config_exits_2(
+    repo: Path, capsys: pytest.CaptureFixture[str], command: str
+) -> None:
+    code, _, err = go(capsys, command, "--root", str(repo))
+    assert code == 2
+    assert "agentic-sprawl init" in err
+    assert err.count("\n") == 1
+
+
+def test_not_a_git_repo_exits_2(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    bare = tmp_path / "plain"
+    bare.mkdir()
+    (bare / "agentic-sprawl.toml").write_text("[growth]\n", encoding="utf-8")
+    code, _, err = go(capsys, "check", "--root", str(bare))
+    assert code == 2
+    assert "Traceback" not in err
+
+
+def test_usage_error_exits_2(capsys: pytest.CaptureFixture[str]) -> None:
+    code, _, err = go(capsys, "frobnicate")
+    assert code == 2
+    assert "Traceback" not in err
+
+
+def test_render_text_summary_lines() -> None:
+    fail = Finding("functions", "a.py::f", "cyclomatic 20", "fail")
+    warn = Finding("large-file", "b.py", "900 lines", "warn")
+    text = render_text([fail, warn], "observe")
+    assert text.splitlines() == [
+        "FAIL functions a.py::f: cyclomatic 20",
+        "WARN large-file b.py: 900 lines",
+        "1 fail, 1 warn (observe: not blocking)",
+    ]
+    assert render_text([warn], "enforce").endswith("0 fail, 1 warn (enforce)")
+    assert render_text([fail], "enforce").endswith("(enforce: blocking)")
+
+
+def test_shim_is_executable_and_runs_isolated(repo: Path) -> None:
+    shim = PLUGIN / "scripts" / "agentic-sprawl"
+    assert shim.stat().st_mode & stat.S_IXUSR
+    done = subprocess.run(
+        [str(shim), "init", "--root", str(repo)],
+        capture_output=True,
+        text=True,
+        check=False,
+        env=os.environ,
+    )
+    assert done.returncode == 0, done.stderr
+    assert str(PLUGIN / "scripts" / "agentic-sprawl") in done.stdout
+
+
+def test_strict_with_unavailable_source_exits_1_and_names_it(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    go(capsys, "init", "--root", str(repo))
+    monkeypatch.setenv("AGENTIC_SPRAWL_LIZARD", "false")
+    code, out, err = go(capsys, "check", "--root", str(repo), "--strict")
+    assert code == 1
+    assert "strict: sources unavailable: lizard (" in err
+    assert "tool-unavailable" in out
+    assert "(observe: not blocking)" in out.splitlines()[-1]
+
+
+def test_strict_with_all_sources_ok_behaves_normally(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    go(capsys, "init", "--root", str(repo))
+    code, out, err = go(capsys, "check", "--root", str(repo), "--strict")
+    assert code == 0
+    assert err == ""
+    assert "tool-unavailable" not in out
+
+
+def test_without_strict_unavailable_source_is_unchanged(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    go(capsys, "init", "--root", str(repo))
+    monkeypatch.setenv("AGENTIC_SPRAWL_LIZARD", "false")
+    code, out, err = go(capsys, "check", "--root", str(repo))
+    assert code == 0
+    assert err == ""
+    assert "tool-unavailable" in out
+
+
+def append_config(root: Path, text: str) -> None:
+    path = root / "agentic-sprawl.toml"
+    path.write_text(path.read_text(encoding="utf-8") + text, encoding="utf-8")
+
+
+def test_check_reports_diff_size_finding(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert go(capsys, "init", "--root", str(repo))[0] == 0
+    (repo / "big.txt").write_text("x\n" * 450, encoding="utf-8")
+    # Measured from HEAD itself: big.txt and agentic-sprawl.toml are untracked, .agentic-sprawl/ is not counted.
+    path = repo / "agentic-sprawl.toml"
+    path.write_text(
+        path.read_text(encoding="utf-8").replace(
+            "[growth]\n", '[growth]\nbase = "HEAD"\n', 1
+        ),
+        encoding="utf-8",
+    )
+    code, out, _ = go(capsys, "check", "--root", str(repo), "--no-update")
+    assert code == 0
+    assert re.search(r"WARN diff-size branch: 4\d\d changed lines in 2 files", out)
+
+
+def test_check_notes_when_diff_size_is_skipped(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert go(capsys, "init", "--root", str(repo))[0] == 0
+    path = repo / "agentic-sprawl.toml"
+    path.write_text(
+        path.read_text(encoding="utf-8").replace(
+            "[growth]\n", '[growth]\nbase = "no-such-branch"\n', 1
+        ),
+        encoding="utf-8",
+    )
+    _, out, _ = go(capsys, "check", "--root", str(repo), "--no-update")
+    assert "INFO diff size check skipped" in out
+    assert "diff-size" not in out
+
+
+def test_check_never_runs_a_perf_command(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    marker = repo.parent / "perf-ran.marker"
+    tool = repo.parent / "perf_tool.py"
+    tool.write_text(
+        f"#!{sys.executable}\n"
+        f"open({str(marker)!r}, 'w').close()\nprint('{{\"a\": 1}}')\n",
+        encoding="utf-8",
+    )
+    tool.chmod(tool.stat().st_mode | stat.S_IXUSR)
+    assert go(capsys, "init", "--root", str(repo))[0] == 0
+    append_config(
+        repo,
+        f'\n[[perf]]\nname = "p"\nkind = "count"\ncommand = ["{tool}"]\nreason = "r"\n',
+    )
+    for command in ("check", "update"):
+        assert go(capsys, command, "--root", str(repo))[0] in (0, 1)
+    assert not marker.exists()
+    assert go(capsys, "perf", "--root", str(repo))[0] == 0
+    assert marker.exists()

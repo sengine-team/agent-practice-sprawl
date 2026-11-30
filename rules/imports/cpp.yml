@@ -1,0 +1,12 @@
+# Captures `#include <x>` as $M without the angle brackets. Quoted includes
+# name project headers and are not captured.
+id: import-cpp
+language: cpp
+severity: hint
+message: C++ include of $M
+rule:
+  kind: preproc_include
+  has: {field: path, kind: system_lib_string, pattern: $INCLUDE}
+transform:
+  M:
+    substring: {source: $INCLUDE, startChar: 1, endChar: -1}
