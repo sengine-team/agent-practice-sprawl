@@ -11,8 +11,13 @@ Linux. The wheel has no Python runtime dependencies. The checks launch separate 
 
 On macOS, WSL, or Linux, install the prerequisites below, then run
 `sh ./install.sh` from the checkout. It installs or refreshes the user-level CLI
-with uv and verifies its version. Mise is optional. In WSL, install the Linux
-prerequisites inside your distribution.
+with uv and verifies its version. It then builds the agent plugin into
+`~/.local/share/agent-practice-sprawl/plugin` and registers that copy with
+Claude Code, Codex, and Grok if their commands are on PATH. The copy does not
+depend on the checkout. Run the installer again from a newer checkout to upgrade.
+Pass `--cli-only` to skip the plugin, or `--no-register` to build it without
+changing agent settings. The plugin step needs Bash and `jq`. Mise is optional.
+In WSL, install the Linux prerequisites inside your distribution.
 
 ## Choose how to install the tools
 
@@ -82,7 +87,7 @@ git clone https://github.com/sengine-team/agent-practice-sprawl.git
 cd agent-practice-sprawl
 ```
 
-For a release install, use a dedicated checkout of a tag that includes `scripts/agent-practice-sprawl`. Tags `v0.1.0` and `v0.2.0` build their original commands. On Linux, macOS, or WSL, keep the release checkout at `~/.local/share/agent-practice-sprawl/<version>`. Between releases, check out the exact commit your team has tested before building.
+For a release install, check out a tag that includes `scripts/agent-practice-sprawl`. Tags `v0.1.0` and `v0.2.0` build their original commands. Between releases, check out the exact commit your team has tested before building. On Linux, macOS, or WSL, `sh ./install.sh` does the steps below and installs the plugin; afterwards the checkout is no longer needed.
 
 From the checkout root, use a fresh output directory so it contains a single wheel.
 

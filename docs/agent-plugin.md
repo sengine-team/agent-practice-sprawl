@@ -17,6 +17,14 @@ see the [usage guide](usage.md).
 - **Read when:** installing or troubleshooting Agent Practice Sprawl's agent plugin, configuring the Stop hook, or finding hook reports.
 - **Search terms:** Claude Code, Codex, Grok, agent-practice-sprawl-local, build-plugin, Stop hook, opt-in marker, reports.jsonl
 
+## Install with the installer
+
+On Linux, macOS, or WSL, run `sh ./install.sh` from the checkout. It installs the CLI, builds
+the plugin into `~/.local/share/agent-practice-sprawl/plugin`, and registers that copy as the
+`agent-practice-sprawl-local` marketplace in Claude Code and Codex. It also installs the Grok
+hooks from the copy. Rerun it from a newer checkout to upgrade; the registered path stays the
+same. Restart agent sessions afterwards. The manual steps below do the same by hand.
+
 ## Build the Claude Code and Codex marketplaces
 
 Keep the checkout in a stable location. Run the build from its root with Bash and

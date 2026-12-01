@@ -17,7 +17,7 @@ Two forms. Use the first until the console script is installed. Use the second a
 - Checkout or plugin tree: `<plugin root>/scripts/agent-practice-sprawl`. The plugin root is two folders
   above this skill's folder. The examples below write that path as
   `/abs/plugin/root/scripts/agent-practice-sprawl`.
-- Installed command: `agent-practice-sprawl` on `PATH`. `uv tool install` from a release checkout of a tag
+- Installed command: `agent-practice-sprawl` on `PATH`. `install.sh` or `uv tool install` from a checkout of a tag
   installs the console script from `pyproject.toml`. The same arguments follow the name.
 
 Every command takes `--root PATH` and defaults to the current folder.

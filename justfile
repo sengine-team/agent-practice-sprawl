@@ -24,6 +24,7 @@ test:
     uv run pytest tests -q
     scripts/agent-practice-sprawl check --root . --no-update --strict
     bash tests/test_build_plugin.bash
+    bash tests/test_install.bash
 
 # Build a wheel, install it into a scratch dir, and check a fixture repo.
 wheel-smoke:
