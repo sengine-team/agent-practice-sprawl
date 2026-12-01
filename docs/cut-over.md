@@ -19,7 +19,7 @@ Follow the [installation guide](installation.md) to install the current CLI. Run
 Run the applicable commands from the repository you measure. If both old and new files
 exist, compare them before moving anything so you keep the baseline you intend to use.
 
-For Agentic Sprawl:
+For the previous release:
 
 ```bash
 git mv agentic-sprawl.toml agent-practice-sprawl.toml
@@ -45,19 +45,15 @@ Use a regular filesystem move for untracked files. The baseline now lives at
 
 ## Update callers and hooks
 
-The marker row names the local files that opt a repository into the Stop hook.
+Update scripts, CI jobs, and just recipes to call `agent-practice-sprawl`. Use
+`agent_practice_sprawl` for Python imports and `AGENT_PRACTICE_SPRAWL_` for
+environment settings. The plugin ID is
+`agent-practice-sprawl@agent-practice-sprawl-local`, and the Grok hook file is
+`agent-practice-sprawl-gate.json`.
 
-| Previous name | Current name |
-| --- | --- |
-| `agentic-sprawl`, `sprawl` or `growth-check` in shell or CI commands | `agent-practice-sprawl` |
-| Python imports from `agentic_sprawl` or `sprawl` | `agent_practice_sprawl` |
-| `agentic-sprawl`, `sprawl` or `growth` just recipe | `agent-practice-sprawl` just recipe |
-| `AGENTIC_SPRAWL_*`, `SPRAWL_*`, `GROWTH_CHECK_<TOOL>`, or `GROWTH_CHECKS_HOOK_<NAME>` environment variables | Corresponding `AGENT_PRACTICE_SPRAWL_*` variables |
-| `.claude/agentic-sprawl-gate.local`, `.claude/sprawl-gate.local` or `.claude/growth-checks-gate.local` | `.claude/agent-practice-sprawl-gate.local` |
-| `~/.config/agentic-sprawl/`, `~/.config/sprawl/` or `~/.config/growth-checks/` | `~/.config/agent-practice-sprawl/` |
-| `~/.local/state/agentic-sprawl/`, `~/.local/state/sprawl/` or `~/.local/state/growth-checks/` | `~/.local/state/agent-practice-sprawl/` |
-| `agentic-sprawl@agentic-sprawl-local` or `sprawl@sprawl-local` | `agent-practice-sprawl@agent-practice-sprawl-local` |
-| Grok `agentic-sprawl-gate.json` or `sprawl-gate.json` | Grok `agent-practice-sprawl-gate.json` |
+Move any previous opt-in marker to `.claude/agent-practice-sprawl-gate.local`.
+Use `agent-practice-sprawl/` under the configured XDG config and state roots.
+Move the existing directories and keep their contents.
 
 Move user configuration and state under your configured XDG roots. If a destination
 already exists, review both folders before moving any files. The Stop hook derives
@@ -65,8 +61,8 @@ each repository's state directory from its checkout name and absolute path. Keep
 the old reports and update their directory name when the checkout path changes.
 Update any absolute paths in your portfolio configuration.
 
-If you use the delegated Markdown cleanup preview, change the
-`--agentic-docs` flag to `--agent-practice-docs` and update the Docs CLI and repo configuration.
+To delegate a Markdown cleanup preview, use `--agent-practice-docs` with the
+`agent-practice-docs` CLI and `agent-practice-docs.toml`.
 For an opted-in repository, update the local Git exclude entry when renaming the marker.
 Use the [plugin guide](agent-plugin.md) to install the new hooks. Remove the old hook
 registrations so each hook runs once.
@@ -82,5 +78,5 @@ Commit the config and baseline moves together with the caller updates.
 
 - **Kind:** reference
 - **Status:** active
-- **Read when:** upgrading from Agentic Sprawl, Sprawl or growth-check, renaming a baseline, or replacing legacy hooks.
+- **Read when:** upgrading an earlier installation, renaming a baseline, or replacing legacy hooks.
 - **Search terms:** migration, Sprawl, growth-check, agent-practice-sprawl, baseline, hooks, compatibility
