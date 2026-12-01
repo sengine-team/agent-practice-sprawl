@@ -2,7 +2,7 @@
 kind: reference
 status: active
 created: 2026-11-28
-last_verified: 2026-11-28
+last_verified: 2026-12-01
 ---
 
 # Agent Practice Sprawl check reference
@@ -355,8 +355,10 @@ the same lint: each problem is a `plan` fail finding (blocking only in enforce m
 owner-approval line that is new or changed against the merge base, so one committed on the branch
 counts too, is a `plan-approval` warning that quotes it. With `--all` or no base branch the line
 is compared with `HEAD`. A plan renamed on the branch has no file under its new name at the merge
-base, so each of its approval lines warns as added. A plan needs a `## Complexity budget` table (new
-modules at most 3, no new services, protocols or abstraction layers), a `## Library search` that
+base, so each of its approval lines warns as added. A plan needs a `## Complexity budget` table with the columns
+`item | budget | planned | over by | reason` and a row each for new modules or packages (at most 3),
+new external services or daemons, new protocols or wire formats, new abstraction layers or wrappers
+around a framework (0 each), and new lines, a `## Library search` that
 links an existing report or says `not needed: <reason>`, no `[NEEDS CLARIFICATION]` marker, a
 valid `## Units` table (`id | title | modules | depends_on | skeleton | check`, a skeleton row when
 it lists several units, module names from `agent-practice-sprawl.toml`) whenever it has a `## Units` section, and `Surprises`, `Decision log` and `Outcomes`

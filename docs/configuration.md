@@ -2,7 +2,7 @@
 kind: reference
 status: active
 created: 2026-11-28
-last_verified: 2026-11-30
+last_verified: 2026-12-01
 ---
 
 # Configure Agent Practice Sprawl
@@ -11,6 +11,7 @@ last_verified: 2026-11-30
 and boundaries apply. `.agent-practice-sprawl/baseline.json` records the values Agent Practice Sprawl compares against
 when checking for regressions. Start with [the usage guide](usage.md) to create those files.
 
+- [Set the mode and basic limits](#the-growth-table-sets-the-mode-and-the-basic-limits)
 - [Choose files and modules](#init-can-measure-part-of-a-monorepo)
 - [Define module charters](#module-charters-say-what-each-module-is-for)
 - [Set import rules](#a-charter-can-say-what-a-module-may-import) and [record dated edge exceptions](#a-crossing-import-can-be-a-dated-exception)
@@ -26,6 +27,21 @@ license and reuse settings.
 - **Status:** active
 - **Read when:** setting Agent Practice Sprawl limits, editing module charters, reviewing exceptions, or maintaining a baseline.
 - **Search terms:** agent-practice-sprawl.toml, source globs, monorepo, module budgets, charter, import rules, generated rules, baseline
+
+## The `[growth]` table sets the mode and the basic limits
+
+Every key is optional. `init` writes `mode`, `source`, `tests`, `generated`, `vendor` and `dup_min_lines`.
+
+| Key | Default without the key | What it sets |
+| --- | --- | --- |
+| `mode` | `"observe"` | `"observe"` reports findings and exits 0. `"enforce"` exits 1 on any `FAIL` and lets the Stop hook block. [Usage](usage.md#choose-observe-or-enforce-mode) compares them. |
+| `source` | `["**"]` | Globs of the files that count as source. |
+| `tests` | `[]` | Globs of test files. By default their lines count toward a shared `tests` module, as [below](#init-can-measure-part-of-a-monorepo). |
+| `generated`, `vendor` | `[]` | Globs left out of every signal. |
+| `cyclomatic_limit` | `15` | A function above this cyclomatic complexity is a `functions` entry. |
+| `warn_lines` | `800` | A file above this many lines gives a `large-file` warning. |
+| `dup_min_lines` | `12`; `init` writes `8` | The smallest copied block jscpd reports. |
+| `base` | `origin/HEAD`, then `main`, then `master` | The branch to compare with, as [below](#choose-the-comparison-branch). |
 
 ## Init can measure part of a monorepo
 

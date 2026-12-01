@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: active
-last_verified: 2026-11-28
+last_verified: 2026-12-01
 ---
 
 # Install the optional Agent Practice Sprawl agent plugin
@@ -59,10 +59,11 @@ The marketplaces package the [Agent Practice Sprawl](../skills/agent-practice-sp
 
 ## Install the Grok hooks
 
-Run the installer from the checkout. The hook commands point to that checkout.
+`sh ./install.sh` does this for you when `grok` is on PATH. To do it by hand, run the hook installer
+from the installed plugin copy. The hook commands point to the folder you run it from.
 
 ```bash
-hooks/grok/install_grok_hooks.sh
+bash ~/.local/share/agent-practice-sprawl/plugin/claude/plugins/agent-practice-sprawl/hooks/grok/install_grok_hooks.sh
 ```
 
 The script writes `agent-practice-sprawl-gate.json` under `$GROK_HOME/hooks` or `~/.grok/hooks`. Start a new
@@ -97,8 +98,9 @@ failures clears remembered blocks.
 ## How the hook checks a repository
 
 When the working tree changes, the hook uses the repository's `just agent-practice-sprawl --format json` recipe,
-if available. It also accepts the older `sprawl` and `growth` recipes. Without a matching recipe, it calls the
-bundled `scripts/agent-practice-sprawl` directly. The check has a 30-second limit. `AGENT_PRACTICE_SPRAWL_HOOK_TIMEOUT` can
+if available. Older `sprawl` and `growth` recipes are not used. Without a matching recipe, it calls the
+bundled `scripts/agent-practice-sprawl` directly. The check runs without `--no-update`, so a check
+that finds improvements lowers the baseline. The check has a 30-second limit. `AGENT_PRACTICE_SPRAWL_HOOK_TIMEOUT` can
 lower that limit. A timeout or check error is logged and lets the stop continue.
 
 The hook measures changes since the last passing check. It keeps that check's snapshot in an
