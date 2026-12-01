@@ -1,0 +1,11 @@
+' Shared look for the activity diagrams.
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam ArrowColor #444444
+skinparam ActivityBorderColor #1168BD
+skinparam ActivityBackgroundColor #EEF4FB
+skinparam ActivityDiamondBorderColor #1168BD
+skinparam ActivityDiamondBackgroundColor #FFFFFF
+skinparam NoteBackgroundColor #FFF8DC
+skinparam NoteBorderColor #B8A000

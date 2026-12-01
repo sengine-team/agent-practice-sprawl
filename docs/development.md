@@ -19,6 +19,8 @@ wheel smoke test.
 
 ## Code layout
 
+[Architecture](architecture.md) has diagrams of how these parts fit together.
+
 - `scripts/agent-practice-sprawl` is the command. `scripts/lib/agent_practice_sprawl/` holds all the logic, including
   `hook.py` for the Stop hook. The package sits under `lib/` because `scripts/agent-practice-sprawl` is the
   command's own path.

@@ -1,0 +1,31 @@
+@startuml
+!include <C4/C4_Container>
+!include names.puml
+title Agent Practice Sprawl: containers
+
+Person(developer, $developerLabel, "Installs once, then runs checks in each repository")
+System_Ext(agent, $agentLabel, "Claude Code, Codex or Grok")
+System_Ext(repo, $repoLabel, "Git working tree being measured")
+System_Ext(tools, $toolsLabel, "Pinned linters and analysers")
+
+System_Boundary(sprawl, $sprawlLabel, $link="context.svg") {
+  Container(installer, $installerLabel, "POSIX sh", "Installs the CLI with uv, builds the plugin copy and registers it with each agent on PATH")
+  Container(cli, $cliLabel, "Python 3.13 wheel, uv tool", "init, check, update, accept, plan-lint, portfolio and the other subcommands", $link="component-cli.svg")
+  Container(plugin, $pluginLabel, "Skills and hooks, Python 3", "Stop hook, generated-rules guard and three skills. Carries its own copy of the library, in agent-practice-sprawl/plugin under the user data folder")
+  ContainerDb(config, $configLabel, "TOML, committed", "Mode, source globs, module budgets and charters")
+  ContainerDb(baseline, $baselineLabel, "JSON, committed", "Last accepted value for every section and identity")
+  ContainerDb(hookstate, $hookstateLabel, "JSON and JSONL", "Last passing snapshot, remembered blocks and reports.jsonl, per repository")
+}
+
+Rel(developer, installer, "Runs sh ./install.sh")
+Rel(installer, cli, "Installs", "uv tool install")
+Rel(installer, plugin, "Builds and registers", "build-plugin, claude/codex plugin")
+Rel(developer, cli, "Runs", "shell")
+Rel(agent, plugin, "Calls on Stop and before writes", "hook JSON on stdin")
+Rel(plugin, cli, "Runs check --format json", "just recipe or bundled command")
+Rel(plugin, hookstate, "Reads and writes")
+Rel(cli, config, "Reads; init writes")
+Rel(cli, baseline, "Reads; check, update and accept write")
+Rel(cli, repo, "Lists tracked files, reads git history")
+Rel(cli, tools, "Runs", "uvx, npx")
+@enduml

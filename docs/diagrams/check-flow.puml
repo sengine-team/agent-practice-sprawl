@@ -1,0 +1,56 @@
+@startuml
+!include style.iuml
+title agent-practice-sprawl check: from config to exit code (cli.py _check)
+
+start
+:Find the repository root
+(--root, else the current folder);
+if (sprawl.toml, growth.toml or agentic-sprawl.toml\nfrom an earlier release?) then (yes)
+  :Ask for the rename in docs/cut-over.md;
+  stop
+  note right: exit 2
+endif
+if (agent-practice-sprawl.toml exists?) then (no)
+  :Say to run init;
+  stop
+  note right: exit 2
+endif
+:Load the config and
+.agent-practice-sprawl/baseline.json;
+:Measure: module lines, then run the fast
+sources in parallel (lizard, jscpd, imports,
+smells, architecture, boundaries, reuse);
+if (--full?) then (yes)
+  :Also run the full sources: history, ESLint,
+  Rust and native boundaries, API breaks, dead code;
+endif
+note right
+  A source that cannot run gives a
+  tool-unavailable warning and keeps
+  its baseline sections unchanged.
+end note
+:Follow renames since the baseline's commit
+and seed sections and modules seen for the first time;
+:Compare each section and identity with the baseline:
+a new identity or a higher value is a finding;
+:Add plan-lint, adr-lint, diff-size, budget-guard
+and config-change warnings (edits since HEAD);
+if (--no-update?) then (no)
+  :Save the baseline: lower values replace
+  higher ones and first-seen sections are seeded.
+  A regression is never written;
+endif
+:Print text, or JSON with --format json;
+if (mode = enforce and any FAIL?) then (yes)
+  :exit 1;
+  stop
+elseif (--strict and a fast source unavailable?) then (yes)
+  :Name the sources on stderr;
+  :exit 1;
+  stop
+else
+  :exit 0
+  (observe mode never blocks);
+  stop
+endif
+@enduml

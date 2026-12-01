@@ -1,0 +1,58 @@
+@startuml
+!include style.iuml
+title sh ./install.sh [~--cli-only] [~--no-register]
+
+start
+if (uv on PATH?) then (no)
+  :Say to install uv first;
+  stop
+  note right: exit 1
+endif
+:uv tool install ~--reinstall ~--python 3.13 <checkout>;
+:Run the installed agent-practice-sprawl --version
+and compare it with VERSION;
+if (Versions match?) then (no)
+  stop
+  note right: exit 1
+endif
+if (uv's bin folder on PATH?) then (no)
+  :Print: run uv tool update-shell
+  and reopen the terminal;
+endif
+if (--cli-only?) then (yes)
+  stop
+  note right: exit 0
+endif
+if (bash and jq on PATH?) then (no)
+  stop
+  note right: exit 1
+endif
+:scripts/build-plugin --out
+<data>/agent-practice-sprawl/plugin
+(<data> is XDG_DATA_HOME, else .local/share
+in the home folder);
+if (--no-register?) then (yes)
+  stop
+  note right: exit 0
+endif
+if (claude on PATH?) then (yes)
+  :Point the agent-practice-sprawl-local marketplace
+  at <plugin>/claude and install the plugin;
+else (no)
+  :Skipped Claude Code;
+endif
+if (codex on PATH?) then (yes)
+  :Point the agent-practice-sprawl-local marketplace
+  at <plugin>/codex and add the plugin;
+else (no)
+  :Skipped Codex;
+endif
+if (grok on PATH?) then (yes)
+  :Write agent-practice-sprawl-gate.json
+  into the Grok hooks folder;
+else (no)
+  :Skipped Grok;
+endif
+:Restart agent sessions to load the plugin;
+stop
+@enduml
