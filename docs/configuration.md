@@ -2,7 +2,7 @@
 kind: reference
 status: active
 created: 2026-11-28
-last_verified: 2026-11-28
+last_verified: 2026-11-30
 ---
 
 # Configure Agent Practice Sprawl
@@ -34,7 +34,16 @@ folder, a glob that matches only folders such as `plugins/*`, or a folder glob e
 such as `plugins/*/**`. The `source` and `tests` globs that `init` writes stay inside them, so
 later checks do too. A glob whose folders another glob already covers is dropped. Two globs
 where one folder holds another, such as `plugins/**` and `plugins/x/**`, are an error. Without
-`--paths`, `init` measures the whole repo.
+`--paths`, the generated `[growth].source` includes every suffix that `init` recognizes.
+For example, a Python-only repo can later add `ui/main.ts`. If no module owns
+`ui/**`, its lines count toward `unassigned`. With `--paths`, the generated globs
+use the suffixes found in each selected folder. When adding a language there,
+review the folder's source globs.
+
+Older configurations may list only the suffixes present during adoption. Keep the
+existing module budgets and baseline. Add the missing source glob within the
+intended scope, such as `plugins/x/**/*.ts`, then run
+`agent-practice-sprawl measure --json` and check `module_lines` before reviewing any budget increase.
 
 `init` makes each first-level folder a module, named after the folder; under `--paths` the
 name leads with the `--paths` folder, such as `x-hooks`. Inside a folder, these get modules of
@@ -224,6 +233,8 @@ To widen a rule, change the charter and run `agent-practice-sprawl rules generat
 decision.
 
 ## Module budgets and ceilings
+
+When a module outgrows its configured `budget_lines`, compare the added work with its charter. For a proposed increase, show the current cap, measured lines, proposed cap, and why the responsibility belongs in this module. After owner agreement, update that module’s `budget_lines` in the configuration and review the result of `agent-practice-sprawl check --no-update`. The separate ceiling below still applies.
 
 A module over 2,500 source lines gets a `module-ceiling` warning. Above 4,000 it fails
 unless the owner records a sign-off in the module's `[[module]]` table. The ceiling

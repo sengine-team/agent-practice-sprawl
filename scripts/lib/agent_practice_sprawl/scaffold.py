@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.baseline import ID_SEP
 from agent_practice_sprawl.config import APP_CONSUMER, CHARTERLESS_MODULES
-from agent_practice_sprawl.files import matches, under_docs
+from agent_practice_sprawl.files import SOURCE_SUFFIXES, matches, under_docs
 from agent_practice_sprawl.lines import TESTS_MODULE, UNASSIGNED
 from agent_practice_sprawl.scope_measure import CAPABILITY_SECTION, CONSUMER_SECTION
 
@@ -19,10 +19,6 @@ if TYPE_CHECKING:
 
     from agent_practice_sprawl.proposal import Layout
 
-SOURCE_SUFFIXES: Final = frozenset(
-    {".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"}
-    | {".c", ".h", ".cc", ".cpp", ".hpp", ".rs", ".go", ".java", ".rb", ".sh"}
-)
 BUDGET_PERCENT: Final = 115
 HYGIENE: Final = (
     '[hygiene]\nrequire_files = ["AGENTS.md"]\n'

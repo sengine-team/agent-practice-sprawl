@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import stat
 import subprocess
 import sys
@@ -113,7 +114,7 @@ def test_init_then_check_passes(repo: Path, capsys: pytest.CaptureFixture[str]) 
         in out
     )
     assert "agent-practice-sprawl *ARGS:\n" in out
-    assert "scripts/agent-practice-sprawl check {{ARGS}}" in out
+    assert "agent-practice-sprawl check {{ARGS}}" in out
     assert "just agent-practice-sprawl" in out
     text = (repo / "agent-practice-sprawl.toml").read_text(encoding="utf-8")
     assert 'name = "src"' in text
@@ -226,6 +227,67 @@ def test_unassigned_budget_catches_growth(
     (repo / "more.py").write_text("z = 1\n" * 2, encoding="utf-8")
     _, out, _ = go(capsys, "check", "--root", str(repo))
     assert "FAIL module-budget unassigned: 5 lines of budget 4" in out
+
+
+def test_unscoped_init_catches_a_later_typescript_file(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    go(capsys, "init", "--root", str(repo))
+    enforce(repo)
+    (repo / "ui").mkdir()
+    (repo / "ui" / "main.ts").write_text(
+        "export const n = 1;\n" * 100, encoding="utf-8"
+    )
+    code, out, _ = go(capsys, "check", "--no-update", "--root", str(repo))
+    assert code == 1
+    assert "FAIL module-budget unassigned: 103 lines of budget 4" in out
+
+
+def test_accept_explains_how_to_recover_from_a_module_budget(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    go(capsys, "init", "--root", str(repo))
+    code, _, err = go(
+        capsys,
+        "accept",
+        "module-budget",
+        "src",
+        "--reason",
+        REASON,
+        "--root",
+        str(repo),
+    )
+    assert code == 2
+    assert "[[module]].budget_lines" in err
+    assert "simplify the change or review and raise" in err
+    assert "agent-practice-sprawl check --no-update" in err
+    assert "docs/configuration.md#module-budgets-and-ceilings" in err
+
+
+def test_init_recipe_runs_from_another_path(
+    repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    if not shutil.which("just"):
+        pytest.skip("just is not installed")
+    _, out, _ = go(capsys, "init", "--root", str(repo))
+    recipe = out.split("justfile:\n\n", 1)[1].split("\n\n", 1)[0]
+    assert str(PLUGIN) not in recipe
+    (repo / "justfile").write_text(recipe, encoding="utf-8")
+    relocated = tmp_path / "relocated-bin"
+    relocated.mkdir()
+    (relocated / "agent-practice-sprawl").symlink_to(
+        PLUGIN / "scripts" / "agent-practice-sprawl"
+    )
+    env = {**os.environ, "PATH": f"{relocated}:{os.environ['PATH']}"}
+    done = subprocess.run(
+        ["just", "agent-practice-sprawl", "--no-update"],
+        cwd=repo,
+        env=env,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert done.returncode == 0, done.stderr
 
 
 def test_enforce_regression_exits_1(
@@ -480,7 +542,8 @@ def test_shim_is_executable_and_runs_isolated(repo: Path) -> None:
         env=os.environ,
     )
     assert done.returncode == 0, done.stderr
-    assert str(PLUGIN / "scripts" / "agent-practice-sprawl") in done.stdout
+    assert "agent-practice-sprawl check {{ARGS}}" in done.stdout
+    assert str(shim) not in done.stdout
 
 
 def test_strict_with_unavailable_source_exits_1_and_names_it(

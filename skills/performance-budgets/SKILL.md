@@ -73,7 +73,7 @@ from thumbnail_work import measure
 
 
 def test_each_image_decodes_once():
-    assert all(n <= 1 for n in measure().values())
+    assert measure() == {f"decode.photo-{i}.jpg": 1 for i in range(5)}
 ```
 
 ## Count the work per key (Vitest)
@@ -104,7 +104,9 @@ import { loadConfig } from "../../src/configLoader";
 
 test("each config file is parsed once", async () => {
   const counts = await measure(parseFile, loadConfig);
-  expect(Object.values(counts).every((n) => n <= 1)).toBe(true);
+  expect(counts).toEqual(Object.fromEntries(
+    Array.from({ length: 5 }, (_, i) => [`parse.site-${i}.yaml`, 1]),
+  ));
 });
 ```
 
@@ -124,6 +126,24 @@ measure(parseFile, loadConfig)
 
 The budget command is the script, not the test runner, because Vitest prints its summary
 after the test's own output.
+
+## Decide which counts to keep separate
+
+A preview starts at three hashes and four reads. A proposed change uses five hashes
+and two reads. A single operations counter reads seven on both runs. Keep separate
+keys when the operations have different costs or can change independently. This
+takes two counters, but the comparison identifies the extra hashing. In the perf
+test, `preview.hashes` fails and its baseline stays at three. The baseline for
+`preview.reads` drops to two.
+
+For the cache examples above, start with a cold cache and five distinct inputs.
+The thumbnail example uses basenames because all five files share a directory.
+If the workload includes both `draft/cover.jpg` and `final/cover.jpg`, count by
+relative path. Two decodes under a single `cover.jpg` key would look the same
+whether the program decoded each image once or decoded only the first one twice.
+Check the keys as well as their counts. An empty result can mean the workload
+skipped the expensive path entirely. For a warm-cache test, populate the cache
+before starting the counter and check that every request still returns its result.
 
 ## Count queries
 
@@ -187,6 +207,33 @@ seeds, and `FAIL` or `WARN` before each finding. A `wall` value is shown in micr
 that vanishes from a `count` budget's output fails ("missing from this run"), a new key warns and
 is seeded, and baseline entries of a budget removed from `agent-practice-sprawl.toml` warn and stay until you
 delete them.
+
+## Recover when one budget cannot run
+
+Use `perf --no-update` while diagnosing a failed measurement. A plain `perf`
+can tighten the baseline for a budget that completed even when another budget
+made the command exit 1.
+
+Suppose an enforce-mode repo has two seeded budgets. The `preview` count
+command emits `{"hashes": 5}`, and `assets` measures eight bytes under
+`assets/**`. The next run needs only three hashes, but the assets directory
+is temporarily missing. The choice is whether to record the improvement now
+or wait for a complete measurement.
+
+| Command in the repository | Exit | Saved hashes | Saved bytes |
+| --- | --- | --- | --- |
+| `agent-practice-sprawl perf --no-update` with assets missing | 1 | 5 | 8 |
+| `agent-practice-sprawl perf` with assets still missing | 1 | 3 | 8 |
+| Restore the eight bytes and run `agent-practice-sprawl perf --no-update` | 0 | 3 | 8 |
+| Increase the measured hashes to four and repeat the last check | 1 | 3 | 8 |
+
+Read the rows in order. Both failed runs with missing assets report
+`perf assets: tool unavailable`. The old eight-byte entry is the last
+successful measurement. If the plain command already ran, inspect
+`git diff -- .agent-practice-sprawl/baseline.json` before committing.
+Restore the input, then rerun all budgets with `--no-update`. Keep the tighter
+count if the same workload still completes in three hashes. Four hashes now
+exceed that saved limit even though they fit under the original five.
 
 ## Why wall-clock time only warns
 

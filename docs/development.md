@@ -70,7 +70,7 @@ wheel smoke test.
 ## Release artifacts
 
 `VERSION` records the release number. The wheel includes the CLI, rules, and measurement
-helpers. Build agent plugin packages separately from the tagged checkout with
+helpers. Build agent plugin packages separately from the same checkout with
 `scripts/build-plugin`. [Agent plugin installation](agent-plugin.md)
 
 ## Agent Index

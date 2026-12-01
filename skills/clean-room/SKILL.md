@@ -8,7 +8,8 @@ description: Use when a needed library's license rules out copying or vendoring,
 A clean room builds a feature that behaves like an existing project without using that project's
 code. Use it when the license rules out copying or vendoring (GPL, AGPL, source-available terms), or
 when the owner wants a rewrite from public documentation. The result is only trustworthy if the
-comparison in step 3 runs and comes back empty.
+comparison in step 3 runs and leaves no unresolved cross-tree matches or notices, or the
+configuration-only exception below applies.
 
 No model can prove it never saw the upstream code in training. Keeping the agents away from the
 source lowers the risk, and it does not remove it. That is why step 3 is required.
@@ -22,6 +23,15 @@ links to source files, it notes that it did not follow the link.
 
 The spec describes what the feature does: inputs, outputs, thresholds, defaults, error cases. It
 does not describe how the upstream code does it.
+
+For example, suppose the documented interface takes counts from the last line of
+a command's standard output. Give the implementer two observations. When the
+command prints `warming up` followed by `{"a": 3, "b": 0}` and exits successfully,
+the result includes both keys, including the zero. When it prints `{"a": 1}`
+followed by `not json at all`, the measurement is unavailable. Reading the last
+valid JSON object would tolerate trailing chatter, but it would also accept an
+earlier, possibly incomplete measurement. Specify the final-line rule and leave
+the choice of JSON parser to the implementer.
 
 ## Step 2: Build from the spec alone
 
@@ -55,6 +65,22 @@ block; those are not copying, so leave them out. A license notice or foreign cop
 ScanCode also counts. Rewrite the matching code from the spec, then run step 3 again until nothing
 matches. Do not argue a cross-pair match away as a coincidence or as the only natural way to write
 it.
+
+### Decide which finding needs a rewrite
+
+The repository's jscpd fixture reports an eight-line match between
+`/sample-root/src/a.py` and `/sample-root/src/b.py`. If `/sample-root` is our tree,
+both ends belong to us. Keep the raw report and count zero cross-tree matches for
+that pair. If the second path instead resolves into the upstream checkout, send
+the implementer only our path and lines 1–8. A rewrite costs another comparison
+run and keeps the upstream fragment out of the implementer's context.
+
+Check notices separately. In the two-file ScanCode fixture, `smoke/a.py` has a
+copyright line at line 1 and an MIT notice at line 2. `smoke/b.py` has neither.
+Even with zero cross-tree matches, the first file needs a provenance check.
+Preserve the notices and the report while investigating. If the file contains
+upstream material, replace the affected implementation from the spec and rescan.
+Deleting a notice would leave the provenance question unanswered.
 
 ## Step 4: Keep the record next to the code
 

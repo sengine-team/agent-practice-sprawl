@@ -87,7 +87,7 @@ stage_plugin() { # stage_plugin DEST
 	copy_tree "$ROOT/rules" "$dest/rules"
 	copy_tree "$ROOT/tools" "$dest/tools"
 	cp -- "$ROOT/README.md" "$dest/README.md"
-	cp -- "$ROOT/LICENSE" "$dest/LICENSE"
+	cp -- "$ROOT/LICENSE" "$ROOT/NOTICE" "$dest/"
 	printf '%s\n' "$version" >"$dest/VERSION"
 	find "$dest" -type d -exec chmod 0755 {} +
 	find "$dest" -type f -exec chmod 0644 {} +

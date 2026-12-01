@@ -19,6 +19,29 @@ TEST_GLOBS: Final = (
     "**/*.test.*",
     "**/*.spec.*",
 )
+SOURCE_SUFFIXES: Final = frozenset(
+    {
+        ".c",
+        ".cc",
+        ".cjs",
+        ".cpp",
+        ".cts",
+        ".go",
+        ".h",
+        ".hpp",
+        ".java",
+        ".js",
+        ".jsx",
+        ".mjs",
+        ".mts",
+        ".py",
+        ".rb",
+        ".rs",
+        ".sh",
+        ".ts",
+        ".tsx",
+    }
+)
 
 
 def relative_posix(name: str, root: Path) -> str:

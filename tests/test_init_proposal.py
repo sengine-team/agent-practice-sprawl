@@ -12,7 +12,7 @@ import pytest
 from agent_practice_sprawl.baseline import load_baseline
 from agent_practice_sprawl.cli import main
 from agent_practice_sprawl.config import load_config, parse_config
-from agent_practice_sprawl.files import TEST_GLOBS
+from agent_practice_sprawl.files import SOURCE_SUFFIXES, TEST_GLOBS
 from agent_practice_sprawl.graph import python_packages
 from agent_practice_sprawl.lines import module_of
 from agent_practice_sprawl.proposal import (
@@ -317,12 +317,12 @@ def test_init_paths_takes_a_wildcard_folder(
     assert cfg.source == ("plugins/*/**/*.py", "plugins/*/**/*.sh")
 
 
-def test_init_without_paths_is_unchanged(
+def test_unscoped_init_covers_every_supported_source_suffix(
     monorepo: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert run(capsys, "init", "--root", str(monorepo))[0] == 0
     cfg = load_config(monorepo)
-    assert cfg.source == ("**/*.py", "**/*.sh")
+    assert cfg.source == tuple(f"**/*{suffix}" for suffix in sorted(SOURCE_SUFFIXES))
     assert cfg.tests == TEST_GLOBS
 
 

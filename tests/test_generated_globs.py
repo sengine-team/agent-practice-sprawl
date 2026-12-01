@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 from agent_practice_sprawl.cli import main
 from agent_practice_sprawl.config import load_config
-from agent_practice_sprawl.files import tracked_files
+from agent_practice_sprawl.files import SOURCE_SUFFIXES, tracked_files
 from agent_practice_sprawl.measure import measure
 
 if TYPE_CHECKING:
@@ -55,7 +55,7 @@ def test_init_proposes_generated_globs_for_what_it_finds(
     assert cfg.vendor == ()
     assert "generated" in out
     assert "dist/**" in out
-    assert cfg.source == ("**/*.tsx",)
+    assert cfg.source == tuple(f"**/*{suffix}" for suffix in sorted(SOURCE_SUFFIXES))
 
 
 def test_init_proposes_vendor_globs_only_when_a_file_matches(
@@ -73,16 +73,6 @@ def test_check_counts_no_large_file_in_docs_or_generated(
 ) -> None:
     root = git_repo(sample_generated_files())
     assert run(capsys, "init", "--root", str(root))[0] == 0
-    # The owner widens the source globs; docs/ still needs its own glob.
-    wide = (
-        (root / "agent-practice-sprawl.toml")
-        .read_text(encoding="utf-8")
-        .replace(
-            'source = ["**/*.tsx"]',
-            'source = ["**/*.tsx", "**/*.jsx", "**/*.ts", "**/*.js"]',
-        )
-    )
-    (root / "agent-practice-sprawl.toml").write_text(wide, encoding="utf-8")
     cfg = load_config(root)
     assert tracked_files(root, cfg) == ["src/app.tsx"]
     assert measure(root, cfg).large_files == {}

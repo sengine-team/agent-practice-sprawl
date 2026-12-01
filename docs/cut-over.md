@@ -12,9 +12,7 @@ migration on its own.
 
 ## Install the renamed CLI
 
-Follow the [installation guide](installation.md) from a revision that contains
-`scripts/agent-practice-sprawl`. Run `agent-practice-sprawl --version` to verify the install,
-then run `agent-practice-sprawl warm` to cache the parser grammars.
+Follow the [installation guide](installation.md) to install the current CLI. Run `agent-practice-sprawl --version` to verify it and `agent-practice-sprawl warm` to cache the parser grammars. Keep the checkout in a stable location if it also supplies your agent plugin.
 
 ## Move configuration and state
 

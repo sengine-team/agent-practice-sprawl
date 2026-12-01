@@ -82,9 +82,7 @@ git clone https://github.com/sengine-team/agent-practice-sprawl.git
 cd agent-practice-sprawl
 ```
 
-Use a dedicated checkout of a tested revision that includes
-`scripts/agent-practice-sprawl`. Tags `v0.1.0` and `v0.2.0` predate Agent Practice Sprawl
-and still build their original commands.
+For a release install, use a dedicated checkout of a tag that includes `scripts/agent-practice-sprawl`. Tags `v0.1.0` and `v0.2.0` build their original commands. On Linux, macOS, or WSL, keep the release checkout at `~/.local/share/agent-practice-sprawl/<version>`. Between releases, check out the exact commit your team has tested before building.
 
 From the checkout root, use a fresh output directory so it contains a single wheel.
 

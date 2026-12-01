@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import datetime
 import json
-import shlex
 import subprocess
 import sys
 from dataclasses import replace
@@ -370,6 +369,14 @@ def _accept(args: argparse.Namespace) -> int:
     loaded = load_baseline(root)
     section: str = args.section
     identity: str | None = args.identity
+    if section == "module-budget":
+        raise CliError(
+            "module-budget comes from [[module]].budget_lines in "
+            "agent-practice-sprawl.toml; simplify the change or review and raise "
+            "that module's configured budget with the owner. Rerun "
+            "agent-practice-sprawl check --no-update. See the Sprawl checkout's "
+            "docs/configuration.md#module-budgets-and-ceilings"
+        )
     if identity is None and section != EXCEPTION_SECTION:
         raise CliError(f"accept {section} needs an identity")
     if section == PERF_SECTION and identity is not None:
@@ -522,7 +529,7 @@ def _init(args: argparse.Namespace) -> int:
         f"unavailable sources: {', '.join(sorted(m.unavailable)) or 'none'}\n"
         "each module's charter lists what init detected; write its owns line\n"
         f"{skipped}{_init_notes(m, missing, later, layout)}\n"
-        + snippets(shlex.quote(str(SHIM)))
+        + snippets("agent-practice-sprawl")
         + COMMIT_STEP
     )
     return EXIT_OK

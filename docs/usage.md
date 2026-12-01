@@ -1,12 +1,12 @@
 ---
 kind: reference
 status: active
-last_verified: 2026-11-28
+last_verified: 2026-11-30
 ---
 
 # Use Agent Practice Sprawl in a repository
 
-Run `agent-practice-sprawl init` once to capture a baseline, then run `agent-practice-sprawl check` as the code changes. Follow the [checkout instructions](../README.md).
+Run `agent-practice-sprawl init` once to capture a baseline, then run `agent-practice-sprawl check` as the code changes. Follow the [installation guide](installation.md).
 
 ## Agent Index
 
@@ -27,7 +27,7 @@ git commit -m "Add Agent Practice Sprawl configuration and baseline"
 agent-practice-sprawl check --no-update
 ```
 
-`init` creates `agent-practice-sprawl.toml` in observe mode and measures the first baseline.
+`init` creates `agent-practice-sprawl.toml` in observe mode and measures the first baseline. Review the source globs before committing, especially if you used `--paths`. When you add a new language or top-level folder, use `agent-practice-sprawl measure --json` to see which module gained its lines. [Source coverage and module ownership](configuration.md#init-can-measure-part-of-a-monorepo)
 
 If a measurement source is unavailable, `init` still writes both files and reports which sources it skipped. The first `check` that can run a skipped source seeds its sections. Slow sources require `check --full`.
 
@@ -45,26 +45,27 @@ Use `agent-practice-sprawl check --no-update` to report findings while preservin
 | `1` | Enforce mode finds a regression, or `--strict` detects an unavailable fast source. |
 | `2` | A configuration or usage error prevents the check. |
 
-Run `agent-practice-sprawl update` when you want to tighten the baseline after improvements. A plain `agent-practice-sprawl check` also tightens it. Review and commit the changes to `.agent-practice-sprawl/baseline.json`. To raise a baseline value for an accepted regression, use `agent-practice-sprawl accept` with the section and identity of the finding and a distinct reason of at least five words.
+Run `agent-practice-sprawl update` when you want to tighten the baseline after improvements. A plain `agent-practice-sprawl check` also tightens it. Review and commit the changes to `.agent-practice-sprawl/baseline.json`.
 
 ```bash
 agent-practice-sprawl check --full --no-update
 agent-practice-sprawl update
-agent-practice-sprawl accept "$section" "$identity" --reason "Describe why this regression is accepted"
 ```
+
+Read the finding kind before choosing a remedy.
+
+- **Function complexity.** A `functions` finding for `src/a.py::f` identifies one function. Simplify it first. If the team accepts its measured complexity, record the decision with a distinct reason of at least five words. For example, `agent-practice-sprawl accept functions 'src/a.py::f' --reason 'Each input format needs independent validation'` records that function's current value. Review the baseline diff and rerun the check.
+- **Module size.** A finding such as `FAIL module-budget app: 51 lines of budget 2` refers to the configured cap for `app`. Review the added lines against the module's charter. Remove duplication or move work to the module that owns it. If the work belongs here and needs more room, ask the owner to review a specific increase to `budget_lines`. Rerun `check --no-update` against the proposed change. [Module budget review](configuration.md#module-budgets-and-ceilings)
 
 Use `agent-practice-sprawl --help` to list commands and `agent-practice-sprawl check --help` to list check options. The [Agent Practice Sprawl skill](../skills/agent-practice-sprawl/SKILL.md) lists the commands and findings.
 
 ## Preview Markdown cleanup
 
-Run `agent-practice-sprawl doc-sprawl` to list empty or identical Markdown files.
-Add `--agent-practice-docs` to run an Agent Practice Docs JSON cleanup preview.
-Delegation requires `agent-practice-docs.toml` and the `agent-practice-docs` command
-on PATH. The preview leaves the files in place.
+Run `agent-practice-sprawl doc-sprawl` to list Markdown files and flag empty files and exact duplicates. Run `agent-practice-sprawl doc-sprawl --agent-practice-docs` to delegate a JSON dry run to Agent Practice Docs. The repository needs `agent-practice-docs.toml` and the `agent-practice-docs` command on PATH. Both previews leave the files in place. If the delegated preview reports a symlink error, run plain `agent-practice-sprawl doc-sprawl` for the local inventory.
 
 ## Add an optional `just` recipe
 
-The CLI runs directly. If the repository already uses `just`, put this recipe in its justfile and keep `agent-practice-sprawl` on `PATH`. The [agent plugin](agent-plugin.md) can use this recipe for its Stop hook.
+If the repository uses `just`, copy the recipe printed by `init` into its justfile. Each contributor and CI runner needs `agent-practice-sprawl` on `PATH`. If an older recipe contains an absolute checkout path, replace that command with the one below. The pre-commit hook and the [agent plugin](agent-plugin.md) can both call the same recipe.
 
 ```just
 agent-practice-sprawl *ARGS:
@@ -77,4 +78,4 @@ just agent-practice-sprawl --no-update
 
 ## Upgrade the installed CLI
 
-Follow the [migration guide](cut-over.md) to move an existing configuration and baseline.
+Update your Agent Practice Sprawl checkout to the revision you want, then repeat the [installation steps](installation.md). Follow the [migration guide](cut-over.md) to move an existing configuration and baseline.

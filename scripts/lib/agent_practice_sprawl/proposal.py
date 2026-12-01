@@ -18,7 +18,7 @@ from functools import partial
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Final
 
-from agent_practice_sprawl.files import matches
+from agent_practice_sprawl.files import SOURCE_SUFFIXES, matches
 from agent_practice_sprawl.lines import TESTS_MODULE, UNASSIGNED
 
 if TYPE_CHECKING:
@@ -75,12 +75,12 @@ class PathScope:
         return best
 
     def source_globs(self, paths: Sequence[str]) -> list[str]:
-        """One glob per folder and source suffix found there, sorted."""
+        """Return source globs for the whole repo or suffixes found in scoped folders."""
+        if not self.prefixes:
+            return [f"**/*{suffix}" for suffix in sorted(SOURCE_SUFFIXES)]
         found: set[str] = set()
         for path in paths:
             suffix = PurePosixPath(path).suffix
-            if not self.prefixes:
-                found.add(f"**/*{suffix}")
             found.update(
                 f"{prefix}/**/*{suffix}"
                 for prefix in self.prefixes
