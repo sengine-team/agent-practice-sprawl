@@ -129,8 +129,8 @@ paths = [
     "scripts/lib/agent_practice_sprawl/sources.py",
     "scripts/lib/agent_practice_sprawl/unparsed.py",
 ]
-budget_lines = 2018
-reason = "Check runner after the 2026-12-01 diff-size split: sources, measure, seeding, compare, repo checks, and the unparsed-file baseline repair moved out of smells_python. Budget is current size plus 15%."
+budget_lines = 2000
+reason = "Check runner after the 2026-12-01 diff-size split: sources, measure, seeding, compare, repo checks, and the unparsed-file baseline repair moved out of smells_python. Budget is current size plus 15%, capped at 2000 so no source module passes 2000 lines."
 owns = "Runs a check: measures every source, seeds new sections and compares the result with the baseline."
 capabilities = ["subprocess"]
 consumers = ["agent-practice-sprawl", "agent_practice_sprawl.hook", "agent_practice_sprawl.reuse"]
