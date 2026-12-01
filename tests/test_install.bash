@@ -23,7 +23,7 @@ echo "uv \$*" >>"$dir/log"
 case "\$1 \$2" in
 "tool install") printf '#!/bin/sh\necho "agent-practice-sprawl $version"\n' >"$dir/uvbin/agent-practice-sprawl"
 	chmod +x "$dir/uvbin/agent-practice-sprawl" ;;
-"tool dir") echo "$dir/uvbin" ;;
+"tool dir") echo "$dir/stubs/../uvbin" ;;
 esac
 EOF
 	# The claude stub keeps the registered marketplace path in DIR/claude-path.
@@ -82,6 +82,7 @@ for shell in "${shells[@]}"; do
 	printf '%s' /old/claude >"$dir/claude-path"
 	printf '%s' /old/codex >"$dir/codex-path"
 	runner || fail "$shell: first install failed: $(cat "$dir/out")"
+	if grep -q 'update-shell' "$dir/out"; then fail "$shell: PATH warning for a bin folder already on PATH"; fi
 	test -f "$plugin/claude/plugins/agent-practice-sprawl/.claude-plugin/plugin.json" ||
 		fail "$shell: no Claude plugin copy"
 	test -f "$plugin/codex/.agents/plugins/marketplace.json" || fail "$shell: no Codex marketplace"

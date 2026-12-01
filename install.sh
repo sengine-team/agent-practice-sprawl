@@ -49,6 +49,8 @@ version=$(cat "$root/VERSION") || die 'cannot read VERSION'
 
 uv tool install --reinstall --python 3.13 "$root" || die 'uv tool install failed'
 bin=$(uv tool dir --bin) || die 'uv tool dir failed'
+# uv can report a path such as ~/.local/share/../bin; resolve it to match PATH entries.
+bin=$(CDPATH='' cd -P "$bin" && pwd -P) || die "cannot open $bin"
 actual=$("$bin/agent-practice-sprawl" --version) || die 'the installed CLI did not run'
 [ "$actual" = "agent-practice-sprawl $version" ] || die "unexpected installed version: $actual"
 printf 'Installed %s in %s\n' "$actual" "$bin"
