@@ -1,63 +1,252 @@
 ---
 kind: reference
 status: active
-last_verified: 2026-11-30
+last_verified: 2026-12-01
 ---
 
 # Use Agent Practice Sprawl in a repository
 
-Run `agent-practice-sprawl init` once to capture a baseline, then run `agent-practice-sprawl check` as the code changes. Follow the [installation guide](installation.md).
+Run `agent-practice-sprawl init` once per repository, commit what it writes, then run `agent-practice-sprawl check --no-update` after each change. Each section below is one task. The output shown came from running these commands on a small Python repository with version 0.2.0. [Install the command](installation.md) first.
 
 ## Agent Index
 
 - **Kind:** reference
 - **Status:** active
-- **Read when:** setting up Agent Practice Sprawl in a repository, running checks, or migrating from growth-check.
-- **Search terms:** agent-practice-sprawl, init, check, update, accept, baseline, observe, enforce, growth-check, just
+- **Read when:** setting up Agent Practice Sprawl in a repository, running checks, handling a finding, choosing observe or enforce mode, turning on the Stop hook, linting a plan, or running the portfolio scan.
+- **Search terms:** agent-practice-sprawl, init, check, update, accept, baseline, observe, enforce, exit codes, Stop hook, opt-in marker, plan-lint, portfolio, doc-sprawl, just
 
-## Set up the first baseline
+## Adopt Sprawl in a repository
 
-Run these commands from the repository root. You can also pass `--root /path/to/repo` from another directory.
+Run these from the repository root. Every command that works on one repository also takes `--root /path/to/repo`.
 
-```bash
-agent-practice-sprawl init
-git add agent-practice-sprawl.toml .agent-practice-sprawl/baseline.json
-git diff --cached
-git commit -m "Add Agent Practice Sprawl configuration and baseline"
-agent-practice-sprawl check --no-update
+1. Write the config and the first baseline:
+
+   ```console
+   $ agent-practice-sprawl init
+   wrote agent-practice-sprawl.toml and .agent-practice-sprawl/baseline.json in observe mode
+   unavailable sources: none
+   each module's charter lists what init detected; write its owns line
+   ```
+
+   `init` then prints a `just` recipe and a pre-commit hook you can copy, described [below](#add-an-optional-just-recipe). It sets each module's `budget_lines` to its current size plus 15%. Pass `--paths 'plugins/x/**'` to measure only part of a monorepo, as [Configuration](configuration.md#init-can-measure-part-of-a-monorepo) explains.
+
+2. Review `agent-practice-sprawl.toml`. Check the `source` globs and the `[[module]]` list, and write one sentence in each module's `owns` line saying what that module is for.
+
+3. Commit both files. Config changes are reported as `config-change` warnings until they are committed.
+
+   ```sh
+   git add agent-practice-sprawl.toml .agent-practice-sprawl
+   git commit -m "Add agent-practice-sprawl limits and baseline"
+   ```
+
+4. Run the first check:
+
+   ```console
+   $ agent-practice-sprawl check --no-update
+   FAIL hygiene missing AGENTS.md: hygiene item failed
+   WARN graph-coverage python: 2 Python files not in any package; imports between them are not checked
+   WARN no-charter src: owns is empty; the owner writes the module's one job in agent-practice-sprawl.toml
+   INFO plan-lint: linted plans changed since 99cc411 (main)
+   INFO unpushed-commits check skipped: no remote
+   1 fail, 2 warn (observe: not blocking)
+   ```
+
+   A first check often reports setup gaps like these. Here, adding `AGENTS.md`, adding `src/app/__init__.py` and filling in `owns` cleared all three. Fix or accept them before you turn on enforce mode.
+
+If a measuring tool is not available, `init` still writes both files and names the skipped sources. The first `check` that can run a skipped source seeds its sections. Slow sources need `check --full`.
+
+## Run the daily check
+
+Run `check --no-update` after each change. It reports findings and leaves the baseline alone.
+
+```console
+$ agent-practice-sprawl check --no-update
+INFO plan-lint: linted plans changed since 52ec75c (main)
+INFO unpushed-commits check skipped: no remote
+0 fail, 0 warn (observe: not blocking)
 ```
 
-`init` creates `agent-practice-sprawl.toml` in observe mode and measures the first baseline. Review the source globs before committing, especially if you used `--paths`. When you add a new language or top-level folder, use `agent-practice-sprawl measure --json` to see which module gained its lines. [Source coverage and module ownership](configuration.md#init-can-measure-part-of-a-monorepo)
-
-If a measurement source is unavailable, `init` still writes both files and reports which sources it skipped. The first `check` that can run a skipped source seeds its sections. Slow sources require `check --full`.
-
-Ruff, pydoclint, and complexipy can skip individual files they cannot parse. An INFO line names each skipped file and its tool. The baseline keeps a file's existing entries for a smell when every Python tool that measures that smell skips the file.
-
-For a repository with an existing configuration, start at `check`. See the [configuration reference](configuration.md) for module charters and limiting a monorepo to selected paths.
-
-## Run checks and maintain the baseline
-
-Use `agent-practice-sprawl check --no-update` to report findings while preserving the baseline. Use `--full` to add slower sources, `--format json` for automation, and `--strict` to fail if a fast measurement source is unavailable or times out. Choose the options appropriate to the check you want to run. See the [checks reference](checks.md).
+| Option | Effect |
+| --- | --- |
+| `--no-update` | Report only. Without it, `check` also lowers the baseline where values improved. |
+| `--full` | Also run the slow sources: history, ESLint, Rust and native boundaries, API breaks and dead code. |
+| `--strict` | Exit 1 when a fast measuring tool is unavailable or times out, in any mode. Use it in CI. |
+| `--format json` | Print the findings and the full measurement as JSON. |
+| `--verbose` | Also print each source's runtime. |
 
 | `check` exit code | Meaning |
 | --- | --- |
-| `0` | The check passes, or observe mode reports findings. |
-| `1` | Enforce mode finds a regression, or `--strict` detects an unavailable fast source. |
-| `2` | A configuration or usage error prevents the check. |
+| `0` | No `FAIL`, or observe mode. Observe mode exits 0 even with failures. |
+| `1` | Enforce mode found a `FAIL`, or `--strict` found an unavailable fast source. |
+| `2` | A config or usage error stopped the check, such as a missing config or an old config name. |
 
-Run `agent-practice-sprawl update` when you want to tighten the baseline after improvements. A plain `agent-practice-sprawl check` also tightens it. Review and commit the changes to `.agent-practice-sprawl/baseline.json`.
+Each line of output is `SEVERITY kind identity: detail`. `FAIL` and `WARN` are findings. `INFO` lines are notes. The last line counts the findings and names the mode. The [checks reference](checks.md) explains every kind.
 
-```bash
-agent-practice-sprawl check --full --no-update
-agent-practice-sprawl update
+## Handle a FAIL
+
+A `FAIL` means a value went above its baseline or its limit. Fix it if you can. Accept it only when the team agrees the new value is right.
+
+```console
+$ agent-practice-sprawl check --no-update
+FAIL functions src/app/core.py::grade: cyclomatic 16 (baseline none, limit 15)
+FAIL module-budget src: 47 lines of budget 17
+WARN smell-too-many-returns src/app/core.py::grade: 1 place (baseline none). Fix: Merge exit points or split the function.
+INFO plan-lint: linted plans changed since 52ec75c (origin/HEAD)
+INFO unpushed-commits check skipped: no upstream for demo
+2 fail, 1 warn (observe: not blocking)
 ```
 
-Read the finding kind before choosing a remedy.
+Work through each finding by its kind:
 
-- **Function complexity.** A `functions` finding for `src/a.py::f` identifies one function. Simplify it first. If the team accepts its measured complexity, record the decision with a distinct reason of at least five words. For example, `agent-practice-sprawl accept functions 'src/a.py::f' --reason 'Each input format needs independent validation'` records that function's current value. Review the baseline diff and rerun the check.
-- **Module size.** A finding such as `FAIL module-budget app: 51 lines of budget 2` refers to the configured cap for `app`. Review the added lines against the module's charter. Remove duplication or move work to the module that owns it. If the work belongs here and needs more room, ask the owner to review a specific increase to `budget_lines`. Rerun `check --no-update` against the proposed change. [Module budget review](configuration.md#module-budgets-and-ceilings)
+- **`functions`** names one function, here `grade` with cyclomatic complexity 16 against a limit of 15. Split or simplify it. If the team accepts the complexity, accept that one value with a reason, as in the next section.
+- **`module-budget`** compares a module's lines with its `budget_lines`. `accept` refuses this kind. Remove duplication, or move the work to the module that owns it. If the work belongs here, ask the owner to raise `budget_lines` in `agent-practice-sprawl.toml`. [Module budgets and ceilings](configuration.md#module-budgets-and-ceilings) explains the limits on raising it.
+- **`smell-*`** counts places where a catalogue smell appears in a function. The `Fix:` text says what to do. Smells start as warnings.
+- **`edges`**, **`boundary`** and other import findings mean an import crossed a module boundary. Remove the import, or record a dated exception as [Configuration](configuration.md#a-crossing-import-can-be-a-dated-exception) describes.
+- **`hygiene`** means a required file or setting is missing, such as `AGENTS.md`. Add it.
+- **`tool-unavailable`** means a measuring tool could not run. It is never a pass. Run `agent-practice-sprawl warm` with network access and check `uvx` and `npx`.
+- **`config-change`** warns about every edit to the config or the baseline since `HEAD`, so a reviewer sees a raised limit. Commit the edit with the change it supports.
 
-Use `agent-practice-sprawl --help` to list commands and `agent-practice-sprawl check --help` to list check options. The [Agent Practice Sprawl skill](../skills/agent-practice-sprawl/SKILL.md) lists the commands and findings.
+Rerun `check --no-update` after each fix.
+
+## Accept a regression or record an improvement
+
+Two commands write the baseline on purpose. `accept` lets one value rise. `update` only lowers values.
+
+| Command | Writes | Use it when |
+| --- | --- | --- |
+| `accept <section> <identity> --reason '<at least 5 words>'` | The current value of one identity, with today's date and your reason | The team agrees a higher value is right. |
+| `accept exceptions --reason '...'` | Every new `[[exception]]` entry. Only this section can omit the identity. | You are recording a batch of reviewed exceptions. |
+| `update` | Lower values where the code improved, and newly seen sections | You fixed something and want to stop it slipping back. |
+| `check`, without `--no-update` | The same as `update`, plus a report | You want both in one step. |
+
+Accepting a function's complexity:
+
+```console
+$ agent-practice-sprawl accept functions 'src/app/core.py::grade' --reason 'short'
+agent-practice-sprawl: error: the reason needs at least 5 words
+$ agent-practice-sprawl accept functions 'src/app/core.py::grade' --reason 'Grade bands follow the published school table'
+accepted functions src/app/core.py::grade: value 16, 2026-12-01, reason: Grade bands follow the published school table
+```
+
+`accept` runs the full measurement, slow sources included, so it can take longer than `check`. The baseline now holds the value, the date and the reason. The next check shows a `config-change` warning for it until you commit:
+
+```console
+WARN config-change baseline:functions/src/app/core.py::grade: none -> 16
+```
+
+Recording an improvement after `grade` dropped back to complexity 15:
+
+```console
+$ agent-practice-sprawl update
+baseline tightened
+```
+
+`git diff .agent-practice-sprawl` shows the accepted entry for `grade` removed, because it is no longer over the limit. Review the baseline diff and commit it with the code.
+
+## Choose observe or enforce mode
+
+The `mode` key in the `[growth]` table decides whether a `FAIL` blocks.
+
+| Mode | `check` with a `FAIL` | Stop hook with a `FAIL` |
+| --- | --- | --- |
+| `observe`, which `init` writes | Prints `(observe: not blocking)` and exits 0 | Prints a summary and lets the agent stop |
+| `enforce` | Prints `(enforce: blocking)` and exits 1 | Blocks the stop once per working-tree state |
+
+Start in observe mode. Switch when the team agrees on the limits and the check is clean:
+
+```toml
+[growth]
+mode = "enforce"
+```
+
+The switch shows up as `WARN config-change growth.mode: "observe" -> "enforce"` until it is committed. `--strict` is separate from the mode: it makes an unavailable tool exit 1 in either mode.
+
+## Gate an agent's turn with the Stop hook
+
+The plugin's Stop hook runs `check` when an agent finishes a turn. It runs only in repositories that opt in with an untracked marker file:
+
+```sh
+mkdir -p .claude
+touch .claude/agent-practice-sprawl-gate.local
+echo '/.claude/agent-practice-sprawl-gate.local' >> "$(git rev-parse --git-path info/exclude)"
+git check-ignore .claude/agent-practice-sprawl-gate.local
+```
+
+The last command prints the marker's path when Git ignores it. The hook refuses to run if the marker is tracked.
+
+In enforce mode, a failing check blocks the agent's first stop and tells it what to fix:
+
+```text
+FAIL module-budget src: 47 lines of budget 20
+1 fail, 0 warn (enforce: blocking). The warnings are in ~/.local/state/agent-practice-sprawl/docs-trial-0b8d680b/reports.jsonl.
+Fix each FAIL, or run .../scripts/agent-practice-sprawl accept <section> <identity> --reason '<at least 5 words>' if the owner would agree.
+```
+
+A second stop with the same working tree goes through, and the hook logs the failures as unresolved:
+
+```text
+agent-practice-sprawl: 1 fail still unresolved after one block. See ~/.local/state/agent-practice-sprawl/docs-trial-0b8d680b/reports.jsonl
+```
+
+For a `module-budget` failure the right answer is still a smaller change or a reviewed budget, since `accept` refuses that kind.
+
+The hook skips the check when the tree has not changed since its last run. It runs without `--no-update`, so a passing check can lower the baseline. The [agent plugin guide](agent-plugin.md) covers the time limit, the state folder and the generated-rules guard. [Architecture](architecture.md#what-the-stop-hook-does) shows the whole flow.
+
+## Lint a plan before you build it
+
+`plan-lint` checks plan files in `docs/**/plans/*.md` that changed on your branch. `check` runs the same lint, so a bad plan is also a `plan` finding. A plan needs a `## Complexity budget` table and a `## Library search` section.
+
+```console
+$ agent-practice-sprawl plan-lint
+plan-lint: linted plans changed since f6dc491 (main)
+docs/plans/2026-12-01-grading-export.md: missing "## Complexity budget"
+docs/plans/2026-12-01-grading-export.md: missing "## Library search"
+```
+
+The table needs these exact columns and rows:
+
+```markdown
+## Complexity budget
+
+| Item | Budget | Planned | Over by | Reason |
+| --- | --- | --- | --- | --- |
+| New modules or packages | 3 | 0 | 0 | |
+| New external services or daemons | 0 | 0 | 0 | |
+| New protocols or wire formats | 0 | 0 | 0 | |
+| New abstraction layers or wrappers around a framework | 0 | 0 | 0 | |
+| New lines | 40 | 25 | 0 | |
+
+## Library search
+
+not needed: the standard library csv module covers this.
+```
+
+With both sections in place, `plan-lint` prints only its note and exits 0. It exits 1 when any problem remains, in either mode. A row over budget needs a reason of at least five words and an `Owner approved over-budget items: <date>: "<items>"` line. `--all` lints every plan, not only changed ones. The [checks reference](checks.md#plans-are-linted-for-a-complexity-budget-and-a-library-search) lists every rule.
+
+## Scan many repositories with portfolio
+
+`portfolio` looks across all your repositories for code copied between them, helper functions repeated in three or more, copied third-party files and known vulnerabilities. It writes a report and proposes changes. It changes no repository.
+
+1. List the folders that hold your repositories in `~/.config/agent-practice-sprawl/portfolio.toml`:
+
+   ```toml
+   roots = ["~/projects"]
+   exclude = []
+   ```
+
+   Every Git repository directly under a root with a commit in the last 60 days is scanned. `exclude` names folders to leave out.
+
+2. Run it, ideally once a week:
+
+   ```console
+   $ agent-practice-sprawl portfolio
+   # Portfolio report, 2026-12-01
+
+   1 repos scanned. 0 proposals, 0 watching, 0 tool-unavailable items. Nothing here has been acted on.
+   ...
+   ```
+
+The report also goes to `~/.local/state/agent-practice-sprawl/portfolio/<date>.md`, with a `<date>.json` snapshot beside it. `--format json` prints the snapshot instead, `--config` reads another config file, and `--date YYYY-MM-DD` sets the report date. The vulnerability lookup sends lockfile data to osv.dev. On Windows, run `portfolio` in WSL.
 
 ## Preview Markdown cleanup
 
@@ -65,7 +254,7 @@ Run `agent-practice-sprawl doc-sprawl` to list Markdown files and flag empty fil
 
 ## Add an optional `just` recipe
 
-If the repository uses `just`, copy the recipe printed by `init` into its justfile. Each contributor and CI runner needs `agent-practice-sprawl` on `PATH`. If an older recipe contains an absolute checkout path, replace that command with the one below. The pre-commit hook and the [agent plugin](agent-plugin.md) can both call the same recipe.
+If the repository uses `just`, copy the recipe printed by `init` into its justfile. Each contributor and CI runner needs `agent-practice-sprawl` on `PATH`. If an older recipe contains an absolute checkout path, replace that command with the one below. The pre-commit hook and the [Stop hook](agent-plugin.md) both call the same recipe.
 
 ```just
 agent-practice-sprawl *ARGS:
@@ -76,6 +265,21 @@ agent-practice-sprawl *ARGS:
 just agent-practice-sprawl --no-update
 ```
 
+## Other commands
+
+`agent-practice-sprawl --help` lists every command, and `<command> --help` lists its options.
+
+| Command | What it does |
+| --- | --- |
+| `measure --json` | Prints the full measurement, for example to see which module gained lines after you add a folder. |
+| `warm` | Downloads the parser grammars once for offline use. |
+| `exceptions [--propose --reason '...']` | Lists the `[[exception]]` entries, or prints one for each new crossing import. |
+| `rules generate` | Writes the native boundary rule files from the module charters. |
+| `adr-lint` | Lints decision records in `docs/adr/`. |
+| `perf` | Runs the `[[perf]]` budgets and ratchets them. `check` never runs them. |
+| `library-search` | Searches package registries for a library before you write one. See [Checks](checks.md#reuse-a-library-before-writing-one-and-check-its-license-first). |
+| `sh-scan` | Lists each shell script's sources, functions and calls. |
+
 ## Upgrade the installed CLI
 
-Update your Agent Practice Sprawl checkout to the revision you want, then repeat the [installation steps](installation.md). Follow the [migration guide](cut-over.md) to move an existing configuration and baseline.
+Update your Agent Practice Sprawl checkout and run `sh ./install.sh` again, as [Installation](installation.md#upgrade) describes. Follow the [migration guide](cut-over.md) to move an existing configuration and baseline from an earlier release.

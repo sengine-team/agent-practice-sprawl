@@ -1,30 +1,23 @@
 ---
 kind: reference
 status: active
-last_verified: 2026-11-30
+last_verified: 2026-12-01
 ---
 
 # Install Agent Practice Sprawl
 
-Install the wheel with uv to get an `agent-practice-sprawl` command in Windows PowerShell, macOS, or
-Linux. The wheel has no Python runtime dependencies. The checks launch separate measurement tools.
+On macOS, Linux or WSL, run `sh ./install.sh` from a checkout of this repository. It installs the `agent-practice-sprawl` command for your user and registers the agent plugin with Claude Code, Codex and Grok. On native Windows, build and install the wheel by hand as shown [below](#install-on-windows-powershell). Either way, install the prerequisites first.
 
-On macOS, WSL, or Linux, install the prerequisites below, then run
-`sh ./install.sh` from the checkout. It installs or refreshes the user-level CLI
-with uv and verifies its version. It then builds the agent plugin into
-`~/.local/share/agent-practice-sprawl/plugin` and registers that copy with
-Claude Code, Codex, and Grok if their commands are on PATH. The copy does not
-depend on the checkout. Run the installer again from a newer checkout to upgrade.
-Pass `--cli-only` to skip the plugin, or `--no-register` to build it without
-changing agent settings. The plugin step needs Bash and `jq`. Mise is optional.
-In WSL, install the Linux prerequisites inside your distribution.
+## Agent Index
 
-## Choose how to install the tools
+- **Kind:** reference
+- **Status:** active
+- **Read when:** installing, upgrading, verifying or removing Agent Practice Sprawl, or diagnosing missing prerequisites.
+- **Search terms:** installation, install.sh, --cli-only, --no-register, uninstall, upgrade, install smoke, Windows PowerShell, macOS, Linux, mise, uv, npx, wheel, WSL, PATH
 
-All platforms need Git, uv (which includes `uvx`), Python 3.13 or newer, and Node.js with npm.
-Use Node.js 24 LTS for the npm-backed checks. uv can download Python 3.13 for the wheel
-environment. The first build, installation, and checks need network access to download packages
-and parser grammars.
+## Install the prerequisites
+
+All platforms need Git, uv (which includes `uvx`), Python 3.13 or newer, and Node.js 24 LTS with npm. uv can download Python 3.13 for you. The plugin step of the installer also needs Bash, `jq`, and a `python3` on PATH, because the plugin hooks and the Grok hook installer run `python3`. `uv python install 3.13` alone does not put `python3` on PATH. The first install and the first checks need network access to download packages and parser grammars. In WSL, install the Linux prerequisites inside your distribution.
 
 ### Without mise
 
@@ -34,8 +27,8 @@ and parser grammars.
   `winget install --exact --id astral-sh.uv`. Reopen PowerShell so it sees the new PATH entries.
 - **macOS:** Install [Git](https://git-scm.com/install/mac), [Node.js 24 LTS](https://nodejs.org/en/download)
   with npm, and [uv](https://docs.astral.sh/uv/getting-started/installation/). With Homebrew,
-  `brew install uv` installs uv.
-- **Linux:** Install [Git](https://git-scm.com/install/linux) from your distribution.
+  `brew install uv jq` installs uv and jq.
+- **Linux:** Install [Git](https://git-scm.com/install/linux) and `jq` from your distribution.
   Install [Node.js 24 LTS](https://nodejs.org/en/download) with npm and
   [uv](https://docs.astral.sh/uv/getting-started/installation/). For example, the official uv
   installer runs with `curl -LsSf https://astral.sh/uv/install.sh | sh`. Open a new shell to load
@@ -45,7 +38,7 @@ On all three platforms, run `uv python install 3.13`.
 
 ### With mise
 
-Install Git as above. Then install mise itself.
+Install Git and, for the plugin, `jq` as above. Then install mise itself.
 
 - **Windows PowerShell:** Run `winget install --exact --id jdx.mise`. Reopen PowerShell and
   run `(&mise activate pwsh) | Out-String | Invoke-Expression`. Add that line to your
@@ -69,29 +62,88 @@ mise use --global uv node@24
 uv python install 3.13
 ```
 
-### Verify the dependencies
+### Check the prerequisites
 
-In either setup, run `git --version`, `uv --version`, `uvx --version`, and `node --version`.
-Check npm with `npx --version` on macOS or Linux and `npx.cmd --version` in Windows PowerShell.
-The `.cmd` suffix selects the npm batch launcher if PowerShell would otherwise select a script
-blocked by the execution policy. Agent Practice Sprawl uses the npm files bundled beside `node.exe` for
-its default npm-backed commands on Windows.
+Run `git --version`, `uv --version`, `uvx --version` and `node --version`. Check npm with `npx --version` on macOS or Linux and `npx.cmd --version` in Windows PowerShell. The `.cmd` suffix picks the npm batch launcher when PowerShell's execution policy would block the script version. On Windows, Agent Practice Sprawl uses the npm files bundled beside `node.exe` for its npm-backed checks.
 
-## Build and install the wheel
+## Install on macOS, Linux or WSL
 
-Use your existing checkout or clone the
-[Agent Practice Sprawl repository](https://github.com/sengine-team/agent-practice-sprawl) into a dedicated directory.
+1. Get a checkout. Use a release tag, or the exact commit your team has tested. Do not install from a git worktree you are developing in.
 
-```text
-git clone https://github.com/sengine-team/agent-practice-sprawl.git
-cd agent-practice-sprawl
+   ```sh
+   git clone https://github.com/sengine-team/agent-practice-sprawl.git
+   cd agent-practice-sprawl
+   git checkout <tag or tested commit>
+   ```
+
+2. Run the installer from the checkout root:
+
+   ```sh
+   sh ./install.sh
+   ```
+
+   A successful run prints lines like these, after uv's own output:
+
+   ```text
+   Installed agent-practice-sprawl 0.2.0 in /home/you/.local/bin
+   Built the plugin in /home/you/.local/share/agent-practice-sprawl/plugin
+   Registered the Claude Code plugin. Restart Claude Code sessions to load it.
+   Registered the Codex plugin. Restart Codex sessions to load it.
+   Skipped Grok: grok is not on PATH.
+   ```
+
+3. Restart any open Claude Code, Codex or Grok sessions so they load the plugin.
+
+The checkout is not needed afterwards. The installed command and the plugin copy do not point back to it.
+
+### What the installer changes
+
+| Step | Where | How to see it |
+| --- | --- | --- |
+| Installs the CLI with `uv tool install --reinstall --python 3.13` | uv's tool folder, with the command in `uv tool dir --bin` | `uv tool list` |
+| Builds the plugin copy | `$XDG_DATA_HOME/agent-practice-sprawl/plugin`, or `~/.local/share/agent-practice-sprawl/plugin` | `ls ~/.local/share/agent-practice-sprawl/plugin` shows `claude` and `codex` |
+| Registers the `agent-practice-sprawl-local` marketplace and installs `agent-practice-sprawl@agent-practice-sprawl-local` in Claude Code | Claude Code's plugin settings | `claude plugin list` |
+| Does the same in Codex | Codex's plugin settings | `codex plugin list` |
+| Writes the Grok hook file `agent-practice-sprawl-gate.json` | `$GROK_HOME/hooks`, or `~/.grok/hooks` | `ls ~/.grok/hooks` |
+
+An agent that is not on PATH is skipped with a `Skipped ...` line. Nothing in any measured repository changes. The Stop hook stays silent until a repository opts in, as [Usage](usage.md#gate-an-agents-turn-with-the-stop-hook) describes.
+
+![install flow](diagrams/install-flow.svg)
+
+### Install only part of it
+
+| Command | Result |
+| --- | --- |
+| `sh ./install.sh --cli-only` | Installs only the command. No plugin is built and no agent settings change. |
+| `sh ./install.sh --no-register` | Installs the command and builds the plugin copy, but leaves agent settings alone. |
+| `sh ./install.sh --help` | Prints the usage. |
+
+The installer exits 0 when it succeeds, 1 when a step fails, and 2 for an unknown argument.
+
+### Register one agent by hand
+
+After `--no-register`, or to add an agent you installed later, register the plugin copy yourself. Rerunning `sh ./install.sh` does the same for every agent on PATH.
+
+```sh
+plugin=~/.local/share/agent-practice-sprawl/plugin
+
+# Claude Code
+claude plugin marketplace add "$plugin/claude"
+claude plugin install agent-practice-sprawl@agent-practice-sprawl-local
+
+# Codex
+codex plugin marketplace add "$plugin/codex"
+codex plugin add agent-practice-sprawl@agent-practice-sprawl-local
+
+# Grok
+bash "$plugin/claude/plugins/agent-practice-sprawl/hooks/grok/install_grok_hooks.sh"
 ```
 
-For a release install, check out a tag that includes `scripts/agent-practice-sprawl`. Tags `v0.1.0` and `v0.2.0` build their original commands. Between releases, check out the exact commit your team has tested before building. On Linux, macOS, or WSL, `sh ./install.sh` does the steps below and installs the plugin; afterwards the checkout is no longer needed.
+For Grok, start a new session or run `/hooks reload`. The [agent plugin guide](agent-plugin.md) explains what the plugin does once it is loaded.
 
-From the checkout root, use a fresh output directory so it contains a single wheel.
+## Install on Windows PowerShell
 
-**Windows PowerShell**
+`install.sh` needs a POSIX shell, so on native Windows build the wheel and install it with uv. From the checkout root, use a fresh output folder so it holds a single wheel:
 
 ```powershell
 $wheelDir = Join-Path ([IO.Path]::GetTempPath()) ("sprawl-wheel-" + [guid]::NewGuid())
@@ -101,53 +153,63 @@ uv tool install --python 3.13 $wheel.FullName
 uv tool update-shell
 ```
 
-**macOS or Linux**
+Open a new PowerShell window afterwards. On macOS or Linux, `sh ./install.sh --cli-only` installs the command alone.
+
+The agent plugin's hooks use Bash and Unix tools. To use them on Windows, run the installer and the agent together inside WSL. The `portfolio` command needs POSIX file locking and should also run in WSL.
+
+## Check that it worked
+
+Run these in a new terminal:
 
 ```sh
-wheel_dir=$(mktemp -d)
-uv build --wheel --out-dir "$wheel_dir"
-uv tool install --python 3.13 "$wheel_dir"/*.whl
-uv tool update-shell
-```
-
-If uv updates your shell configuration, open a new terminal before running `agent-practice-sprawl`.
-Use `uv tool dir --bin` to find the executable directory if the command is still missing.
-See the [uv tool guide](https://docs.astral.sh/uv/guides/tools/) for installation and removal.
-
-## Run your first check
-
-Open the Git repository you want to measure. Run `init` once. If the repository already has
-Agent Practice Sprawl configuration and a baseline, start with `check`.
-
-```text
 agent-practice-sprawl --version
 agent-practice-sprawl warm
-agent-practice-sprawl init
-agent-practice-sprawl check --no-update --strict
 ```
 
-`warm` caches the parser grammars. `init` creates `agent-practice-sprawl.toml` and
-`.agent-practice-sprawl/baseline.json` for you to commit. `--no-update` preserves the baseline.
-`--strict` fails if a required measurement tool cannot run. See [Usage](usage.md) for the
-daily workflow and [Checks](checks.md) for tool versions and optional checks.
+The first prints `agent-practice-sprawl 0.2.0`, or the version in the checkout's `VERSION` file. `warm` downloads the Python, TypeScript, TSX, JavaScript and Rust parser grammars once, so later checks work offline.
 
-## Optional plugins and platform limits
+To confirm the plugin, run `claude plugin list` or `codex plugin list` and look for `agent-practice-sprawl@agent-practice-sprawl-local`, enabled, with the same version. Claude Code shows it read from `~/.local/share/agent-practice-sprawl/plugin/claude/plugins/agent-practice-sprawl`.
 
-The wheel and the first check above require neither `just` nor an agent plugin.
-For Claude Code or Codex marketplaces and Grok hooks, see the
-[optional plugin guide](agent-plugin.md). Plugin builds and hook scripts use Bash and Unix
-utilities. The marketplace builder also needs `jq`. On macOS, ensure `readlink -f` and
-`xargs -r` are available before building from checkout. On Windows, run the hook setup and
-agent together inside WSL if you want to use that Linux workflow. The `portfolio` command also
-requires POSIX file locking and should run in WSL on Windows.
+Then follow [Usage](usage.md#adopt-sprawl-in-a-repository) to set up your first repository.
 
-The wheel install and first check were exercised on Linux. The
-[install smoke workflow](../.github/workflows/install-smoke.yml) covers the wheel on Linux, macOS,
-and Windows PowerShell when run by GitHub Actions. Native Windows and macOS results are pending.
+The install was exercised on Linux. The [install smoke workflow](../.github/workflows/install-smoke.yml) covers the wheel on Linux, macOS and Windows PowerShell when GitHub Actions runs it. Native Windows and macOS results are pending.
 
-## Agent Index
+## Upgrade
 
-- **Kind:** reference
-- **Status:** active
-- **Read when:** installing Agent Practice Sprawl or diagnosing missing prerequisites.
-- **Search terms:** installation, install smoke, Windows PowerShell, macOS, Linux, mise, uv, npx, wheel, WSL
+Update the checkout to the new tag or tested commit, then run `sh ./install.sh` again. The plugin path stays the same, so the agents pick up the new copy after a restart. On Windows, repeat the wheel steps. `uv tool install` replaces the old version.
+
+A repository set up by an earlier release, with `sprawl.toml`, `growth.toml` or `agentic-sprawl.toml`, needs its files renamed. Follow the [migration guide](cut-over.md).
+
+## Uninstall
+
+Remove the agent registrations first, then the command and the plugin copy:
+
+```sh
+plugin=~/.local/share/agent-practice-sprawl/plugin
+claude plugin uninstall agent-practice-sprawl@agent-practice-sprawl-local
+claude plugin marketplace remove agent-practice-sprawl-local
+codex plugin remove agent-practice-sprawl@agent-practice-sprawl-local
+codex plugin marketplace remove agent-practice-sprawl-local
+bash "$plugin/claude/plugins/agent-practice-sprawl/hooks/grok/install_grok_hooks.sh" --uninstall
+uv tool uninstall agent-practice-sprawl
+rm -rf ~/.local/share/agent-practice-sprawl
+```
+
+Skip the lines for agents you never registered. The Stop hook's reports stay in `~/.local/state/agent-practice-sprawl` until you delete that folder.
+
+Each measured repository keeps its `agent-practice-sprawl.toml`, its `.agent-practice-sprawl/` folder and any `.claude/agent-practice-sprawl-gate.local` marker. Remove those from a repository only if it should stop using Sprawl.
+
+## Fix common install problems
+
+| Symptom | Cause and fix |
+| --- | --- |
+| `Run uv tool update-shell and reopen your terminal to use agent-practice-sprawl on PATH.` | uv's tool folder is not on PATH. Run `uv tool update-shell`, then open a new terminal. `uv tool dir --bin` prints the folder. |
+| `agent-practice-sprawl: command not found` right after installing | Same cause. Open a new terminal, or run the command by its full path from `uv tool dir --bin`. |
+| `install.sh: install uv first ...` | uv is missing. Install it and rerun. |
+| `install.sh: jq is required to build the plugin` | Install `jq`, or rerun with `--cli-only` if you do not need the plugin. |
+| `install.sh: grok hook install failed` | The Grok hook installer needs `python3` on PATH. Install Python 3.13 system-wide, then rerun. |
+| `install.sh: unexpected installed version: ...` | The installed command reports a different version from the checkout's `VERSION` file. Rerun from a clean checkout of a tag or tested commit. |
+| `agent-practice-sprawl: error: sprawl.toml in ... is an earlier release's config; rename it ...` | The repository uses an old file name. Do not run `init`, which would replace your limits. Follow the [migration guide](cut-over.md). The same applies to `growth.toml` and `agentic-sprawl.toml`. |
+| A check reports `tool-unavailable` | A measuring tool could not download or run. Run `agent-practice-sprawl warm` with network access, and check `uvx --version` and `npx --version`. The [checks reference](checks.md#measuring-tools-are-pinned-by-version) lists each tool. |
+| The agent does not run the Stop hook | Restart the agent session. Then check that the repository has the opt-in marker, as in [Usage](usage.md#gate-an-agents-turn-with-the-stop-hook). |
+| The Stop hook runs twice | An older `sprawl-local` marketplace or `sprawl-gate.json` Grok hook is still registered. Remove it as the [migration guide](cut-over.md#update-callers-and-hooks) says. |
