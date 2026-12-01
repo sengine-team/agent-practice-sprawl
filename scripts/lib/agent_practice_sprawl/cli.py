@@ -55,12 +55,7 @@ from agent_practice_sprawl.lines import count_lines
 from agent_practice_sprawl.measure import measure, measurement_to_json
 from agent_practice_sprawl.moved_consumers import Traced, trace, with_consumers
 from agent_practice_sprawl.moved_edges import edge_importers
-from agent_practice_sprawl.moves import (
-    MOVES_NOTES,
-    OUT_OF_TIME,
-    SKIPPED_DETAIL,
-    moves_since_baseline,
-)
+from agent_practice_sprawl.moves import MOVES_NOTES, OUT_OF_TIME, moves_since_baseline
 from agent_practice_sprawl.names import CONFIG
 from agent_practice_sprawl.perf import PERF_SECTION
 from agent_practice_sprawl.perf_cli import PerfError, perf_measurement, run_perf
@@ -72,6 +67,7 @@ from agent_practice_sprawl.proposal import (
     propose,
     resolve_roots,
 )
+from agent_practice_sprawl.renames import SKIPPED_DETAIL
 from agent_practice_sprawl.report import (
     info_notes,
     render_json,
@@ -99,7 +95,7 @@ from agent_practice_sprawl.shscan_cli import HELP as SH_SCAN_HELP
 from agent_practice_sprawl.shscan_cli import add_arguments as sh_scan_arguments
 from agent_practice_sprawl.shscan_cli import cli_main as sh_scan
 from agent_practice_sprawl.smells_combine import PRODUCERS
-from agent_practice_sprawl.smells_python import keep_unparsed_after_moves
+from agent_practice_sprawl.unparsed import keep_unparsed_after_moves
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence

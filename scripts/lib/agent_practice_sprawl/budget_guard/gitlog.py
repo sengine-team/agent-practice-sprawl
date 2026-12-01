@@ -70,6 +70,12 @@ def prefix_of(root: Path, budget: Deadline) -> str | Stop:
     return top.stdout.decode("utf-8", errors="replace").strip()
 
 
+def is_shallow(root: Path, budget: Deadline) -> bool:
+    """Whether the repo is a shallow clone; False when git cannot say."""
+    found = git_result(root, ["rev-parse", "--is-shallow-repository"], budget)
+    return found is not None and found.stdout.strip() == b"true"
+
+
 # Each config name per commit and parent, then each name at HEAD.
 type Fetched = tuple[list[tuple[str, date]], list[bytes | None]]
 

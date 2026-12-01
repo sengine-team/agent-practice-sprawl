@@ -103,13 +103,7 @@ from agent_practice_sprawl.smells_combine import (
     TS_SOURCE,
 )
 from agent_practice_sprawl.smells_common import function_smells
-from agent_practice_sprawl.smells_python import (
-    UNPARSED_NOTES,
-    UNPARSED_PATHS,
-    UnparsedFiles,
-    python_smells,
-    restore_unparsed,
-)
+from agent_practice_sprawl.smells_python import UnparsedFiles, python_smells
 from agent_practice_sprawl.smells_ts import ts_smells
 from agent_practice_sprawl.structure import structure_counts
 from agent_practice_sprawl.toolgates import (
@@ -119,6 +113,11 @@ from agent_practice_sprawl.toolgates import (
     gate_parts,
 )
 from agent_practice_sprawl.tools import ToolResult, failed, tool_deadline
+from agent_practice_sprawl.unparsed import (
+    UNPARSED_NOTES,
+    UNPARSED_PATHS,
+    restore_unparsed,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence

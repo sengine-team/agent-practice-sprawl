@@ -17,13 +17,13 @@ from agent_practice_sprawl.smells_combine import (
     PRODUCERS,
     combine_smells,
 )
-from agent_practice_sprawl.smells_python import UNPARSED_PATHS
 from agent_practice_sprawl.sources import (
     REGISTRY,
     SharedInputs,
     run_sources,
     selected_sources,
 )
+from agent_practice_sprawl.unparsed import UNPARSED_PATHS
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

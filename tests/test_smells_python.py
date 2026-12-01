@@ -16,16 +16,15 @@ from agent_practice_sprawl.functions import FunctionMetric
 from agent_practice_sprawl.records import Measurement
 from agent_practice_sprawl.report import info_notes, render_text
 from agent_practice_sprawl.smells import Smell, load_catalogue
-from agent_practice_sprawl.smells_python import (
-    UNPARSED_NOTES,
-    UNPARSED_PATHS,
-    UnparsedFiles,
-    keep_unparsed_after_moves,
-    python_smells,
-    restore_unparsed,
-)
+from agent_practice_sprawl.smells_python import UnparsedFiles, python_smells
 from agent_practice_sprawl.sources import SharedInputs, smells_python_source
 from agent_practice_sprawl.tools import ToolResult
+from agent_practice_sprawl.unparsed import (
+    UNPARSED_NOTES,
+    UNPARSED_PATHS,
+    keep_unparsed_after_moves,
+    restore_unparsed,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

@@ -16,9 +16,10 @@ from agent_practice_sprawl.budget_guard.gitlog import (
     NAMES,
     Stop,
     fetch,
+    is_shallow,
     prefix_of,
 )
-from agent_practice_sprawl.gitcalls import Deadline, git_result
+from agent_practice_sprawl.gitcalls import Deadline
 from agent_practice_sprawl.names import CONFIG
 
 if TYPE_CHECKING:
@@ -124,9 +125,7 @@ def read_raises(root: Path, today: date, deadline: Deadline | None = None) -> Hi
     if isinstance(fetched, Stop):
         return History((), fetched.note)
     commits, blobs = fetched
-    shallow = git_result(root, ["rev-parse", "--is-shallow-repository"], budget)
-    is_shallow = shallow is not None and shallow.stdout.strip() == b"true"
-    found, notes = _committed(commits, blobs, shallow=is_shallow)
+    found, notes = _committed(commits, blobs, shallow=is_shallow(root, budget))
     found = _step(found, _version(blobs[-len(NAMES) :]), _worktree(root), today)
     if len(commits) >= MAX_CONFIG_COMMITS:
         notes.append(f"only the latest {MAX_CONFIG_COMMITS} config commits were read")

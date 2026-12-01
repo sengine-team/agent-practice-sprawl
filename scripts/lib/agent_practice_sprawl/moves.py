@@ -9,20 +9,20 @@ traced in ``moved_edges``.
 
 from __future__ import annotations
 
-import shutil
-import tempfile
 from dataclasses import dataclass, field
 from functools import cached_property
-from pathlib import Path
-from typing import TYPE_CHECKING, Final, NamedTuple
+from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.baseline import BASELINE_NAME, BASELINE_PATH
 from agent_practice_sprawl.config import ConfigError, parse_config
-from agent_practice_sprawl.gitcalls import GIT_SECONDS, Deadline, git_result, run_git
+from agent_practice_sprawl.gitcalls import GIT_SECONDS, Deadline, run_git
 from agent_practice_sprawl.lines import UNASSIGNED, module_of
 from agent_practice_sprawl.names import CONFIG, PREVIOUS_CONFIGS, PREVIOUS_RELEASES
+from agent_practice_sprawl.renames import renamed_since
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from agent_practice_sprawl.config import Config
 
 MOVES_NOTES: Final = "moves_notes"
@@ -31,80 +31,6 @@ OUT_OF_TIME: Final = (
     f"git took over {GIT_SECONDS:g} s to find the files moved since the baseline; "
     "moves are not followed this run, so a moved file's findings may show as new"
 )
-SKIPPED_DETAIL: Final = (
-    "git skipped inexact rename detection, too many files changed since the "
-    "baseline's commit; a moved file with edits may show as new. "
-    "Raise git's diff.renameLimit."
-)
-SKIPPED_MARK: Final = b"rename detection was skipped"
-
-
-def _parse_renames(out: bytes) -> dict[str, str]:
-    """Read ``git diff --name-status -z`` output into old path -> new path."""
-    fields = [raw.decode("utf-8", errors="replace") for raw in out.split(b"\0")]
-    renames: dict[str, str] = {}
-    i = 0
-    while i < len(fields) and fields[i]:
-        status = fields[i]
-        if status[0] in "RC":
-            if status[0] == "R" and i + 2 < len(fields):
-                renames[fields[i + 1]] = fields[i + 2]
-            i += 3
-        else:
-            i += 2
-    return renames
-
-
-def _index_with(
-    root: Path, untracked: bytes, folder: Path, deadline: Deadline
-) -> Path | None:
-    """A copy of the repo's index in ``folder`` with ``untracked`` added as
-    intent-to-add, or None when git cannot make one."""
-    index = run_git(root, "rev-parse", "--git-path", "index", deadline=deadline)
-    if index is None:
-        return None
-    copy = folder / "index"
-    try:
-        shutil.copyfile(root / index.decode().strip(), copy)
-    except OSError:
-        return None
-    add = ("add", "-N", "--pathspec-from-file=-", "--pathspec-file-nul")
-    added = run_git(root, *add, deadline=deadline, index=copy, given=untracked)
-    return None if added is None else copy
-
-
-class Renamed(NamedTuple):
-    renames: dict[str, str]
-    """Old path -> new path."""
-    skipped: bool
-    """git skipped inexact rename detection: too many files changed."""
-
-
-def renamed_since(root: Path, commit: str, deadline: Deadline | None = None) -> Renamed:
-    """Map old path to new path for files git sees renamed since ``commit``.
-
-    Committed, staged, unstaged and untracked moves all count, with git's
-    default 50% similarity, so a move with small edits counts too. Untracked
-    files are added to a copy of the index, so the repo's own index is not
-    touched; when no copy can be made, untracked moves are not seen. Paths
-    are relative to ``root``. Any git failure, such as a repo with no
-    commits, gives no renames.
-    """
-    budget = Deadline() if deadline is None else deadline
-    diff = ("diff", "-M", "--relative", "--name-status", "-z", commit, "--")
-    untracked = run_git(
-        root, "ls-files", "-o", "--exclude-standard", "-z", deadline=budget
-    )
-    with tempfile.TemporaryDirectory(prefix="agent-practice-sprawl-moves-") as folder:
-        index = (
-            _index_with(root, untracked, Path(folder), budget) if untracked else None
-        )
-        done = git_result(root, diff, budget, index=index)
-    if done is None or done.returncode != 0:
-        return Renamed({}, skipped=False)
-    return Renamed(_parse_renames(done.stdout), SKIPPED_MARK in done.stderr)
-
-
 PREVIOUS_BASELINES: Final = tuple(
     f"{state}/{BASELINE_NAME}" for _, state in PREVIOUS_RELEASES
 )

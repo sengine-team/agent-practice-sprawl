@@ -10,7 +10,6 @@ from typing import TYPE_CHECKING
 
 import pytest
 from agent_practice_sprawl import gitcalls
-from agent_practice_sprawl import moves as moves_module
 from agent_practice_sprawl.baseline import Baseline, Entry
 from agent_practice_sprawl.cli import main
 from agent_practice_sprawl.compare import compare, follow_moves
@@ -23,9 +22,9 @@ from agent_practice_sprawl.moves import (
     Moves,
     baseline_commit,
     moves_since_baseline,
-    renamed_since,
 )
 from agent_practice_sprawl.records import Measurement
+from agent_practice_sprawl.renames import SKIPPED_DETAIL, renamed_since
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Collection, Mapping
@@ -633,4 +632,4 @@ def test_check_warns_when_git_skipped_rename_detection(
         git(root, "mv", old, new)
         (root / new).write_text(f"# {new}\n{BODY}", encoding="utf-8")
     warns = _failures(root, capsys, "WARN moves")
-    assert warns == [f"WARN moves renames: {moves_module.SKIPPED_DETAIL}"]
+    assert warns == [f"WARN moves renames: {SKIPPED_DETAIL}"]

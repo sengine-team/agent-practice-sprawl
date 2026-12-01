@@ -17,8 +17,8 @@ from agent_practice_sprawl.planlint import PLAN_NOTE_KEY
 from agent_practice_sprawl.repo_checks import HYGIENE_NOTE_KEY
 from agent_practice_sprawl.scope_measure import COCHANGE_NOTE_KEY
 from agent_practice_sprawl.smells import smell_of
-from agent_practice_sprawl.smells_python import UNPARSED_NOTES
 from agent_practice_sprawl.toolgates import API_NOTE_KEY
+from agent_practice_sprawl.unparsed import UNPARSED_NOTES
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
