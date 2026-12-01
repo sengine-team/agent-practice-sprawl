@@ -28,7 +28,11 @@ from typing import TYPE_CHECKING, Final, Literal
 
 from agent_practice_sprawl.cli import SHIM
 from agent_practice_sprawl.compare import Finding
-from agent_practice_sprawl.config import ConfigError, load_config
+from agent_practice_sprawl.config import (
+    ConfigError,
+    load_config,
+    previous_config_message,
+)
 from agent_practice_sprawl.jsonshape import is_list, is_object
 from agent_practice_sprawl.names import APP, MARKER
 from agent_practice_sprawl.perf_since import Stop, keep_snapshot, measure_since
@@ -446,6 +450,8 @@ def _config_for(
     root: Path, parsed: list[Finding] | str
 ) -> tuple[Config | None, list[Finding] | str]:
     """Load agent-practice-sprawl.toml; a bad file turns the parsed result into its error."""
+    if (message := previous_config_message(root)) is not None:
+        return None, parsed if isinstance(parsed, str) else message
     try:
         return load_config(root), parsed
     except ConfigError as error:

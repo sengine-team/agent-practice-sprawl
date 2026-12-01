@@ -10,7 +10,7 @@ from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Final, Literal
 
 from agent_practice_sprawl.jsonshape import is_list, is_object
-from agent_practice_sprawl.names import CONFIG
+from agent_practice_sprawl.names import CONFIG, PREVIOUS_RELEASES, STATE
 from agent_practice_sprawl.reuse.settings import (
     REUSE_TABLES,
     ReuseSettings,
@@ -611,8 +611,24 @@ def _python_roots(table: Table) -> tuple[str, ...]:
     return tuple(dict.fromkeys(roots))
 
 
+def previous_config_message(root: Path) -> str | None:
+    """Say how to rename an earlier release's config, if ``root`` has one and no current config."""
+    if (root / CONFIG).is_file():
+        return None
+    for config, state in PREVIOUS_RELEASES:
+        if (root / config).is_file():
+            return (
+                f"{config} in {root} is an earlier release's config; rename it to {CONFIG} "
+                f"and {state} to {STATE}, as docs/cut-over.md describes. "
+                "Do not run init: it would replace the configured limits"
+            )
+    return None
+
+
 def load_config(root: Path) -> Config:
     """Read and validate ``root / "agent-practice-sprawl.toml"``."""
+    if (message := previous_config_message(root)) is not None:
+        raise ConfigError(message)
     path = root / CONFIG
     try:
         text = path.read_text(encoding="utf-8")

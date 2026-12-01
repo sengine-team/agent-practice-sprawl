@@ -7,14 +7,14 @@ from datetime import date
 from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.gitcalls import Deadline, git_result
-from agent_practice_sprawl.names import CONFIG
+from agent_practice_sprawl.names import CONFIG, PREVIOUS_CONFIGS
 
 if TYPE_CHECKING:
     from pathlib import Path
 
 MAX_CONFIG_COMMITS: Final = 200
 # Read these names only from committed Git history to retain past budget raises.
-NAMES: Final = (CONFIG, "agentic-sprawl.toml", "sprawl.toml", "growth.toml")
+NAMES: Final = (CONFIG, *PREVIOUS_CONFIGS)
 
 
 @dataclass(frozen=True)

@@ -724,3 +724,15 @@ def test_overlapping_boundary_charters_do_not_crash_the_hook(repo: Path) -> None
         and str(f.get("identity")).startswith("overlap ")
     ]
     assert overlaps, findings
+
+
+def test_an_earlier_config_reports_the_rename_unprefixed(tmp_path: Path) -> None:
+    (tmp_path / "sprawl.toml").write_text(
+        '[growth]\nmode = "observe"\n', encoding="utf-8"
+    )
+    config, result = hook._config_for(tmp_path, [])
+    assert config is None
+    assert isinstance(result, str)
+    assert result.startswith(
+        f"sprawl.toml in {tmp_path} is an earlier release's config"
+    )

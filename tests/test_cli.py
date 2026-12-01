@@ -16,7 +16,7 @@ from agent_practice_sprawl import measure as measure_module
 from agent_practice_sprawl.baseline import load_baseline
 from agent_practice_sprawl.cli import main
 from agent_practice_sprawl.compare import Finding
-from agent_practice_sprawl.config import load_config
+from agent_practice_sprawl.config import ConfigError, load_config
 from agent_practice_sprawl.records import SourceResult
 from agent_practice_sprawl.report import render_text
 from agent_practice_sprawl.sources import REGISTRY, SharedInputs, Source
@@ -103,6 +103,37 @@ def test_version_matches_the_checkout_file(capsys: pytest.CaptureFixture[str]) -
         out.strip()
         == f"agent-practice-sprawl {(PLUGIN / 'VERSION').read_text(encoding='utf-8').strip()}"
     )
+
+
+@pytest.mark.parametrize(
+    ("previous", "state", "command"),
+    [
+        ("sprawl.toml", ".sprawl", "check"),
+        ("growth.toml", ".growth", "measure"),
+        ("agentic-sprawl.toml", ".agentic-sprawl", "init"),
+        ("sprawl.toml", ".sprawl", "init"),
+    ],
+)
+def test_an_earlier_config_asks_for_a_rename(
+    repo: Path,
+    previous: str,
+    state: str,
+    command: str,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    (repo / previous).write_text('[growth]\nmode = "observe"\n', encoding="utf-8")
+    code, _, err = go(capsys, command, "--root", str(repo))
+    assert code == 2
+    assert f"{previous} in {repo} is an earlier release's config" in err
+    assert (
+        f"rename it to agent-practice-sprawl.toml and {state} to .agent-practice-sprawl"
+        in err
+    )
+    assert "Do not run init" in err
+    assert not (repo / "agent-practice-sprawl.toml").exists()
+    assert not (repo / ".agent-practice-sprawl").exists()
+    with pytest.raises(ConfigError, match="earlier release's config"):
+        load_config(repo)
 
 
 def test_init_then_check_passes(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:

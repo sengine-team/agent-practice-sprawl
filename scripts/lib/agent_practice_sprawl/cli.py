@@ -34,7 +34,13 @@ from agent_practice_sprawl.compare import (
     follow_moves,
     improve,
 )
-from agent_practice_sprawl.config import Config, ConfigError, load_config, parse_config
+from agent_practice_sprawl.config import (
+    Config,
+    ConfigError,
+    load_config,
+    parse_config,
+    previous_config_message,
+)
 from agent_practice_sprawl.diffsize import DIFF_NOTE_KEY, check_diff
 from agent_practice_sprawl.edgecheck.check import edge_findings
 from agent_practice_sprawl.exceptions import SECTION as EXCEPTION_SECTION
@@ -228,6 +234,8 @@ def _root(args: argparse.Namespace) -> Path:
 
 
 def _load(root: Path) -> Config:
+    if (message := previous_config_message(root)) is not None:
+        raise CliError(message)
     if not (root / CONFIG).is_file():
         raise CliError(f"no agent-practice-sprawl.toml in {root}; run {SHIM} init")
     return load_config(root)
@@ -488,6 +496,8 @@ def _layout(root: Path, scope: PathScope, listed: Sequence[str]) -> Layout:
 
 def _init(args: argparse.Namespace) -> int:
     root = _root(args)
+    if (message := previous_config_message(root)) is not None:
+        raise CliError(message)
     if (found := root / CONFIG).exists():
         raise CliError(
             f"{found.name} already exists in {root}; init will not overwrite"
