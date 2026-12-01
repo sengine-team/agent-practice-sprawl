@@ -16,11 +16,11 @@ from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING, Final, NamedTuple
 
-from agent_practice_sprawl.baseline import BASELINE_PATH
+from agent_practice_sprawl.baseline import BASELINE_NAME, BASELINE_PATH
 from agent_practice_sprawl.config import ConfigError, parse_config
 from agent_practice_sprawl.gitcalls import GIT_SECONDS, Deadline, git_result, run_git
 from agent_practice_sprawl.lines import UNASSIGNED, module_of
-from agent_practice_sprawl.names import CONFIG
+from agent_practice_sprawl.names import CONFIG, PREVIOUS_CONFIGS, PREVIOUS_RELEASES
 
 if TYPE_CHECKING:
     from agent_practice_sprawl.config import Config
@@ -105,32 +105,87 @@ def renamed_since(root: Path, commit: str, deadline: Deadline | None = None) -> 
     return Renamed(_parse_renames(done.stdout), SKIPPED_MARK in done.stderr)
 
 
+PREVIOUS_BASELINES: Final = tuple(
+    f"{state}/{BASELINE_NAME}" for _, state in PREVIOUS_RELEASES
+)
+"""Where earlier releases kept the baseline."""
+
+
 def baseline_commit(root: Path, deadline: Deadline | None = None) -> str | None:
-    """The last commit that changed the baseline file, or None.
+    """The last commit that changed the baseline's content, or None.
 
     A check writes the baseline and it is committed with the work it
-    measured, so its identities name the paths of that commit. None when no
-    commit changed it, or when the file now differs from that commit's: a
-    later check already rewrote it for the moves it saw.
+    measured, so its identities name the paths of that commit. A commit that
+    only moved the file from an earlier release's location measured nothing,
+    so history is followed past it. None when no commit changed it, or when
+    the file now differs from that commit's: a later check already rewrote it
+    for the moves it saw.
     """
     budget = Deadline() if deadline is None else deadline
-    path = BASELINE_PATH.as_posix()
-    out = run_git(root, "log", "-1", "--format=%H", "--", path, deadline=budget)
-    commit = "" if out is None else out.decode().strip()
-    if not commit:
+    found = _content_commit(root, budget)
+    if found is None:
         return None
-    same = git_result(root, ("diff", "--quiet", commit, "--", path), budget)
-    return commit if same is not None and same.returncode == 0 else None
+    commit, then = found
+    old = _blob(root, f"{commit}:./{then}", budget)
+    now = run_git(root, "hash-object", "--", BASELINE_PATH.as_posix(), deadline=budget)
+    if old is None or now is None or old != now.decode().strip():
+        return None
+    return commit
+
+
+def _content_commit(root: Path, budget: Deadline) -> tuple[str, str] | None:
+    """The newest commit that changed the baseline's content, with its path then.
+
+    Each earlier location is followed at most once, so this reads a few
+    commits however long the history is.
+    """
+    path = BASELINE_PATH.as_posix()
+    commit = _last_commit(root, "HEAD", path, budget)
+    for _ in range(len(PREVIOUS_BASELINES) + 1):
+        if commit is None:
+            return None
+        before = _moved_from(root, commit, path, budget)
+        if before is None:
+            return commit, path
+        found = _last_commit(root, f"{commit}^", before, budget)
+        if found is None:
+            return commit, path
+        commit, path = found, before
+    # More hops than known locations means the moves loop; keep the last commit found.
+    return None if commit is None else (commit, path)
+
+
+def _moved_from(root: Path, commit: str, path: str, budget: Deadline) -> str | None:
+    """The earlier baseline location ``commit`` only renamed to ``path``, if any."""
+    now = _blob(root, f"{commit}:./{path}", budget)
+    for old in PREVIOUS_BASELINES:
+        if old == path or _blob(root, f"{commit}:./{old}", budget) is not None:
+            continue
+        if now is not None and _blob(root, f"{commit}^:./{old}", budget) == now:
+            return old
+    return None
+
+
+def _last_commit(root: Path, start: str, path: str, budget: Deadline) -> str | None:
+    out = run_git(root, "log", "-1", "--format=%H", start, "--", path, deadline=budget)
+    commit = "" if out is None else out.decode().strip()
+    return commit or None
+
+
+def _blob(root: Path, spec: str, budget: Deadline) -> str | None:
+    out = run_git(root, "rev-parse", "--verify", "--quiet", spec, deadline=budget)
+    return None if out is None else out.decode().strip() or None
 
 
 def config_at(root: Path, commit: str, deadline: Deadline | None = None) -> Config:
-    """Read the canonical config at the baseline's commit.
+    """Read the config at the baseline's commit, under an earlier release's name if need be.
 
     Raises ``ConfigError`` when the file is missing or invalid.
     """
-    out = run_git(root, "show", f"{commit}:./{CONFIG}", deadline=deadline)
-    if out is not None:
-        return parse_config(out.decode("utf-8", errors="replace"))
+    for name in (CONFIG, *PREVIOUS_CONFIGS):
+        out = run_git(root, "show", f"{commit}:./{name}", deadline=deadline)
+        if out is not None:
+            return parse_config(out.decode("utf-8", errors="replace"))
     raise ConfigError(f"no {CONFIG} at the baseline's commit {commit[:12]}")
 
 

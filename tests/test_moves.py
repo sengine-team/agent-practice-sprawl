@@ -186,6 +186,94 @@ def test_baseline_commit_is_the_last_commit_that_changed_the_baseline(
     assert baseline_commit(root) == saved
 
 
+def test_a_renamed_baseline_keeps_the_commit_that_measured_it(
+    git_repo: GitRepo,
+) -> None:
+    """Moving to the current names must not hide the moves made before it."""
+    old_files = {k: v for k, v in FILES.items() if k != "agent-practice-sprawl.toml"}
+    root = git_repo(
+        {
+            **old_files,
+            "sprawl.toml": AGENT_PRACTICE_SPRAWL_TOML,
+            ".sprawl/baseline.json": "{}\n",
+        }
+    )
+    measured = head(root)
+    git(root, "mv", USER, MOVED)
+    git(root, "commit", "-qm", "move")
+    git(root, "mv", "sprawl.toml", "agent-practice-sprawl.toml")
+    git(root, "mv", ".sprawl", ".agent-practice-sprawl")
+    git(root, "commit", "-qm", "rename to the current names")
+    assert baseline_commit(root) == measured
+    moves = moves_since_baseline(root, CFG)
+    assert moves.commit == measured
+    assert moves.renames[USER] == MOVED
+    assert moves.old_module(MOVED) == "old"
+    assert moves.notes == ()
+
+
+BIG_BASELINE = "".join(f'{{"entry_{n}": {n}}}\n' for n in range(40))
+
+
+def test_a_rename_that_also_edits_the_baseline_is_its_commit(
+    git_repo: GitRepo,
+) -> None:
+    root = git_repo({**FILES, ".sprawl/baseline.json": BIG_BASELINE})
+    git(root, "mv", ".sprawl", ".agent-practice-sprawl")
+    (root / ".agent-practice-sprawl/baseline.json").write_text(
+        BIG_BASELINE.replace("entry_3", "entry_three"), encoding="utf-8"
+    )
+    git(root, "commit", "-qam", "rename and edit one line")
+    assert baseline_commit(root) == head(root)
+
+
+def test_an_edit_after_a_pure_rename_is_the_baseline_commit(git_repo: GitRepo) -> None:
+    root = git_repo({**FILES, ".sprawl/baseline.json": BIG_BASELINE})
+    git(root, "mv", ".sprawl", ".agent-practice-sprawl")
+    git(root, "commit", "-qm", "rename")
+    (root / ".agent-practice-sprawl/baseline.json").write_text(
+        BIG_BASELINE + "{}\n", encoding="utf-8"
+    )
+    git(root, "commit", "-qam", "check")
+    assert baseline_commit(root) == head(root)
+
+
+def test_moves_through_two_earlier_names_reach_the_measuring_commit(
+    git_repo: GitRepo,
+) -> None:
+    root = git_repo({**FILES, ".growth/baseline.json": BIG_BASELINE})
+    measured = head(root)
+    git(root, "mv", ".growth", ".sprawl")
+    git(root, "commit", "-qm", "to sprawl")
+    git(root, "mv", ".sprawl", ".agent-practice-sprawl")
+    git(root, "commit", "-qm", "to agent-practice-sprawl")
+    assert baseline_commit(root) == measured
+
+
+def test_a_renamed_baseline_is_followed_from_a_subfolder(git_repo: GitRepo) -> None:
+    root = git_repo(
+        {"tool/AGENTS.md": "# a\n", "tool/.sprawl/baseline.json": BIG_BASELINE}
+    )
+    measured = head(root)
+    git(root / "tool", "mv", ".sprawl", ".agent-practice-sprawl")
+    git(root, "commit", "-qm", "rename")
+    assert baseline_commit(root / "tool") == measured
+
+
+def test_an_identical_unrelated_file_is_not_taken_for_the_old_baseline(
+    git_repo: GitRepo,
+) -> None:
+    root = git_repo({**FILES, "notes/copy.json": BIG_BASELINE})
+    git(root, "rm", "-q", "notes/copy.json")
+    (root / ".agent-practice-sprawl").mkdir()
+    (root / ".agent-practice-sprawl/baseline.json").write_text(
+        BIG_BASELINE, encoding="utf-8"
+    )
+    git(root, "add", "-A")
+    git(root, "commit", "-qm", "first baseline")
+    assert baseline_commit(root) == head(root)
+
+
 def test_a_baseline_changed_since_its_commit_follows_moves_since_head(
     git_repo: GitRepo,
 ) -> None:
