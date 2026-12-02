@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: active
-last_verified: 2026-12-01
+last_verified: 2026-12-02
 ---
 
 # Use Agent Practice Sprawl in a repository
@@ -69,7 +69,7 @@ INFO unpushed-commits check skipped: no remote
 | Option | Effect |
 | --- | --- |
 | `--no-update` | Report only. Without it, `check` also lowers the baseline where values improved. |
-| `--full` | Also run the slow sources: history, ESLint, Rust and native boundaries, API breaks and dead code. |
+| `--full` | Also run the slow sources: history and co-change, ESLint, Rust and native boundaries, API breaks, dead code, dependency licenses and `vendor-or-clean-room`. |
 | `--strict` | Exit 1 when a fast measuring tool is unavailable or times out, in any mode. Use it in CI. |
 | `--format json` | Print the findings and the full measurement as JSON. |
 | `--verbose` | Also print each source's runtime. |
@@ -99,7 +99,7 @@ INFO unpushed-commits check skipped: no upstream for demo
 Work through each finding by its kind:
 
 - **`functions`** names one function, here `grade` with cyclomatic complexity 16 against a limit of 15. Split or simplify it. If the team accepts the complexity, accept that one value with a reason, as in the next section.
-- **`module-budget`** compares a module's lines with its `budget_lines`. `accept` refuses this kind. Remove duplication, or move the work to the module that owns it. If the work belongs here, ask the owner to raise `budget_lines` in `agent-practice-sprawl.toml`. [Module budgets and ceilings](configuration.md#module-budgets-and-ceilings) explains the limits on raising it.
+- **`module-budget`** compares a module's lines with its `budget_lines`. It warns at 90% of the budget and fails above it. `accept` refuses this kind. Remove duplication, or move the work to the module that owns it. If the work belongs here, ask the owner to raise `budget_lines` in `agent-practice-sprawl.toml`. [Module budgets and ceilings](configuration.md#module-budgets-and-ceilings) explains the limits on raising it.
 - **`smell-*`** counts places where a catalogue smell appears in a function. The `Fix:` text says what to do. Smells start as warnings.
 - **`edges`**, **`boundary`** and other import findings mean an import crossed a module boundary. Remove the import, or record a dated exception as [Configuration](configuration.md#a-crossing-import-can-be-a-dated-exception) describes.
 - **`hygiene`** means a required file or setting is missing, such as `AGENTS.md`. Add it.

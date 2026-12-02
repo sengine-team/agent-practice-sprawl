@@ -2,7 +2,7 @@
 kind: reference
 status: active
 created: 2026-11-28
-last_verified: 2026-12-01
+last_verified: 2026-12-02
 ---
 
 # Agent Practice Sprawl check reference
@@ -286,7 +286,7 @@ not shipped, and has no declared license, already only warns unless `[licenses] 
 
 | Key | Default | What it sets |
 | --- | --- | --- |
-| `[licenses] ship` | `"private"` | How the repo ships. `private`: the code stays in house, so copyleft dependencies are allowed (AGPL warns, and no license is `avoid`). `permissive`: the code is distributed under a permissive license, so permissive code is vendored with notice, weak copyleft is dynamic-link only, and strong copyleft needs a clean-room rewrite. `proprietary`: the code is distributed closed, so strong copyleft is `avoid` and weak copyleft is dynamic-link only or clean-room. Any `[licenses]` table turns the license check on, even an empty one. |
+| `[licenses] ship` | `"private"` | How the repo ships. `private`: the code stays in house, so copyleft dependencies are allowed (AGPL and source-available licenses such as BUSL warn, and no license is `avoid`). `permissive`: the code is distributed under a permissive license, so permissive code is vendored with notice, weak copyleft is dynamic-link only, and strong copyleft needs a clean-room rewrite. `proprietary`: the code is distributed closed, so strong copyleft is `avoid` and weak copyleft is dynamic-link only or clean-room. Any `[licenses]` table turns the license check on, even an empty one. |
 | `[licenses] bundles` | `false` | `true` when the repo ships its whole environment, so transitive verdicts fail like direct ones. |
 | `[licenses.overrides."<ecosystem>:<package>"]` | none | `license` (an SPDX id) and `reason` (5 or more words) for a package whose printed license is wrong or missing. |
 | `[reuse] utilities` | `[]` | Folders, files or globs where hand-written helpers belong; `reimplementation` skips them. |
