@@ -6,7 +6,12 @@ import time
 from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.baseline import ID_SEP
-from agent_practice_sprawl.files import left_out_notes, listed_files, tracked_files
+from agent_practice_sprawl.files import (
+    left_out_notes,
+    listed_files,
+    matches,
+    tracked_files,
+)
 from agent_practice_sprawl.functions import MODULE_SCOPE, function_id
 from agent_practice_sprawl.graph import EDGE_IMPORTERS
 from agent_practice_sprawl.lines import count_lines, large_files, module_lines
@@ -93,6 +98,14 @@ def measure(
         counts=counts,
         extra=extra,
         large_files=large_files(lines, cfg.warn_lines),
+        large_test_files=large_files(
+            {
+                path: n
+                for path, n in test_lines.items()
+                if not matches(path, (*cfg.generated, *cfg.vendor))
+            },
+            cfg.test_warn_lines,
+        ),
         unavailable=unavailable,
         sections_by_source=by_source,
         runtimes={**runtimes, "lines": lines_s},
@@ -117,6 +130,7 @@ def measurement_to_json(m: Measurement) -> dict[str, object]:
         "counts": m.counts,
         "extra": {key: value for key, value in m.extra.items() if key not in hidden},
         "large_files": m.large_files,
+        "large_test_files": m.large_test_files,
         "unavailable": m.unavailable,
         "sections_by_source": m.sections_by_source,
         "runtimes": {name: round(s, 3) for name, s in m.runtimes.items()},

@@ -8,9 +8,13 @@ from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.baseline import ID_SEP
-from agent_practice_sprawl.config import APP_CONSUMER, CHARTERLESS_MODULES
+from agent_practice_sprawl.config import (
+    APP_CONSUMER,
+    CHARTERLESS_MODULES,
+    DEFAULT_MODULE_WARN_LINES,
+)
 from agent_practice_sprawl.files import SOURCE_SUFFIXES, matches, under_docs
-from agent_practice_sprawl.lines import TESTS_MODULE, UNASSIGNED
+from agent_practice_sprawl.lines import TESTS_MODULE, UNASSIGNED, is_test_module
 from agent_practice_sprawl.scope_measure import CAPABILITY_SECTION, CONSUMER_SECTION
 
 if TYPE_CHECKING:
@@ -32,6 +36,7 @@ class Charter:
 
     capabilities: tuple[str, ...]
     consumers: tuple[str, ...]
+    owns: str = ""
 
 
 def _detected(ids: Mapping[str, int], module: str) -> list[str]:
@@ -55,7 +60,7 @@ def detected_charters(
     charters: dict[str, Charter] = {}
     dropped: list[str] = []
     for name in module_names:
-        if name in CHARTERLESS_MODULES:
+        if name in CHARTERLESS_MODULES or is_test_module(name):
             continue
         found = _detected(users, name)
         dropped += [f"{name}{ID_SEP}{user}" for user in found if user not in known]
@@ -71,7 +76,9 @@ def _charter_lines(charter: Charter | None) -> str:
         return ""
     caps = ", ".join(_q(c) for c in charter.capabilities)
     users = ", ".join(_q(c) for c in charter.consumers)
-    return f'owns = ""\ncapabilities = [{caps}]\nconsumers = [{users}]\n'
+    return (
+        f"owns = {_q(charter.owns)}\ncapabilities = [{caps}]\nconsumers = [{users}]\n"
+    )
 
 
 def _q_all(globs: Sequence[str]) -> str:
@@ -105,6 +112,11 @@ def with_headroom(lines: int) -> int:
     return -(-lines * BUDGET_PERCENT // 100)
 
 
+def capped_headroom(lines: int, cap: int = DEFAULT_MODULE_WARN_LINES) -> int:
+    """Return ``lines`` plus headroom, held at ``cap`` unless ``lines`` is over it."""
+    return min(with_headroom(lines), cap) if lines <= cap else with_headroom(lines)
+
+
 def _q(text: str) -> str:
     """Quote as a TOML basic string; JSON escapes are valid TOML."""
     return json.dumps(text, ensure_ascii=False)
@@ -124,18 +136,29 @@ def _module(
     )
 
 
+def _module_tests(
+    name: str, globs: Sequence[str], budget: int, reason: str, charter: Charter
+) -> str:
+    return (
+        f"[[module]]\nname = {_q(name)}\npaths = []\ntests = [{_q_all(globs)}]\n"
+        f"budget_lines = {budget}\nreason = {_q(reason)}\n" + _charter_lines(charter)
+    )
+
+
 def agent_practice_sprawl_toml(
     layout: Layout,
     lines: Mapping[str, int],
     today: date,
-    test_lines: int = 0,
+    test_lines: Mapping[str, int] | None = None,
     charters: Mapping[str, Charter] | None = None,
 ) -> str:
     """Return a agent-practice-sprawl.toml text for the proposed ``layout``.
 
-    ``lines`` are the source files' sizes. ``test_lines`` is the current size
-    of the test files, for the ``tests`` module. ``charters`` adds charter
-    keys to the modules it names.
+    ``lines`` are the source files' sizes. ``test_lines`` are the test files'
+    sizes: the ``tests`` module is budgeted for those no ``tests.<module>``
+    claims, and each ``tests.<module>`` for its own files, capped at the
+    ``module_warn_lines`` default. ``charters`` adds charter keys to the
+    modules it names.
     """
     given = charters or {}
     stamp = today.isoformat()
@@ -153,7 +176,18 @@ def agent_practice_sprawl_toml(
         HYGIENE,
     ]
     # First, so a test file counts here before any folder module can claim it.
-    parts.append(_module(TESTS_MODULE, layout.tests, with_headroom(test_lines), reason))
+    sizes = test_lines or {}
+    claimed = {path for tests in layout.test_modules for path in tests.files}
+    left = sum(n for path, n in sizes.items() if path not in claimed)
+    parts.append(_module(TESTS_MODULE, layout.tests, with_headroom(left), reason))
+    capped = (
+        f"Set by agent-practice-sprawl init {stamp}: current size plus 15%, "
+        f"capped at {DEFAULT_MODULE_WARN_LINES} lines. Owner to review."
+    )
+    for tests in layout.test_modules:
+        budget = capped_headroom(sum(sizes.get(p, 0) for p in tests.files))
+        charter = Charter((), (), f"Tests the {tests.name.split('.', 1)[1]} module.")
+        parts.append(_module_tests(tests.name, tests.globs, budget, capped, charter))
     parts += [
         _module(m.name, m.paths, size(m.files), reason, given.get(m.name))
         for m in layout.modules

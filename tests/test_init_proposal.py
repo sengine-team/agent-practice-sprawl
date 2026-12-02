@@ -279,14 +279,18 @@ def test_init_paths_measures_only_the_chosen_plugin(
     assert cfg.source == ("plugins/alpha/**/*.py", "plugins/alpha/**/*.sh")
     assert all(glob.startswith("plugins/alpha/") for glob in cfg.tests)
     modules = {m.name: m for m in cfg.modules}
-    assert list(modules) == ["tests", "alpha-hooks", "alpha.sub", "alpha", "unassigned"]
+    assert "tests.alpha" in modules
+    source = [name for name in modules if not name.startswith("tests.")]
+    assert source == ["tests", "alpha-hooks", "alpha.sub", "alpha", "unassigned"]
     # run_alpha.py alone is left in scripts/, so alpha takes it.
     assert modules["alpha"].paths == (
         "plugins/alpha/scripts/alpha/**",
         "plugins/alpha/scripts/**",
     )
     assert modules["alpha"].budget_lines == 10  # 8 lines + 15%
-    assert modules["tests"].budget_lines == 6  # alpha's 5 test lines + 15%
+    # alpha's 5 test lines + 15% now sit in tests.alpha, so the catch-all is empty.
+    assert modules["tests.alpha"].budget_lines == 6
+    assert modules["tests"].budget_lines == 0
     assert modules["unassigned"].budget_lines == 0
     baseline = load_baseline(monorepo)
     every = [ident for ids in baseline.sections.values() for ident in ids]
@@ -304,7 +308,7 @@ def test_init_paths_takes_a_wildcard_folder(
     )
     assert code == 0, err
     cfg = load_config(monorepo)
-    names = [m.name for m in cfg.modules]
+    names = [m.name for m in cfg.modules if not m.name.startswith("tests.")]
     # beta's package has 2 files, under the minimum, so its folder keeps it.
     assert names == [
         "tests",

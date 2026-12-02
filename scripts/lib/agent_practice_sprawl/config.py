@@ -94,6 +94,8 @@ DEFAULT_CYCLOMATIC_LIMIT: Final = 15
 MIN_REASON_WORDS: Final = 5
 EXCEPTION_KEYS: Final = frozenset({"edge", "reason", "since"})
 DEFAULT_WARN_LINES: Final = 800
+DEFAULT_TEST_WARN_LINES: Final = 2000
+DEFAULT_MODULE_WARN_LINES: Final = 2000
 DEFAULT_DUP_MIN_LINES: Final = 12
 SMELL_SECTION_PREFIX: Final = "smell-"
 FULL_SECTION_SUFFIX: Final = "-full"
@@ -207,6 +209,10 @@ class Config:
     section_severity: dict[str, Severity] = field(default_factory=dict[str, Severity])
     generated: tuple[str, ...] = ()
     vendor: tuple[str, ...] = ()
+    test_warn_lines: int = DEFAULT_TEST_WARN_LINES
+    """``[growth] test_warn_lines``: a test file above it gets a ``large-file`` warning."""
+    module_warn_lines: int = DEFAULT_MODULE_WARN_LINES
+    """``[growth] module_warn_lines``: a module above it gets a ``large-module`` warning."""
     base: str | None = None
     """Branch the diff-size check measures from, ``[growth] base``."""
     smells: dict[str, SmellOverride] = field(default_factory=dict[str, SmellOverride])
@@ -671,6 +677,12 @@ def parse_config(text: str) -> Config:
         section_severity=_sections(data.get("sections", {})),
         generated=_strs(growth, "generated", "[growth]", ()),
         vendor=_strs(growth, "vendor", "[growth]", ()),
+        test_warn_lines=_int(
+            growth, "test_warn_lines", "[growth]", DEFAULT_TEST_WARN_LINES
+        ),
+        module_warn_lines=_int(
+            growth, "module_warn_lines", "[growth]", DEFAULT_MODULE_WARN_LINES
+        ),
         base=_base(growth),
         smells=_smells(data.get("smells", {})),
         python_roots=_python_roots(graph),

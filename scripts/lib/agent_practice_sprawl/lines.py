@@ -14,6 +14,7 @@ if TYPE_CHECKING:
 
 UNASSIGNED: Final = "unassigned"
 TESTS_MODULE: Final = "tests"
+TEST_MODULE_PREFIX: Final = "tests."
 BINARY_SNIFF_BYTES: Final = 8192
 
 
@@ -71,3 +72,33 @@ def module_lines(
 def large_files(counts: dict[str, int], warn_lines: int) -> dict[str, int]:
     """Return the files with more than ``warn_lines`` lines."""
     return {path: lines for path, lines in counts.items() if lines > warn_lines}
+
+
+def is_test_module(name: str) -> bool:
+    """True for the catch-all ``tests`` module and any ``tests.<module>``."""
+    return name == TESTS_MODULE or name.startswith(TEST_MODULE_PREFIX)
+
+
+def large_modules(
+    cfg: Config, totals: dict[str, int], source: dict[str, int]
+) -> dict[tuple[str, str], int]:
+    """Return ``(module, "source" | "test")`` to its lines when above the limit.
+
+    Source lines and test lines are judged apart, each against
+    ``cfg.module_warn_lines``. Totals include a module's attached tests
+    (``Module.tests`` globs), so a module's test lines are its total less its
+    source lines. Neither kind hides the other: 1500 source lines with 1500 test
+    lines warn about nothing, and 2100 source lines warn however small the
+    tests are. ``unassigned`` is a catch-all, not a module, and is skipped.
+    """
+    found: dict[tuple[str, str], int] = {}
+    limit = cfg.module_warn_lines
+    for name, total in totals.items():
+        if name == UNASSIGNED:
+            continue
+        own = source.get(name, 0)
+        if own > limit:
+            found[(name, "source")] = own
+        if total - own > limit:
+            found[(name, "test")] = total - own
+    return found

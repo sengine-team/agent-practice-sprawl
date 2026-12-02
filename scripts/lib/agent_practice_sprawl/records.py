@@ -28,6 +28,9 @@ class Measurement:
     smell_fixes: dict[str, str] = field(default_factory=dict)
     """Smell id to the catalogue's fix sentence, for the report."""
     module_source_lines: dict[str, int] = field(default_factory=dict)
+    """Each module's source lines alone; ``module_lines`` less this is its test lines."""
+    large_test_files: dict[str, int] = field(default_factory=dict)
+    """Test files above ``[growth] test_warn_lines``, minus generated and vendor ones."""
 
 
 @dataclass(frozen=True)

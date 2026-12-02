@@ -30,6 +30,7 @@ from agent_practice_sprawl.gitcalls import run_git
 from agent_practice_sprawl.graph import EDGE_ARROW, EDGE_SEP
 from agent_practice_sprawl.jsonshape import is_list, is_object
 from agent_practice_sprawl.leftovers import arch_detail, first_seen_changes
+from agent_practice_sprawl.lines import large_modules
 from agent_practice_sprawl.names import CONFIG
 from agent_practice_sprawl.reuse.licenses import license_rows
 from agent_practice_sprawl.reuse.registry import reuse_detail
@@ -89,6 +90,20 @@ def _budget_findings(m: Measurement, cfg: Config) -> list[Finding]:
         elif lines > 0 and lines * 100 >= budget * BUDGET_WARN_PERCENT:
             findings.append(Finding("module-budget", module.name, detail, "warn"))
     return findings
+
+
+def _large_module_findings(m: Measurement, cfg: Config) -> list[Finding]:
+    found = large_modules(cfg, m.module_lines, m.module_source_lines)
+    return [
+        Finding(
+            "large-module",
+            name,
+            f"{lines} {kind} lines (warn above {cfg.module_warn_lines}); "
+            f"split it into smaller {'test ' if kind == 'test' else ''}modules",
+            "warn",
+        )
+        for (name, kind), lines in found.items()
+    ]
 
 
 def _strs(value: object) -> list[str]:
@@ -221,6 +236,16 @@ def compare(m: Measurement, b: Baseline, cfg: Config) -> list[Finding]:
         )
         for path, lines in m.large_files.items()
     ]
+    findings += [
+        Finding(
+            "large-file",
+            path,
+            f"{lines} lines (test file, warn above {cfg.test_warn_lines})",
+            "warn",
+        )
+        for path, lines in m.large_test_files.items()
+    ]
+    findings += _large_module_findings(m, cfg)
     findings += [
         Finding("tool-unavailable", name, reason, "warn")
         for name, reason in m.unavailable.items()

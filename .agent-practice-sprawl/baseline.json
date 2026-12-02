@@ -32,6 +32,11 @@
       "agent-practice-sprawl -> agent_practice_sprawl.budget_guard : scripts/lib/agent_practice_sprawl/budget_guard/__init__.py": {
         "value": 1
       },
+      "agent-practice-sprawl -> agent_practice_sprawl.command : scripts/lib/agent_practice_sprawl/testmodules.py": {
+        "accepted": "2026-12-02",
+        "reason": "cli.py is a declared consumer of the command module; testmodules.py is its new init helper",
+        "value": 1
+      },
       "agent-practice-sprawl -> agent_practice_sprawl.edgecheck : scripts/lib/agent_practice_sprawl/edgecheck/check.py": {
         "value": 1
       },

@@ -79,7 +79,7 @@ consumers = []
 [[module]]
 name = "tests.checks"
 paths = []
-tests = ["tests/test_compare.py", "tests/test_exceptions.py", "tests/test_generated_globs.py", "tests/test_repo_checks.py", "tests/test_sources.py"]
+tests = ["tests/test_compare.py", "tests/test_exceptions.py", "tests/test_generated_globs.py", "tests/test_repo_checks.py", "tests/test_size_warnings.py", "tests/test_sources.py"]
 budget_lines = 1798
 reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
 owns = "Tests the check runner: sources, measuring, comparing with the baseline, exceptions and repo checks."
@@ -99,7 +99,7 @@ consumers = []
 [[module]]
 name = "tests.command"
 paths = []
-tests = ["tests/test_adrlint.py", "tests/test_init_proposal.py", "tests/test_moved_consumers.py", "tests/test_moves.py", "tests/test_planlint.py"]
+tests = ["tests/test_adrlint.py", "tests/test_init_proposal.py", "tests/test_moved_consumers.py", "tests/test_moves.py", "tests/test_planlint.py", "tests/test_test_modules.py"]
 budget_lines = 2000
 reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
 owns = "Tests the init proposal, the plan and ADR linters, and the move and moved-consumer commands."
@@ -451,9 +451,10 @@ paths = [
     "scripts/lib/agent_practice_sprawl/proposal.py",
     "scripts/lib/agent_practice_sprawl/renames.py",
     "scripts/lib/agent_practice_sprawl/scaffold.py",
+    "scripts/lib/agent_practice_sprawl/testmodules.py",
 ]
-budget_lines = 1885
-reason = "What remained of the original command module after the 2026-11-27 check-runner split: plans, ADR lint, moves and the init proposal. Budget is current size plus 15%."
+budget_lines = 2000
+reason = "What remained of the original command module after the 2026-11-27 check-runner split: plans, ADR lint, moves and the init proposal. Raised to the 2000 cap on 2026-12-02 for the init test-module grouping (testmodules.py)."
 owns = "Lints plans and decision records, follows moved files, and proposes the config that init writes."
 capabilities = []
 consumers = ["agent-practice-sprawl", "agent_practice_sprawl.budget_guard"]

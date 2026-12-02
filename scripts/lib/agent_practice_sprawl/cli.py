@@ -95,6 +95,7 @@ from agent_practice_sprawl.shscan_cli import HELP as SH_SCAN_HELP
 from agent_practice_sprawl.shscan_cli import add_arguments as sh_scan_arguments
 from agent_practice_sprawl.shscan_cli import cli_main as sh_scan
 from agent_practice_sprawl.smells_combine import PRODUCERS
+from agent_practice_sprawl.testmodules import propose_test_modules
 from agent_practice_sprawl.unparsed import keep_unparsed_after_moves
 
 if TYPE_CHECKING:
@@ -500,7 +501,9 @@ def _init(args: argparse.Namespace) -> int:
         )
     scope, listed = _scoped(root, args.paths)
     layout = _layout(root, scope, listed)
-    test_lines = sum(count_lines(root, test_file_paths(listed, layout.tests)).values())
+    tests = test_file_paths(listed, layout.tests)
+    test_lines = count_lines(root, tests)
+    layout = replace(layout, test_modules=propose_test_modules(layout.modules, tests))
     lines = count_lines(root, [p for m in layout.modules for p in m.files])
     lines.update(count_lines(root, layout.unassigned))
     today = datetime.date.today()

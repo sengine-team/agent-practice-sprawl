@@ -163,7 +163,9 @@ def test_init_writes_tests_module_first(
     repo: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     (repo / "tests").mkdir()
-    (repo / "tests" / "test_a.py").write_text("t = 1\n" * 20, encoding="utf-8")
+    (repo / "tests" / "test_unmatched_a.py").write_text(
+        "t = 1\n" * 20, encoding="utf-8"
+    )
     assert go(capsys, "init", "--root", str(repo))[0] == 0
     cfg = load_config(repo)
     first = cfg.modules[0]
@@ -173,7 +175,7 @@ def test_init_writes_tests_module_first(
     assert [m.name for m in cfg.modules].count("tests") == 1
     _, out, _ = go(capsys, "check", "--root", str(repo))
     assert "module-budget" not in out
-    (repo / "tests" / "test_b.py").write_text("t = 1\n" * 4, encoding="utf-8")
+    (repo / "tests" / "test_unmatched_b.py").write_text("t = 1\n" * 4, encoding="utf-8")
     _, out, _ = go(capsys, "check", "--root", str(repo))
     assert "FAIL module-budget tests: 24 lines of budget 23" in out
 

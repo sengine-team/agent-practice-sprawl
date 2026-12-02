@@ -206,6 +206,15 @@ class ProposedModule:
 
 
 @dataclass(frozen=True)
+class ProposedTests:
+    """One test module init proposes: its name, its ``tests`` globs and files."""
+
+    name: str
+    globs: tuple[str, ...]
+    files: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class Layout:
     """What init writes: source and test globs, modules, and unassigned files."""
 
@@ -215,6 +224,7 @@ class Layout:
     unassigned: tuple[str, ...]
     generated: tuple[str, ...] = ()
     vendor: tuple[str, ...] = ()
+    test_modules: tuple[ProposedTests, ...] = ()
 
 
 @dataclass(frozen=True)
