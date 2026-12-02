@@ -23,8 +23,308 @@ loose = [
 [[module]]
 name = "tests"
 paths = ["tests/**", "**/tests/**", "**/test_*.py", "**/*_test.py", "**/*.test.*", "**/*.spec.*"]
-budget_lines = 28391
-reason = "Set by the init command on 2026-11-27: current size plus 15%. Owner to review."
+budget_lines = 0
+reason = "Catch-all for test files no tests.* module below claims. Since the 2026-12-01 split every test file has a module, so the budget is 0."
+
+[[module]]
+name = "tests.support"
+paths = []
+tests = ["tests/conftest.py", "tests/test_agent_practice_sprawl_pytest_timeout.py"]
+budget_lines = 140
+reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
+owns = "Holds the shared pytest setup and checks that the test run keeps a per-test timeout."
+capabilities = []
+consumers = []
+
+[[module]]
+name = "tests.fixtures.search_registries"
+paths = []
+tests = ["tests/fixtures/search/crates.json", "tests/fixtures/search/depsdev-*", "tests/fixtures/search/npm.json"]
+budget_lines = 1903
+reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
+owns = "Holds the recorded crates.io, deps.dev and npm responses the library search tests replay."
+capabilities = []
+consumers = []
+
+[[module]]
+name = "tests.fixtures.search_indexes"
+paths = []
+tests = ["tests/fixtures/search/ecosystems.json", "tests/fixtures/search/github.json"]
+budget_lines = 1280
+reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
+owns = "Holds the recorded ecosyste.ms and GitHub search responses the library search tests replay."
+capabilities = []
+consumers = []
+
+[[module]]
+name = "tests.fixtures"
+paths = []
+tests = ["tests/fixtures/**"]
+budget_lines = 1819
+reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
+owns = "Holds the sample repos, fake tools and recorded tool outputs that the tests read."
+capabilities = []
+consumers = []
+
+[[module]]
+name = "tests.core"
+paths = []
+tests = ["tests/test_config.py", "tests/test_lines.py", "tests/test_root.py"]
+budget_lines = 490
+reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
+owns = "Tests config parsing, line counting and finding the tool root."
+capabilities = []
+consumers = []
+
+[[module]]
+name = "tests.checks"
+paths = []
+tests = ["tests/test_compare.py", "tests/test_exceptions.py", "tests/test_generated_globs.py", "tests/test_repo_checks.py", "tests/test_sources.py"]
+budget_lines = 1798
+reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
+owns = "Tests the check runner: sources, measuring, comparing with the baseline, exceptions and repo checks."
+capabilities = []
+consumers = []
+
+[[module]]
+name = "tests.diffsize"
+paths = []
+tests = ["tests/test_diffsize.py"]
+budget_lines = 326
+reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
+owns = "Tests the diff-size check."
+capabilities = []
+consumers = []
+
+[[module]]
+name = "tests.command"
+paths = []
+tests = ["tests/test_adrlint.py", "tests/test_init_proposal.py", "tests/test_moved_consumers.py", "tests/test_moves.py", "tests/test_planlint.py"]
+budget_lines = 2000
+reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
+owns = "Tests the init proposal, the plan and ADR linters, and the move and moved-consumer commands."
+capabilities = []
+consumers = []
+
+[[module]]
+name = "tests.cli"
+paths = []
+tests = ["tests/test_cli.py", "tests/test_doc_sprawl.py", "tests/test_graph_upgrade.py"]
+budget_lines = 984
+reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
+owns = "Tests the command line end to end, the doc-sprawl report and the graph baseline upgrade."
+capabilities = []
+consumers = []
+
+[[module]]
+name = "tests.hook"
+paths = []
+tests = ["tests/test_generated_hook.py", "tests/test_hook_wiring.py", "tests/test_stop_hook.py"]
+budget_lines = 1469
+reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
+owns = "Tests the Stop hook, the generated-file hook and how the plugin wires its hooks."
+capabilities = []
+consumers = []
+
+[[module]]
+name = "tests.budget_guard"
+paths = []
+tests = ["tests/budget_guard/**"]
+budget_lines = 558
+reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
+owns = "Tests the budget ceiling and the repeated-raise rules."
+capabilities = []
+consumers = []
+
+[[module]]
+name = "tests.boundaries"
+paths = []
+tests = ["tests/boundaries/**"]
+budget_lines = 268
+reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
+owns = "Tests the module charter checks."
+capabilities = []
+consumers = []
+
+[[module]]
+name = "tests.edgecheck"
+paths = []
+tests = ["tests/edgecheck/**"]
+budget_lines = 492
+reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
+owns = "Tests the import edge and boundary checks."
+capabilities = []
+consumers = []
+
+[[module]]
+name = "tests.rulegen"
+paths = []
+tests = ["tests/rulegen/**"]
+budget_lines = 345
+reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
+owns = "Tests generating the native import rules from the charters."
+capabilities = []
+consumers = []
+
+[[module]]
+name = "tests.shscan"
+paths = []
+tests = ["tests/test_shscan.py"]
+budget_lines = 188
+reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
+owns = "Tests the shell source scan."
+capabilities = []
+consumers = []
+
+[[module]]
+name = "tests.scope"
+paths = []
+tests = ["tests/test_scope_compare.py", "tests/test_scope_first_check.py", "tests/test_scope_graph.py", "tests/test_scope_surface.py"]
+budget_lines = 1287
+reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
+owns = "Tests the scope signals and how a module's scope is compared with its baseline."
+capabilities = []
+consumers = []
+
+[[module]]
+name = "tests.deadcode"
+paths = []
+tests = ["tests/test_deadpython_stubs.py"]
+budget_lines = 110
+reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
+owns = "Tests the dead Python and dead stub checks."
+capabilities = []
+consumers = []
+
+[[module]]
+name = "tests.inspect"
+paths = []
+tests = ["tests/test_arch_abstractions.py", "tests/test_arch_history.py", "tests/test_arch_leftovers.py", "tests/test_arch_literals.py", "tests/test_toolgates.py"]
+budget_lines = 1872
+reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
+owns = "Tests the architecture inspections and the tool gates."
+capabilities = []
+consumers = []
+
+[[module]]
+name = "tests.smells"
+paths = []
+tests = ["tests/test_fanout_perf_lints.py", "tests/test_function_smells.py", "tests/test_smells_compare.py", "tests/test_smells_python.py", "tests/test_smells_ts.py"]
+budget_lines = 1666
+reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
+owns = "Tests the Python and TypeScript smell scans and how smell findings are compared."
+capabilities = []
+consumers = []
+
+[[module]]
+name = "tests.smells_astgrep"
+paths = []
+tests = ["tests/test_smell_catalogue.py", "tests/test_smells_astgrep.py"]
+budget_lines = 1102
+reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
+owns = "Tests the ast-grep smell scan and the smell catalogue."
+capabilities = []
+consumers = []
+
+[[module]]
+name = "tests.rules"
+paths = []
+tests = ["rules/smells/ast-grep/tests/**"]
+budget_lines = 1076
+reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
+owns = "Holds the ast-grep rule test cases for each smell rule and language."
+capabilities = []
+consumers = []
+
+[[module]]
+name = "tests.library_search"
+paths = []
+tests = ["tests/test_library_search.py"]
+budget_lines = 562
+reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
+owns = "Tests the library search command."
+capabilities = []
+consumers = []
+
+[[module]]
+name = "tests.readers"
+paths = []
+tests = ["tests/test_astgrep.py", "tests/test_duplication.py", "tests/test_functions.py", "tests/test_graph.py", "tests/test_history.py"]
+budget_lines = 1893
+reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
+owns = "Tests the readers for ast-grep, duplication, functions, the import graph and git history."
+capabilities = []
+consumers = []
+
+[[module]]
+name = "tests.portfolio_tools"
+paths = []
+tests = ["tests/portfolio/test_partial_clone.py", "tests/portfolio/test_placement.py", "tests/portfolio/test_repos.py"]
+budget_lines = 1029
+reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
+owns = "Tests the portfolio scan base: repo snapshots, partial clones, sizing and split placement."
+capabilities = []
+consumers = []
+
+[[module]]
+name = "tests.portfolio_reuse"
+paths = []
+tests = ["tests/portfolio/test_clones.py", "tests/portfolio/test_helpers.py"]
+budget_lines = 521
+reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
+owns = "Tests the cross-repo clone and helper-group detection."
+capabilities = []
+consumers = []
+
+[[module]]
+name = "tests.portfolio_deps"
+paths = []
+tests = ["tests/portfolio/test_edges.py", "tests/portfolio/test_packages.py", "tests/portfolio/test_supply.py"]
+budget_lines = 889
+reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
+owns = "Tests the portfolio import edges, packages and supply-chain findings."
+capabilities = []
+consumers = []
+
+[[module]]
+name = "tests.portfolio"
+paths = []
+tests = ["tests/portfolio/**", "tests/test_renamed.py"]
+budget_lines = 1076
+reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
+owns = "Tests the portfolio scan command, its report and renamed-module handling."
+capabilities = []
+consumers = []
+
+[[module]]
+name = "tests.reuse"
+paths = []
+tests = ["tests/test_licenses.py", "tests/test_reuse_internals.py", "tests/test_reuse_offline.py", "tests/test_reuse_rules.py"]
+budget_lines = 1607
+reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
+owns = "Tests the reuse checks: licenses, internal and third-party reuse, and reimplementation rules."
+capabilities = []
+consumers = []
+
+[[module]]
+name = "tests.perf"
+paths = []
+tests = ["tests/test_perf.py"]
+budget_lines = 336
+reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
+owns = "Tests the performance budgets."
+capabilities = []
+consumers = []
+
+[[module]]
+name = "tests.packaging"
+paths = []
+tests = ["tests/test_build_plugin.bash", "tests/test_install.bash", "tests/wheel_smoke.bash"]
+budget_lines = 358
+reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
+owns = "Tests building the plugin, the install script and the built wheel."
+capabilities = []
+consumers = []
 
 [[module]]
 name = "hooks"

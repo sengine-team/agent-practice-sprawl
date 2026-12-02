@@ -1323,6 +1323,96 @@
       "rules::clusters": {
         "value": 0
       },
+      "tests.boundaries::clusters": {
+        "value": 0
+      },
+      "tests.budget_guard::clusters": {
+        "value": 0
+      },
+      "tests.checks::clusters": {
+        "value": 0
+      },
+      "tests.cli::clusters": {
+        "value": 0
+      },
+      "tests.command::clusters": {
+        "value": 0
+      },
+      "tests.core::clusters": {
+        "value": 0
+      },
+      "tests.deadcode::clusters": {
+        "value": 0
+      },
+      "tests.diffsize::clusters": {
+        "value": 0
+      },
+      "tests.edgecheck::clusters": {
+        "value": 0
+      },
+      "tests.fixtures.search_indexes::clusters": {
+        "value": 0
+      },
+      "tests.fixtures.search_registries::clusters": {
+        "value": 0
+      },
+      "tests.fixtures::clusters": {
+        "value": 0
+      },
+      "tests.hook::clusters": {
+        "value": 0
+      },
+      "tests.inspect::clusters": {
+        "value": 0
+      },
+      "tests.library_search::clusters": {
+        "value": 0
+      },
+      "tests.packaging::clusters": {
+        "value": 0
+      },
+      "tests.perf::clusters": {
+        "value": 0
+      },
+      "tests.portfolio::clusters": {
+        "value": 0
+      },
+      "tests.portfolio_deps::clusters": {
+        "value": 0
+      },
+      "tests.portfolio_reuse::clusters": {
+        "value": 0
+      },
+      "tests.portfolio_tools::clusters": {
+        "value": 0
+      },
+      "tests.readers::clusters": {
+        "value": 0
+      },
+      "tests.reuse::clusters": {
+        "value": 0
+      },
+      "tests.rulegen::clusters": {
+        "value": 0
+      },
+      "tests.rules::clusters": {
+        "value": 0
+      },
+      "tests.scope::clusters": {
+        "value": 0
+      },
+      "tests.shscan::clusters": {
+        "value": 0
+      },
+      "tests.smells::clusters": {
+        "value": 0
+      },
+      "tests.smells_astgrep::clusters": {
+        "value": 0
+      },
+      "tests.support::clusters": {
+        "value": 0
+      },
       "tools::clusters": {
         "value": 0
       }
