@@ -67,7 +67,10 @@ wheel smoke test.
   catalogue, the smell rules and `DECISIONS.md`.
 - `tools/grimp_dump.py` runs under `uvx` to dump Python import edges, and
   `tools/symbols_dump.py` runs under `uv run` to list definitions with tree-sitter.
-- `tests/` covers each source, the comparison, the CLI and the Stop hook.
+- `tests/` covers each source, the comparison, the CLI and the Stop hook. In
+  `agent-practice-sprawl.toml`, each `tests.*` module claims the test files for one source
+  module with `tests = [globs]`, and the fixtures have modules of their own. The shared `tests`
+  module has a budget of 0, so a new test file needs a line in one of those `tests` lists.
 
 ## Release artifacts
 
