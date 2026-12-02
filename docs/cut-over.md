@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: active
-last_verified: 2026-11-30
+last_verified: 2026-12-02
 ---
 
 # Migrate to Agent Practice Sprawl
@@ -10,9 +10,16 @@ Move your configuration and baseline together so Agent Practice Sprawl can conti
 against your existing measurements. Start from a clean working tree so you can review the
 migration on its own.
 
+The current CLI refuses the old names. When a repository has `agentic-sprawl.toml`, `sprawl.toml`
+or `growth.toml` and no `agent-practice-sprawl.toml`, every command that reads the config exits 2
+with a message that names the files to rename and points here. The Stop hook shows that message
+and lets the stop continue.
+`init` refuses to write too, because a new config would replace your tuned limits. Do not run
+`init` in such a repository.
+
 ## Install the renamed CLI
 
-Follow the [installation guide](installation.md) to install the current CLI. Run `agent-practice-sprawl --version` to verify it and `agent-practice-sprawl warm` to cache the parser grammars. Keep the checkout in a stable location if it also supplies your agent plugin.
+Follow the [installation guide](installation.md) to install the current CLI with `sh ./install.sh`. The installer copies the agent plugin to `~/.local/share/agent-practice-sprawl/plugin`, so the plugin no longer depends on a checkout. Run `agent-practice-sprawl --version` to verify the install and `agent-practice-sprawl warm` to cache the parser grammars.
 
 ## Move configuration and state
 
@@ -41,7 +48,13 @@ git mv .growth .agent-practice-sprawl
 ```
 
 Use a regular filesystem move for untracked files. The baseline now lives at
-`.agent-practice-sprawl/baseline.json`. Keep the `[growth]` table in the configuration. The CLI reads the canonical config and baseline paths.
+`.agent-practice-sprawl/baseline.json`. Keep the `[growth]` table in the configuration. The CLI reads only the new config and baseline paths.
+
+Commit the baseline move as a pure rename, with the file's content unchanged. `check` follows
+files moved since the commit that last measured the baseline. It looks past a commit that only
+renamed the baseline from an earlier release's folder, so moves made before the rename still keep
+their findings. If the baseline's content changes in the same commit, `check` treats that commit as
+the measuring one.
 
 ## Update callers and hooks
 
@@ -64,8 +77,9 @@ Update any absolute paths in your portfolio configuration.
 To delegate a Markdown cleanup preview, use `--agent-practice-docs` with the
 `agent-practice-docs` CLI and `agent-practice-docs.toml`.
 For an opted-in repository, update the local Git exclude entry when renaming the marker.
-Use the [plugin guide](agent-plugin.md) to install the new hooks. Remove the old hook
-registrations so each hook runs once.
+`sh ./install.sh` registers the new plugin and the Grok hooks, as the
+[plugin guide](agent-plugin.md) describes. Remove the old hook registrations, such as a
+`sprawl-local` marketplace or a `sprawl-gate.json` Grok hook, so each hook runs once.
 
 ## Verify and commit
 
@@ -79,4 +93,4 @@ Commit the config and baseline moves together with the caller updates.
 - **Kind:** reference
 - **Status:** active
 - **Read when:** upgrading an earlier installation, renaming a baseline, or replacing legacy hooks.
-- **Search terms:** migration, Sprawl, growth-check, agent-practice-sprawl, baseline, hooks, compatibility
+- **Search terms:** migration, Sprawl, growth-check, agent-practice-sprawl, baseline, hooks, compatibility, sprawl.toml, growth.toml, agentic-sprawl.toml, earlier release's config

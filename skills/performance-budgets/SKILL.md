@@ -25,8 +25,8 @@ Do these in order, before the refactor or the cache lands.
 3. Make the change. Rerun the test.
 4. Put the test's counts in a `[[perf]]` budget of kind `count` (examples below), and seed
    the baseline once. Until `agent-practice-sprawl` is installed, the command is
-   `<plugin root>/scripts/agent-practice-sprawl perf`. After `install.sh` or `uv tool install` from a checkout,
-   the same command is `agent-practice-sprawl perf`.
+   `<plugin root>/scripts/agent-practice-sprawl perf`. After `sh ./install.sh` from a checkout of a release
+   tag or a tested commit, the same command is `agent-practice-sprawl perf`.
 5. Commit the test, the `agent-practice-sprawl.toml` entry and `.agent-practice-sprawl/baseline.json` together with the change.
 
 A change that raises a count is a regression. Fix it, or run

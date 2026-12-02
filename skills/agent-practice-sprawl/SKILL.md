@@ -17,8 +17,9 @@ Two forms. Use the first until the console script is installed. Use the second a
 - Checkout or plugin tree: `<plugin root>/scripts/agent-practice-sprawl`. The plugin root is two folders
   above this skill's folder. The examples below write that path as
   `/abs/plugin/root/scripts/agent-practice-sprawl`.
-- Installed command: `agent-practice-sprawl` on `PATH`. `install.sh` or `uv tool install` from a checkout of a tag
-  installs the console script from `pyproject.toml`. The same arguments follow the name.
+- Installed command: `agent-practice-sprawl` on `PATH`. `sh ./install.sh`, run from a checkout of a release
+  tag or a tested commit, installs it with uv. Never install from a git worktree. The same
+  arguments follow the name.
 
 Every command takes `--root PATH` and defaults to the current folder.
 
@@ -159,8 +160,16 @@ pending to the planner. With Agent Practice Sprawl alone, report them in the act
 
 ## Migrate an existing repository
 
-Move the config and baseline together so the next check uses the saved measurements.
-Follow the [migration guide](../../README.md#upgrade-an-existing-installation) for paths and commands.
+A repository set up by an earlier release has `sprawl.toml`, `growth.toml` or
+`agentic-sprawl.toml`, with its baseline in `.sprawl/`, `.growth/` or `.agentic-sprawl/`. Every
+command that reads the config exits 2 there until the files are renamed, and `init` refuses to
+write. Do not run `init` to get past it: it would replace the tuned limits.
+
+Rename the config to `agent-practice-sprawl.toml` and the folder to `.agent-practice-sprawl/` with
+`git mv`, and commit both as a pure rename with the content unchanged. `check` then follows the
+baseline's history past that rename, so earlier file moves keep their findings. Follow the
+migration guide, `docs/cut-over.md` in the Agent Practice Sprawl repository, for every path and
+command. The plugin's [README](../../README.md#upgrade-an-existing-installation) links to it.
 
 ## Read each finding kind
 
@@ -174,7 +183,7 @@ Each finding line reads `SEVERITY kind identity: detail`.
 | `exceptions` | fail | An `[[exception]]`, named by its edge, that the baseline does not have yet. A first check never seeds them, and swapping a stale exception for a new edge fails too. | Remove it, or have the owner accept every new one: `agent-practice-sprawl accept exceptions --reason '...'`. |
 | `exception` | warn | An `[[exception]]` names an import that no longer exists. | Remove that entry from `agent-practice-sprawl.toml`. |
 | `module-budget` | fail over budget, warn at 90% | A module's source lines, plus the test lines it counts, are over, or near, `budget_lines`. | Delete code or move it to the right module. Raise a budget only when the owner agrees. |
-| `module-ceiling` | fail past 4,000, warn past 2,500 | A module has over 2,500 source lines (tests excluded), which only warns, or over 4,000 with no owner sign-off, which fails. | Split the module. Only the owner adds `ceiling_signoff = { date = 2026-11-24, reason = "<5+ words>", expires = 2026-12-24 }` to its `[[module]]` table; the day after `expires` (optional) the sign-off lapses and the module fails again. |
+| `module-ceiling` | fail past 4,000, warn past 2,500 | A module has over 2,500 source lines (tests excluded), which only warns, or over 4,000 with no owner sign-off, which fails. A valid sign-off silences both. | Split the module. Only the owner adds `ceiling_signoff = { date = 2026-11-24, reason = "<5+ words>", expires = 2026-12-24 }` to its `[[module]]` table; the day after `expires` (optional) the sign-off lapses and the module fails again. |
 | `redesign-due` | fail (warn for `history`) | A module's `budget_lines` was raised twice within 30 days (a split whose cuts cover its increases is not a raise, and a raise that a later change, committed or in the working tree, takes back to its old limit or below does not count), only modules in the current config are judged, and no plan holds `Owner approved redesign of <module>: <YYYY-MM-DD>: "<owner's words>"` dated on or after the second raise. A malformed approval line fails on its plan. The `history` warning means git was missing, slow or shallow. | Redesign the module. Never write the approval line yourself. |
 | `redesign-approval` | warn | A plan has an approval line that is not in the branch base. | The owner reads it. |
 | `rejected` | fail | A file matches a `[[rejected]]` entry, a feature the owner decided against. | Remove it. The entry's `decision` says why. |
@@ -233,7 +242,8 @@ new since then, as after a split, by a move or in `agent-practice-sprawl.toml` a
 that already existed brings a new edge and consumer. Only Python imports are traced, so a
 TypeScript file moved to another module still shows its edges as new. An `INFO` line says when
 git took over 10 s and no moves were followed, or when the baseline commit's `agent-practice-sprawl.toml` could
-not be read. The README's "Moved files keep their findings" has the details.
+not be read. The configuration guide's "Moved files keep their findings" section has the details;
+the guide is `docs/configuration.md` in the Agent Practice Sprawl repository.
 
 An import that was inside one module and crosses a new module line after a split in
 `agent-practice-sprawl.toml` still shows as a new `edges` finding. When the owner agrees it stays for now,
@@ -242,8 +252,8 @@ date. `agent-practice-sprawl exceptions --propose --reason '...'` prints an entr
 finding, not only split crossings. Run it on a tree where only `agent-practice-sprawl.toml` changed, delete
 any entry that is not a split crossing, and show the owner the rest before you paste it. Each
 exception fails as `exceptions <edge>` until the owner accepts it, a first check included; one
-`agent-practice-sprawl accept exceptions --reason '...'` records every new one. The README's "A crossing
-import can be a dated exception" has the details.
+`agent-practice-sprawl accept exceptions --reason '...'` records every new one. The configuration guide's "A crossing
+import can be a dated exception" section has the details.
 
 ## Check licenses and look for a library before building
 
@@ -344,7 +354,8 @@ its `budget_lines`. A test file (one the `[growth] tests` globs match) counts to
 module whose `tests` globs match it. A test file no module claims counts toward the shared
 `tests` module when there is one, and otherwise toward no module. It never counts toward two
 modules or toward `unassigned`. The key changes only line counts; tests stay out of the
-complexity, smell and architecture checks and the module's imports, surface and consumers.
+complexity and architecture checks and the module's imports, surface and consumers. They are
+still scanned for test smells.
 
 `[growth] base = "<branch>"` names the branch the `diff-size` check measures from. Leave it unset
 to use `origin/HEAD`, then `main`, then `master`.
@@ -386,17 +397,17 @@ a mechanical rename and a change to a shared interface both count as one joint c
 
 ## Import rules come from the charter
 
-A charter may also set `may_import`, `public`, `external`, `layer` and `exceptions`. The README's
-"A charter can say what a module may import" gives the format. The owner sets them, as with `owns`.
+A charter may also set `may_import`, `public`, `external`, `layer` and `exceptions`. The configuration
+guide's "A charter can say what a module may import" section gives the format. The owner sets them, as with `owns`.
 
 - `may_import` names the modules this one may import; every other module is denied. `public`
   lists the files others may import. `external` lists the third-party packages it may use.
   Leaving one of these keys out leaves that rule open. An empty list closes it.
 - A charter `exceptions` entry excuses one `boundary` finding until its `expires` date. The
   top-level `[[exception]]` table still excuses `edges` findings. They are separate.
-- The files under `.agent-practice-sprawl/rules/` are generated. Never edit them by hand: a hook denies edit
-  tools, `apply_patch`, redirects and `tee` into that folder, and `rules-stale` in
-  `check --full` catches any other write. Change the charter, then run `agent-practice-sprawl rules generate`.
+- The files under `.agent-practice-sprawl/rules/` are generated. Never edit them by hand. In a repo with the
+  Stop hook's opt-in marker, a hook denies edit tools, `apply_patch`, redirects and `tee` into
+  that folder. In every repo, `rules-stale` in `check --full` catches any other write. Change the charter, then run `agent-practice-sprawl rules generate`.
 - Do not add `may_import` entries or exceptions yourself to clear a finding. Propose the charter
   change to the owner.
 

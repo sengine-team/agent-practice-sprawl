@@ -2,7 +2,7 @@
 kind: reference
 status: active
 created: 2026-11-28
-last_verified: 2026-12-01
+last_verified: 2026-12-02
 ---
 
 # Configure Agent Practice Sprawl
@@ -10,6 +10,11 @@ last_verified: 2026-12-01
 `agent-practice-sprawl.toml` defines which files Agent Practice Sprawl measures, what each module owns, and which limits
 and boundaries apply. `.agent-practice-sprawl/baseline.json` records the values Agent Practice Sprawl compares against
 when checking for regressions. Start with [the usage guide](usage.md) to create those files.
+
+Earlier releases used `agentic-sprawl.toml`, `sprawl.toml` or `growth.toml`. A repository that
+still has one of those and no `agent-practice-sprawl.toml` is refused with exit 2. Rename the
+config and its state folder as [the migration guide](cut-over.md) describes. Do not run `init`
+there, because it would replace your limits.
 
 - [Set the mode and basic limits](#the-growth-table-sets-the-mode-and-the-basic-limits)
 - [Choose files and modules](#init-can-measure-part-of-a-monorepo)
@@ -79,8 +84,9 @@ such as `tests = ["tests/test_store*.py"]`: a test file counts toward the first 
 `tests` globs match it. A test file no module's `tests` globs match counts toward the `tests`
 module when one is configured, and otherwise toward no module. A test file never counts
 toward two modules or toward `unassigned`. The `tests` key changes only line counts and
-budgets; tests stay out of the complexity, smell and architecture checks and out of each
-module's imports, surface and consumers. `init` still writes the shared `tests` module.
+budgets; tests stay out of the complexity and architecture checks and out of each module's
+imports, surface and consumers. They are still scanned for test smells, as
+[Checks](checks.md#code-smells-are-ratcheted-per-smell-and-every-one-starts-as-a-warning) describes. `init` still writes the shared `tests` module.
 
 ## Module charters say what each module is for
 
@@ -118,8 +124,8 @@ and now cross the new boundary.
 
 ```toml
 [[exception]]
-edge = "agent-practice-sprawl.base -> agent-practice-sprawl.check : scripts/lib/agent_practice_sprawl/measure.py"
-reason = "findings.py reads a Measurement until step 12 moves it"
+edge = "app.core -> app.perf : src/app/perf_config.py"
+reason = "config reads the perf budgets until the perf module owns them"
 since = 2026-11-24
 ```
 
@@ -254,7 +260,8 @@ When a module outgrows its configured `budget_lines`, compare the added work wit
 
 A module over 2,500 source lines gets a `module-ceiling` warning. Above 4,000 it fails
 unless the owner records a sign-off in the module's `[[module]]` table. The ceiling
-excludes test lines. The reason needs at least five words.
+excludes test lines. The reason needs at least five words. A valid sign-off also silences the
+2,500-line warning.
 
 ```toml
 ceiling_signoff = { date = 2026-11-24, reason = "Keep current public interface together" }
@@ -304,7 +311,9 @@ agent-practice-sprawl-perf:
 ## Moved files keep their findings
 
 Findings are keyed by path, so `check` follows the files moved since the baseline's commit, the
-last commit that changed `.agent-practice-sprawl/baseline.json`, before it compares. git's rename detection finds
+last commit that changed the content of `.agent-practice-sprawl/baseline.json`, before it compares.
+A commit that only renamed the baseline from an earlier release's folder (`.agentic-sprawl/`,
+`.sprawl/` or `.growth/`) is skipped, and the commit before the rename is used. git's rename detection finds
 committed, staged, unstaged and untracked moves, a move with small edits included (git's default
 50% similarity). A moved file keeps its baseline entries, such as its copies and function
 complexity, and a value that rose still counts as worse. With no committed baseline, or one that
@@ -320,7 +329,8 @@ so a TypeScript file that moves to another module still shows its edges as new.
 A `moves renames` warning says git skipped inexact rename detection because too many files
 changed; a moved file with edits may then show as new, so raise git's `diff.renameLimit`. An
 `INFO` line says when moves were followed only in part: git took over 10 s, so no moves were
-followed that run, or the baseline commit's `agent-practice-sprawl.toml` could not be read, so moved files take
+followed that run, or the baseline commit's config, under its current or an earlier release's
+name, could not be read, so moved files take
 their old modules from the current one.
 
 ## The baseline only drops unless someone accepts a regression
