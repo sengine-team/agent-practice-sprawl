@@ -13,9 +13,17 @@ package. Run the full gate before publishing changes.
 just ci
 ```
 
-The gate runs Ruff lint and formatting checks, basedpyright, import-linter, pytest,
-`scripts/agent-practice-sprawl check --root . --no-update --strict`, the plugin build tests, and the
-wheel smoke test.
+`just ci` runs `just check`: Ruff lint and formatting checks, basedpyright, import-linter, pytest,
+the plugin build and `install.sh` tests, the wheel smoke test, `agent-practice-docs check --strict`,
+and `scripts/agent-practice-sprawl check --no-update --strict`. Run one recipe on its own with
+`just <recipe>`; `just` lists them. `just test` forwards its arguments to pytest, so
+`just test -k "planlint and budget"` runs a focused selection, and with no arguments it runs
+`tests -q`.
+
+Tests, the plugin checks and the wheel smoke run under `scripts/with-build-scratch`. When the
+ignored `.env.just` sets `BUILD_SCRATCH_ROOT`, each run gets its own locked directory there as
+`TMPDIR`. `just clean` removes this project's marked runs that no build holds locked; a run still
+in use stays until a later cleanup.
 
 ## Code layout
 
