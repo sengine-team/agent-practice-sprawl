@@ -1,7 +1,7 @@
 @startuml
 !include <C4/C4_Component>
 !include names.puml
-title agent-practice-sprawl CLI: components (scripts/lib/agent_practice_sprawl)
+title agent-practice-sprawl CLI: components (scripts/lib/agent_practice_sprawl), labelled with their module names from agent-practice-sprawl.toml
 
 Person(developer, $developerLabel)
 System_Ext(agent, $agentLabel, "Calls the Stop hook through the plugin")
@@ -10,21 +10,22 @@ System_Ext(registries, $registriesLabel)
 ContainerDb(files, "Config and baseline files", "TOML and JSON", "In the measured repository")
 
 Container_Boundary(cli, $cliLabel, $link="container.svg") {
-  Component(cmd, $cmdLabel, "cli.py, report.py", "Parses subcommands, prints text or JSON, and returns the exit code")
-  Component(hook, $hookLabel, "hook.py, install_gate.py", "Runs check when the tree changed. Blocks once in enforce mode")
-  Component(runner, $runnerLabel, "measure, sources, compare, seeding", "Runs the fast or full sources in parallel, follows renames, seeds new sections and compares with the baseline")
-  Component(core, $coreLabel, "config, baseline, findings, names, root", "Loads the TOML, reads and writes the baseline, defines a finding")
-  Component(readers, $readersLabel, "tools, functions, duplication, graph, astgrep, history", "Runs one measuring tool each and parses its output")
-  Component(smells, $smellsLabel, "smells_*", "Counts the catalogue smells from ruff, pydoclint, complexipy, ast-grep, lizard and ESLint")
-  Component(inspect, $inspectLabel, "architecture, scope, deadcode, apibreaks, literals", "Version pairs, shims, pass-throughs, scope signals, dead code and API breaks")
+  Component(cmd, $cmdLabel, "agent-practice-sprawl: cli.py, report.py", "Parses subcommands, prints text or JSON, and returns the exit code")
+  Component(hook, $hookLabel, "hook: hook.py, install_gate.py", "Runs check when the tree changed. Blocks once in enforce mode")
+  Component(runner, $runnerLabel, "checks: measure, sources, compare, seeding, exceptions", "Runs the fast or full sources in parallel, follows renames, seeds new sections and compares with the baseline")
+  Component(core, $coreLabel, "core: config, baseline, findings, records, names, root", "Loads the TOML, reads and writes the baseline, defines a finding")
+  Component(readers, $readersLabel, "readers: tools, functions, duplication, graph, astgrep, history, gitcalls", "Runs one measuring tool each and parses its output")
+  Component(smells, $smellsLabel, "smells: smells, smells_*", "Counts the catalogue smells from ruff, pydoclint, complexipy, ast-grep, lizard and ESLint")
+  Component(inspect, $inspectLabel, "inspect, scope, deadcode", "Version pairs, shims, pass-throughs, scope signals, dead code and API breaks")
   Component(bounds, $boundsLabel, "edgecheck, boundaries, rulegen, rulesguard", "Judges imports against module charters and writes native rule files")
-  Component(plans, $plansLabel, "planlint, adrlint, moves, proposal", "Lints plans and ADRs, traces renames, and proposes the init config")
-  Component(shscan, $shscanLabel, "shscan, shtree", "Reads shell scripts with shfmt: sources, functions and calls")
+  Component(plans, $plansLabel, "command: planlint, adrlint, moves, renames, proposal", "Lints plans and ADRs, traces renames, and proposes the init config")
+  Component(shscan, $shscanLabel, "shscan: shscan, shtree", "Reads shell scripts with shfmt: sources, functions and calls")
+  Component(diffsize, $diffsizeLabel, "diffsize: diffsize, since_pass", "Measures the branch diff and the change since the Stop hook's last pass")
   Component(guard, $guardLabel, "budget_guard", "Limits how far and how often a module budget may rise")
   Component(reuse, $reuseLabel, "reuse", "Reimplementation and license checks. No network")
   Component(search, $searchLabel, "library_search", "The only package whose charter allows network calls")
-  Component(portfolio, $portfolioLabel, "portfolio", "Weekly scan across many repositories")
-  Component(perf, $perfLabel, "perf_*", "Runs the perf budgets from the config. Never runs from check")
+  Component(portfolio, $portfolioLabel, "portfolio, portfolio_tools, portfolio_reuse, portfolio_deps", "Weekly scan across many repositories")
+  Component(perf, $perfLabel, "perf: perf, perf_*", "Runs the perf budgets from the config. Never runs from check")
 }
 
 Rel(developer, cmd, "Runs a subcommand")
@@ -42,6 +43,9 @@ Rel(runner, bounds, "Runs sources")
 Rel(runner, reuse, "Runs sources")
 Rel(runner, plans, "Plan and ADR findings")
 Rel(runner, guard, "Budget findings")
+Rel(runner, diffsize, "Diff-size findings")
+Rel(hook, perf, "Change since the last pass")
+Rel(perf, diffsize, "Diff since the last pass")
 Rel(runner, core, "Loads config and baseline")
 Rel(core, files, "Reads and writes")
 Rel(readers, tools, "Runs", "subprocess")

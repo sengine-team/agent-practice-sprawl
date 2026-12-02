@@ -32,6 +32,7 @@
 ' inspect | Architecture inspections | Python | Component
 ' bounds | Boundaries and generated rules | Python | Component
 ' plans | Plans, decision records and moves | Python | Component
+' diffsize | Diff size | git | Component
 ' guard | Budget guard | Python | Component
 ' reuse | Reuse and licenses | Python | Component
 ' search | Library search | Python, HTTPS | Component
@@ -47,6 +48,7 @@
 !$inspectLabel = "Architecture inspections"
 !$boundsLabel = "Boundaries and generated rules"
 !$plansLabel = "Plans, decision records and moves"
+!$diffsizeLabel = "Diff size"
 !$guardLabel = "Budget guard"
 !$reuseLabel = "Reuse and licenses"
 !$searchLabel = "Library search"

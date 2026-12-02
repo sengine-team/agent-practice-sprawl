@@ -2,7 +2,7 @@
 kind: architecture
 status: active
 created: 2026-12-01
-last_verified: 2026-12-01
+last_verified: 2026-12-02
 ---
 
 # How Agent Practice Sprawl is built
@@ -40,27 +40,30 @@ Two files hold the state that matters, and both are committed in the measured re
 
 ## Inside the CLI
 
-The library is split into groups by responsibility. The `[[module]]` entries in `agent-practice-sprawl.toml` name the groups and set their line budgets, so Sprawl measures itself with the same rules it applies to other repositories. The import-linter contract in `pyproject.toml` lets a module import only from the layers below it.
+The library is split into modules by responsibility. The `[[module]]` entries in `agent-practice-sprawl.toml` name each module, list its files, give it a charter and a line budget of at most 2000, so Sprawl measures itself with the same rules it applies to other repositories. Imports that the split left crossing a module line are recorded as dated `[[exception]]` entries. The import-linter contract in `pyproject.toml` lets a module import only from the layers below it. The diagram and the table group related modules together.
 
 ![CLI components](diagrams/component-cli.svg)
 
-| Responsibility | Main files | What it does |
-| --- | --- | --- |
-| Command line | `cli.py`, `report.py` | Parses the subcommands, prints text or JSON, and returns the exit code. |
-| Check runner | `measure.py`, `sources.py`, `compare.py`, `seeding.py` | Runs the measuring sources in parallel, follows renames, seeds new sections and compares with the baseline. |
-| Config and baseline | `config.py`, `baseline.py`, `findings.py`, `names.py`, `root.py` | Loads the TOML, reads and writes the baseline, and defines a finding. Everything else builds on this layer. |
-| Tool readers | `tools.py`, `functions.py`, `duplication.py`, `graph.py`, `astgrep.py`, `history.py` | Runs one measuring tool each and parses its output. |
-| Smells | `smells*.py`, `rules/smells/` | Counts the catalogue smells, such as swallowed exceptions and too many parameters. |
-| Architecture inspections | `architecture.py`, `scope*.py`, `deadcode.py`, `apibreaks.py`, `literals.py` | Finds version pairs, shims, pass-throughs, dead code, API breaks and scope signals. |
-| Boundaries and generated rules | `edgecheck/`, `boundaries/`, `rulegen/`, `rulesguard/` | Judges each import against the module charters and writes native rule files from them. |
-| Plans, decision records and moves | `planlint.py`, `adrlint.py`, `moves.py`, `proposal.py` | Lints plans and ADRs, traces file renames, and proposes the first config for `init`. |
-| Budget guard | `budget_guard/` | Limits how far and how often a module budget may rise. |
-| Reuse and licenses | `reuse/` | Flags hand-written standard-library work and checks dependency licenses, with no network calls. |
-| Library search | `library_search/` | Searches package registries. It is the only package whose charter allows network calls. |
-| Portfolio | `portfolio/` | Scans many repositories weekly for copies between them and known vulnerabilities. |
-| Performance budgets | `perf*.py` | Runs the `[[perf]]` budgets. `check` never runs them, because they can be slow. |
-| Shell scanning | `shscan.py`, `shtree.py`, `shscan_cli.py` | Reads shell scripts with shfmt: what each one sources, defines and calls. The boundary checks and `sh-scan` use it. |
-| Stop hook | `hook.py`, `install_gate.py` | Runs `check` for the agent plugin, decides whether to block a stop, and writes the Grok hook file. |
+| Responsibility | `[[module]]` entries | Main files | What it does |
+| --- | --- | --- | --- |
+| Command line | `agent-practice-sprawl` | `cli.py`, `report.py` | Parses the subcommands, prints text or JSON, and returns the exit code. |
+| Check runner | `agent_practice_sprawl.checks` | `measure.py`, `sources.py`, `compare.py`, `seeding.py`, `exceptions.py`, `unparsed.py` | Runs the measuring sources in parallel, follows renames, seeds new sections and compares with the baseline. |
+| Config and baseline | `agent_practice_sprawl.core` | `config.py`, `baseline.py`, `findings.py`, `records.py`, `names.py`, `root.py` | Loads the TOML, reads and writes the baseline, and defines a finding. Everything else builds on this layer. |
+| Tool readers | `agent_practice_sprawl.readers` | `tools.py`, `functions.py`, `duplication.py`, `graph.py`, `astgrep.py`, `history.py`, `gitcalls.py` | Runs one measuring tool each and parses its output. |
+| Smells | `agent_practice_sprawl.smells` | `smells*.py`, `rules/smells/` | Counts the catalogue smells, such as swallowed exceptions and too many parameters. |
+| Architecture inspections | `agent_practice_sprawl.inspect`, `.scope`, `.deadcode` | `architecture.py`, `scope*.py`, `dead*.py`, `apibreaks.py`, `literals.py` | Finds version pairs, shims, pass-throughs, dead code, API breaks and scope signals. |
+| Boundaries and generated rules | `agent_practice_sprawl.edgecheck`, `.boundaries`, `.rulegen`, `.rulesguard` | `edgecheck/`, `boundaries/`, `rulegen/`, `rulesguard/` | Judges each import against the module charters and writes native rule files from them. |
+| Plans, decision records and moves | `agent_practice_sprawl.command` | `planlint.py`, `adrlint.py`, `moves.py`, `renames.py`, `proposal.py`, `scaffold.py` | Lints plans and ADRs, traces file renames, and proposes the first config for `init`. |
+| Diff size | `agent_practice_sprawl.diffsize` | `diffsize.py`, `since_pass.py` | Measures the branch diff and the change since the Stop hook's last pass. |
+| Budget guard | `agent_practice_sprawl.budget_guard` | `budget_guard/` | Limits how far and how often a module budget may rise. |
+| Reuse and licenses | `agent_practice_sprawl.reuse` | `reuse/` | Flags hand-written standard-library work and checks dependency licenses, with no network calls. |
+| Library search | `agent_practice_sprawl.library_search` | `library_search/` | Searches package registries. It is the only package whose charter allows network calls. |
+| Portfolio | `agent_practice_sprawl.portfolio`, `.portfolio_tools`, `.portfolio_reuse`, `.portfolio_deps` | `portfolio/` | Scans many repositories weekly for copies between them and known vulnerabilities. |
+| Performance budgets | `agent_practice_sprawl.perf` | `perf*.py` | Runs the `[[perf]]` budgets. `check` never runs them, because they can be slow. |
+| Shell scanning | `agent_practice_sprawl.shscan` | `shscan.py`, `shtree.py`, `shscan_cli.py` | Reads shell scripts with shfmt: what each one sources, defines and calls. The boundary checks and `sh-scan` use it. |
+| Stop hook | `agent_practice_sprawl.hook` | `hook.py`, `install_gate.py` | Runs `check` for the agent plugin, decides whether to block a stop, and writes the Grok hook file. |
+
+Outside the library, `hooks`, `rules`, `install` and `tools` are modules of their own. The tests are split into `tests.*` modules that mirror these, each claiming its test files through a `tests = [globs]` list.
 
 The file names may move between groups as the package is refactored. The responsibilities stay the same. [Development](development.md) describes each file in more detail.
 

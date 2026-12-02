@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: active
-last_verified: 2026-11-28
+last_verified: 2026-12-02
 ---
 
 # Develop and build Agent Practice Sprawl
@@ -33,6 +33,10 @@ wheel smoke test.
 - `scope.py` and `history.py` compute the scope signals, `scope_measure.py` turns them into
   sections and `scope_findings.py` scores them into `refactor-due` and `no-charter`.
   `seeding.py` seeds new sections and modules, and `findings.py` holds the shared ratchet.
+- `moves.py` finds the baseline's commit and the files moved since then: `renames.py` asks git
+  for renames, untracked moves included, and `moved_edges.py` and `moved_consumers.py` carry
+  import edges and consumers through a move or a module split. `unparsed.py` keeps the baseline
+  entries of files a Python smell tool could not parse.
 - `exceptions.py` counts the `[[exception]]` entries and prints proposed ones; `compare.py`
   drops the `edges` findings they name and warns on stale ones.
 - `architecture.py` lists definitions and fills the architecture sections; `version_pairs.py`
