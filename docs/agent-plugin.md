@@ -1,14 +1,14 @@
 ---
 kind: reference
 status: active
-last_verified: 2026-12-01
+last_verified: 2026-12-02
 ---
 
 # Install the optional Agent Practice Sprawl agent plugin
 
-Build Agent Practice Sprawl's plugin from a checkout that contains `scripts/agent-practice-sprawl` to use its skills and hooks in Claude Code
-or Codex. The checkout also has a separate hook installer for Grok. For command-line workflows,
-see the [usage guide](usage.md).
+Install the plugin with `sh ./install.sh` to use its skills and hooks in Claude Code, Codex or
+Grok. The installer copies the plugin out of the checkout, so no agent depends on a checkout or a
+git worktree. For command-line workflows, see the [usage guide](usage.md).
 
 ## Agent Index
 
@@ -25,37 +25,31 @@ the plugin into `~/.local/share/agent-practice-sprawl/plugin`, and registers tha
 hooks from the copy. Rerun it from a newer checkout to upgrade; the registered path stays the
 same. Restart agent sessions afterwards. The manual steps below do the same by hand.
 
-## Build the Claude Code and Codex marketplaces
+## Register the plugin by hand
 
-Keep the checkout in a stable location. Run the build from its root with Bash and
-`jq` available. Hooks call `python3` from the agent's environment, so use Python 3.13 there too.
+After `sh ./install.sh --no-register`, or for an agent installed later, register the installed
+copy as [Installation](installation.md#register-one-agent-by-hand) shows. Point each agent at
+`~/.local/share/agent-practice-sprawl/plugin`, never at a checkout or a `dist/` build. Hooks call
+`python3` from the agent's environment, so use Python 3.13 there too.
+
+The plugin packages the [Agent Practice Sprawl](../skills/agent-practice-sprawl/SKILL.md),
+[performance budgets](../skills/performance-budgets/SKILL.md), and
+[clean-room](../skills/clean-room/SKILL.md) skills.
+
+## Build the marketplaces to test a change
+
+`scripts/build-plugin` stages the plugin from the checkout. The installer runs it with
+`--out ~/.local/share/agent-practice-sprawl/plugin`. Run it yourself, with Bash and `jq`
+available, only to test the build:
 
 ```bash
 plugin_build=$(scripts/build-plugin)
 ```
 
-The command prints the absolute `dist/<version>` path. It builds two local marketplaces, both
-named `agent-practice-sprawl-local`. Keep the build in place and install for your host.
-
-For the source layout and build tests, see the [development guide](development.md).
-
-**Claude Code**
-
-```bash
-claude plugin marketplace add "$plugin_build/claude"
-claude plugin install agent-practice-sprawl@agent-practice-sprawl-local
-```
-
-**Codex**
-
-```bash
-codex plugin marketplace add "$plugin_build/codex"
-codex plugin add agent-practice-sprawl@agent-practice-sprawl-local
-```
-
-The marketplaces package the [Agent Practice Sprawl](../skills/agent-practice-sprawl/SKILL.md),
-[performance budgets](../skills/performance-budgets/SKILL.md), and
-[clean-room](../skills/clean-room/SKILL.md) skills.
+The command prints the absolute `dist/<version>` path. It holds two local marketplaces, both
+named `agent-practice-sprawl-local`: `claude/` for Claude Code and Grok, and `codex/` for Codex.
+Do not register a `dist/` build with an agent. Install with `sh ./install.sh` instead. The
+[development guide](development.md) covers the source layout and the build tests.
 
 ## Install the Grok hooks
 
