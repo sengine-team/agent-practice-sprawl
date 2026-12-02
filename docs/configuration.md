@@ -20,7 +20,7 @@ there, because it would replace your limits.
 - [Choose files and modules](#init-can-measure-part-of-a-monorepo)
 - [Define module charters](#module-charters-say-what-each-module-is-for)
 - [Set import rules](#a-charter-can-say-what-a-module-may-import) and [record dated edge exceptions](#a-crossing-import-can-be-a-dated-exception)
-- [Set budgets](#module-budgets-and-ceilings), [choose the comparison branch](#choose-the-comparison-branch), and [run performance checks](#performance-budgets)
+- [Set budgets](#module-budgets-and-ceilings), [set the plan limits](#plans-which-files-are-plans-and-how-many-new-modules-they-may-add), [choose the comparison branch](#choose-the-comparison-branch), and [run performance checks](#performance-budgets)
 - [Maintain the baseline](#the-baseline-only-drops-unless-someone-accepts-a-regression) and [follow moved files](#moved-files-keep-their-findings)
 
 See the [check reference](checks.md) for findings, severities, measurement tools, and
@@ -316,6 +316,24 @@ The check reads budget raises from Git history, including revisions that used an
 (the latest 200 commits, within 5 s), and an uncommitted raise counts as today. Only modules in
 the current config are judged. If git is missing, slow or shallow, one `redesign-due` warning
 named `history` says the history was not fully read.
+
+## Plans: which files are plans and how many new modules they may add
+
+The `[plans]` table sets two things for `plan-lint` and the plan lint inside `check`:
+
+```toml
+[plans]
+globs = ["docs/**/plans/*.md"]  # the default
+new_modules = 6                 # the default
+```
+
+`globs` lists the files treated as plans. `new_modules` is how many new modules or packages a
+plan's complexity budget allows before that row needs a reason and the owner's approval line. It
+must be a whole number, 0 or more, and it overrides whatever the plan writes in the row's budget
+column. Regrouping existing files into `[[module]]` entries in this file is not a new module for
+that count: it adds no code and no responsibility. [ADR 0002](adr/0002-configurable-new-modules-limit-for-plans.md)
+records why. See the
+[checks reference](checks.md#plans-are-linted-for-a-complexity-budget-and-a-library-search).
 
 ## Choose the comparison branch
 

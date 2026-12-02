@@ -18,8 +18,10 @@ if TYPE_CHECKING:
 
 MIN_WORDS: Final = 5
 BUDGET_COLUMNS: Final = ("item", "budget", "planned", "over by", "reason")
+NEW_MODULES_ROW: Final = "new modules or packages"
+"""Its limit comes from ``[plans] new_modules``, not from the plan's own column."""
 BUDGET_ROWS: Final[tuple[tuple[str, int | None], ...]] = (
-    ("new modules or packages", 3),
+    (NEW_MODULES_ROW, None),
     ("new external services or daemons", 0),
     ("new protocols or wire formats", 0),
     ("new abstraction layers or wrappers around a framework", 0),
@@ -43,7 +45,8 @@ def _is_over(planned: str, budget: str, over_by: str, fixed: int | None) -> bool
     return limit is not None and count is not None and count > limit
 
 
-def budget_problems(section: Section, text: str) -> list[str]:
+def budget_problems(section: Section, text: str, new_modules: int) -> list[str]:
+    """Problems with the budget table; ``new_modules`` caps the new-modules row."""
     rows = table_rows(section.lines)
     header = [clean(cell).casefold() for cell in rows[0]] if rows else []
     if tuple(header) != BUDGET_COLUMNS:
@@ -59,17 +62,28 @@ def budget_problems(section: Section, text: str) -> list[str]:
                 f'row "{clean(row[0])}" has {len(row)} cells, expected {CELLS}'
             )
     over_rows = 0
-    for name, fixed in BUDGET_ROWS:
-        row = next((r for key, r in by_item.items() if key.startswith(name)), None)
-        if row is None:
-            problems.append(f'missing row "{name}"')
-        elif len(row) == CELLS and _is_over(row[2], row[1], row[3], fixed):
-            over_rows += 1
-            if words(row[4]) < MIN_WORDS:
-                problems.append(f'row "{name}" over budget without reason')
+    for name, row_limit in BUDGET_ROWS:
+        fixed = new_modules if name == NEW_MODULES_ROW else row_limit
+        row_problem, over = _row_problem(by_item, name, fixed)
+        over_rows += over
+        problems += row_problem
     if over_rows:
         problems += _owner_problems(text)
     return problems
+
+
+def _row_problem(
+    by_item: dict[str, list[str]], name: str, fixed: int | None
+) -> tuple[list[str], bool]:
+    """The row's problem, if any, and whether it is over budget."""
+    row = next((r for key, r in by_item.items() if key.startswith(name)), None)
+    if row is None:
+        return [f'missing row "{name}"'], False
+    if len(row) != CELLS or not _is_over(row[2], row[1], row[3], fixed):
+        return [], False
+    if words(row[4]) < MIN_WORDS:
+        return [f'row "{name}" over budget without reason'], True
+    return [], True
 
 
 def _owner_problems(text: str) -> list[str]:

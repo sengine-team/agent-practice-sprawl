@@ -108,7 +108,7 @@ def _owner_lines(text: str) -> set[str]:
 
 
 def _plan_findings_for(
-    root: Path, path: str, since: str, deadline: Deadline
+    root: Path, cfg: Config, path: str, since: str, deadline: Deadline
 ) -> list[Finding]:
     """The plan's problems, and a warning for each owner approval line it
     has that it did not have at ``since``."""
@@ -118,7 +118,8 @@ def _plan_findings_for(
     except (UnicodeDecodeError, OSError):
         return [Finding("plan", path, "plan is not readable text", "fail")]
     found = [
-        Finding("plan", path, p, "fail") for p in lint_plan(text, root, plan.parent)
+        Finding("plan", path, p, "fail")
+        for p in lint_plan(text, root, plan.parent, new_modules=cfg.plan_new_modules)
     ]
     added = _owner_lines(text) - _owner_lines(_text_at(root, since, path, deadline))
     found += [
@@ -170,7 +171,9 @@ def plan_findings(
         deadline = base.deadline
         paths, since, note = _selected(root, cfg, base)
     found = [
-        f for path in paths for f in _plan_findings_for(root, path, since, deadline)
+        f
+        for path in paths
+        for f in _plan_findings_for(root, cfg, path, since, deadline)
     ]
     if note == OUT_OF_TIME_NOTE:
         detail = OUT_OF_TIME_NOTE.removeprefix("plan-lint: ")

@@ -26,12 +26,14 @@ OWNER = 'Owner approved over-budget items: 2026-11-23: "go ahead"'
 SEARCH_OK = "## Library search\n\nnot needed: nothing similar exists in stdlib\n"
 
 
-def budget(*, services: str = "0", over: str = "", reason: str = "") -> str:
+def budget(
+    *, services: str = "0", over: str = "", reason: str = "", modules: str = "1"
+) -> str:
     return (
         "## Complexity budget\n\n"
         "| Item | Budget | Planned | Over by | Reason |\n"
         "|:--|--:|--:|--:|---|\n"
-        "| new modules or packages | 3 | 1 | | |\n"
+        f"| new modules or packages | 3 | {modules} | | |\n"
         f"| new external services or daemons | 0 | {services} | {over} | {reason} |\n"
         "| new protocols or wire formats | 0 | 0 | | |\n"
         "| new abstraction layers or wrappers around a framework | 0 | 0 | | |\n"
@@ -70,6 +72,42 @@ def test_planned_above_budget_counts_without_over_by(tmp_path: Path) -> None:
     assert 'row "new external services or daemons" over budget without reason' in (
         lint_plan(text, tmp_path)
     )
+
+
+MODULES_OVER = 'row "new modules or packages" over budget without reason'
+
+
+def test_new_modules_limit_defaults_to_six_whatever_the_column_says(
+    tmp_path: Path,
+) -> None:
+    six = f"# P\n\n{budget(modules='6')}\n{SEARCH_OK}"
+    assert lint_plan(six, tmp_path) == []
+    seven = f"# P\n\n{budget(modules='7')}\n{SEARCH_OK}"
+    assert MODULES_OVER in lint_plan(seven, tmp_path)
+
+
+def test_new_modules_limit_comes_from_the_argument(tmp_path: Path) -> None:
+    three = f"# P\n\n{budget(modules='3')}\n{SEARCH_OK}"
+    assert MODULES_OVER in lint_plan(three, tmp_path, new_modules=2)
+    assert lint_plan(three, tmp_path, new_modules=3) == []
+
+
+def test_plan_lint_and_check_read_the_configured_new_modules_limit(
+    git_repo: Callable[[dict[str, str]], Path], capsys: pytest.CaptureFixture[str]
+) -> None:
+    plan = f"# P\n\n{budget(modules='2')}\n{SEARCH_OK}"
+    root = git_repo(
+        {
+            "agent-practice-sprawl.toml": TOML + "[plans]\nnew_modules = 1\n",
+            "src/a.py": "x = 1\n",
+            "docs/x/plans/a.md": plan,
+        }
+    )
+    assert main(["plan-lint", "--root", str(root), "--all"]) == 1
+    assert MODULES_OVER in capsys.readouterr().out
+    (root / "docs/x/plans/a.md").write_text(plan + "\n", encoding="utf-8")
+    main(["check", "--root", str(root), "--no-update"])
+    assert MODULES_OVER in capsys.readouterr().out
 
 
 def test_owner_line_without_quote_fails_and_new_line_warns(

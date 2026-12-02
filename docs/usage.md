@@ -210,7 +210,7 @@ The table needs these exact columns and rows:
 
 | Item | Budget | Planned | Over by | Reason |
 | --- | --- | --- | --- | --- |
-| New modules or packages | 3 | 0 | 0 | |
+| New modules or packages | 6 | 0 | 0 | |
 | New external services or daemons | 0 | 0 | 0 | |
 | New protocols or wire formats | 0 | 0 | 0 | |
 | New abstraction layers or wrappers around a framework | 0 | 0 | 0 | |

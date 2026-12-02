@@ -335,3 +335,19 @@ def test_plans_globs_default_and_override(tmp_path: Path) -> None:
     write(tmp_path, "[plans]\nglob = []\n")
     with pytest.raises(ConfigError, match="unknown key glob"):
         load_config(tmp_path)
+
+
+def test_plans_new_modules_default_and_override(tmp_path: Path) -> None:
+    write(tmp_path, "[growth]\n")
+    assert load_config(tmp_path).plan_new_modules == 6
+    write(tmp_path, "[plans]\nnew_modules = 10\n")
+    assert load_config(tmp_path).plan_new_modules == 10
+    write(tmp_path, "[plans]\nnew_modules = 0\n")
+    assert load_config(tmp_path).plan_new_modules == 0
+
+
+@pytest.mark.parametrize("value", ['"6"', "true", "6.5", "-1"])
+def test_plans_new_modules_must_be_a_whole_number(tmp_path: Path, value: str) -> None:
+    write(tmp_path, f"[plans]\nnew_modules = {value}\n")
+    with pytest.raises(ConfigError, match="new_modules must be a whole number"):
+        load_config(tmp_path)

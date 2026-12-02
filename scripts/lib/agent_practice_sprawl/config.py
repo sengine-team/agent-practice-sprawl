@@ -48,8 +48,11 @@ TOP_LEVEL_TABLES: Final[frozenset[str]] = frozenset(
         "layers",
     }
 )
-PLANS_KEYS: Final[frozenset[str]] = frozenset({"globs"})
+PLANS_KEYS: Final[frozenset[str]] = frozenset({"globs", "new_modules"})
 DEFAULT_PLAN_GLOBS: Final[tuple[str, ...]] = ("docs/**/plans/*.md",)
+DEFAULT_PLAN_NEW_MODULES: Final = 6
+"""How many new modules or packages a plan may add before it needs a reason
+and the owner's approval line, unless ``[plans] new_modules`` says otherwise."""
 GRAPH_KEYS: Final[frozenset[str]] = frozenset({"python_roots", "loose"})
 ARCHITECTURE_KEYS: Final[frozenset[str]] = frozenset(
     {"seams", "literal_allowlist", "public_packages"}
@@ -226,6 +229,8 @@ class Config:
     ``graph-coverage`` count."""
     plan_globs: tuple[str, ...] = DEFAULT_PLAN_GLOBS
     """Globs from ``[plans] globs``: the files ``plan-lint`` treats as plans."""
+    plan_new_modules: int = DEFAULT_PLAN_NEW_MODULES
+    """``[plans] new_modules``: the plan budget's limit on new modules or packages."""
     architecture: Architecture = Architecture()
     """The ``[architecture]`` table."""
     reuse: ReuseSettings = field(default_factory=ReuseSettings)
@@ -559,12 +564,16 @@ def _graph(raw: object) -> Table:
     return table
 
 
-def _plan_globs(raw: object) -> tuple[str, ...]:
+def _plans(raw: object) -> tuple[tuple[str, ...], int]:
+    """The ``[plans]`` globs and new-modules limit."""
     table = _table(raw, "[plans]")
     unknown = sorted(set(table) - PLANS_KEYS)
     if unknown:
         raise ConfigError(f"[plans]: unknown key {', '.join(unknown)}")
-    return _strs(table, "globs", "[plans]", DEFAULT_PLAN_GLOBS)
+    limit = table.get("new_modules", DEFAULT_PLAN_NEW_MODULES)
+    if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
+        raise ConfigError("[plans]: new_modules must be a whole number, 0 or more")
+    return _strs(table, "globs", "[plans]", DEFAULT_PLAN_GLOBS), limit
 
 
 def _architecture(raw: object) -> Architecture:
@@ -661,6 +670,7 @@ def parse_config(text: str) -> Config:
     growth = _table(data.get("growth", {}), "[growth]")
     graph = _graph(data.get("graph", {}))
     layers = _layers(data.get("layers", {}))
+    plan_globs, plan_new_modules = _plans(data.get("plans", {}))
     return Config(
         mode=_mode(growth),
         source=_strs(growth, "source", "[growth]", ("**",)),
@@ -687,7 +697,8 @@ def parse_config(text: str) -> Config:
         smells=_smells(data.get("smells", {})),
         python_roots=_python_roots(graph),
         loose_python=_strs(graph, "loose", "[graph]", ()),
-        plan_globs=_plan_globs(data.get("plans", {})),
+        plan_globs=plan_globs,
+        plan_new_modules=plan_new_modules,
         architecture=_architecture(data.get("architecture", {})),
         reuse=parse_settings(data, ConfigError),
         perf=parse_perf(data.get("perf", [])),

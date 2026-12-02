@@ -55,7 +55,7 @@ the example counts with your estimates:
 
 | Item | Budget | Planned | Over by | Reason |
 |---|---|---|---|---|
-| New modules or packages | 3 | 0 | 0 | |
+| New modules or packages | 6 | 0 | 0 | |
 | New external services or daemons | 0 | 0 | 0 | |
 | New protocols or wire formats | 0 | 0 | 0 | |
 | New abstraction layers or wrappers around a framework | 0 | 0 | 0 | |
@@ -66,7 +66,10 @@ the example counts with your estimates:
 not needed: the plan only edits existing command documentation
 ```
 
-Use the agreed line limit if there is one. Link the search report when a search is needed.
+Use the agreed line limit if there is one. The new-modules limit is `[plans] new_modules`
+(default 6), whatever the budget column says. Count only modules or packages the plan creates
+in code: regrouping existing files into `[[module]]` entries in `agent-practice-sprawl.toml`,
+such as a module split, is not a new module. Link the search report when a search is needed.
 Give a reason of at least five words for each overage. Record approval only when you have
 the owner's actual words.
 

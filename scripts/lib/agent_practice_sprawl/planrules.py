@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Final
 
+from agent_practice_sprawl.config import DEFAULT_PLAN_NEW_MODULES
 from agent_practice_sprawl.planbudget import BUDGET_HEADING, MIN_WORDS, budget_problems
 from agent_practice_sprawl.planmarkdown import (
     Section,
@@ -94,18 +95,25 @@ def _progress_problems(sections: Sequence[Section]) -> list[str]:
     ]
 
 
-def lint_plan(text: str, root: Path, plan_dir: Path | None = None) -> list[str]:
+def lint_plan(
+    text: str,
+    root: Path,
+    plan_dir: Path | None = None,
+    *,
+    new_modules: int = DEFAULT_PLAN_NEW_MODULES,
+) -> list[str]:
     """Return one line per problem in a plan; an empty list means it passes.
 
     ``root`` is the repo root: library-search links and ``agent-practice-sprawl.toml`` module
     names are read from it. A link also resolves from ``plan_dir`` when given.
+    ``new_modules`` is the ``[plans] new_modules`` limit on new modules or packages.
     """
     sections = split_sections(text)
     budget = find_section(sections, BUDGET_HEADING)
     problems = (
         [f'missing "## {BUDGET_HEADING}"']
         if budget is None
-        else budget_problems(budget, text)
+        else budget_problems(budget, text, new_modules)
     )
     problems += _library_problems(
         find_section(sections, "Library search"), root, plan_dir

@@ -360,13 +360,18 @@ owner-approval line that is new or changed against the merge base, so one commit
 counts too, is a `plan-approval` warning that quotes it. With `--all` or no base branch the line
 is compared with `HEAD`. A plan renamed on the branch has no file under its new name at the merge
 base, so each of its approval lines warns as added. A plan needs a `## Complexity budget` table with the columns
-`item | budget | planned | over by | reason` and a row each for new modules or packages (at most 3),
+`item | budget | planned | over by | reason` and a row each for new modules or packages (at most
+`[plans] new_modules`, default 6, whatever the plan's own budget column says),
 new external services or daemons, new protocols or wire formats, new abstraction layers or wrappers
 around a framework (0 each), and new lines, a `## Library search` that
 links an existing report or says `not needed: <reason>`, no `[NEEDS CLARIFICATION]` marker, a
 valid `## Units` table (`id | title | modules | depends_on | skeleton | check`, a skeleton row when
 it lists several units, module names from `agent-practice-sprawl.toml`) whenever it has a `## Units` section, and `Surprises`, `Decision log` and `Outcomes`
 sections whenever it has `## Progress`. The lint code is in `scripts/lib/agent_practice_sprawl/planlint.py`.
+
+Count only modules or packages the plan creates in code. Regrouping existing files into new
+`[[module]]` entries in `agent-practice-sprawl.toml`, such as splitting an oversized module, is
+not a new module for the plan budget, because no new code or responsibility appears.
 
 ## Decision records are linted when `docs/adr/` exists
 
