@@ -18,7 +18,7 @@ Container_Boundary(cli, $cliLabel, $link="container.svg") {
   Component(smells, $smellsLabel, "smells: smells, smells_*", "Counts the catalogue smells from ruff, pydoclint, complexipy, ast-grep, lizard and ESLint")
   Component(inspect, $inspectLabel, "inspect, scope, deadcode", "Version pairs, shims, pass-throughs, scope signals, dead code and API breaks")
   Component(bounds, $boundsLabel, "edgecheck, boundaries, rulegen, rulesguard", "Judges imports against module charters and writes native rule files")
-  Component(plans, $plansLabel, "command: planlint, adrlint, moves, renames, proposal", "Lints plans and ADRs, traces renames, and proposes the init config")
+  Component(plans, $plansLabel, "plans, adrs, moves, init: planlint, adrlint, moves, renames, proposal", "Lints plans and ADRs, traces renames, and proposes the init config")
   Component(shscan, $shscanLabel, "shscan: shscan, shtree", "Reads shell scripts with shfmt: sources, functions and calls")
   Component(diffsize, $diffsizeLabel, "diffsize: diffsize, since_pass", "Measures the branch diff and the change since the Stop hook's last pass")
   Component(guard, $guardLabel, "budget_guard", "Limits how far and how often a module budget may rise")
