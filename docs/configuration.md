@@ -44,7 +44,9 @@ Every key is optional. `init` writes `mode`, `source`, `tests`, `generated`, `ve
 | `tests` | `[]` | Globs of test files. By default their lines count toward a shared `tests` module, as [below](#init-can-measure-part-of-a-monorepo). |
 | `generated`, `vendor` | `[]` | Globs left out of every signal. |
 | `cyclomatic_limit` | `15` | A function above this cyclomatic complexity is a `functions` entry. |
-| `warn_lines` | `800` | A file above this many lines gives a `large-file` warning. |
+| `warn_lines` | `800` | A source file above this many lines gives a `large-file` warning. |
+| `test_warn_lines` | `2000` | A test file above this many lines gives a `large-file` warning, `N lines (test file, warn above 2000)`. Generated and vendor files are skipped. |
+| `module_warn_lines` | `2000` | A module above this many lines gives a `large-module` warning. Source lines and test lines are judged apart, [as below](#modules-above-module_warn_lines-warn). |
 | `dup_min_lines` | `12`; `init` writes `8` | The smallest copied block jscpd reports. |
 | `base` | `origin/HEAD`, then `main`, then `master` | The branch to compare with, as [below](#choose-the-comparison-branch). |
 
@@ -86,7 +88,35 @@ module when one is configured, and otherwise toward no module. A test file never
 toward two modules or toward `unassigned`. The `tests` key changes only line counts and
 budgets; tests stay out of the complexity and architecture checks and out of each module's
 imports, surface and consumers. They are still scanned for test smells, as
-[Checks](checks.md#code-smells-are-ratcheted-per-smell-and-every-one-starts-as-a-warning) describes. `init` still writes the shared `tests` module.
+[Checks](checks.md#code-smells-are-ratcheted-per-smell-and-every-one-starts-as-a-warning) describes.
+
+`init` splits tests the way it splits source. It still writes the catch-all `tests` module
+first, then one `tests.<module>` for each source module that has matching test files. A
+`tests.<module>` has `paths = []` and `tests = [globs]`. `init` matches a test file to a module in
+this order, and the first rule that fits wins:
+
+1. A test folder inside a source folder, such as `src/core/tests/x.py`, goes to the module that owns `src/core`.
+2. A test folder that mirrors a source folder, such as `tests/web/x.py` beside a source folder `web`, goes to the module that owns the files in that folder. The deepest folder that matches wins.
+3. A test named for a source file, `test_x.py`, `x_test.py`, `x.test.*` or `x.spec.*`, goes to the module that owns `x.*`. When two modules own a file named `x`, the name says nothing and the file stays in the catch-all.
+
+A file that fits no rule stays in the catch-all `tests` module. Its budget covers only those
+files, so it is `0` when every test file has a module. Where every test file under a folder goes
+to one module, the module's `tests` lists the folder as `folder/**`, so a new test file there
+joins it. Otherwise it lists the files. Each `tests.<module>` budget is the current size plus
+15%, held at 2000 lines unless the files are already over it, with a dated reason. Each also gets
+`owns = "Tests the <module> module."` and empty `capabilities` and `consumers`, so it needs no
+charter work. It owns no source files, so it has no imports to check. An existing config with only a
+`tests` module keeps working unchanged.
+
+## Modules above `module_warn_lines` warn
+
+A module above `module_warn_lines` (2000 lines by default) gives a `large-module` warning, whatever its budget says. The
+`unassigned` module is skipped, and the catch-all `tests` module and every `tests.<module>` are
+judged. Source lines and test lines are counted apart, each against the limit. A source module's
+attached tests (its `tests` globs) therefore do not hide its source size, and a large source
+module does not make its small tests look large. The warning says which kind is large and tells
+you to split the module, as the source modules were split. It does not change the budget: a module
+can sit under its budget and still warn.
 
 ## Module charters say what each module is for
 

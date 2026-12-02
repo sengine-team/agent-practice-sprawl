@@ -28,7 +28,7 @@ The [Agent Practice Sprawl skill](../skills/agent-practice-sprawl/SKILL.md) list
 - **Kind:** reference
 - **Status:** active
 - **Read when:** investigating an Agent Practice Sprawl finding, selecting checks, or diagnosing an unavailable measuring tool.
-- **Search terms:** check --full, check --strict, tool-unavailable, smells, architecture, dependencies, licenses, reuse, plan-lint, adr-lint
+- **Search terms:** check --full, check --strict, tool-unavailable, smells, architecture, dependencies, licenses, reuse, plan-lint, adr-lint, large-file, large-module, test_warn_lines, module_warn_lines
 
 ## Measuring tools are pinned by version
 
@@ -335,6 +335,10 @@ With neither, the command exits 2 and asks for them.
   versions up at osv.dev. It does not resolve manifests online (`--no-resolve`). When osv.dev
   can't be reached it reports itself unavailable, and the reason says so. Install `osv-scanner`
   separately to run this check.
+
+## Large files and large modules warn
+
+`large-file` warns on a source file above `[growth] warn_lines` (default 800) and on a test file above `[growth] test_warn_lines` (default 2000). The detail names the limit that applied: `900 lines (warn above 800)` for source and `2150 lines (test file, warn above 2000)` for a test. Files that match `generated` or `vendor` are skipped. `large-module` warns on a module above `[growth] module_warn_lines` (default 2000), for example `2100 source lines (warn above 2000); split it into smaller modules`. Source lines and test lines are measured apart, each against the limit, so a module's attached tests never hide its source size. The `unassigned` module is skipped. Neither finding fails, in any mode, and `large-module` does not depend on the module's `budget_lines`. `check --format json` lists the test files in `measurement.large_test_files`. The code is `lines.py` (`large_modules`), `measure.py` and `compare.py`.
 
 ## Plans are linted for a complexity budget and a library search
 

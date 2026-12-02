@@ -53,7 +53,7 @@ The library is split into modules by responsibility. The `[[module]]` entries in
 | Smells | `agent_practice_sprawl.smells` | `smells*.py`, `rules/smells/` | Counts the catalogue smells, such as swallowed exceptions and too many parameters. |
 | Architecture inspections | `agent_practice_sprawl.inspect`, `.scope`, `.deadcode` | `architecture.py`, `scope*.py`, `dead*.py`, `apibreaks.py`, `literals.py` | Finds version pairs, shims, pass-throughs, dead code, API breaks and scope signals. |
 | Boundaries and generated rules | `agent_practice_sprawl.edgecheck`, `.boundaries`, `.rulegen`, `.rulesguard` | `edgecheck/`, `boundaries/`, `rulegen/`, `rulesguard/` | Judges each import against the module charters and writes native rule files from them. |
-| Plans, decision records and moves | `agent_practice_sprawl.command` | `planlint.py`, `adrlint.py`, `moves.py`, `renames.py`, `proposal.py`, `scaffold.py` | Lints plans and ADRs, traces file renames, and proposes the first config for `init`. |
+| Plans, decision records and moves | `agent_practice_sprawl.command` | `planlint.py`, `adrlint.py`, `moves.py`, `renames.py`, `proposal.py`, `scaffold.py`, `testmodules.py` | Lints plans and ADRs, traces file renames, and proposes the first config for `init`, including one `tests.<module>` per source module. |
 | Diff size | `agent_practice_sprawl.diffsize` | `diffsize.py`, `since_pass.py` | Measures the branch diff and the change since the Stop hook's last pass. |
 | Budget guard | `agent_practice_sprawl.budget_guard` | `budget_guard/` | Limits how far and how often a module budget may rise. |
 | Reuse and licenses | `agent_practice_sprawl.reuse` | `reuse/` | Flags hand-written standard-library work and checks dependency licenses, with no network calls. |
