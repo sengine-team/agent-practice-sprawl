@@ -342,16 +342,21 @@ def _block_reason(findings: Sequence[Finding], log: Path) -> str:
     fails = [f for f in findings if f.severity == "fail"]
     warns = len(findings) - len(fails)
     fail_lines = render_text(fails, "enforce").splitlines()[:-1]
-    return "\n".join(
-        [
-            *fail_lines,
-            *_approval_lines(findings),
-            f"{len(fails)} fail, {warns} warn (enforce: blocking). "
-            f"The warnings are in {log}.",
+    counts = f"{len(fails)} fail, {warns} warn (enforce: blocking)."
+    if warns:
+        counts += f" The warnings are in {log}."
+    advice: list[str] = []
+    if any(f.kind != "module-budget" for f in fails):
+        advice.append(
             f"Fix each FAIL, or run {shim} accept <section> <identity> "
-            "--reason '<at least 5 words>' if the owner would agree.",
-        ]
-    )
+            "--reason '<at least 5 words>' if the owner would agree."
+        )
+    if any(f.kind == "module-budget" for f in fails):
+        advice.append(
+            "accept cannot take a module-budget FAIL: simplify the change, or ask "
+            "the owner to raise that module's budget_lines in agent-practice-sprawl.toml."
+        )
+    return "\n".join([*fail_lines, *_approval_lines(findings), counts, *advice])
 
 
 def _remember_block(state: _State, tree: str) -> None:

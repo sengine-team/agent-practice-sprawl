@@ -178,17 +178,17 @@ In enforce mode, a failing check blocks the agent's first stop and tells it what
 
 ```text
 FAIL module-budget src: 47 lines of budget 20
-1 fail, 0 warn (enforce: blocking). The warnings are in ~/.local/state/agent-practice-sprawl/docs-trial-0b8d680b/reports.jsonl.
-Fix each FAIL, or run .../scripts/agent-practice-sprawl accept <section> <identity> --reason '<at least 5 words>' if the owner would agree.
+1 fail, 0 warn (enforce: blocking).
+accept cannot take a module-budget FAIL: simplify the change, or ask the owner to raise that module's budget_lines in agent-practice-sprawl.toml.
 ```
+
+The message names the warnings log only when there are warnings. For other failing kinds it suggests `accept <section> <identity> --reason '<at least 5 words>'` instead.
 
 A second stop with the same working tree goes through, and the hook logs the failures as unresolved:
 
 ```text
 agent-practice-sprawl: 1 fail still unresolved after one block. See ~/.local/state/agent-practice-sprawl/docs-trial-0b8d680b/reports.jsonl
 ```
-
-For a `module-budget` failure the right answer is still a smaller change or a reviewed budget, since `accept` refuses that kind.
 
 The hook skips the check when the tree has not changed since its last run. It runs without `--no-update`, so a passing check can lower the baseline. The [agent plugin guide](agent-plugin.md) covers the time limit, the state folder and the generated-rules guard. [Architecture](architecture.md#what-the-stop-hook-does) shows the whole flow.
 

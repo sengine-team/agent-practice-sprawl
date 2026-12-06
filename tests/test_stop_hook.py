@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 import pytest
 from agent_practice_sprawl import hook, since_pass
 from agent_practice_sprawl.cli import main as cli_main
+from agent_practice_sprawl.compare import Finding
 from agent_practice_sprawl.hook import handle, state_dir
 from agent_practice_sprawl.scaffold import snippets
 
@@ -736,3 +737,27 @@ def test_an_earlier_config_reports_the_rename_unprefixed(tmp_path: Path) -> None
     assert result.startswith(
         f"sprawl.toml in {tmp_path} is an earlier release's config"
     )
+
+
+def test_block_reason_omits_warning_pointer_without_warnings(tmp_path: Path) -> None:
+    log = tmp_path / "reports.jsonl"
+    fails = [Finding("functions", "src/a.py::big", "40 > 30", "fail")]
+    reason = hook._block_reason(fails, log)
+    assert "1 fail, 0 warn" in reason
+    assert "The warnings are in" not in reason
+    warned = [*fails, Finding("smells", "src/a.py::x", "1 > 0", "warn")]
+    assert f"The warnings are in {log}." in hook._block_reason(warned, log)
+
+
+def test_block_reason_points_module_budget_to_config_not_accept(
+    tmp_path: Path,
+) -> None:
+    log = tmp_path / "reports.jsonl"
+    budget = Finding("module-budget", "core", "2100 > 2000", "fail")
+    reason = hook._block_reason([budget], log)
+    assert "accept <section>" not in reason
+    assert "budget_lines" in reason
+    mixed = [budget, Finding("functions", "src/a.py::big", "40 > 30", "fail")]
+    reason = hook._block_reason(mixed, log)
+    assert "accept <section>" in reason
+    assert "budget_lines" in reason

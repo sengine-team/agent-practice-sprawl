@@ -50,9 +50,8 @@ The installed CLI and plugin were rebuilt from `66e6060e` with `sh ./install.sh`
 - The owner should review the `owns` charters on every `[[module]]` in
   `agent-practice-sprawl.toml`. They are agent drafts.
 - Stop hook bugs found while writing docs, not fixed:
-  - The block message suggests `accept` for a `module-budget` failure, but `accept` refuses that
-    and exits 2.
-  - It says "The warnings are in ...reports.jsonl" even with 0 warnings.
+  - Fixed 2026-12-06: the block message no longer suggests `accept` for a `module-budget`
+    failure, and names the warnings log only when there are warnings.
   - The hook runs `check` without `--no-update` in other repos, so it can lower their baseline
     during a turn.
   - `accept` measures with full sources and is slow.
