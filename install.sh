@@ -111,3 +111,10 @@ if have grok; then
 else
 	echo 'Skipped Grok: grok is not on PATH.'
 fi
+if have agy; then
+	agy plugin install "$dest/agy/plugins/agent-practice-sprawl" ||
+		die 'agy plugin install failed'
+	echo 'Registered the Antigravity (agy) plugin.'
+else
+	echo 'Skipped Antigravity (agy): agy is not on PATH.'
+fi

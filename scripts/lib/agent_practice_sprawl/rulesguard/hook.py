@@ -18,6 +18,7 @@ if TYPE_CHECKING:
 
 HOST_ENV: Final = "AGENT_PRACTICE_SPRAWL_HOOK_HOST"
 GROK_HOST: Final = "grok"
+AGY_HOST: Final = "agy"
 DIR_MODE: Final = 0o755
 ERROR_LOG: Final = "hook-errors.log"
 
@@ -32,7 +33,7 @@ def _decode(raw: str) -> dict[str, object]:
 
 
 def _deny(host: str, reason: str) -> str:
-    if host == GROK_HOST:
+    if host in (GROK_HOST, AGY_HOST):
         return json.dumps({"decision": "deny", "reason": reason})
     return json.dumps(
         {
@@ -47,8 +48,12 @@ def _deny(host: str, reason: str) -> str:
 
 def guard_reply(event: Mapping[str, object], host: str) -> str:
     """The hook's stdout for one PreToolUse event: a deny, or "" to allow."""
-    tool = first(event, "tool_name", "toolName")
-    tool_input = first(event, "tool_input", "toolInput")
+    if host == AGY_HOST and is_object(tc := event.get("toolCall")):
+        tool = tc.get("name")
+        tool_input = tc.get("args")
+    else:
+        tool = first(event, "tool_name", "toolName")
+        tool_input = first(event, "tool_input", "toolInput")
     cwd = event.get("cwd")
     if not (isinstance(tool, str) and is_object(tool_input)):
         return ""

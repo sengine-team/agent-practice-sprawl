@@ -16,12 +16,21 @@ if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
 
 RULE_PARTS: Final = tuple(RULES_DIR.split("/"))
-SHELL_TOOLS: Final = frozenset({"Bash", "run_terminal_command"})
+SHELL_TOOLS: Final = frozenset({"Bash", "run_terminal_command", "run_command"})
 PATCH_TOOLS: Final = frozenset({"apply_patch"})
 EDIT_TOOLS: Final = frozenset(
-    {"Write", "Edit", "MultiEdit", "NotebookEdit", "write", "search_replace"}
+    {
+        "Write",
+        "Edit",
+        "MultiEdit",
+        "NotebookEdit",
+        "write",
+        "search_replace",
+        "write_file",
+        "edit_file",
+    }
 )
-PATH_KEYS: Final = ("file_path", "notebook_path", "target_file", "path")
+PATH_KEYS: Final = ("file_path", "notebook_path", "target_file", "path", "Path")
 REDIRECTS: Final = frozenset({">", ">>", ">|", "&>", "&>>"})
 RAW_TARGET: Final = re.compile(
     r"(?:>>?\|?|&>>?|\btee(?:\s+-\S+)*)\s*['\"]?([^\s'\";|&<>()]+)"
@@ -67,7 +76,7 @@ def _strings(value: object) -> Iterator[str]:
 def written(tool: str, tool_input: Mapping[str, object]) -> Iterator[str]:
     """The paths a tool call writes, as the call names them."""
     if tool in SHELL_TOOLS:
-        for command in _strings(tool_input.get("command")):
+        for command in _strings(first(tool_input, "command", "CommandLine")):
             yield from _shell_targets(command)
     elif tool in PATCH_TOOLS:
         for value in tool_input.values():

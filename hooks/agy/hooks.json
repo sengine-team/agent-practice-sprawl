@@ -1,0 +1,23 @@
+{
+  "agent-practice-sprawl": {
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file|run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "AGENT_PRACTICE_SPRAWL_HOOK_HOST=agy python3 -I ./hooks/common/generated_hook.py",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "AGENT_PRACTICE_SPRAWL_HOOK_HOST=agy python3 -I ./hooks/common/stop_hook.py",
+        "timeout": 45
+      }
+    ]
+  }
+}

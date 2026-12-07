@@ -49,6 +49,7 @@ HOOK_BUDGET: Final = 40.0  # The host kills the hook at 45 s.
 TIMEOUT_ENV: Final = "AGENT_PRACTICE_SPRAWL_HOOK_TIMEOUT"
 HOST_ENV: Final = "AGENT_PRACTICE_SPRAWL_HOOK_HOST"
 GROK_HOST: Final = "grok"
+AGY_HOST: Final = "agy"
 SHUTDOWN_REASON: Final = "shutdown"
 SUMMARY_TIMEOUT: Final = 5.0
 REAP_TIMEOUT: Final = 2.0
@@ -514,7 +515,16 @@ def main() -> int:
     """Read the Stop event on stdin, print the hook's JSON, return 0."""
     try:
         event = _decode(sys.stdin.read())
-        code, out = handle(event, os.getenv(HOST_ENV) or "unknown", time.time())
+        host = os.getenv(HOST_ENV) or "unknown"
+        code, out = handle(event, host, time.time())
+        if host == AGY_HOST and out:
+            parsed_out = _decode(out)
+            if parsed_out.get("decision") == "block":
+                out = _json(
+                    {"decision": "continue", "reason": parsed_out.get("reason", "")}
+                )
+            elif "systemMessage" in parsed_out:
+                out = ""
     except Exception as error:  # A hook must never wedge the agent.
         stamp = datetime.datetime.now(datetime.UTC).isoformat()
         text = f"{stamp}\n{traceback.format_exc()}\n"

@@ -140,6 +140,13 @@ json_file "$stage/codex/.agents/plugins/marketplace.json" '{
   }]
 }'
 
+agy_root="$stage/agy/plugins/$PLUGIN"
+stage_plugin "$agy_root"
+mkdir -p "$agy_root/.antigravity-plugin"
+with_version "$ROOT/.antigravity-plugin/plugin.json" "$agy_root/.antigravity-plugin/plugin.json"
+cp -- "$ROOT/hooks/agy/hooks.json" "$agy_root/hooks.json"
+chmod 0644 "$agy_root/hooks.json"
+
 printf 'agent-practice-sprawl plugin build %s\n' "$version" >"$stage/$MARKER"
 find "$stage" -type d -exec chmod 0755 {} +
 chmod 0644 "$stage/$MARKER"

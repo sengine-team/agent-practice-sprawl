@@ -1,0 +1,6 @@
+{
+  "name": "agent-practice-sprawl",
+  "version": "0.2.0",
+  "description": "Catch code growth that outruns a repo's declared limits.",
+  "license": "Apache-2.0"
+}
