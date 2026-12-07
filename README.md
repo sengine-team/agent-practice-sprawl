@@ -2,7 +2,7 @@
 kind: reference
 status: active
 created: 2026-11-23
-last_verified: 2026-12-01
+last_verified: 2026-12-07
 ---
 
 # Agent Practice Sprawl
@@ -20,7 +20,7 @@ You need Git, [uv](https://docs.astral.sh/uv/getting-started/installation/) and 
    agent-practice-sprawl --version
    ```
 
-   The installer adds the `agent-practice-sprawl` command and registers the agent plugin with Claude Code, Codex and Grok if they are installed.
+   The installer adds the `agent-practice-sprawl` command and registers the agent plugin with Claude Code, Codex, Grok, and Antigravity (`agy`) if they are installed.
 
 2. **Set up a repository.** In the repository you want to measure, write the config and the first baseline, then commit both:
 
