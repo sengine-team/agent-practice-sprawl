@@ -126,6 +126,8 @@ command = ["lint-imports", "--config", "x.ini"]
 require_files = ["README.md"]
 pytest_timeout = true
 max_unpushed_commits = 3
+max_root_source_files = 1
+root_source_allow = ["install.sh"]
 
 [sections.functions]
 severity = "fail"
@@ -147,6 +149,8 @@ severity = "warn"
     assert cfg.hygiene.require_files == ("README.md",)
     assert cfg.hygiene.pytest_timeout is True
     assert cfg.hygiene.max_unpushed_commits == 3
+    assert cfg.hygiene.max_root_source_files == 1
+    assert cfg.hygiene.root_source_allow == ("install.sh",)
     assert cfg.section_severity == {"functions": "fail", "clones": "warn"}
 
 

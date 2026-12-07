@@ -9,7 +9,7 @@ import tomllib
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Final, NamedTuple
 
-from agent_practice_sprawl.files import listed_files, matches
+from agent_practice_sprawl.files import SOURCE_SUFFIXES, listed_files, matches
 from agent_practice_sprawl.jsonshape import is_list, is_object
 from agent_practice_sprawl.tools import time_left
 
@@ -293,6 +293,30 @@ class HygieneResult(NamedTuple):
     note: str | None
 
 
+def _root_source_failure(files: list[str], cfg: Config) -> str | None:
+    limit = cfg.hygiene.max_root_source_files
+    if limit is None:
+        return None
+    allow = set(cfg.hygiene.root_source_allow)
+    root_sources = sorted(
+        path
+        for path in files
+        if "/" not in path
+        and path not in allow
+        and PurePosixPath(path).suffix.lower() in SOURCE_SUFFIXES
+        and matches(path, cfg.source)
+        and not matches(path, cfg.generated)
+        and not matches(path, cfg.vendor)
+    )
+    if len(root_sources) <= limit:
+        return None
+    shown = ", ".join(root_sources)
+    return (
+        f"{len(root_sources)} source files at repo root (max {limit}): "
+        f"{shown}; move project code into folders"
+    )
+
+
 def hygiene_check(root: Path, cfg: Config) -> HygieneResult:
     """Return the failed hygiene items and any skip note."""
     hygiene = cfg.hygiene
@@ -301,14 +325,20 @@ def hygiene_check(root: Path, cfg: Config) -> HygieneResult:
         for name in hygiene.require_files
         if not (root / name).exists()
     ]
-    if hygiene.pytest_timeout:
+    files: list[str] | None = None
+    if hygiene.pytest_timeout or hygiene.max_root_source_files is not None:
         try:
             files = listed_files(root)
         except (OSError, subprocess.SubprocessError):
             files = []
+    if hygiene.pytest_timeout and files is not None:
         message = _pytest_timeout_failure(root, files)
         if message:
             failures.append(message)
+    if files is not None:
+        root_msg = _root_source_failure(files, cfg)
+        if root_msg:
+            failures.append(root_msg)
     note = None
     limit = hygiene.max_unpushed_commits
     if limit is not None:

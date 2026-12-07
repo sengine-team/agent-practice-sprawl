@@ -161,6 +161,8 @@ class Hygiene:
     require_files: tuple[str, ...]
     pytest_timeout: bool
     max_unpushed_commits: int | None
+    max_root_source_files: int | None = None
+    root_source_allow: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -501,10 +503,15 @@ def _hygiene(raw: object) -> Hygiene:
     unpushed: int | None = None
     if "max_unpushed_commits" in table:
         unpushed = _int(table, "max_unpushed_commits", "[hygiene]", 0)
+    root_sources: int | None = None
+    if "max_root_source_files" in table:
+        root_sources = _int(table, "max_root_source_files", "[hygiene]", 0)
     return Hygiene(
         require_files=_strs(table, "require_files", "[hygiene]", ()),
         pytest_timeout=timeout,
         max_unpushed_commits=unpushed,
+        max_root_source_files=root_sources,
+        root_source_allow=_strs(table, "root_source_allow", "[hygiene]", ()),
     )
 
 

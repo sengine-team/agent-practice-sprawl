@@ -27,6 +27,7 @@ BUDGET_PERCENT: Final = 115
 HYGIENE: Final = (
     '[hygiene]\nrequire_files = ["AGENTS.md"]\n'
     "pytest_timeout = true\nmax_unpushed_commits = 30\n"
+    "max_root_source_files = 1\n"
 )
 
 

@@ -438,3 +438,24 @@ def test_detached_head_is_skipped_with_a_note(
 def test_unpushed_skipped_when_git_fails(tmp_path: Path) -> None:
     cfg = make_config(hygiene=Hygiene((), False, 0))
     assert hygiene_check(tmp_path, cfg).failures == []
+
+
+def test_root_source_files_limit_and_allowlist(
+    git_repo: Callable[[dict[str, str]], Path],
+) -> None:
+    root = git_repo(
+        {
+            "a.py": "x = 1\n",
+            "b.py": "y = 2\n",
+            "src/c.py": "z = 3\n",
+            "README.md": "# hi\n",
+        }
+    )
+    cfg = make_config(hygiene=Hygiene((), False, None, max_root_source_files=1))
+    assert hygiene_check(root, cfg).failures == [
+        "2 source files at repo root (max 1): a.py, b.py; move project code into folders"
+    ]
+    cfg_allow = make_config(
+        hygiene=Hygiene((), False, None, max_root_source_files=1, root_source_allow=("a.py",))
+    )
+    assert hygiene_check(root, cfg_allow).failures == []
