@@ -19,6 +19,41 @@ lint:
 format:
     uv run ruff format --check scripts tests tools hooks
 
+# Lint tracked shell scripts, found by extension or shebang.
+lint-sh:
+    #!/bin/sh
+    set -euf
+    for t in shfmt shellcheck; do
+        command -v "$t" >/dev/null || { echo "install $t" >&2; exit 1; }
+    done
+    IFS='
+    '
+    set -- $(git ls-files -z -- . ':!:tests/fixtures/' | xargs -0 -r shfmt -f)
+    [ "$#" -gt 0 ] || { echo "lint-sh: no tracked shell scripts" >&2; exit 1; }
+    shellcheck "$@"
+
+# Check formatting of tracked shell scripts without writing.
+format-check-sh:
+    #!/bin/sh
+    set -euf
+    command -v shfmt >/dev/null || { echo "install shfmt" >&2; exit 1; }
+    IFS='
+    '
+    set -- $(git ls-files -z -- . ':!:tests/fixtures/' | xargs -0 -r shfmt -f)
+    [ "$#" -gt 0 ] || { echo "format-check-sh: no tracked shell scripts" >&2; exit 1; }
+    shfmt -d "$@"
+
+# Rewrite tracked shell scripts in place.
+format-sh:
+    #!/bin/sh
+    set -euf
+    command -v shfmt >/dev/null || { echo "install shfmt" >&2; exit 1; }
+    IFS='
+    '
+    set -- $(git ls-files -z -- . ':!:tests/fixtures/' | xargs -0 -r shfmt -f)
+    [ "$#" -gt 0 ] || { echo "format-sh: no tracked shell scripts" >&2; exit 1; }
+    shfmt -w "$@"
+
 # Typecheck the library with basedpyright.
 typecheck:
     uv run basedpyright scripts
@@ -48,8 +83,8 @@ docs:
 agent-practice-sprawl *args:
     scripts/agent-practice-sprawl check --no-update "$@"
 
-# Run lint, format, types, the import contract, the tests, the docs and the self-check.
-check: lint format typecheck import-contract test plugin-tests wheel-smoke docs (agent-practice-sprawl "--strict")
+# Run lint, format, shell checks, types, the import contract, the tests, the docs and the self-check.
+check: lint format lint-sh format-check-sh typecheck import-contract test plugin-tests wheel-smoke docs (agent-practice-sprawl "--strict")
 
 # Full local and CI gate.
 ci: check

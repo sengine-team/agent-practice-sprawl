@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: active
-last_verified: 2026-12-02
+last_verified: 2026-12-09
 ---
 
 # Develop and build Agent Practice Sprawl
@@ -13,7 +13,7 @@ package. Run the full gate before publishing changes.
 just ci
 ```
 
-`just ci` runs `just check`: Ruff lint and formatting checks, basedpyright, import-linter, pytest,
+`just ci` runs `just check`: Ruff lint and formatting checks, ShellCheck and shfmt checks, basedpyright, import-linter, pytest,
 the plugin build and `install.sh` tests, the wheel smoke test, `agent-practice-docs check --strict`,
 and `scripts/agent-practice-sprawl check --no-update --strict`. Run one recipe on its own with
 `just <recipe>`; `just` lists them. `just test` forwards its arguments to pytest, so
