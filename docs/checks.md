@@ -2,7 +2,7 @@
 kind: reference
 status: active
 created: 2026-11-28
-last_verified: 2026-12-02
+last_verified: 2026-12-09
 ---
 
 # Agent Practice Sprawl check reference
@@ -345,7 +345,7 @@ With neither, the command exits 2 and asks for them.
 `agent-practice-sprawl plan-lint [--all]` checks the plan files that match `[plans] globs` (default
 `["docs/**/plans/*.md"]`). Only plans that differ from `HEAD`, are untracked, or were added or changed in
 commits on the branch since its merge base with the base branch (`[growth] base`, else
-`origin/HEAD`, `main`, `master`, the same base `diff-size` uses) are checked, so old plans never
+`origin/HEAD`, `master`, `main`, the same base `diff-size` uses) are checked, so old plans never
 fail; `--all` checks every plan. A note says which base was used (`plan-lint: linted plans changed
 since <sha> (<base>)`; stderr for `plan-lint`, an INFO line in `check`). A stale `origin/HEAD`
 makes old plans count as branch changes, so set `[growth] base` then. A plan renamed on the branch
