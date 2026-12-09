@@ -456,6 +456,8 @@ def test_root_source_files_limit_and_allowlist(
         "2 source files at repo root (max 1): a.py, b.py; move project code into folders"
     ]
     cfg_allow = make_config(
-        hygiene=Hygiene((), False, None, max_root_source_files=1, root_source_allow=("a.py",))
+        hygiene=Hygiene(
+            (), False, None, max_root_source_files=1, root_source_allow=("a.py",)
+        )
     )
     assert hygiene_check(root, cfg_allow).failures == []
