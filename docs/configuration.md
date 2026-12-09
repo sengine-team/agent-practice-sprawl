@@ -2,7 +2,7 @@
 kind: reference
 status: active
 created: 2026-11-28
-last_verified: 2026-12-02
+last_verified: 2026-12-09
 ---
 
 # Configure Agent Practice Sprawl
@@ -48,7 +48,7 @@ Every key is optional. `init` writes `mode`, `source`, `tests`, `generated`, `ve
 | `test_warn_lines` | `2000` | A test file above this many lines gives a `large-file` warning, `N lines (test file, warn above 2000)`. Generated and vendor files are skipped. |
 | `module_warn_lines` | `2000` | A module above this many lines gives a `large-module` warning. Source lines and test lines are judged apart, [as below](#modules-above-module_warn_lines-warn). |
 | `dup_min_lines` | `12`; `init` writes `8` | The smallest copied block jscpd reports. |
-| `base` | `origin/HEAD`, then `main`, then `master` | The branch to compare with, as [below](#choose-the-comparison-branch). |
+| `base` | `origin/HEAD`, then `master`, then `main` | The branch to compare with, as [below](#choose-the-comparison-branch). |
 
 ## Init can measure part of a monorepo
 
@@ -338,8 +338,8 @@ records why. See the
 ## Choose the comparison branch
 
 `[growth] base` is an optional branch name. The `diff-size` check measures changes from
-`git merge-base HEAD <base>`. Without a setting it tries `origin/HEAD`, then `main`, then
-`master`. The total for the branch warns above 400 changed lines or 20 changed files
+`git merge-base HEAD <base>`. Without a setting it tries `origin/HEAD`, then `master`, then
+`main`. The total for the branch warns above 400 changed lines or 20 changed files
 in either mode.
 
 The Stop hook compares with its last passing check and fails above 1,000 lines in

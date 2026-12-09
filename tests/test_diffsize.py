@@ -143,6 +143,27 @@ def test_base_override_picks_branch(tmp_path: Path) -> None:
     assert diff_size(root, config) == (7, 1)
 
 
+def test_default_bases_prefer_master_over_main(tmp_path: Path) -> None:
+    root = tmp_path / "repo"
+    make_repo(root)
+    git(root, "branch", "master")
+    add_lines(root, "m.txt", 2)
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "on master")
+    git(root, "branch", "-f", "master")
+    git(root, "switch", "-q", "-c", "topic")
+    add_lines(root, "t.txt", 4)
+    found = merge_base(root, cfg())
+    assert found is not None
+    assert found[0] == "master"
+    assert diff_size(root, cfg()) == (4, 1)
+    git(root, "branch", "-D", "master")
+    fallback = merge_base(root, cfg())
+    assert fallback is not None
+    assert fallback[0] == "main"
+    assert diff_size(root, cfg()) == (6, 2)
+
+
 def test_vendor_glob_excludes(tmp_path: Path) -> None:
     root = tmp_path / "repo"
     make_repo(root)

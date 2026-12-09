@@ -18,7 +18,7 @@ GIT_TIMEOUT: Final = 30.0
 GIT_SECONDS: Final = 10.0
 """Seconds for all of a check's git calls about moves, well below the Stop
 hook's 30 s."""
-DEFAULT_BASES: Final = ("origin/HEAD", "main", "master")
+DEFAULT_BASES: Final = ("origin/HEAD", "master", "main")
 INHERITED_GIT_VARS: Final = (
     "GIT_DIR",
     "GIT_WORK_TREE",
