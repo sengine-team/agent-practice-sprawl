@@ -6,24 +6,24 @@ last_verified: 2026-12-02
 
 # Install the optional Agent Practice Sprawl agent plugin
 
-Install the plugin with `sh ./install.sh` to use its skills and hooks in Claude Code, Codex or
-Grok. The installer copies the plugin out of the checkout, so no agent depends on a checkout or a
-git worktree. For command-line workflows, see the [usage guide](usage.md).
+Install the plugin with `sh ./install.sh` to use its skills and hooks in Claude Code, Codex,
+Grok or Antigravity. The installer copies the plugin out of the checkout, so agents can keep
+using it if you move or remove the checkout. For command-line workflows, see the [usage guide](usage.md).
 
 ## Agent Index
 
 - **Kind:** reference
 - **Status:** active
 - **Read when:** installing or troubleshooting Agent Practice Sprawl's agent plugin, configuring the Stop hook, or finding hook reports.
-- **Search terms:** Claude Code, Codex, Grok, agent-practice-sprawl-local, build-plugin, Stop hook, opt-in marker, reports.jsonl
+- **Search terms:** Claude Code, Codex, Grok, Antigravity, agy, agent-practice-sprawl-local, build-plugin, Stop hook, opt-in marker, reports.jsonl
 
 ## Install with the installer
 
 On Linux, macOS, or WSL, run `sh ./install.sh` from the checkout. It installs the CLI, builds
 the plugin into `~/.local/share/agent-practice-sprawl/plugin`, and registers that copy as the
 `agent-practice-sprawl-local` marketplace in Claude Code and Codex. It also installs the Grok
-hooks from the copy. Rerun it from a newer checkout to upgrade; the registered path stays the
-same. Restart agent sessions afterwards. The manual steps below do the same by hand.
+hooks and registers the Antigravity plugin from the copy. Rerun the installer from a newer
+checkout to upgrade at the same path. Restart agent sessions afterwards.
 
 ## Register the plugin by hand
 
@@ -48,6 +48,7 @@ plugin_build=$(scripts/build-plugin)
 
 The command prints the absolute `dist/<version>` path. It holds two local marketplaces, both
 named `agent-practice-sprawl-local`: `claude/` for Claude Code and Grok, and `codex/` for Codex.
+It also holds the Antigravity plugin under `agy/plugins/agent-practice-sprawl/`.
 Do not register a `dist/` build with an agent. Install with `sh ./install.sh` instead. The
 [development guide](development.md) covers the source layout and the build tests.
 
@@ -91,11 +92,12 @@ failures clears remembered blocks.
 
 ## How the hook checks a repository
 
-When the working tree changes, the hook uses the repository's `just agent-practice-sprawl --format json` recipe,
-if available. Older `sprawl` and `growth` recipes are not used. Without a matching recipe, it calls the
-bundled `scripts/agent-practice-sprawl` directly. The check runs without `--no-update`, so a check
-that finds improvements lowers the baseline. The check has a 30-second limit. `AGENT_PRACTICE_SPRAWL_HOOK_TIMEOUT` can
-lower that limit. A timeout or check error is logged and lets the stop continue.
+When the working tree changes, the hook runs `just agent-practice-sprawl --format json` if the
+repository defines that recipe. The recipe controls whether the check updates the baseline.
+Without that recipe, the hook calls the bundled `scripts/agent-practice-sprawl` directly, and
+the check lowers the baseline when it finds improvements. The check has a 30-second limit.
+`AGENT_PRACTICE_SPRAWL_HOOK_TIMEOUT` can lower that limit. A timeout or check error is logged
+and lets the stop continue.
 
 The hook measures changes since the last passing check. It keeps that check's snapshot in an
 `objects` folder beside its state. The state and `reports.jsonl` are under
@@ -111,3 +113,4 @@ the [configuration reference](configuration.md).
 | Claude Code | `hooks/hooks.json` |
 | Codex | `hooks/codex/hooks.json` |
 | Grok | `hooks/grok/agent-practice-sprawl-gate.json` |
+| Antigravity | `hooks/agy/hooks.json` |

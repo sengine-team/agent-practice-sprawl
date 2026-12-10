@@ -6,7 +6,7 @@ last_verified: 2026-12-01
 
 # Install Agent Practice Sprawl
 
-On macOS, Linux or WSL, run `sh ./install.sh` from a checkout of this repository. It installs the `agent-practice-sprawl` command for your user and registers the agent plugin with Claude Code, Codex and Grok. On native Windows, build and install the wheel by hand as shown [below](#install-on-windows-powershell). Either way, install the prerequisites first.
+On macOS, Linux or WSL, run `sh ./install.sh` from a checkout of this repository. It installs the `agent-practice-sprawl` command for your user and registers the plugin with Claude Code, Codex, Grok and Antigravity when their commands are on PATH. On native Windows, build and install the wheel by hand as shown [below](#install-on-windows-powershell). Either way, install the prerequisites first.
 
 ## Agent Index
 
@@ -90,9 +90,10 @@ Run `git --version`, `uv --version`, `uvx --version` and `node --version`. Check
    Registered the Claude Code plugin. Restart Claude Code sessions to load it.
    Registered the Codex plugin. Restart Codex sessions to load it.
    Skipped Grok: grok is not on PATH.
+   Skipped Antigravity (agy): agy is not on PATH.
    ```
 
-3. Restart any open Claude Code, Codex or Grok sessions so they load the plugin.
+3. Restart any open agent sessions so they load the plugin.
 
 The checkout is not needed afterwards. The installed command and the plugin copy do not point back to it.
 
@@ -101,10 +102,11 @@ The checkout is not needed afterwards. The installed command and the plugin copy
 | Step | Where | How to see it |
 | --- | --- | --- |
 | Installs the CLI with `uv tool install --reinstall --python 3.13` | uv's tool folder, with the command in `uv tool dir --bin` | `uv tool list` |
-| Builds the plugin copy | `$XDG_DATA_HOME/agent-practice-sprawl/plugin`, or `~/.local/share/agent-practice-sprawl/plugin` | `ls ~/.local/share/agent-practice-sprawl/plugin` shows `claude` and `codex` |
+| Builds the plugin copy | `$XDG_DATA_HOME/agent-practice-sprawl/plugin`, or `~/.local/share/agent-practice-sprawl/plugin` | `ls ~/.local/share/agent-practice-sprawl/plugin` shows `claude`, `codex` and `agy` |
 | Registers the `agent-practice-sprawl-local` marketplace and installs `agent-practice-sprawl@agent-practice-sprawl-local` in Claude Code | Claude Code's plugin settings | `claude plugin list` |
 | Does the same in Codex | Codex's plugin settings | `codex plugin list` |
 | Writes the Grok hook file `agent-practice-sprawl-gate.json` | `$GROK_HOME/hooks`, or `~/.grok/hooks` | `ls ~/.grok/hooks` |
+| Installs the Antigravity plugin | From the installed plugin copy under `agy/plugins/agent-practice-sprawl` | `agy plugin list` |
 
 After the Codex install, the installer runs `agent-ops trust-codex-hooks --plugin agent-practice-sprawl@agent-practice-sprawl-local` so new Codex sessions do not stop at "Hooks need review"; if `agent-ops` is missing or too old to take `--plugin`, it prints a warning and goes on. An agent that is not on PATH is skipped with a `Skipped ...` line. Nothing in any measured repository changes. The Stop hook stays silent until a repository opts in, as [Usage](usage.md#gate-an-agents-turn-with-the-stop-hook) describes.
 
@@ -137,6 +139,9 @@ codex plugin add agent-practice-sprawl@agent-practice-sprawl-local
 
 # Grok
 bash "$plugin/claude/plugins/agent-practice-sprawl/hooks/grok/install_grok_hooks.sh"
+
+# Antigravity
+agy plugin install "$plugin/agy/plugins/agent-practice-sprawl"
 ```
 
 For Grok, start a new session or run `/hooks reload`. The [agent plugin guide](agent-plugin.md) explains what the plugin does once it is loaded.
@@ -191,6 +196,7 @@ claude plugin marketplace remove agent-practice-sprawl-local
 codex plugin remove agent-practice-sprawl@agent-practice-sprawl-local
 codex plugin marketplace remove agent-practice-sprawl-local
 bash "$plugin/claude/plugins/agent-practice-sprawl/hooks/grok/install_grok_hooks.sh" --uninstall
+agy plugin uninstall agent-practice-sprawl
 uv tool uninstall agent-practice-sprawl
 rm -rf ~/.local/share/agent-practice-sprawl
 ```
