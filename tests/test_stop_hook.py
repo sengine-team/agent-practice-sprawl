@@ -43,6 +43,7 @@ def tools(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
     monkeypatch.delenv("AGENT_PRACTICE_SPRAWL_HOOK_TIMEOUT", raising=False)
     monkeypatch.delenv("AGENT_PRACTICE_SPRAWL_APPROVAL_CONTEXT", raising=False)
+    monkeypatch.delenv("AGENT_PRACTICE_SPRAWL_APPROVAL_ROOT", raising=False)
     monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_LIZARD", FAKE_TOOL)
     monkeypatch.setenv("FAKE_TOOL_OUTPUT", str(tmp_path / "lizard.csv"))
     monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_JSCPD", FAKE_TOOL)
@@ -477,6 +478,39 @@ def test_plan_approval_listed_in_summary(repo: Path) -> None:
     assert isinstance(message, str)
     assert "plan-approval docs/plans/p.md: approval added or changed" in message
     assert "two more please" in message
+
+
+def test_stop_rechecks_when_approval_checkout_changes(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = "docs/plans/p.md"
+    (repo / path).parent.mkdir(parents=True)
+    (repo / path).write_text(
+        PLAN.replace("Owner approved", "Overseer approved")
+        .replace("items: 2026", "items: public-domain: 2026")
+        .replace("nothing similar exists anywhere", "nothing similar exists in stdlib"),
+        encoding="utf-8",
+    )
+    monkeypatch.chdir(repo.parent)
+    monkeypatch.setenv(
+        "AGENT_PRACTICE_SPRAWL_APPROVAL_CONTEXT", f"plan-budget:{path}=public-domain"
+    )
+    root_env = "AGENT_PRACTICE_SPRAWL_APPROVAL_ROOT"
+    monkeypatch.setenv(root_env, repo.name)
+    assert run(repo)[0] == 0
+    [matching] = reports(repo)
+    assert "approval added or changed" in json.dumps(matching["findings"])
+    counts = matching["counts"]
+    assert isinstance(counts, dict)
+    assert counts["fail"] == 0
+    assert run(repo) == (0, None)
+
+    monkeypatch.setenv(root_env, str(repo.parent))
+    assert run(repo)[0] == 0
+    _, mismatched = reports(repo)
+    assert "over-budget rows need a dated, quoted approval" in json.dumps(
+        mismatched["findings"]
+    )
 
 
 def test_plan_approval_listed_in_block_reason(repo: Path, tmp_path: Path) -> None:
