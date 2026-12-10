@@ -67,6 +67,8 @@ class Baseline:
     first_seen: dict[str, dict[str, Seen]] = field(
         default_factory=dict[str, dict[str, Seen]]
     )
+    identity_origin: str | None = None
+    """Git snapshot the retained identities refer to, when known."""
 
 
 def _optional_str(raw: dict[str, object], key: str, where: str) -> str | None:
@@ -151,6 +153,7 @@ def parse_baseline(text: str) -> Baseline:
         sections=sections,
         graph_rule=graph_rule,
         first_seen=_first_seen(data.get("first_seen", {})),
+        identity_origin=_optional_str(data, "identity_origin", "baseline"),
     )
 
 
@@ -179,6 +182,8 @@ def baseline_text(b: Baseline) -> str:
     }
     if seen:
         data["first_seen"] = seen
+    if b.identity_origin is not None:
+        data["identity_origin"] = b.identity_origin
     return json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
 
 

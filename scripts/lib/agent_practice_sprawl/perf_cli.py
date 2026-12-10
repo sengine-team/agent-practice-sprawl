@@ -5,7 +5,7 @@ from __future__ import annotations
 import sys
 from typing import TYPE_CHECKING, Final
 
-from agent_practice_sprawl.baseline import baseline_text, load_baseline, save_baseline
+from agent_practice_sprawl.baseline import baseline_text, load_baseline
 from agent_practice_sprawl.perf import (
     PERF_SECTION,
     measure_perf,
@@ -15,9 +15,10 @@ from agent_practice_sprawl.perf import (
 from agent_practice_sprawl.records import Measurement
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable, Sequence
     from pathlib import Path
 
+    from agent_practice_sprawl.baseline import Baseline
     from agent_practice_sprawl.config import Config
 
 EXIT_OK: Final = 0
@@ -44,7 +45,14 @@ def perf_measurement(root: Path, cfg: Config, identities: Sequence[str]) -> Meas
     return Measurement({}, {PERF_SECTION: run.values}, {}, {}, {}, {})
 
 
-def run_perf(root: Path, cfg: Config, named: str | None, *, update: bool) -> int:
+def run_perf(
+    root: Path,
+    cfg: Config,
+    named: str | None,
+    *,
+    update: bool,
+    save: Callable[[Path, Baseline], None],
+) -> int:
     """Run the ``[[perf]]`` budgets, ratchet them when ``update``, and print the result."""
     budgets = [b for b in cfg.perf if named in (None, b.name)]
     if not budgets:
@@ -56,7 +64,7 @@ def run_perf(root: Path, cfg: Config, named: str | None, *, update: bool) -> int
     if update:
         new = ratchet_perf(loaded, run.values)
         if baseline_text(new) != baseline_text(loaded):
-            save_baseline(root, new)
+            save(root, new)
     section = loaded.sections.get(PERF_SECTION, {})
     for ident, shown in sorted(run.seeded.items()):
         sys.stdout.write(f"seeded {ident} at {shown}\n")
