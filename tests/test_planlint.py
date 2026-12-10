@@ -100,6 +100,7 @@ def test_delegated_plan_approval_requires_matching_workflow_scope(
     git_repo: Callable[[dict[str, str]], Path],
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
 ) -> None:
     path = "docs/plans/p.md"
     line = 'Overseer approved over-budget items: public-domain: 2026-11-23: "go ahead"'
@@ -107,7 +108,9 @@ def test_delegated_plan_approval_requires_matching_workflow_scope(
     root = git_repo({"agent-practice-sprawl.toml": TOML, path: plan})
     cmd = ["plan-lint", "--root", str(root), "--all"]
     env = "AGENT_PRACTICE_SPRAWL_APPROVAL_CONTEXT"
+    root_env = "AGENT_PRACTICE_SPRAWL_APPROVAL_ROOT"
     monkeypatch.delenv(env, raising=False)
+    monkeypatch.delenv(root_env, raising=False)
     assert main(cmd) == 1
     for context in (
         "plan-budget:docs/plans/other.md=public-domain",
@@ -117,6 +120,15 @@ def test_delegated_plan_approval_requires_matching_workflow_scope(
         monkeypatch.setenv(env, context)
         assert main(cmd) == 1
     monkeypatch.setenv(env, f"plan-budget:{path}=public-domain")
+    assert main(cmd) == 0
+    monkeypatch.setenv(root_env, str(root.parent))
+    assert main(cmd) == 1
+    monkeypatch.setenv(env, "production-release:core=public-domain")
+    assert main(cmd) == 1
+    monkeypatch.setenv(env, f"plan-budget:{path}=public-domain")
+    alias = tmp_path / "checkout-alias"
+    alias.symlink_to(root, target_is_directory=True)
+    monkeypatch.setenv(root_env, str(alias))
     assert main(cmd) == 0
     (root / path).write_text(plan.replace('"go ahead"', '""'), encoding="utf-8")
     assert main(cmd) == 1

@@ -108,7 +108,9 @@ def test_check_counts_delegated_redesign_only_for_its_module(
     commit(root, {path: line}, "2026-01-11")
     cmd = ["check", "--root", str(root), "--no-update"]
     env = "AGENT_PRACTICE_SPRAWL_APPROVAL_CONTEXT"
+    root_env = "AGENT_PRACTICE_SPRAWL_APPROVAL_ROOT"
     monkeypatch.delenv(env, raising=False)
+    monkeypatch.delenv(root_env, raising=False)
     main(cmd)
     assert "redesign-due a:" in capsys.readouterr().out
     monkeypatch.setenv(env, "redesign:b=public-domain")
@@ -119,6 +121,12 @@ def test_check_counts_delegated_redesign_only_for_its_module(
     out = capsys.readouterr().out
     assert "redesign-due a:" not in out
     assert "redesign-approval docs/plans/p.md:" in out
+    monkeypatch.setenv(root_env, str(root.parent))
+    main(cmd)
+    assert "redesign-due a:" in capsys.readouterr().out
+    monkeypatch.setenv(root_env, str(root))
+    main(cmd)
+    assert "redesign-due a:" not in capsys.readouterr().out
 
 
 def test_removed_module_gives_no_finding(tmp_path: Path) -> None:
