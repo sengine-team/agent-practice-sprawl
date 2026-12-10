@@ -365,9 +365,13 @@ base, so each of its approval lines warns as added. A plan needs a `## Complexit
 new external services or daemons, new protocols or wire formats, new abstraction layers or wrappers
 around a framework (0 each), and new lines, a `## Library search` that
 links an existing report or says `not needed: <reason>`, no `[NEEDS CLARIFICATION]` marker, a
-valid `## Units` table (`id | title | modules | depends_on | skeleton | check`, a skeleton row when
-it lists several units, module names from `agent-practice-sprawl.toml`) whenever it has a `## Units` section, and `Surprises`, `Decision log` and `Outcomes`
+valid table whenever it has a `## Units` section, and `Surprises`, `Decision log` and `Outcomes`
 sections whenever it has `## Progress`. The lint code is in `scripts/lib/agent_practice_sprawl/planlint.py`.
+
+A Units table starts with `id | title | modules | depends_on | skeleton | check`. The eight-column
+agent-ops format adds `mode | irreversibility` at the end. Every row must match the header's width.
+The same checks apply to both formats. List a skeleton row when the table contains several units
+and use module names from `agent-practice-sprawl.toml`.
 
 Count only modules or packages the plan creates in code. Regrouping existing files into new
 `[[module]]` entries in `agent-practice-sprawl.toml`, such as splitting an oversized module, is

@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from agent_practice_sprawl.planmarkdown import Section
 
 UNIT_COLUMNS: Final = ("id", "title", "modules", "depends_on", "skeleton", "check")
+AGENT_OPS_COLUMNS: Final = ("mode", "irreversibility")
 YES: Final = frozenset({"yes", "y", "true", "x", "skeleton"})
 
 
@@ -34,10 +35,13 @@ def _module_problems(row: list[str], known: frozenset[str]) -> list[str]:
 def units_problems(section: Section, known: frozenset[str] | None) -> list[str]:
     """Return the problems of a ``## Units`` section."""
     rows = table_rows(section.lines)
-    header = [clean(cell).casefold() for cell in rows[0]] if rows else []
-    if tuple(header) != UNIT_COLUMNS:
-        return [f'"## Units" table must have columns {" | ".join(UNIT_COLUMNS)}']
-    width = len(UNIT_COLUMNS)
+    header = tuple(clean(cell).casefold() for cell in rows[0]) if rows else ()
+    if header not in (UNIT_COLUMNS, UNIT_COLUMNS + AGENT_OPS_COLUMNS):
+        return [
+            f'"## Units" table must have columns {" | ".join(UNIT_COLUMNS)}'
+            f" with optional trailing columns {' | '.join(AGENT_OPS_COLUMNS)}"
+        ]
+    width = len(header)
     problems = [
         f"unit {clean(row[0])} has {len(row)} cells, expected {width}"
         for row in rows[1:]
