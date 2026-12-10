@@ -209,7 +209,7 @@ docs/plans/2026-12-01-grading-export.md: missing "## Complexity budget"
 docs/plans/2026-12-01-grading-export.md: missing "## Library search"
 ```
 
-The table needs these exact columns and rows:
+Copy these columns and rows. Count formats that independently maintained consumers rely on.
 
 ```markdown
 ## Complexity budget
@@ -218,7 +218,7 @@ The table needs these exact columns and rows:
 | --- | --- | --- | --- | --- |
 | New modules or packages | 6 | 0 | 0 | |
 | New external services or daemons | 0 | 0 | 0 | |
-| New protocols or wire formats | 0 | 0 | 0 | |
+| New protocols or wire formats (shared contracts only) | 0 | 0 | 0 | Internal report JSON and saved overrides stay within the tool. |
 | New abstraction layers or wrappers around a framework | 0 | 0 | 0 | |
 | New lines | 40 | 25 | 0 | |
 

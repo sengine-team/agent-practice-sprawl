@@ -373,6 +373,12 @@ Count only modules or packages the plan creates in code. Regrouping existing fil
 `[[module]]` entries in `agent-practice-sprawl.toml`, such as splitting an oversized module, is
 not a new module for the plan budget, because no new code or responsibility appears.
 
+Count new protocols or wire formats that independently maintained consumers rely on, such as a
+JSON export another tool reads. A versioned report or overrides file stays outside this row when
+the same tool owns the format and all its consumers. Capture that work in the plan's scope and
+applicable estimates. `plan-lint` checks the declared count against the fixed zero limit and
+requires a reason and dated owner approval for an overage. The planner classifies the formats.
+
 ## Decision records are linted when `docs/adr/` exists
 
 `agent-practice-sprawl adr-lint` checks every `docs/adr/*.md` whose name starts with a digit; `check` runs

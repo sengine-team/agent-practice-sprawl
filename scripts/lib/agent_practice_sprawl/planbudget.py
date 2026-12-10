@@ -46,7 +46,7 @@ def _is_over(planned: str, budget: str, over_by: str, fixed: int | None) -> bool
 
 
 def budget_problems(section: Section, text: str, new_modules: int) -> list[str]:
-    """Problems with the budget table; ``new_modules`` caps the new-modules row."""
+    """Check declared counts; the planner identifies which formats are shared contracts."""
     rows = table_rows(section.lines)
     header = [clean(cell).casefold() for cell in rows[0]] if rows else []
     if tuple(header) != BUDGET_COLUMNS:
