@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 from agent_practice_sprawl import gitcalls
-from agent_practice_sprawl.baseline import Baseline, Entry
+from agent_practice_sprawl.baseline import BASELINE_PATH, Baseline, Entry, load_baseline
 from agent_practice_sprawl.cli import main
 from agent_practice_sprawl.compare import compare, follow_moves
 from agent_practice_sprawl.config import parse_config
@@ -528,6 +528,91 @@ def _committed(root: Path) -> None:
 
 
 SPLIT_TOML = AGENT_PRACTICE_SPRAWL_TOML + MODULE.format("split", PKG)
+SPLIT_CLONE = f"{SPLIT} <> {SPLIT}"
+ACCEPT_REASON = "Keep this fixture for regression coverage"
+
+
+def _commit_split(
+    root: Path, old: str = USER, new: str = SPLIT, config: str = SPLIT_TOML
+) -> None:
+    (root / "agent-practice-sprawl.toml").write_text(config, encoding="utf-8")
+    (root / new).parent.mkdir()
+    (root / new).parent.joinpath("__init__.py").write_text("", encoding="utf-8")
+    git(root, "mv", old, new)
+    git(root, "add", "-A")
+    git(root, "commit", "-qm", "split user into its own module")
+
+
+def _accept_split_clone(root: Path) -> None:
+    assert (
+        main(
+            [
+                "accept",
+                "--root",
+                str(root),
+                "clones",
+                SPLIT_CLONE,
+                "--reason",
+                ACCEPT_REASON,
+            ]
+        )
+        == 0
+    )
+
+
+@pytest.mark.parametrize("committed", [False, True], ids=["staged", "committed"])
+def test_partial_accept_keeps_the_origin_of_older_identities(
+    git_repo: GitRepo,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    committed: bool,
+) -> None:
+    root = _seeded(git_repo, tmp_path, monkeypatch, capsys)
+    _committed(root)
+    origin = head(root)
+    _commit_split(root)
+    _measures(tmp_path, SPLIT, [UTIL])
+    _accept_split_clone(root)
+    capsys.readouterr()
+    git(root, "add", "--", str(BASELINE_PATH))
+    if committed:
+        git(root, "commit", "-qm", "accept clone")
+
+    assert _failures(root, capsys) == []
+    assert load_baseline(root).identity_origin == origin
+
+
+@pytest.mark.parametrize("dirty_rewrite", [False, True], ids=["at-head", "dirty"])
+def test_update_rebases_normalized_identities_after_partial_accept(
+    git_repo: GitRepo,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    dirty_rewrite: bool,
+) -> None:
+    root = _seeded(git_repo, tmp_path, monkeypatch, capsys)
+    _committed(root)
+    _commit_split(root)
+    replacement = head(root)
+    _measures(tmp_path, SPLIT, [UTIL])
+    _accept_split_clone(root)
+    if dirty_rewrite:
+        (root / SPLIT).write_text(FILES[USER] + "\nVALUE = 1\n", encoding="utf-8")
+    assert main(["update", "--root", str(root)]) == 0
+    capsys.readouterr()
+    saved = load_baseline(root)
+    assert set(saved.sections["edges"]) == {f"split -> lib : {UTIL}"}
+    assert saved.identity_origin == (None if dirty_rewrite else replacement)
+    assert saved.sections["clones"][SPLIT_CLONE].reason == ACCEPT_REASON
+    _committed(root)
+
+    next_split = f"{PKG}/next_split/user.py"
+    _commit_split(
+        root, SPLIT, next_split, SPLIT_TOML + MODULE.format("next_split", PKG)
+    )
+    _measures(tmp_path, next_split, [UTIL])
+    assert _failures(root, capsys) == []
 
 
 def test_check_after_a_committed_move_reports_no_moved_edge_or_copy(
@@ -538,12 +623,7 @@ def test_check_after_a_committed_move_reports_no_moved_edge_or_copy(
 ) -> None:
     root = _seeded(git_repo, tmp_path, monkeypatch, capsys)
     _committed(root)
-    (root / "agent-practice-sprawl.toml").write_text(SPLIT_TOML, encoding="utf-8")
-    (root / SPLIT).parent.mkdir()
-    (root / SPLIT).parent.joinpath("__init__.py").write_text("", encoding="utf-8")
-    git(root, "mv", USER, SPLIT)
-    git(root, "add", "-A")
-    git(root, "commit", "-qm", "split user into its own module")
+    _commit_split(root)
     _measures(tmp_path, SPLIT, [UTIL])
     assert _failures(root, capsys) == []
 
