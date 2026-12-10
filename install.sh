@@ -99,7 +99,17 @@ register_codex() {
 		codex plugin marketplace add "$dest/codex" || die 'codex marketplace add failed'
 	fi
 	codex plugin add "$PLUGIN_ID" || die "codex could not install $PLUGIN_ID"
+	trust_codex_hooks
 	echo 'Registered the Codex plugin. Restart Codex sessions to load it.'
+}
+
+# trust_codex_hooks: re-trust the plugin's Codex hooks, whose hash changes on every install.
+trust_codex_hooks() {
+	if have agent-ops && agent-ops trust-codex-hooks --help 2>/dev/null | grep -q -- '--plugin'; then
+		agent-ops trust-codex-hooks --plugin "$PLUGIN_ID" || die "agent-ops could not trust the $PLUGIN_ID Codex hooks"
+	else
+		echo "Warning: agent-ops is missing or its trust-codex-hooks lacks --plugin; new Codex sessions may ask to review the $PLUGIN_ID hooks." >&2
+	fi
 }
 
 if have claude; then register_claude; else echo 'Skipped Claude Code: claude is not on PATH.'; fi

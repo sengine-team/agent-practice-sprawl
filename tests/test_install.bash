@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Behavioral checks for install.sh, with stub uv, claude, codex and grok commands.
+# Behavioral checks for install.sh, with stub uv, claude, codex, grok and agent-ops commands.
 # Runs the installer under dash and busybox ash when they are present.
 set -euo pipefail
 
@@ -13,7 +13,7 @@ fail() {
 	exit 1
 }
 
-# make_stubs DIR: write logging stubs for uv, claude, codex and grok into DIR/stubs.
+# make_stubs DIR: write logging stubs for uv, claude, codex, grok and agent-ops into DIR/stubs.
 make_stubs() {
 	local dir="$1" stubs="$1/stubs"
 	mkdir -p "$stubs" "$dir/uvbin"
@@ -52,6 +52,19 @@ case "\$*" in
 esac
 EOF
 	printf '#!/bin/sh\necho "grok $*" >>"%s/log"\n' "$dir" >"$stubs/grok"
+	# DIR/agent-ops-mode picks the agent-ops stub's behavior: new (default), old (no --plugin) or fail.
+	cat >"$stubs/agent-ops" <<EOF
+#!/bin/sh
+mode=\$(cat "$dir/agent-ops-mode" 2>/dev/null || echo new)
+case "\$*" in
+"trust-codex-hooks --help")
+	if [ "\$mode" = old ]; then echo 'usage: agent-ops trust-codex-hooks [-h] [--dry-run]'
+	else echo 'usage: agent-ops trust-codex-hooks [-h] [--plugin PLUGIN] [--dry-run]'; fi ;;
+*)
+	echo "agent-ops \$*" >>"$dir/log"
+	[ "\$mode" != fail ] ;;
+esac
+EOF
 	chmod +x "$stubs"/*
 }
 
@@ -94,6 +107,8 @@ for shell in "${shells[@]}"; do
 		fail "$shell: Claude plugin not installed"
 	grep -qx 'codex plugin add agent-practice-sprawl@agent-practice-sprawl-local' "$dir/log" ||
 		fail "$shell: Codex plugin not installed"
+	grep -qx 'agent-ops trust-codex-hooks --plugin agent-practice-sprawl@agent-practice-sprawl-local' "$dir/log" ||
+		fail "$shell: Codex hooks not trusted"
 	grep -q "$plugin/claude/plugins/agent-practice-sprawl/hooks/common/stop_hook.py" \
 		"$dir/grok/hooks/agent-practice-sprawl-gate.json" || fail "$shell: Grok hooks do not use the copy"
 	if grep -rq -- "$root" "$dir/grok/hooks"; then fail "$shell: Grok hooks point at the checkout"; fi
@@ -107,10 +122,25 @@ for shell in "${shells[@]}"; do
 		fail "$shell: rerun re-registered a marketplace"
 	fi
 
+	# An older agent-ops without --plugin only warns; a failing trust fails the install.
+	echo old >"$dir/agent-ops-mode"
+	: >"$dir/log"
+	runner || fail "$shell: install with an older agent-ops failed: $(cat "$dir/out")"
+	grep -q '^Warning: agent-ops' "$dir/out" || fail "$shell: no warning for an older agent-ops"
+	if grep -q '^agent-ops' "$dir/log"; then fail "$shell: ran an older agent-ops"; fi
+	echo fail >"$dir/agent-ops-mode"
+	set +e
+	runner
+	status=$?
+	set -e
+	test "$status" -eq 1 || fail "$shell: failed hook trust exited $status"
+	grep -q 'could not trust' "$dir/out" || fail "$shell: no error for failed hook trust"
+	rm -f -- "$dir/agent-ops-mode"
+
 	# --no-register builds the copy and leaves the agents alone.
 	: >"$dir/log"
 	runner --no-register || fail "$shell: --no-register failed"
-	if grep -q '^claude\|^codex' "$dir/log"; then fail "$shell: --no-register touched an agent"; fi
+	if grep -q '^claude\|^codex\|^agent-ops' "$dir/log"; then fail "$shell: --no-register touched an agent"; fi
 
 	# --cli-only stops after the CLI, and a bad argument exits 2.
 	rm -rf -- "$plugin"

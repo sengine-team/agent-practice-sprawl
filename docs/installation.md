@@ -106,7 +106,7 @@ The checkout is not needed afterwards. The installed command and the plugin copy
 | Does the same in Codex | Codex's plugin settings | `codex plugin list` |
 | Writes the Grok hook file `agent-practice-sprawl-gate.json` | `$GROK_HOME/hooks`, or `~/.grok/hooks` | `ls ~/.grok/hooks` |
 
-An agent that is not on PATH is skipped with a `Skipped ...` line. Nothing in any measured repository changes. The Stop hook stays silent until a repository opts in, as [Usage](usage.md#gate-an-agents-turn-with-the-stop-hook) describes.
+After the Codex install, the installer runs `agent-ops trust-codex-hooks --plugin agent-practice-sprawl@agent-practice-sprawl-local` so new Codex sessions do not stop at "Hooks need review"; if `agent-ops` is missing or too old to take `--plugin`, it prints a warning and goes on. An agent that is not on PATH is skipped with a `Skipped ...` line. Nothing in any measured repository changes. The Stop hook stays silent until a repository opts in, as [Usage](usage.md#gate-an-agents-turn-with-the-stop-hook) describes.
 
 ![install flow](diagrams/install-flow.svg)
 
