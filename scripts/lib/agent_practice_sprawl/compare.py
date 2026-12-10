@@ -402,13 +402,19 @@ def _moved_ids(
 ) -> dict[str, Entry]:
     """Rename each identity's paths, and copy a traced edge to each id it became.
 
-    When two old ids land on the same id, the higher value is kept.
+    When two ids land on the same id, keep the higher value. On a tie,
+    prefer the entry already recorded under that id.
     """
     moved: dict[str, Entry] = {}
     for ident, entry in ids.items():
         traced = () if origins is None else origins.get(ident, ())
         for new in {_rename_id(ident, renames), *traced}:
-            if new not in moved or moved[new].value < entry.value:
+            previous = moved.get(new)
+            if (
+                previous is None
+                or entry.value > previous.value
+                or (entry.value == previous.value and ident == new)
+            ):
                 moved[new] = replace(entry)
     return moved
 

@@ -55,7 +55,13 @@ from agent_practice_sprawl.lines import count_lines
 from agent_practice_sprawl.measure import measure, measurement_to_json
 from agent_practice_sprawl.moved_consumers import Traced, trace, with_consumers
 from agent_practice_sprawl.moved_edges import edge_importers
-from agent_practice_sprawl.moves import MOVES_NOTES, OUT_OF_TIME, moves_since_baseline
+from agent_practice_sprawl.moves import (
+    MOVES_NOTES,
+    OUT_OF_TIME,
+    baseline_commit,
+    moves_since_baseline,
+    snapshot_commit,
+)
 from agent_practice_sprawl.names import CONFIG
 from agent_practice_sprawl.perf import PERF_SECTION
 from agent_practice_sprawl.perf_cli import PerfError, perf_measurement, run_perf
@@ -278,11 +284,13 @@ def _without_charters(b: Baseline, charters: Mapping[str, Charter]) -> Baseline:
 
 def _prepared(
     root: Path, loaded: Baseline, m: Measurement, cfg: Config
-) -> tuple[Baseline, list[Finding]]:
+) -> tuple[Baseline, list[Finding], bool]:
     """Follow moves since the baseline's commit, seed unjudged sections and new
     modules, then record first sightings."""
     deadline = Deadline()
-    moves = moves_since_baseline(root, cfg, deadline=deadline)
+    moves = moves_since_baseline(
+        root, cfg, identity_origin=loaded.identity_origin, deadline=deadline
+    )
     traced = trace(root, moves, cfg, edge_importers(m.extra), deadline)
     notes = list(moves.notes)
     if deadline.ran_out and OUT_OF_TIME not in notes:
@@ -296,16 +304,48 @@ def _prepared(
     seeded, findings = seed_baseline(moved, m, cfg)
     if moves.skipped:
         findings.append(Finding("moves", "renames", SKIPPED_DETAIL, "warn"))
-    return record_first_seen(seeded, m, datetime.date.today()), findings
+    traced_sections = {
+        section
+        for section in ("edges", CONSUMER_SECTION)
+        if loaded.sections.get(section)
+    }
+    normalized = (
+        not notes
+        and not moves.skipped
+        and (moves.commit != "HEAD" or loaded.identity_origin is None)
+        and traced_sections <= judged_sections(m)
+    )
+    return record_first_seen(seeded, m, datetime.date.today()), findings, normalized
+
+
+def _save_partial(root: Path, baseline: Baseline) -> None:
+    """Keep the snapshot of identities this write did not revisit."""
+    origin = baseline.identity_origin or baseline_commit(root)
+    save_baseline(root, replace(baseline, identity_origin=origin))
 
 
 def _save_improved(
-    root: Path, loaded: Baseline, prepared: Baseline, m: Measurement
+    root: Path,
+    loaded: Baseline,
+    prepared: Baseline,
+    m: Measurement,
+    *,
+    normalized: bool,
 ) -> None:
     """Improve the prepared baseline and save it when it differs from ``loaded``."""
     new = improve(prepared, m)
-    if baseline_text(new) != baseline_text(loaded):
-        save_baseline(root, new)
+    if baseline_text(new) == baseline_text(loaded):
+        return
+    if normalized:
+        # A rewrite measured on a dirty tree uses the commit that later records it.
+        origin = (
+            snapshot_commit(root)
+            if loaded.identity_origin or baseline_commit(root)
+            else None
+        )
+        save_baseline(root, replace(new, identity_origin=origin))
+    else:
+        _save_partial(root, new)
 
 
 def _check(args: argparse.Namespace) -> int:
@@ -313,7 +353,7 @@ def _check(args: argparse.Namespace) -> int:
     cfg = _load(root)
     loaded = load_baseline(root)
     m = measure(root, cfg, full=args.full, baseline=loaded)
-    prepared, seeded = _prepared(root, loaded, m, cfg)
+    prepared, seeded, normalized = _prepared(root, loaded, m, cfg)
     base = branch_base(root, cfg)
     plans, plan_note = plan_findings(root, cfg, base)
     if plan_note is not None:
@@ -334,7 +374,7 @@ def _check(args: argparse.Namespace) -> int:
     ]
     findings = with_fixes([*judged, *changes], m.smell_fixes)
     if not args.no_update:
-        _save_improved(root, loaded, prepared, m)
+        _save_improved(root, loaded, prepared, m, normalized=normalized)
     if args.format == "json":
         sys.stdout.write(render_json(findings, m) + "\n")
     else:
@@ -362,8 +402,8 @@ def _update(args: argparse.Namespace) -> int:
     cfg = _load(root)
     loaded = load_baseline(root)
     m = measure(root, cfg, baseline=loaded)
-    prepared, seeded = _prepared(root, loaded, m, cfg)
-    _save_improved(root, loaded, prepared, m)
+    prepared, seeded, normalized = _prepared(root, loaded, m, cfg)
+    _save_improved(root, loaded, prepared, m, normalized=normalized)
     sys.stdout.writelines(f"{f.kind} {f.identity}: {f.detail}\n" for f in seeded)
     sys.stdout.write("baseline tightened\n")
     return EXIT_OK
@@ -392,7 +432,7 @@ def _accept(args: argparse.Namespace) -> int:
         m = measure(root, cfg, full=True, baseline=loaded)
     today = datetime.date.today()
     new = accept(loaded, m, section, identities or None, args.reason, today)
-    save_baseline(root, new)
+    _save_partial(root, new)
     before = loaded.sections.get(section, {})
     for ident, entry in sorted(new.sections[section].items()):
         if before.get(ident) != entry:
@@ -405,7 +445,9 @@ def _accept(args: argparse.Namespace) -> int:
 
 def _perf(args: argparse.Namespace) -> int:
     root = _root(args)
-    return run_perf(root, _load(root), args.name, update=not args.no_update)
+    return run_perf(
+        root, _load(root), args.name, update=not args.no_update, save=_save_partial
+    )
 
 
 def _plan_lint(args: argparse.Namespace) -> int:
@@ -452,7 +494,7 @@ def _exceptions(args: argparse.Namespace) -> int:
     if "edges" not in judged_sections(m):
         why = m.unavailable.get("graph", "not judged")
         raise CliError(f"the import graph did not run: {why}")
-    prepared, _seeded = _prepared(root, loaded, m, cfg)
+    prepared, _seeded, _normalized = _prepared(root, loaded, m, cfg)
     new = sorted(f.identity for f in compare(m, prepared, cfg) if f.kind == "edges")
     sys.stdout.write(proposed(new, reason, datetime.date.today()))
     return EXIT_OK

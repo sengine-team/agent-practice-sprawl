@@ -9,6 +9,7 @@ traced in ``moved_edges``.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from functools import cached_property
 from typing import TYPE_CHECKING, Final
@@ -35,6 +36,43 @@ PREVIOUS_BASELINES: Final = tuple(
     f"{state}/{BASELINE_NAME}" for _, state in PREVIOUS_RELEASES
 )
 """Where earlier releases kept the baseline."""
+OBJECT_ID: Final = re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?")
+
+
+def snapshot_commit(root: Path) -> str | None:
+    """The commit matching this checkout's files, disregarding the baseline."""
+    budget = Deadline()
+    commit = _blob(root, "HEAD^{commit}", budget)
+    if commit is None:
+        return None
+    changed = run_git(
+        root,
+        "diff",
+        "--name-only",
+        "--no-renames",
+        "--relative",
+        "-z",
+        commit,
+        "--",
+        ".",
+        deadline=budget,
+    )
+    untracked = run_git(
+        root,
+        "ls-files",
+        "--others",
+        "--exclude-standard",
+        "-z",
+        "--",
+        ".",
+        deadline=budget,
+    )
+    baseline = BASELINE_PATH.as_posix().encode()
+    if changed is None or untracked is None:
+        return None
+    return (
+        commit if set((changed + untracked).split(b"\0")) <= {b"", baseline} else None
+    )
 
 
 def baseline_commit(root: Path, deadline: Deadline | None = None) -> str | None:
@@ -153,7 +191,11 @@ class Moves:
 
 
 def moves_since_baseline(
-    root: Path, cfg: Config, *, deadline: Deadline | None = None
+    root: Path,
+    cfg: Config,
+    *,
+    identity_origin: str | None = None,
+    deadline: Deadline | None = None,
 ) -> Moves:
     """The files moved since the baseline was committed, with that commit's config.
 
@@ -162,7 +204,11 @@ def moves_since_baseline(
     a note. When ``deadline`` runs out, no moves are followed, with a note.
     """
     budget = Deadline() if deadline is None else deadline
-    commit = baseline_commit(root, budget)
+    commit = None
+    if identity_origin is not None and OBJECT_ID.fullmatch(identity_origin):
+        commit = _blob(root, f"{identity_origin}^{{commit}}", budget)
+    if commit is None:
+        commit = baseline_commit(root, budget)
     before: Config = cfg
     notes: tuple[str, ...] = ()
     if commit is not None:
