@@ -112,7 +112,17 @@ paths = []
 tests = ["tests/test_diffsize.py"]
 budget_lines = 326
 reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
-owns = "Tests the diff-size check."
+owns = "Tests how the diff-size check counts changes and reports findings."
+capabilities = []
+consumers = []
+
+[[module]]
+name = "tests.diffsize.base"
+paths = []
+tests = ["tests/test_diffsize_base.py"]
+budget_lines = 66
+reason = "Set from 57 merge-base test lines plus 15%, rounded up."
+owns = "Tests how the diff-size check selects its merge base and handles missing bases."
 capabilities = []
 consumers = []
 
