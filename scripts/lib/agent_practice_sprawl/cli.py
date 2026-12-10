@@ -57,7 +57,7 @@ from agent_practice_sprawl.measure import measure, measurement_to_json
 from agent_practice_sprawl.moved_consumers import Traced, trace, with_consumers
 from agent_practice_sprawl.moved_edges import edge_importers
 from agent_practice_sprawl.moves import MOVES_NOTES, OUT_OF_TIME, moves_since_baseline
-from agent_practice_sprawl.names import APPROVAL_CONTEXT_ENV, CONFIG
+from agent_practice_sprawl.names import APPROVAL_CONTEXT_ENV, APPROVAL_ROOT_ENV, CONFIG
 from agent_practice_sprawl.perf import PERF_SECTION
 from agent_practice_sprawl.perf_cli import PerfError, perf_measurement, run_perf
 from agent_practice_sprawl.planlint import PLAN_NOTE_KEY, branch_base, plan_findings
@@ -309,9 +309,22 @@ def _save_improved(
         save_baseline(root, new)
 
 
-def _approval_context() -> dict[str, str]:
+def approval_context_for(root: Path) -> str:
+    """Return inherited grant text applicable to the target checkout."""
+    context = os.environ.get(APPROVAL_CONTEXT_ENV, "")
+    scope = os.environ.get(APPROVAL_ROOT_ENV)
+    if (
+        context
+        and scope is not None
+        and (not scope or Path(scope).resolve() != root.resolve())
+    ):
+        return ""
+    return context
+
+
+def _approval_context(root: Path) -> dict[str, str]:
     grants: dict[str, str] = {}
-    for line in os.environ.get(APPROVAL_CONTEXT_ENV, "").splitlines():
+    for line in approval_context_for(root).splitlines():
         scope, separator, overseer = line.rpartition("=")
         kind, _, target = scope.partition(":")
         valid_scope = bool(separator and target.strip()) and kind in {
@@ -329,8 +342,8 @@ def _approval_context() -> dict[str, str]:
 
 
 def _check(args: argparse.Namespace) -> int:
-    grants = _approval_context()
     root = _root(args)
+    grants = _approval_context(root)
     cfg = _load(root)
     loaded = load_baseline(root)
     m = measure(root, cfg, full=args.full, baseline=loaded)
@@ -430,8 +443,8 @@ def _perf(args: argparse.Namespace) -> int:
 
 
 def _plan_lint(args: argparse.Namespace) -> int:
-    grants = _approval_context()
     root = _root(args)
+    grants = _approval_context(root)
     cfg = _load(root)
     base = None if args.all else branch_base(root, cfg)
     findings, note = plan_findings(root, cfg, base, grants)

@@ -26,7 +26,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Final, Literal
 
-from agent_practice_sprawl.cli import SHIM
+from agent_practice_sprawl.cli import SHIM, approval_context_for
 from agent_practice_sprawl.compare import Finding
 from agent_practice_sprawl.config import (
     ConfigError,
@@ -34,7 +34,12 @@ from agent_practice_sprawl.config import (
     previous_config_message,
 )
 from agent_practice_sprawl.jsonshape import is_list, is_object
-from agent_practice_sprawl.names import APP, APPROVAL_CONTEXT_ENV, MARKER
+from agent_practice_sprawl.names import (
+    APP,
+    APPROVAL_CONTEXT_ENV,
+    APPROVAL_ROOT_ENV,
+    MARKER,
+)
 from agent_practice_sprawl.perf_since import Stop, keep_snapshot, measure_since
 from agent_practice_sprawl.report import render_text
 
@@ -115,7 +120,7 @@ def _tracked(root: Path, rel: str) -> bool:
 def tree_hash(root: Path) -> str:
     """Hash approval context, git status, the diff and untracked, unignored files."""
     digest = hashlib.sha256()
-    digest.update(os.environ.get(APPROVAL_CONTEXT_ENV, "").encode())
+    digest.update(approval_context_for(root).encode())
     digest.update(b"\0")
     for args in (
         ("status", "--porcelain=v1", "-z"),
@@ -247,9 +252,16 @@ def _run(argv: Sequence[str], root: Path, timeout: float) -> _Ran | None:
 
     Raises ``OSError`` when the command cannot start.
     """
+    env = os.environ.copy()
+    if APPROVAL_ROOT_ENV in env:
+        env[APPROVAL_CONTEXT_ENV] = approval_context_for(root)
+        if scope := env[APPROVAL_ROOT_ENV]:
+            # Preserve the meaning of a relative scope when the child changes cwd.
+            env[APPROVAL_ROOT_ENV] = str(Path(scope).absolute())
     proc = subprocess.Popen(
         list(argv),
         cwd=root,
+        env=env,
         stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
