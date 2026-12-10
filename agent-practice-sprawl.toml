@@ -79,10 +79,20 @@ consumers = []
 [[module]]
 name = "tests.checks"
 paths = []
-tests = ["tests/test_compare.py", "tests/test_exceptions.py", "tests/test_generated_globs.py", "tests/test_repo_checks.py", "tests/test_size_warnings.py", "tests/test_sources.py"]
+tests = ["tests/test_compare.py", "tests/test_exceptions.py", "tests/test_generated_globs.py", "tests/test_repo_checks.py", "tests/test_size_warnings.py"]
 budget_lines = 1798
 reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
-owns = "Tests the check runner: sources, measuring, comparing with the baseline, exceptions and repo checks."
+owns = "Tests measurement, baseline comparison, exceptions and repo checks."
+capabilities = []
+consumers = []
+
+[[module]]
+name = "tests.checks.sources"
+paths = []
+tests = ["tests/test_sources.py"]
+budget_lines = 561
+reason = "Set from 487 source scheduler test lines plus 15%, rounded up."
+owns = "Tests how the check runner schedules sources and handles their results."
 capabilities = []
 consumers = []
 
