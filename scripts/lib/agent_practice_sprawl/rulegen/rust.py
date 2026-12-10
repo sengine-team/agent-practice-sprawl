@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Final
 from agent_practice_sprawl.config import CHARTERLESS_MODULES
 from agent_practice_sprawl.findings import Finding
 from agent_practice_sprawl.jsonshape import is_object
-from agent_practice_sprawl.rulegen.charter import ASK_OWNER, guidance
+from agent_practice_sprawl.rulegen.charter import ASK_OVERSEER, guidance
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
@@ -47,7 +47,7 @@ def usable(
     """Crates whose name can name a rule file, and a finding for each other one."""
     count = Counter(crates.values())
     good = {m: n for m, n in crates.items() if SAFE.fullmatch(n) and count[n] == 1}
-    fix = f"it gets no deny file; rename the crate, or {ASK_OWNER}"
+    fix = f"it gets no deny file; rename the crate, or {ASK_OVERSEER}"
     shared = "is shared by another Cargo.toml"
     odd = "is not only letters, digits, _ and -"
     return good, [

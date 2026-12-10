@@ -1,8 +1,4 @@
-"""A module raised twice within 30 days fails until a plan holds the owner's approval line.
-
-The line, outside code fences, is ``Owner approved redesign of <module>: <YYYY-MM-DD>: "<words>"``
-dated on or after the second raise. A malformed line fails; one new since the branch base warns.
-"""
+"""Require a dated approval in a plan after two budget raises within 30 days."""
 
 from __future__ import annotations
 
@@ -17,29 +13,40 @@ from agent_practice_sprawl.planlint import all_plans
 from agent_practice_sprawl.planmarkdown import unfenced
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
     from pathlib import Path
 
     from agent_practice_sprawl.config import Config
 
 PREFIX: Final = "Owner approved redesign of"
-FORMAT: Final = f'{PREFIX} <module>: <YYYY-MM-DD>: "<the owner\'s words>"'
+DELEGATED_PREFIX: Final = "Overseer approved redesign of"
+FORMAT: Final = (
+    f'{PREFIX} <module>: <YYYY-MM-DD>: "<quote>" or '
+    f'{DELEGATED_PREFIX} <module>: <id>: <YYYY-MM-DD>: "<quote>"'
+)
 APPROVAL: Final = re.compile(
-    rf'{PREFIX} (?P<module>[^:]+): (?P<day>\d{{4}}-\d{{2}}-\d{{2}}): "(?P<words>[^"]*\S[^"]*)"'
+    r"(?P<role>Owner|Overseer) approved redesign of (?P<module>[^:]+): "
+    r'(?:(?P<overseer>[^:\s]+): )?(?P<day>\d{4}-\d{2}-\d{2}): "[^"]*[^"\s][^"]*"'
 )
 BASE_SECONDS: Final = 5.0
 
 
 def _approval_lines(text: str) -> list[str]:
     return [
-        line.strip() for _, line in unfenced(text) if line.strip().startswith(PREFIX)
+        line.strip()
+        for _, line in unfenced(text)
+        if line.strip().startswith((PREFIX, DELEGATED_PREFIX))
     ]
 
 
-def _parse(line: str) -> tuple[str, date] | None:
+def _parse(line: str) -> tuple[str, date, str | None] | None:
     if (found := APPROVAL.fullmatch(line)) is None:
         return None
+    overseer = found["overseer"]
+    if (found["role"] == "Overseer") != (overseer is not None):
+        return None
     try:
-        return found["module"], date.fromisoformat(found["day"])
+        return found["module"], date.fromisoformat(found["day"]), overseer
     except ValueError:
         return None
 
@@ -52,8 +59,8 @@ def _base_lines(root: Path, since: str, path: str, deadline: Deadline) -> set[st
 
 def _plan_findings(
     root: Path, cfg: Config, since: str
-) -> tuple[list[tuple[str, date]], list[Finding]]:
-    approvals: list[tuple[str, date]] = []
+) -> tuple[list[tuple[str, date, str | None]], list[Finding]]:
+    approvals: list[tuple[str, date, str | None]] = []
     findings: list[Finding] = []
     budget = Deadline(BASE_SECONDS)
     for path in all_plans(root, cfg.plan_globs):
@@ -71,13 +78,17 @@ def _plan_findings(
                 continue
             approvals.append(parsed)
             if line not in base:
-                detail = f"owner approval added or changed: {line}"
+                detail = f"approval added or changed: {line}"
                 findings.append(Finding("redesign-approval", path, detail, "warn"))
     return approvals, findings
 
 
 def redesign_findings(
-    root: Path, cfg: Config, since: str, today: date
+    root: Path,
+    cfg: Config,
+    since: str,
+    today: date,
+    grants: Mapping[str, str] | None = None,
 ) -> list[Finding]:
     """Fail each module raised twice within 30 days that has no later approval."""
     history = read_raises(root, today)
@@ -87,12 +98,18 @@ def redesign_findings(
         findings.append(Finding("redesign-due", "history", detail, "warn"))
     approvals, plan_findings = _plan_findings(root, cfg, since)
     findings += plan_findings
+    scopes = grants or {}
+    authorized = [
+        (module, day)
+        for module, day, overseer in approvals
+        if overseer in (None, scopes.get(f"redesign:{module}"))
+    ]
     known = {module.name for module in cfg.modules}
     for module, (earlier, later) in sorted(due_modules(history.raises).items()):
         if module not in known:
             continue
-        if any(m == module and day >= later.day for m, day in approvals):
+        if any(m == module and day >= later.day for m, day in authorized):
             continue
-        detail = f"budget_lines raised on {earlier.day} and {later.day}, within 30 days: redesign due; record '{PREFIX} {module}: <date>: \"<words>\"' in a plan"
+        detail = f"budget_lines raised on {earlier.day} and {later.day}, within 30 days: redesign due; record a dated approval in a plan from the owner or the overseer granted this module by the workflow"
         findings.append(Finding("redesign-due", module, detail, "fail"))
     return findings

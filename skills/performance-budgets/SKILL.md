@@ -30,7 +30,8 @@ Do these in order, before the refactor or the cache lands.
 5. Commit the test, the `agent-practice-sprawl.toml` entry and `.agent-practice-sprawl/baseline.json` together with the change.
 
 A change that raises a count is a regression. Fix it, or run
-`agent-practice-sprawl accept perf <identity> --reason '...'` with a reason the owner would agree with.
+`agent-practice-sprawl accept perf <identity> --reason '...'` with the reason approved by the
+human owner or the workflow's [verified delegate for that decision](../agent-practice-sprawl/SKILL.md#use-the-approval-authority-supplied-by-the-session).
 
 ## Count the work per key (pytest)
 

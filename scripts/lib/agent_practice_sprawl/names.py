@@ -6,6 +6,7 @@ from typing import Final
 
 APP: Final = "agent-practice-sprawl"
 CONFIG: Final = "agent-practice-sprawl.toml"
+APPROVAL_CONTEXT_ENV: Final = "AGENT_PRACTICE_SPRAWL_APPROVAL_CONTEXT"
 STATE: Final = ".agent-practice-sprawl"
 MARKER: Final = ".claude/agent-practice-sprawl-gate.local"
 # Config files and state folders of earlier releases. The CLI refuses them and asks for a rename.

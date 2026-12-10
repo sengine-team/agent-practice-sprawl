@@ -11,6 +11,10 @@ last_verified: 2026-12-09
 and boundaries apply. `.agent-practice-sprawl/baseline.json` records the values Agent Practice Sprawl compares against
 when checking for regressions. Start with [the usage guide](usage.md) to create those files.
 
+The accountable overseer is the human owner in an independent session. In a managed session,
+the workflow can supply a delegate for a specific decision after verifying their authority
+and expert opinion. See [how the workflow supplies approval authority](checks.md#approval-authority-comes-from-the-calling-session).
+
 Earlier releases used `agentic-sprawl.toml`, `sprawl.toml` or `growth.toml`. A repository that
 still has one of those and no `agent-practice-sprawl.toml` is refused with exit 2. Rename the
 config and its state folder as [the migration guide](cut-over.md) describes. Do not run `init`
@@ -121,7 +125,7 @@ can sit under its budget and still warn.
 ## Module charters say what each module is for
 
 `init` gives each module a charter: `owns = ""` plus the `capabilities` and `consumers` it
-detected. The owner writes `owns`; until then the module gets a `no-charter` warning. Six
+detected. The accountable overseer sets `owns`; until then the module gets a `no-charter` warning. Six
 signals score a module's new scope: unconnected file clusters, a new capability, a new consumer,
 public surface growth, file-name prefix groups and, with `check --full` only, files in two
 modules that change together in git history. A module scoring 3 or more gets `refactor-due`,
@@ -177,7 +181,7 @@ since = 2026-11-24
 - `agent-practice-sprawl exceptions` lists them. `agent-practice-sprawl exceptions --propose --reason '...'` prints an
   `[[exception]]` entry for every `edges` finding that is new now, after moves are followed,
   not only the imports a split made cross. So run it on a tree where only `agent-practice-sprawl.toml` changed,
-  and delete any entry that is not a split crossing before the owner reviews the rest. Without
+  and delete any entry that is not a split crossing before the accountable overseer reviews the rest. Without
   `--reason` it prints `reason = "TODO"`, which the config refuses, so the output cannot be used
   unread.
 - `config-change` names each exception's keys by its edge, such as `exception.<edge>.reason`,
@@ -187,7 +191,7 @@ since = 2026-11-24
 
 A charter can list what its module may import. Agent Practice Sprawl checks imports in Python,
 TypeScript, Rust and shell against that list, and writes the matching rule file for each
-language's own tool. The owner sets these keys, as with `owns`:
+language's own tool. The accountable overseer sets these keys, as with `owns`:
 
 ```toml
 [[module]]
@@ -227,7 +231,7 @@ no generated native rule, but agent-practice-sprawl still checks its other keys 
 
 Charter `exceptions` and the top-level `[[exception]]` table do different jobs. A charter
 exception excuses a `boundary` finding. An `[[exception]]` excuses an `edges` finding, keyed by
-its edge, as before. The two coexist until the owner decides to merge them.
+its edge, as before. The two coexist until the accountable overseer decides to merge them.
 
 ### The findings
 
@@ -248,7 +252,7 @@ inside the later one, such as `pkg.sub` listed before `pkg`: the first match dec
 counts, as `agent-practice-sprawl init` lays modules out. Any other overlap fails.
 
 Each message names the module, quotes its `owns` and ends with a fix hint: change the import,
-or ask the owner to change the charter. The `boundary-edges` baseline section, and
+or ask the accountable overseer to change the charter. The `boundary-edges` baseline section, and
 `boundary-edges-full` for Rust, holds one count per module pair, keyed `a->b`. The count is the
 number of distinct importing-file and imported-file pairs, not of import statements. It can only
 fall.
@@ -281,15 +285,14 @@ backstop for those. When a command cannot be split into words, such as one holdi
 the hook scans the raw text, heredoc bodies included. If the hook itself fails, it allows the
 call and logs the error to the Stop hook's log.
 
-To widen a rule, change the charter and run `agent-practice-sprawl rules generate`. A charter change is an owner
-decision.
+To widen a rule, change the charter and run `agent-practice-sprawl rules generate`. A charter change needs [approval from the accountable overseer](checks.md#approval-authority-comes-from-the-calling-session).
 
 ## Module budgets and ceilings
 
-When a module outgrows its configured `budget_lines`, compare the added work with its charter. For a proposed increase, show the current cap, measured lines, proposed cap, and why the responsibility belongs in this module. After owner agreement, update that module’s `budget_lines` in the configuration and review the result of `agent-practice-sprawl check --no-update`. The separate ceiling below still applies.
+When a module outgrows its configured `budget_lines`, compare the added work with its charter. For a proposed increase, show the current cap, measured lines, proposed cap, and why the responsibility belongs in this module. After the accountable overseer approves, update that module’s `budget_lines` in the configuration and review the result of `agent-practice-sprawl check --no-update`. The separate ceiling below still applies.
 
 A module over 2,500 source lines gets a `module-ceiling` warning. Above 4,000 it fails
-unless the owner records a sign-off in the module's `[[module]]` table. The ceiling
+unless the accountable overseer records a sign-off in the module's `[[module]]` table. The ceiling
 excludes test lines. The reason needs at least five words. A valid sign-off also silences the
 2,500-line warning.
 
@@ -307,11 +310,17 @@ commit's increases as raises. A raise also stops counting if a later change, com
 or in the working tree, restores the old limit or lowers it further.
 
 A module whose `budget_lines` rose a second time within 30 days fails with
-`redesign-due` until the owner records, in a plan that `[plans] globs` matches and outside code
-fences, `Owner approved redesign of <module>: <YYYY-MM-DD>: "<the owner's words>"`. The date
-must be on or after the day of the second raise. A line that starts that way but does not match
-is a `redesign-due` failure on the plan. An approval line not present at the branch base is a
-`redesign-approval` warning, so the owner sees what was added. Never write the line yourself.
+`redesign-due` until an authorized approval is recorded in a plan that matches `[plans] globs`.
+Put the applicable line outside code fences.
+
+- `Owner approved redesign of <module>: <YYYY-MM-DD>: "<quote>"`
+- `Overseer approved redesign of <module>: <id>: <YYYY-MM-DD>: "<quote>"`
+
+The date must be on or after the second raise. A malformed approval line fails with
+`redesign-due` on the plan. A new or changed line gives a `redesign-approval` warning for
+review. Delegated approval needs a matching
+[workflow grant](checks.md#approval-authority-comes-from-the-calling-session). Record the
+approver's actual words.
 The check reads budget raises from Git history, including revisions that used an earlier config filename
 (the latest 200 commits, within 5 s), and an uncommitted raise counts as today. Only modules in
 the current config are judged. If git is missing, slow or shallow, one `redesign-due` warning
@@ -328,7 +337,7 @@ new_modules = 6                 # the default
 ```
 
 `globs` lists the files treated as plans. `new_modules` is how many new modules or packages a
-plan's complexity budget allows before that row needs a reason and the owner's approval line. It
+plan's complexity budget allows before that row needs a reason and a dated approval line. It
 must be a whole number, 0 or more, and it overrides whatever the plan writes in the row's budget
 column. Regrouping existing files into `[[module]]` entries in this file is not a new module for
 that count: it adds no code and no responsibility. [ADR 0002](adr/0002-configurable-new-modules-limit-for-plans.md)

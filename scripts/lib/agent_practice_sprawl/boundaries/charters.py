@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 
 MISMATCH: Final = "charter-mismatch"
 EMPTY: Final = "charter-empty"
-ASK_OWNER: Final = "ask the owner to change the charter"
+ASK_OVERSEER: Final = "ask the accountable overseer to change the charter"
 
 
 def exception_applies(exception: Exception_, path: str) -> bool:
@@ -74,7 +74,7 @@ def overlap_findings(cfg: Config, files: Sequence[str]) -> list[Finding]:
             f"{len(paths)} {'file' if len(paths) == 1 else 'files'}, such as "
             f"{paths[0]}, match the paths of "
             f"{', '.join(owners)} ({quoted}); each file belongs to one module, "
-            f"so fix the paths or {ASK_OWNER}"
+            f"so fix the paths or {ASK_OVERSEER}"
         )
         findings.append(
             Finding(MISMATCH, f"overlap {', '.join(owners)}", detail, "fail")
@@ -140,7 +140,7 @@ def charter_findings(cfg: Config, files: Sequence[str]) -> list[Finding]:
     for (importer, target), why in sorted(_mismatches(charted).items()):
         detail = (
             f"{target} (owns {_owns(charted[target])}): {why}; "
-            f"{ASK_OWNER} so consumers mirrors may_import"
+            f"{ASK_OVERSEER} so consumers mirrors may_import"
         )
         findings.append(
             Finding(
@@ -152,7 +152,7 @@ def charter_findings(cfg: Config, files: Sequence[str]) -> list[Finding]:
             detail = (
                 f"{module.name} (owns {_owns(module)}): paths "
                 f"{', '.join(module.paths) or '(none)'} match no file; "
-                f"fix the paths or {ASK_OWNER}"
+                f"fix the paths or {ASK_OVERSEER}"
             )
             findings.append(Finding(EMPTY, module.name, detail, _severity(cfg, EMPTY)))
     return findings

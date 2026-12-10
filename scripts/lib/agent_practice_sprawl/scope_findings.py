@@ -44,10 +44,10 @@ if TYPE_CHECKING:
 REFACTOR_SCORE: Final = 3
 REFACTOR_ADVICE: Final = (
     "Stop adding to this module. Use refactor-into-modules, "
-    "or have the owner widen the charter in agent-practice-sprawl.toml."
+    "or have the accountable overseer widen the charter in agent-practice-sprawl.toml."
 )
 NO_CHARTER_DETAIL: Final = (
-    "owns is empty; the owner writes the module's one job in agent-practice-sprawl.toml"
+    "owns is empty; record the module's one job in agent-practice-sprawl.toml"
 )
 CLUSTERS_LABEL: Final = "clusters"
 # Section -> (label, points), in the order the detail lists them.

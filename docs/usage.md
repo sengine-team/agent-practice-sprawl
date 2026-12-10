@@ -8,6 +8,9 @@ last_verified: 2026-12-02
 
 Run `agent-practice-sprawl init` once per repository, commit what it writes, then run `agent-practice-sprawl check --no-update` after each change. Each section below is one task. The output shown came from running these commands on a small Python repository with version 0.2.0. [Install the command](installation.md) first.
 
+Ask the human owner to approve Sprawl decisions in an independent session. In a managed session,
+follow the workflow's [verified delegation for the specific decision](checks.md#approval-authority-comes-from-the-calling-session).
+
 ## Agent Index
 
 - **Kind:** reference
@@ -45,7 +48,7 @@ Run these from the repository root. Every command that works on one repository a
    $ agent-practice-sprawl check --no-update
    FAIL hygiene missing AGENTS.md: hygiene item failed
    WARN graph-coverage python: 2 Python files not in any package; imports between them are not checked
-   WARN no-charter src: owns is empty; the owner writes the module's one job in agent-practice-sprawl.toml
+   WARN no-charter src: owns is empty; record the module's one job in agent-practice-sprawl.toml
    INFO plan-lint: linted plans changed since 99cc411 (main)
    INFO unpushed-commits check skipped: no remote
    1 fail, 2 warn (observe: not blocking)
@@ -99,7 +102,7 @@ INFO unpushed-commits check skipped: no upstream for demo
 Work through each finding by its kind:
 
 - **`functions`** names one function, here `grade` with cyclomatic complexity 16 against a limit of 15. Split or simplify it. If the team accepts the complexity, accept that one value with a reason, as in the next section.
-- **`module-budget`** compares a module's lines with its `budget_lines`. It warns at 90% of the budget and fails above it. `accept` refuses this kind. Remove duplication, or move the work to the module that owns it. If the work belongs here, ask the owner to raise `budget_lines` in `agent-practice-sprawl.toml`. [Module budgets and ceilings](configuration.md#module-budgets-and-ceilings) explains the limits on raising it.
+- **`module-budget`** compares a module's lines with its `budget_lines`. It warns at 90% of the budget and fails above it. `accept` refuses this kind. Remove duplication, or move the work to the module that owns it. If the work belongs here, ask the accountable overseer to raise `budget_lines` in `agent-practice-sprawl.toml`. [Module budgets and ceilings](configuration.md#module-budgets-and-ceilings) explains the limits on raising it.
 - **`smell-*`** counts places where a catalogue smell appears in a function. The `Fix:` text says what to do. Smells start as warnings.
 - **`edges`**, **`boundary`** and other import findings mean an import crossed a module boundary. Remove the import, or record a dated exception as [Configuration](configuration.md#a-crossing-import-can-be-a-dated-exception) describes.
 - **`hygiene`** means a required file or setting is missing, such as `AGENTS.md`. Add it.
@@ -185,7 +188,7 @@ In enforce mode, a failing check blocks the agent's first stop and tells it what
 ```text
 FAIL module-budget src: 47 lines of budget 20
 1 fail, 0 warn (enforce: blocking).
-accept cannot take a module-budget FAIL: simplify the change, or ask the owner to raise that module's budget_lines in agent-practice-sprawl.toml.
+accept cannot take a module-budget FAIL: simplify the change, or ask the accountable overseer to raise that module's budget_lines in agent-practice-sprawl.toml.
 ```
 
 The message names the warnings log only when there are warnings. For other failing kinds it suggests `accept <section> <identity> --reason '<at least 5 words>'` instead.
@@ -227,7 +230,7 @@ Copy these columns and rows. Count formats that independently maintained consume
 not needed: the standard library csv module covers this.
 ```
 
-With both sections in place, `plan-lint` prints only its note and exits 0. It exits 1 when any problem remains, in either mode. A row over budget needs a reason of at least five words and an `Owner approved over-budget items: <date>: "<items>"` line. `--all` lints every plan, not only changed ones. The [checks reference](checks.md#plans-are-linted-for-a-complexity-budget-and-a-library-search) lists every rule.
+With both sections in place, `plan-lint` prints only its note and exits 0. It exits 1 when any problem remains, in either mode. A row over budget needs a reason of at least five words and a dated approval line from the owner or a [delegated overseer](checks.md#approval-authority-comes-from-the-calling-session). `--all` lints every plan, not only changed ones. The [checks reference](checks.md#plans-are-linted-for-a-complexity-budget-and-a-library-search) lists every rule.
 
 ## Scan many repositories with portfolio
 

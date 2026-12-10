@@ -34,7 +34,7 @@ from agent_practice_sprawl.config import (
     previous_config_message,
 )
 from agent_practice_sprawl.jsonshape import is_list, is_object
-from agent_practice_sprawl.names import APP, MARKER
+from agent_practice_sprawl.names import APP, APPROVAL_CONTEXT_ENV, MARKER
 from agent_practice_sprawl.perf_since import Stop, keep_snapshot, measure_since
 from agent_practice_sprawl.report import render_text
 
@@ -113,8 +113,10 @@ def _tracked(root: Path, rel: str) -> bool:
 
 
 def tree_hash(root: Path) -> str:
-    """Hash git status, the diff against HEAD and every untracked, unignored file."""
+    """Hash approval context, git status, the diff and untracked, unignored files."""
     digest = hashlib.sha256()
+    digest.update(os.environ.get(APPROVAL_CONTEXT_ENV, "").encode())
+    digest.update(b"\0")
     for args in (
         ("status", "--porcelain=v1", "-z"),
         ("diff", "--binary", "HEAD"),
@@ -350,12 +352,12 @@ def _block_reason(findings: Sequence[Finding], log: Path) -> str:
     if any(f.kind != "module-budget" for f in fails):
         advice.append(
             f"Fix each FAIL, or run {shim} accept <section> <identity> "
-            "--reason '<at least 5 words>' if the owner would agree."
+            "--reason '<at least 5 words>' if the accountable overseer approves."
         )
     if any(f.kind == "module-budget" for f in fails):
         advice.append(
             "accept cannot take a module-budget FAIL: simplify the change, or ask "
-            "the owner to raise that module's budget_lines in agent-practice-sprawl.toml."
+            "the accountable overseer to raise that module's budget_lines in agent-practice-sprawl.toml."
         )
     return "\n".join([*fail_lines, *_approval_lines(findings), counts, *advice])
 

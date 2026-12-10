@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from agent_practice_sprawl.boundaries.charters import ASK_OWNER
+from agent_practice_sprawl.boundaries.charters import ASK_OVERSEER
 from agent_practice_sprawl.config import CHARTERLESS_MODULES
 from agent_practice_sprawl.files import matches
 from agent_practice_sprawl.lines import module_of
@@ -73,7 +73,7 @@ def _detail(
         else f"{edge.dst} in {target.name} (owns {owns(target)})"
     )
     hints = [hint for _reason, hint in why if hint]
-    fix = ", ".join([*hints, f"or {ASK_OWNER}"]) if hints else ASK_OWNER
+    fix = ", ".join([*hints, f"or {ASK_OVERSEER}"]) if hints else ASK_OVERSEER
     reasons = "; ".join(reason for reason, _hint in why)
     return f"{importer.name} (owns {owns(importer)}): {where} imports {what}, but {reasons}; {fix}"
 
