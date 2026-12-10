@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from agent_practice_sprawl import planlint
@@ -12,7 +13,6 @@ from agent_practice_sprawl.planmarkdown import number
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-    from pathlib import Path
 
     import pytest
     from agent_practice_sprawl.gitcalls import Deadline
@@ -52,6 +52,28 @@ def test_plan_without_budget_fails(tmp_path: Path) -> None:
 
 def test_good_plan_passes(tmp_path: Path) -> None:
     assert lint_plan(good(), tmp_path) == []
+
+
+def test_skill_budget_example_counts_only_shared_contracts(tmp_path: Path) -> None:
+    skill = Path(__file__).parents[1] / "skills/agent-practice-sprawl/SKILL.md"
+    example = skill.read_text(encoding="utf-8").split("```markdown\n", 1)[1]
+    plan = example.split("```", 1)[0]
+    local_row = (
+        "| New protocols or wire formats (shared contracts only) | 0 | 0 | 0 |"
+        " Internal report JSON and saved overrides stay within the tool. |"
+    )
+    assert local_row in plan
+    assert lint_plan(plan, tmp_path) == []
+
+    shared_row = (
+        "| New protocols or wire formats (shared contracts only) | 1 | 1 | 0 |"
+        " A separate tool reads the exported report. |"
+    )
+    external_plan = plan.replace(local_row, shared_row)
+    assert lint_plan(external_plan, tmp_path) == [
+        'over-budget rows but no "Owner approved over-budget items" line'
+    ]
+    assert lint_plan(f"{external_plan}\n{OWNER}\n", tmp_path) == []
 
 
 def test_over_budget_needs_reason_and_owner_line(tmp_path: Path) -> None:
