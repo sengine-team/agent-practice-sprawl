@@ -183,7 +183,7 @@ def test_overlapping_paths_name_both_modules() -> None:
     assert finding.severity == "fail"
     assert "1 file, such as src/a/two.py," in finding.detail
     assert '"The a job."' in finding.detail
-    assert "ask the owner to change the charter" in finding.detail
+    assert "ask the accountable overseer to change the charter" in finding.detail
 
 
 def test_overlap_without_boundary_keys_is_first_match() -> None:
@@ -234,7 +234,7 @@ def test_consumers_must_mirror_may_import() -> None:
     assert "a" in finding.detail
     assert "b" in finding.detail
     assert '"The b job."' in finding.detail
-    assert "ask the owner to change the charter" in finding.detail
+    assert "ask the accountable overseer to change the charter" in finding.detail
 
 
 def test_consumer_without_may_import_entry_is_mismatch() -> None:

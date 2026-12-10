@@ -198,7 +198,7 @@ def test_score_three_gives_refactor_due_fail_in_enforce_warn_in_observe(
     assert due[0].detail.startswith("score 3: ")
     assert due[0].detail.endswith(
         "Stop adding to this module. Use refactor-into-modules, "
-        "or have the owner widen the charter in agent-practice-sprawl.toml."
+        "or have the accountable overseer widen the charter in agent-practice-sprawl.toml."
     )
     assert due[0].detail.endswith(REFACTOR_ADVICE)
 

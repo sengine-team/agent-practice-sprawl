@@ -52,7 +52,7 @@ PLANS_KEYS: Final[frozenset[str]] = frozenset({"globs", "new_modules"})
 DEFAULT_PLAN_GLOBS: Final[tuple[str, ...]] = ("docs/**/plans/*.md",)
 DEFAULT_PLAN_NEW_MODULES: Final = 6
 """How many new modules or packages a plan may add before it needs a reason
-and the owner's approval line, unless ``[plans] new_modules`` says otherwise."""
+and a dated approval line, unless ``[plans] new_modules`` says otherwise."""
 GRAPH_KEYS: Final[frozenset[str]] = frozenset({"python_roots", "loose"})
 ARCHITECTURE_KEYS: Final[frozenset[str]] = frozenset(
     {"seams", "literal_allowlist", "public_packages"}

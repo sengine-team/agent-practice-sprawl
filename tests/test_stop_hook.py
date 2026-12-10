@@ -42,6 +42,7 @@ def tools(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Fake lizard and jscpd, other tools missing, and state kept under tmp_path."""
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
     monkeypatch.delenv("AGENT_PRACTICE_SPRAWL_HOOK_TIMEOUT", raising=False)
+    monkeypatch.delenv("AGENT_PRACTICE_SPRAWL_APPROVAL_CONTEXT", raising=False)
     monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_LIZARD", FAKE_TOOL)
     monkeypatch.setenv("FAKE_TOOL_OUTPUT", str(tmp_path / "lizard.csv"))
     monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_JSCPD", FAKE_TOOL)
@@ -123,12 +124,17 @@ def test_tracked_marker_refused(git_repo: GitRepo) -> None:
     assert reports(root) == []
 
 
-def test_unchanged_tree_skips_second_run(repo: Path) -> None:
+def test_unchanged_tree_and_approval_context_skip_second_run(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     code, first = run(repo)
     assert code == 0
     assert first is not None
     assert run(repo) == (0, None)
     assert len(reports(repo)) == 1
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_APPROVAL_CONTEXT", "redesign:src=example")
+    assert run(repo)[0] == 0
+    assert len(reports(repo)) == 2
 
 
 def test_observe_prints_system_message_never_blocks(repo: Path, tmp_path: Path) -> None:
@@ -230,7 +236,7 @@ def test_enforce_blocks_once_then_allows_and_logs_unresolved(
         f"{PLUGIN / 'scripts' / 'agent-practice-sprawl'} accept <section> <identity>"
         in (reason)
     )
-    assert "if the owner would agree" in reason
+    assert "if the accountable overseer approves" in reason
     # The event carries no stop_hook_active field, as Grok may send none.
     code, out = run(repo)
     assert code == 0
@@ -469,7 +475,7 @@ def test_plan_approval_listed_in_summary(repo: Path) -> None:
     assert out is not None
     message = out["systemMessage"]
     assert isinstance(message, str)
-    assert "plan-approval docs/plans/p.md: owner approval added or changed" in message
+    assert "plan-approval docs/plans/p.md: approval added or changed" in message
     assert "two more please" in message
 
 

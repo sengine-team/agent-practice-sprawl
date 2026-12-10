@@ -23,7 +23,7 @@ from agent_practice_sprawl.files import tracked_files
 from agent_practice_sprawl.findings import Finding
 from agent_practice_sprawl.graph import DEPCRUISE_DEFAULT, DEPCRUISE_ENV
 from agent_practice_sprawl.rulegen.charter import (
-    ASK_OWNER,
+    ASK_OVERSEER,
     RULES_DIR,
     charted,
     guidance,
@@ -57,7 +57,7 @@ TIMEOUT: Final = 120.0
 METADATA: Final = ("metadata", "--format-version", "1", "--no-deps", "--manifest-path")
 METADATA_BAD: Final = "cargo metadata: unparseable output"
 ANY_EXIT: Final = range(256)
-HINT: Final = f"import from an allowed module or a public file, or {ASK_OWNER}"
+HINT: Final = f"import from an allowed module or a public file, or {ASK_OVERSEER}"
 RUST_WORDS: Final = ("circular dependency", "orphans in crate")
 
 

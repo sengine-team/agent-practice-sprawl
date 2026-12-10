@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 from agent_practice_sprawl.budget_guard.redesign import redesign_findings
+from agent_practice_sprawl.cli import main
 from agent_practice_sprawl.config import load_config
 from gitrepo import budgets, commit, config, git, init
 
@@ -40,7 +41,7 @@ def run(root: Path, since: str = "HEAD") -> list[Finding]:
 def test_two_raises_within_30_days_fail(tmp_path: Path) -> None:
     (finding,) = run(due_repo(tmp_path))
     assert summary(finding) == ("redesign-due", "a", "fail")
-    detail = "budget_lines raised on 2026-01-05 and 2026-01-10, within 30 days: redesign due; record 'Owner approved redesign of a: <date>: \"<words>\"' in a plan"
+    detail = "budget_lines raised on 2026-01-05 and 2026-01-10, within 30 days: redesign due; record a dated approval in a plan from the owner or the overseer granted this module by the workflow"
     assert finding.detail == detail
     assert run(due_repo(tmp_path / "later", last="2026-02-05")) == []
 
@@ -81,7 +82,7 @@ def test_new_approval_line_warns_against_since(tmp_path: Path) -> None:
     commit(root, {"docs/plans/p.md": approval()}, "2026-01-11")
     (finding,) = run(root, since="base")
     assert summary(finding) == ("redesign-approval", "docs/plans/p.md", "warn")
-    assert finding.detail.startswith("owner approval added or changed: Owner approved")
+    assert finding.detail.startswith("approval added or changed: Owner approved")
     assert run(root, since="HEAD") == []
 
 
@@ -92,6 +93,32 @@ def test_unread_history_warns(tmp_path: Path) -> None:
     (finding,) = run(clone)
     assert summary(finding) == ("redesign-due", "history", "warn")
     assert finding.detail.startswith("raise history not fully read: ")
+
+
+def test_check_counts_delegated_redesign_only_for_its_module(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = due_repo(tmp_path)
+    path = "docs/plans/p.md"
+    line = approval().replace(
+        "Owner approved redesign of a:",
+        "Overseer approved redesign of a: public-domain:",
+    )
+    git(root, "switch", "-c", "review")
+    commit(root, {path: line}, "2026-01-11")
+    cmd = ["check", "--root", str(root), "--no-update"]
+    env = "AGENT_PRACTICE_SPRAWL_APPROVAL_CONTEXT"
+    monkeypatch.delenv(env, raising=False)
+    main(cmd)
+    assert "redesign-due a:" in capsys.readouterr().out
+    monkeypatch.setenv(env, "redesign:b=public-domain")
+    main(cmd)
+    assert "redesign-due a:" in capsys.readouterr().out
+    monkeypatch.setenv(env, "redesign:a=public-domain")
+    main(cmd)
+    out = capsys.readouterr().out
+    assert "redesign-due a:" not in out
+    assert "redesign-approval docs/plans/p.md:" in out
 
 
 def test_removed_module_gives_no_finding(tmp_path: Path) -> None:

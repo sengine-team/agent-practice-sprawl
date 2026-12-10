@@ -39,7 +39,7 @@ def edges(cfg: Config) -> list[str]:
 
 
 def proposed(edges: Sequence[str], reason: str, today: datetime.date) -> str:
-    """``[[exception]]`` TOML for ``edges``, for the owner to review."""
+    """``[[exception]]`` TOML for ``edges``, for the accountable overseer to review."""
     return "".join(
         f"\n[[exception]]\nedge = {json.dumps(edge)}\n"
         f"reason = {json.dumps(reason)}\nsince = {today.isoformat()}\n"

@@ -8,11 +8,12 @@ from typing import TYPE_CHECKING, Final, NamedTuple
 from agent_practice_sprawl.files import listed_files, matches
 from agent_practice_sprawl.findings import Finding
 from agent_practice_sprawl.gitcalls import GIT_TIMEOUT, Deadline, merge_base, run_git
-from agent_practice_sprawl.planbudget import OWNER_LINE
+from agent_practice_sprawl.planbudget import APPROVAL_LINE
 from agent_practice_sprawl.planmarkdown import unfenced
 from agent_practice_sprawl.planrules import lint_plan
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping
     from pathlib import Path
 
     from agent_practice_sprawl.config import Config
@@ -103,15 +104,19 @@ def _text_at(root: Path, since: str, path: str, deadline: Deadline) -> str:
     return "" if out is None else out.decode("utf-8", errors="replace")
 
 
-def _owner_lines(text: str) -> set[str]:
-    return {line.strip() for _, line in unfenced(text) if OWNER_LINE.match(line)}
+def _approval_lines(text: str) -> set[str]:
+    return {line.strip() for _, line in unfenced(text) if APPROVAL_LINE.match(line)}
 
 
 def _plan_findings_for(
-    root: Path, cfg: Config, path: str, since: str, deadline: Deadline
+    root: Path,
+    cfg: Config,
+    path: str,
+    base_text: Callable[[str], str],
+    overseer: str | None,
 ) -> list[Finding]:
-    """The plan's problems, and a warning for each owner approval line it
-    has that it did not have at ``since``."""
+    """The plan's problems, and a warning for each approval line it
+    has that it did not have in its base text."""
     plan = root / path
     try:
         text = plan.read_text(encoding="utf-8")
@@ -119,13 +124,13 @@ def _plan_findings_for(
         return [Finding("plan", path, "plan is not readable text", "fail")]
     found = [
         Finding("plan", path, p, "fail")
-        for p in lint_plan(text, root, plan.parent, new_modules=cfg.plan_new_modules)
-    ]
-    added = _owner_lines(text) - _owner_lines(_text_at(root, since, path, deadline))
-    found += [
-        Finding(
-            "plan-approval", path, f"owner approval added or changed: {line}", "warn"
+        for p in lint_plan(
+            text, root, plan.parent, new_modules=cfg.plan_new_modules, overseer=overseer
         )
+    ]
+    added = _approval_lines(text) - _approval_lines(base_text(path))
+    found += [
+        Finding("plan-approval", path, f"approval added or changed: {line}", "warn")
         for line in sorted(added)
     ]
     return found
@@ -150,7 +155,10 @@ def _selected(root: Path, cfg: Config, base: BranchBase) -> tuple[list[str], str
 
 
 def plan_findings(
-    root: Path, cfg: Config, base: BranchBase | None
+    root: Path,
+    cfg: Config,
+    base: BranchBase | None,
+    grants: Mapping[str, str] | None = None,
 ) -> tuple[list[Finding], str | None]:
     """Findings for the changed plans, and a note saying which base was used.
 
@@ -170,10 +178,17 @@ def plan_findings(
     else:
         deadline = base.deadline
         paths, since, note = _selected(root, cfg, base)
+
+    def base_text(path: str) -> str:
+        return _text_at(root, since, path, deadline)
+
+    scopes = grants or {}
     found = [
         f
         for path in paths
-        for f in _plan_findings_for(root, cfg, path, since, deadline)
+        for f in _plan_findings_for(
+            root, cfg, path, base_text, scopes.get(f"plan-budget:{path}")
+        )
     ]
     if note == OUT_OF_TIME_NOTE:
         detail = OUT_OF_TIME_NOTE.removeprefix("plan-lint: ")

@@ -96,6 +96,35 @@ def test_planned_above_budget_counts_without_over_by(tmp_path: Path) -> None:
     )
 
 
+def test_delegated_plan_approval_requires_matching_workflow_scope(
+    git_repo: Callable[[dict[str, str]], Path],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    path = "docs/plans/p.md"
+    line = 'Overseer approved over-budget items: public-domain: 2026-11-23: "go ahead"'
+    plan = f"# P\n\n{budget(services='1', reason=REASON)}\n{line}\n{SEARCH_OK}"
+    root = git_repo({"agent-practice-sprawl.toml": TOML, path: plan})
+    cmd = ["plan-lint", "--root", str(root), "--all"]
+    env = "AGENT_PRACTICE_SPRAWL_APPROVAL_CONTEXT"
+    monkeypatch.delenv(env, raising=False)
+    assert main(cmd) == 1
+    for context in (
+        "plan-budget:docs/plans/other.md=public-domain",
+        f"plan-budget:{path}=other-division",
+        "redesign:core=public-domain",
+    ):
+        monkeypatch.setenv(env, context)
+        assert main(cmd) == 1
+    monkeypatch.setenv(env, f"plan-budget:{path}=public-domain")
+    assert main(cmd) == 0
+    (root / path).write_text(plan.replace('"go ahead"', '""'), encoding="utf-8")
+    assert main(cmd) == 1
+    assert "the scoped overseer (public-domain)" in capsys.readouterr().out
+    monkeypatch.setenv(env, "production-release:core=public-domain")
+    assert main(cmd) == 2
+
+
 MODULES_OVER = 'row "new modules or packages" over budget without reason'
 
 
@@ -151,7 +180,7 @@ def test_owner_line_without_quote_fails_and_new_line_warns(
     )
     assert main(["plan-lint", "--root", str(root)]) == 0
     out = capsys.readouterr().out
-    assert "docs/x/plans/a.md: warning: owner approval added or changed" in out
+    assert "docs/x/plans/a.md: warning: approval added or changed" in out
     assert '"go ahead"' in out
 
 
@@ -262,7 +291,7 @@ def test_all_flag_also_warns_on_approval_line(
     assert capsys.readouterr().out == ""
     (root / "docs/x/plans/b.md").write_text(body, encoding="utf-8")
     assert main(["plan-lint", "--root", str(root), "--all"]) == 0
-    assert "b.md: warning: owner approval" in capsys.readouterr().out
+    assert "b.md: warning: approval" in capsys.readouterr().out
 
 
 def test_crlf_and_loose_spacing_tables(tmp_path: Path) -> None:
@@ -557,7 +586,7 @@ def test_approval_line_committed_on_the_branch_still_warns(
     _commit_all(root, "approve it")
     assert main(["plan-lint", "--root", str(root)]) == 0
     out = capsys.readouterr().out
-    assert "docs/x/plans/a.md: warning: owner approval added or changed" in out
+    assert "docs/x/plans/a.md: warning: approval added or changed" in out
     main(["check", "--root", str(root), "--no-update"])
     assert "WARN plan-approval docs/x/plans/a.md" in capsys.readouterr().out
 

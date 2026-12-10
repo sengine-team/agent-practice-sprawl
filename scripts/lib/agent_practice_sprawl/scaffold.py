@@ -163,7 +163,7 @@ def agent_practice_sprawl_toml(
     """
     given = charters or {}
     stamp = today.isoformat()
-    reason = f"Set by agent-practice-sprawl init {stamp}: current size plus 15%. Owner to review."
+    reason = f"Set by agent-practice-sprawl init {stamp}: current size plus 15%. Accountable overseer to review."
 
     def size(files: Sequence[str]) -> int:
         return with_headroom(sum(lines.get(path, 0) for path in files))
@@ -183,7 +183,7 @@ def agent_practice_sprawl_toml(
     parts.append(_module(TESTS_MODULE, layout.tests, with_headroom(left), reason))
     capped = (
         f"Set by agent-practice-sprawl init {stamp}: current size plus 15%, "
-        f"capped at {DEFAULT_MODULE_WARN_LINES} lines. Owner to review."
+        f"capped at {DEFAULT_MODULE_WARN_LINES} lines. Accountable overseer to review."
     )
     for tests in layout.test_modules:
         budget = capped_headroom(sum(sizes.get(p, 0) for p in tests.files))
@@ -199,7 +199,7 @@ def agent_practice_sprawl_toml(
 
 
 def snippets(command: str) -> str:
-    """Return the justfile recipe and the pre-commit hook, for the owner to add.
+    """Return the justfile recipe and the pre-commit hook, to add.
 
     ``command`` must already be shell-quoted. The recipe forwards its
     arguments, because the Stop hook runs ``just agent-practice-sprawl --format json``.

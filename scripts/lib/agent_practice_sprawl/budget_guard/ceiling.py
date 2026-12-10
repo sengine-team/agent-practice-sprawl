@@ -1,6 +1,6 @@
 """A soft 2,500-line target (warn) and a 4,000-line ceiling (fail) per module.
 
-Only the owner's ``ceiling_signoff = { date, reason, expires }`` in agent-practice-sprawl.toml lifts the ceiling.
+A valid ``ceiling_signoff = { date, reason, expires }`` in agent-practice-sprawl.toml lifts the ceiling.
 """
 
 from __future__ import annotations
@@ -83,7 +83,7 @@ def _as_date(value: object) -> date | None:
 def ceiling_findings(
     root: Path, cfg: Config, source_lines: Mapping[str, int], today: date
 ) -> list[Finding]:
-    """Fail each module over the ceiling that has no good owner sign-off.
+    """Fail each module over the ceiling that has no valid sign-off.
 
     A module over the soft target but within the ceiling only warns.
     """
@@ -106,7 +106,7 @@ def ceiling_findings(
             continue
         head = f"{lines} source lines, over the {CEILING_LINES} ceiling"
         if signoff is None:
-            tail = f"; split it, or the owner signs it off with {SIGNOFF_KEY} in agent-practice-sprawl.toml"
+            tail = f"; split it, or get the accountable overseer's sign-off with {SIGNOFF_KEY} in agent-practice-sprawl.toml"
         else:
             tail = f"; its {SIGNOFF_KEY} does not count: {'; '.join(signoff)}"
         findings.append(Finding("module-ceiling", name, head + tail, "fail"))

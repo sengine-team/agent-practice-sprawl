@@ -7,8 +7,30 @@ description: Use when planning or checking changes in a repo with agent-practice
 
 `agent-practice-sprawl` compares a repo with the limits in its `agent-practice-sprawl.toml` and the values in
 `.agent-practice-sprawl/baseline.json`. A regression is new growth past those limits. Fix it, or accept it
-with a reason the owner would agree with. Never edit the baseline or `agent-practice-sprawl.toml` by hand to
+with the accountable overseer's approved reason. Never edit the baseline or `agent-practice-sprawl.toml` by hand to
 make a finding go away: the check reports both edits as `config-change` warnings.
+
+## Use the approval authority supplied by the session
+
+In an independent session, the human owner approves Sprawl decisions. In a managed session,
+use the overseer the workflow authorizes. An owning division lead needs verified delegation
+for the decision and a verified expert opinion. Record the delegation, opinion and approval
+with the change. If the evidence is missing, ask the owner. Spending, production releases,
+destructive actions and external communications still require separate owner approval.
+
+For plan overages and redesign approvals, the calling workflow exports
+`AGENT_PRACTICE_SPRAWL_APPROVAL_CONTEXT` before launching `plan-lint`, `check` or the Stop hook.
+Use one exact grant per line, either `plan-budget:<repo-relative-plan-path>=<overseer-id>` or
+`redesign:<module>=<overseer-id>`. The ID must match the approval line. Leave the variable unset
+in independent sessions. Sprawl uses the supplied grants and never infers authority from the
+checkout, Git author or repository metadata.
+
+Write the applicable approval line outside code fences.
+
+- `Owner approved over-budget items: <YYYY-MM-DD>: "<quote>"`
+- `Overseer approved over-budget items: <id>: <YYYY-MM-DD>: "<quote>"`
+- `Owner approved redesign of <module>: <YYYY-MM-DD>: "<quote>"`
+- `Overseer approved redesign of <module>: <id>: <YYYY-MM-DD>: "<quote>"`
 
 ## Run the command
 
@@ -79,14 +101,14 @@ the files in the plan and include their implementation in the applicable scope e
 
 Link the search report when a search is needed.
 Give a reason of at least five words for each overage. Record approval only when you have
-the owner's actual words.
+the approver's actual words.
 
 Check that the plan path matches `[plans] globs` (default
 `docs/**/plans/*.md`), then run `agent-practice-sprawl plan-lint --root <repo>`. Use `--all` when the plan could
 fall outside the changed-plan selection. Confirm the plan is in scope and read any selection
 or timeout note before reporting a pass. If you cannot run the lint, record it as pending.
 Return the plan path, lint findings, proposed charter and `budget_lines` changes, and any
-owner decision needed to the active planner.
+approval needed to the active planner.
 
 ### Should two repositories share their scratch scripts?
 
@@ -191,18 +213,18 @@ Each finding line reads `SEVERITY kind identity: detail`.
 | `functions` | fail | A function's cyclomatic complexity is above the limit (default 15) and above its baseline. | Split the function or simplify its branches. |
 | `clones` | fail | A pair of files shares more copied lines than its baseline. Blocks count from `dup_min_lines` (init proposes 8, built-in default 12) and 50 tokens. | Extract the shared code. |
 | `edges` | fail | A new import crosses from one module to another. | Route through an existing edge, or move the code. |
-| `exceptions` | fail | An `[[exception]]`, named by its edge, that the baseline does not have yet. A first check never seeds them, and swapping a stale exception for a new edge fails too. | Remove it, or have the owner accept every new one: `agent-practice-sprawl accept exceptions --reason '...'`. |
+| `exceptions` | fail | An `[[exception]]`, named by its edge, that the baseline does not have yet. A first check never seeds them, and swapping a stale exception for a new edge fails too. | Remove it, or have the accountable overseer accept every new one: `agent-practice-sprawl accept exceptions --reason '...'`. |
 | `exception` | warn | An `[[exception]]` names an import that no longer exists. | Remove that entry from `agent-practice-sprawl.toml`. |
-| `module-budget` | fail over budget, warn at 90% | A module's source lines, plus the test lines it counts, are over, or near, `budget_lines`. | Delete code or move it to the right module. Raise a budget only when the owner agrees. |
-| `module-ceiling` | fail past 4,000, warn past 2,500 | A module has over 2,500 source lines (tests excluded), which only warns, or over 4,000 with no owner sign-off, which fails. A valid sign-off silences both. | Split the module. Only the owner adds `ceiling_signoff = { date = 2026-11-24, reason = "<5+ words>", expires = 2026-12-24 }` to its `[[module]]` table; the day after `expires` (optional) the sign-off lapses and the module fails again. |
-| `redesign-due` | fail (warn for `history`) | A module's `budget_lines` was raised twice within 30 days (a split whose cuts cover its increases is not a raise, and a raise that a later change, committed or in the working tree, takes back to its old limit or below does not count), only modules in the current config are judged, and no plan holds `Owner approved redesign of <module>: <YYYY-MM-DD>: "<owner's words>"` dated on or after the second raise. A malformed approval line fails on its plan. The `history` warning means git was missing, slow or shallow. | Redesign the module. Never write the approval line yourself. |
-| `redesign-approval` | warn | A plan has an approval line that is not in the branch base. | The owner reads it. |
-| `rejected` | fail | A file matches a `[[rejected]]` entry, a feature the owner decided against. | Remove it. The entry's `decision` says why. |
+| `module-budget` | fail over budget, warn at 90% | A module's source lines, plus the test lines it counts, are over, or near, `budget_lines`. | Delete code or move it to the right module. Raise a budget only when the accountable overseer approves. |
+| `module-ceiling` | fail past 4,000, warn past 2,500 | A module has over 2,500 source lines (tests excluded), which only warns, or over 4,000 with no valid sign-off, which fails. A valid sign-off silences both. | Split the module. With the accountable overseer's approval, add `ceiling_signoff = { date = 2026-11-24, reason = "<5+ words>", expires = 2026-12-24 }` to its `[[module]]` table; the day after `expires` (optional) the sign-off lapses and the module fails again. |
+| `redesign-due` | fail (warn for `history`) | A module's `budget_lines` was raised twice within 30 days (a split whose cuts cover its increases is not a raise, and a raise that a later change, committed or in the working tree, takes back to its old limit or below does not count), only modules in the current config are judged, and no plan holds an authorized redesign approval dated on or after the second raise. A malformed approval line fails on its plan. The `history` warning means git was missing, slow or shallow. | Redesign the module. Record only a verified decision in the approver's words. |
+| `redesign-approval` | warn | A plan has an approval line that is not in the branch base. | Review the approval and its scope. |
+| `rejected` | fail | A file matches a `[[rejected]]` entry, a rejected feature. | Remove it. The entry's `decision` says why. |
 | `boundary` | fail | A `[[boundary]]` command failed, timed out or was not found. | Fix what the command checks. |
-| `boundary` | warn until `[sections.boundary] severity = "fail"`; an unresolved shell source always warns | An import breaks the importing module's `may_import`, `public`, `external` or `layer`; a native tool in `check --full` reports a break, cycle or orphan; or a shell `source` cannot be resolved. The detail names the module and quotes its `owns`. | Change the import. For an unresolved source, add a `# shellcheck source=` directive above it. If the design needs the import, ask the owner to change the charter. Never add a charter exception yourself. |
-| `boundary-exception` | warn until promoted | A charter `exceptions` entry has expired, or matches no import. | Remove a stale entry. An expired one means the import must go, or the owner renews it. |
-| `charter-mismatch` | warn until promoted; an overlap always fails | A module's `consumers` and the other modules' `may_import` lists disagree. A target with no `consumers` list, an importer with no `may_import`, and the `app` consumer are not compared. Identity `overlap a, b` means two modules' `paths` match the same file. Overlaps are judged only for modules that set an import key, never with `tests` or `unassigned`, and not when the module listed first sits inside the later one, since the first match decides. | Ask the owner which side is right. |
-| `charter-empty` | warn until promoted | A module that sets an import key has `paths` that match no files. | Ask the owner to fix or remove the module. |
+| `boundary` | warn until `[sections.boundary] severity = "fail"`; an unresolved shell source always warns | An import breaks the importing module's `may_import`, `public`, `external` or `layer`; a native tool in `check --full` reports a break, cycle or orphan; or a shell `source` cannot be resolved. The detail names the module and quotes its `owns`. | Change the import. For an unresolved source, add a `# shellcheck source=` directive above it. If the design needs the import, ask the accountable overseer to change the charter. Never add a charter exception yourself. |
+| `boundary-exception` | warn until promoted | A charter `exceptions` entry has expired, or matches no import. | Remove a stale entry. An expired one means the import must go, or the accountable overseer renews it. |
+| `charter-mismatch` | warn until promoted; an overlap always fails | A module's `consumers` and the other modules' `may_import` lists disagree. A target with no `consumers` list, an importer with no `may_import`, and the `app` consumer are not compared. Identity `overlap a, b` means two modules' `paths` match the same file. Overlaps are judged only for modules that set an import key, never with `tests` or `unassigned`, and not when the module listed first sits inside the later one, since the first match decides. | Ask the accountable overseer which side is right. |
+| `charter-empty` | warn until promoted | A module that sets an import key has `paths` that match no files. | Ask the accountable overseer to fix or remove the module. |
 | `rules-stale` | warn until promoted, `check --full` only | A file under `.agent-practice-sprawl/rules/` differs from what `agent-practice-sprawl rules generate` writes. | Run `agent-practice-sprawl rules generate`. Never edit the file. |
 | `hygiene` | fail | A `[hygiene]` item failed: a required file is missing, pytest has no timeout, or too many commits are unpushed. | Do what the detail says. |
 | `large-file` | warn | A source file is above `warn_lines` (default 800), or a test file is above `test_warn_lines` (default 2000). The detail names the limit, and says `test file` for a test. | Split it when you next change it. Split a test file by the module it tests. |
@@ -215,8 +237,8 @@ Each finding line reads `SEVERITY kind identity: detail`.
 | `module-surface` | warn | The module's exports, routes, CLI commands or Rust `pub` items grew more than 30%, or a new kind appeared, such as the first route. | Keep new entry points in the module whose job they serve. |
 | `module-prefixes` | warn | One folder in the module holds 2 or more groups of at least 3 files with the same name prefix, such as `load_*` and `save_*`, that do not import each other. | Make each group its own module. |
 | `module-cochange` | warn | Two files in different modules changed together in 5 or more commits, with a coupling of 30% or more. Only `check --full` measures this. | Move the code that changes together into one module. |
-| `refactor-due` | fail in enforce, warn in observe | The module's new scope findings in this run score 3 or more. Each kind of signal scores once per module, however many items are new: capability 2, clusters 2, consumer 1, public surface 1, prefix groups 1, co-change 1. Clusters also score while 5 or more files form more than 0.2 groups per file. The detail lists what scored. | Stop adding to the module. Use refactor-into-modules, or ask the owner to widen the charter. |
-| `no-charter` | warn | The module's `owns` is empty. `tests` and `unassigned` never get this. | Ask the owner what the module is for, and write it in `owns`. |
+| `refactor-due` | fail in enforce, warn in observe | The module's new scope findings in this run score 3 or more. Each kind of signal scores once per module, however many items are new: capability 2, clusters 2, consumer 1, public surface 1, prefix groups 1, co-change 1. Clusters also score while 5 or more files form more than 0.2 groups per file. The detail lists what scored. | Stop adding to the module. Use refactor-into-modules, or ask the accountable overseer to widen the charter. |
+| `no-charter` | warn | The module's `owns` is empty. `tests` and `unassigned` never get this. | Ask the accountable overseer what the module is for, and write it in `owns`. |
 | `baseline` | warn | A section had no baseline yet, such as one added by a plugin update, so `check` or `update` seeded it from the current values. Or, as `baseline graph`, a plugin update changed which Python packages the graph reads, so the graph sections were re-seeded. It appears once. | Nothing; commit `.agent-practice-sprawl/`. |
 | `scope` | warn | A module is new in `agent-practice-sprawl.toml`, so its scope values were seeded and it is not judged this run. It appears once. The detail lists the scope signals it shows on this first check (clusters, capabilities and consumers outside its charter, prefix groups), their score, and that `refactor-due` starts at 3. | Nothing fails now; act on any signals listed before the next check judges the module. |
 | `moves` | warn | `moves renames`: git skipped inexact rename detection since the baseline's commit because too many files changed, so a moved file with edits may show as new. | Raise git's `diff.renameLimit`. |
@@ -233,17 +255,17 @@ Each finding line reads `SEVERITY kind identity: detail`.
 | `arch-divergent` | warn | The file's commits form 3 or more unrelated groups. Only `check --full`. | Split the file by reason for change. |
 | `arch-repeated-literal` | warn | A path, port, socket, localhost URL or env-var name written in 2 or more source files. | Name it once and import it, or list it in `[architecture] literal_allowlist`. |
 | `reimplementation` | warn | A function of at most 25 lines does by hand what the standard library covers, such as an atomic write or a file hash: `<path>::<function>#<purpose>`. `[reuse] utilities` names the folders where such helpers belong. | Use the standard library or the utilities module, or `accept` it with the reason. |
-| `fork-or-upstream` | warn | Code patches a dependency's attributes or reads its private names in more than 3 places. | Propose a fork to the owner, or ask upstream for a public way to do it. |
+| `fork-or-upstream` | warn | Code patches a dependency's attributes or reads its private names in more than 3 places. | Propose a fork to the accountable overseer, or ask upstream for a public way to do it. |
 | `vendor-or-clean-room` | warn | A dependency is used for at most 2 names but brings 20 or more packages. Large frameworks such as torch are never proposed; `[reuse] frameworks` adds more. Only `check --full`. | Propose vendoring the part used, or a clean-room rewrite. The detail gives the license verdict. |
 | `license` | fail or warn | A dependency's license does not fit `[licenses] ship`. A dependency the repo declares fails on an `avoid` or `clean-room` verdict; one that only arrives with another warns, unless `[licenses] bundles = true`. A `license` warning named for an ecosystem, such as `python`, says fewer packages were read than ship. Only `check --full`, and only with a `[licenses]` table. | Check the upstream license by hand and record it in `[licenses.overrides]` with a reason of 5 or more words, or remove the dependency, or use the clean-room skill. |
-| `arch-api-break` | fail when new | A public API break in a `[architecture] public_packages` entry since the merge-base with the base branch. Only `check --full`. | Keep the old name working, or bump the major version with the owner. |
+| `arch-api-break` | fail when new | A public API break in a `[architecture] public_packages` entry since the merge-base with the base branch. Only `check --full`. | Keep the old name working, or seek approval for a major-version bump. |
 | `arch-dead-code` | fail when new or higher | Unused code from vulture or knip: `<path>::<name>`, `<path>::<file>` for a whole file. Only `check --full`. | Delete it. |
 | `arch-unused-dependency` | warn | A dependency deptry, knip or cargo-machete finds unused: `<manifest>::<dependency>`. These tools run outside the project's environment and can miss a package imported under another name, so this only warns. Only `check --full`. | Remove the dependency, or `accept` it with the reason it is used. |
 | `diff-size` | `branch` warns only, in any mode. The Stop hook's `since-last-pass` fails in enforce mode above 1,000 lines | `branch`: the whole branch's diff against its merge base, which is `[growth] base`, else `origin/HEAD`, `master`, `main`, is above 400 changed lines or 20 changed files; it never blocks, so a long lane branch is not failed by design. `since-last-pass`: only the Stop hook reports it, for what changed since its last passing check (the last check with no fail), or since `HEAD` when there is none. It warns above 400 lines or 20 files. When it fails, the hook blocks once and counts that chunk as the new base, so a further 1,000 lines block again. Lock files, `generated` and `vendor` globs and `.agent-practice-sprawl/` are not counted. Not ratcheted. With no merge base, an `INFO` line says the check was skipped, and says git was slow when finding the merge base ran out of time. | Split the branch into smaller reviews. |
-| `plan` | fail (warn for `plan-lint`) | `plan plan-lint` warns that git was slow and no plan was linted; run `agent-practice-sprawl plan-lint --all`. Otherwise a changed plan lacks a `## Complexity budget` table (items over budget need a reason of 5 or more words and an `Owner approved over-budget items: <date>: "<quote>"` line), lacks a `## Library search` that links an existing report or says `not needed: <reason of 5 or more words>`, still has a `[NEEDS CLARIFICATION]` marker, has a `## Units` section that is not a valid table (`id | title | modules | depends_on | skeleton | check`, a skeleton row when it lists several units, module names from `agent-practice-sprawl.toml`), or has `## Progress` without `## Surprises`, `## Decision log` and `## Outcomes`. | Do what the detail says. Never write the owner approval line yourself. |
-| `plan-approval` | warn | A changed plan has an `Owner approved over-budget items` line that is new or differs from the merge base, so one committed on the branch counts too (`HEAD` with `--all` or no base branch). A plan renamed on the branch warns on every approval line, since its new name is not at the merge base. The detail quotes it. | Make sure the owner said it. |
+| `plan` | fail (warn for `plan-lint`) | `plan plan-lint` warns that git was slow and no plan was linted; run `agent-practice-sprawl plan-lint --all`. Otherwise a changed plan lacks a `## Complexity budget` table (items over budget need a reason of 5 or more words and a dated approval from the owner or a matching delegated overseer), lacks a `## Library search` that links an existing report or says `not needed: <reason of 5 or more words>`, still has a `[NEEDS CLARIFICATION]` marker, has a `## Units` section that is not a valid table (`id | title | modules | depends_on | skeleton | check`, a skeleton row when it lists several units, module names from `agent-practice-sprawl.toml`), or has `## Progress` without `## Surprises`, `## Decision log` and `## Outcomes`. | Do what the detail says. Record only a verified decision in the approver's words. |
+| `plan-approval` | warn | A changed plan has a budget approval line that is new or differs from the merge base, so one committed on the branch counts too (`HEAD` with `--all` or no base branch). A plan renamed on the branch warns on every approval line, since its new name is not at the merge base. The detail quotes it. | Verify the approver's words and authority. |
 | `adr` | fail | A decision record in `docs/adr/` has a bad name or a number another record uses (renumber one, the detail names the next free number), lacks front matter, has a `status` outside `proposed`, `accepted`, `superseded`, `rejected` or a `date` that is not `YYYY-MM-DD`, is `superseded` without a `superseded_by: NNNN` that names an existing record, repeats a front-matter key, or is `rejected` with `paths:` that are not within one `[[rejected]]` entry in `agent-practice-sprawl.toml` (or within the entry named by `rejected: <name>`). | Do what the detail says. |
-| `config-change` | warn | `agent-practice-sprawl.toml` or a baseline entry differs from `HEAD`: a key was added, removed or changed, an entry is new or raised, or a v2 pair's `first_seen` record was removed, dated later or valued higher. A file that is not in `HEAD` yet gives no warning. | Make sure the owner knows. Commit `agent-practice-sprawl.toml` and `.agent-practice-sprawl/` after `init`. The Stop hook lists the first 10. |
+| `config-change` | warn | `agent-practice-sprawl.toml` or a baseline entry differs from `HEAD`: a key was added, removed or changed, an entry is new or raised, or a v2 pair's `first_seen` record was removed, dated later or valued higher. A file that is not in `HEAD` yet gives no warning. | Have the accountable overseer review it. Commit `agent-practice-sprawl.toml` and `.agent-practice-sprawl/` after `init`. The Stop hook lists the first 10. |
 
 A `[sections.<name>] severity` table in `agent-practice-sprawl.toml` can change a section's severity.
 
@@ -258,12 +280,12 @@ not be read. The configuration guide's "Moved files keep their findings" section
 the guide is `docs/configuration.md` in the Agent Practice Sprawl repository.
 
 An import that was inside one module and crosses a new module line after a split in
-`agent-practice-sprawl.toml` still shows as a new `edges` finding. When the owner agrees it stays for now,
+`agent-practice-sprawl.toml` still shows as a new `edges` finding. When the accountable overseer approves it stays for now,
 record it as a dated `[[exception]]` with `edge`, a `reason` of 5 or more words and a `since`
 date. `agent-practice-sprawl exceptions --propose --reason '...'` prints an entry for every new `edges`
 finding, not only split crossings. Run it on a tree where only `agent-practice-sprawl.toml` changed, delete
-any entry that is not a split crossing, and show the owner the rest before you paste it. Each
-exception fails as `exceptions <edge>` until the owner accepts it, a first check included; one
+any entry that is not a split crossing, and show the accountable overseer the rest before you paste it. Each
+exception fails as `exceptions <edge>` until the accountable overseer accepts it, a first check included; one
 `agent-practice-sprawl accept exceptions --reason '...'` records every new one. The configuration guide's "A crossing
 import can be a dated exception" section has the details.
 
@@ -314,7 +336,7 @@ When a needed library's license rules out copying or vendoring, use the clean-ro
 weekly `agent-practice-sprawl portfolio` report also proposes `copied-library-file` (a file with a
 third-party copyright line) and `vulnerability` (a known advisory, looked up at osv.dev).
 
-## Promote a smell to fail only when the owner agrees
+## Promote a smell to fail only when the accountable overseer approves
 
 Every smell starts as `warn`. The catalogue's `suggested = "fail"` marks the ones meant to
 block later: swallowed exceptions, placeholders, tests without assertions and the six function
@@ -356,7 +378,7 @@ consumers = ["production", "app"]
 risk = "normal"            # or "security"
 ```
 
-The owner writes `owns`. A capability or consumer the charter lists never becomes a finding.
+The accountable overseer sets `owns`. A capability or consumer the charter lists never becomes a finding.
 Widening a charter is how a module openly takes on more, and every such edit shows as a
 `config-change` warning naming the key. Do not widen a charter yourself to clear a finding.
 `tests` and `unassigned` take no charter.
@@ -377,7 +399,7 @@ vendored files. Every scope signal, the line counts, the large-file check and th
 those files out. `init` proposes these lists for what it finds: any `generated` folder,
 `*_pb2.py` and `*_pb2_grpc.py`, `dist/` and `build/`, `docs/**/templates/**` and design mock-up
 folders under `docs/` (generated), and `node_modules/`, `vendor/` and `third_party/` (vendor). It
-lists them in its output so the owner can review them. Files under a top-level `docs/` folder are
+lists them in its output so the accountable overseer can review them. Files under a top-level `docs/` folder are
 not source unless a `source` glob starts with `docs/`; `**/*.py` alone does not count
 `docs/conf.py`.
 
@@ -410,7 +432,7 @@ a mechanical rename and a change to a shared interface both count as one joint c
 ## Import rules come from the charter
 
 A charter may also set `may_import`, `public`, `external`, `layer` and `exceptions`. The configuration
-guide's "A charter can say what a module may import" section gives the format. The owner sets them, as with `owns`.
+guide's "A charter can say what a module may import" section gives the format. The accountable overseer sets them, as with `owns`.
 
 - `may_import` names the modules this one may import; every other module is denied. `public`
   lists the files others may import. `external` lists the third-party packages it may use.
@@ -421,20 +443,20 @@ guide's "A charter can say what a module may import" section gives the format. T
   Stop hook's opt-in marker, a hook denies edit tools, `apply_patch`, redirects and `tee` into
   that folder. In every repo, `rules-stale` in `check --full` catches any other write. Change the charter, then run `agent-practice-sprawl rules generate`.
 - Do not add `may_import` entries or exceptions yourself to clear a finding. Propose the charter
-  change to the owner.
+  change to the accountable overseer.
 
 ## Choose observe or enforce
 
 `[growth] mode` is `observe` by default. Observe reports findings and never fails the check.
-Enforce makes `check` exit 1 for any fail finding. Leave a repo in observe until the owner has
+Enforce makes `check` exit 1 for any fail finding. Leave a repo in observe until the accountable overseer has
 read its reports and agreed to enforce.
 
-## Accept a regression only for a reason the owner would agree with
+## Get approval before accepting a regression
 
 `accept` needs a reason of at least 5 words. The reason must differ from every reason already in
 the baseline. Write the real cause, such as "parser grows one branch per new token kind". Do not
-write "needed for the feature" or reuse an old reason. If you cannot name a reason the owner
-would sign, fix the code instead.
+write "needed for the feature" or reuse an old reason. Use the reason the accountable
+overseer approved.
 
 ```bash
 /abs/plugin/root/scripts/agent-practice-sprawl accept functions 'src/parse.py::read_token' \

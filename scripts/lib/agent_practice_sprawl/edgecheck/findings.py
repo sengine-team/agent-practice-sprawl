@@ -12,7 +12,7 @@ from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.boundaries.charters import (
-    ASK_OWNER,
+    ASK_OVERSEER,
     exception_applies,
     has_boundary_charter,
 )
@@ -134,7 +134,7 @@ def _exception_finding(
 ) -> Finding:
     detail = (
         f"{module.name} (owns {owns(module)}): the exception for {exception.import_} "
-        f"{why}; remove it from exceptions, or {ASK_OWNER}"
+        f"{why}; remove it from exceptions, or {ASK_OVERSEER}"
     )
     severity = cfg.section_severity.get(EXCEPTION_KIND, "warn")
     return Finding(

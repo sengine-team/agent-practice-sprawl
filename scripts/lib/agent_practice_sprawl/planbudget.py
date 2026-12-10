@@ -1,4 +1,4 @@
-"""The complexity-budget rules: row limits, reasons and the owner approval line."""
+"""The complexity-budget rules: row limits, reasons and approval lines."""
 
 from __future__ import annotations
 
@@ -27,9 +27,11 @@ BUDGET_ROWS: Final[tuple[tuple[str, int | None], ...]] = (
     ("new abstraction layers or wrappers around a framework", 0),
     ("new lines", None),
 )
-OWNER_LINE: Final = re.compile(r"^\s*Owner approved over-budget items:.*$", re.M)
-OWNER_VALID: Final = re.compile(
-    r'^\s*Owner approved over-budget items:\s*\d{4}-\d{2}-\d{2}:\s*"[^"]*\S[^"]*"\s*$'
+APPROVAL_LINE: Final = re.compile(r"^\s*(?:Owner|Overseer) approved over-budget items:")
+APPROVAL_VALID: Final = re.compile(
+    r"\s*(?:Owner approved over-budget items:|"
+    r"Overseer approved over-budget items:\s*(?P<overseer>[^:\s]+):)"
+    r'\s*\d{4}-\d{2}-\d{2}:\s*"[^"]*[^"\s][^"]*"\s*'
 )
 CELLS: Final = len(BUDGET_COLUMNS)
 BUDGET_HEADING: Final = "Complexity budget"
@@ -45,7 +47,9 @@ def _is_over(planned: str, budget: str, over_by: str, fixed: int | None) -> bool
     return limit is not None and count is not None and count > limit
 
 
-def budget_problems(section: Section, text: str, new_modules: int) -> list[str]:
+def budget_problems(
+    section: Section, text: str, new_modules: int, overseer: str | None
+) -> list[str]:
     """Check declared counts; the planner identifies which formats are shared contracts."""
     rows = table_rows(section.lines)
     header = [clean(cell).casefold() for cell in rows[0]] if rows else []
@@ -68,7 +72,7 @@ def budget_problems(section: Section, text: str, new_modules: int) -> list[str]:
         over_rows += over
         problems += row_problem
     if over_rows:
-        problems += _owner_problems(text)
+        problems += _approval_problems(text, overseer)
     return problems
 
 
@@ -86,13 +90,26 @@ def _row_problem(
     return [], True
 
 
-def _owner_problems(text: str) -> list[str]:
-    lines = [line for _, line in unfenced(text) if OWNER_LINE.match(line)]
+def _approval_problems(text: str, overseer: str | None) -> list[str]:
+    lines = [line for _, line in unfenced(text) if APPROVAL_LINE.match(line)]
+    for line in lines:
+        if (found := APPROVAL_VALID.fullmatch(line)) and found["overseer"] in (
+            None,
+            overseer,
+        ):
+            return []
+    if overseer is not None:
+        return [
+            "over-budget rows need a dated, quoted approval from the owner or "
+            f"the scoped overseer ({overseer})"
+        ]
     if not lines:
         return ['over-budget rows but no "Owner approved over-budget items" line']
-    if not any(OWNER_VALID.match(line) for line in lines):
+    if any(line.lstrip().startswith("Overseer") for line in lines):
         return [
-            '"Owner approved over-budget items" line must read '
-            '<YYYY-MM-DD>: "<the owner\'s words>"'
+            "over-budget rows need a dated, quoted approval from the owner or the overseer granted this plan by the workflow"
         ]
-    return []
+    return [
+        '"Owner approved over-budget items" line must read '
+        '<YYYY-MM-DD>: "<the owner\'s words>"'
+    ]

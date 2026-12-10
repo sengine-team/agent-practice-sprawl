@@ -101,6 +101,7 @@ def lint_plan(
     plan_dir: Path | None = None,
     *,
     new_modules: int = DEFAULT_PLAN_NEW_MODULES,
+    overseer: str | None = None,
 ) -> list[str]:
     """Return one line per problem in a plan; an empty list means it passes.
 
@@ -113,7 +114,7 @@ def lint_plan(
     problems = (
         [f'missing "## {BUDGET_HEADING}"']
         if budget is None
-        else budget_problems(budget, text, new_modules)
+        else budget_problems(budget, text, new_modules, overseer)
     )
     problems += _library_problems(
         find_section(sections, "Library search"), root, plan_dir

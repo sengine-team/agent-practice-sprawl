@@ -32,7 +32,7 @@ if TYPE_CHECKING:
     from agent_practice_sprawl.findings import Finding
 
 TODAY = date(2026, 11, 25)
-HINT = "ask the owner to change the charter"
+HINT = "ask the accountable overseer to change the charter"
 
 
 def module(name: str, extra: str = "") -> str:

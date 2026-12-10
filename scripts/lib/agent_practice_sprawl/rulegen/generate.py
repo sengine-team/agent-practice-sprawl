@@ -13,7 +13,7 @@ from agent_practice_sprawl.edgecheck.rules import owner_of
 from agent_practice_sprawl.files import tracked_files
 from agent_practice_sprawl.findings import Finding
 from agent_practice_sprawl.rulegen.charter import (
-    ASK_OWNER,
+    ASK_OVERSEER,
     HEADER,
     RULES_DIR,
     charted,
@@ -94,7 +94,7 @@ def stale_rules(
     want = render_rules(cfg, files, crates)
     have = on_disk(root)
     severity = cfg.section_severity.get(STALE, "warn")
-    why = f"differs from what `agent-practice-sprawl rules generate` writes; run it, or {ASK_OWNER}"
+    why = f"differs from what `agent-practice-sprawl rules generate` writes; run it, or {ASK_OVERSEER}"
     return [
         Finding(STALE, f"{RULES_DIR}/{p}", f"{RULES_DIR}/{p} {why}", severity)
         for p in sorted({*want, *have})

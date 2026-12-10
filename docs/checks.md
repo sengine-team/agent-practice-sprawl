@@ -356,7 +356,7 @@ says so. When git takes longer than that, no plans are checked: a `plan plan-lin
 note say so and say to run `--all`, so the run never reads as a pass. `--all` looks up no base.
 It prints `<plan>: <problem>` per problem and exits 1 when any exists, in any mode. `check` runs
 the same lint: each problem is a `plan` fail finding (blocking only in enforce mode), and an
-owner-approval line that is new or changed against the merge base, so one committed on the branch
+approval line that is new or changed against the merge base, so one committed on the branch
 counts too, is a `plan-approval` warning that quotes it. With `--all` or no base branch the line
 is compared with `HEAD`. A plan renamed on the branch has no file under its new name at the merge
 base, so each of its approval lines warns as added. A plan needs a `## Complexity budget` table with the columns
@@ -377,7 +377,41 @@ Count new protocols or wire formats that independently maintained consumers rely
 JSON export another tool reads. A versioned report or overrides file stays outside this row when
 the same tool owns the format and all its consumers. Capture that work in the plan's scope and
 applicable estimates. `plan-lint` checks the declared count against the fixed zero limit and
-requires a reason and dated owner approval for an overage. The planner classifies the formats.
+requires a reason of at least five words and a dated approval for an overage. The planner classifies
+the formats. Use `Owner approved over-budget items: <YYYY-MM-DD>: "<quote>"` for an owner
+decision or `Overseer approved over-budget items: <id>: <YYYY-MM-DD>: "<quote>"` for a
+matching delegated decision.
+
+### Approval authority comes from the calling session
+
+Use the human owner in an independent session. In a managed session, the workflow may supply
+an authorized overseer. An owning division lead needs verified delegation for the specific
+decision and a verified expert opinion. Record references to the delegation, opinion and
+approval in the plan or change record. Route the decision to the owner if any of that
+evidence is missing. Spending, production releases, destructive actions and external
+communications still require separate owner approval.
+
+Set `AGENT_PRACTICE_SPRAWL_APPROVAL_CONTEXT` in the environment of `plan-lint` or `check`,
+including when the Stop hook launches the check. Pass one grant per line. Each grant names
+the exact relative plan path or module and the overseer ID used in the plan.
+
+```sh
+export AGENT_PRACTICE_SPRAWL_APPROVAL_CONTEXT='plan-budget:docs/plans/example.md=example-division
+redesign:parser=example-division'
+agent-practice-sprawl check --no-update
+```
+
+Supply this context only to invocations for the authorized repository. Leave it unset for
+an independent check. Sprawl checks the approval record against the supplied ID and scope.
+The calling workflow verifies authority, expert input and the decision itself before supplying a
+grant. Sprawl does not discover leadership
+from the checkout, Git history or repository metadata. Keep supplying the applicable grants
+when later managed checks need those records. An owner approval continues to count in
+either session.
+
+For charter changes, module budget increases, ceiling sign-offs, baseline accepts and other
+Sprawl overrides, follow the same approval workflow and record the decision with the change.
+Sprawl still applies the existing reason, date, expiry, history and baseline checks.
 
 ## Decision records are linted when `docs/adr/` exists
 

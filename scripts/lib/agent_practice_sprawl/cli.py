@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import datetime
 import json
+import os
 import subprocess
 import sys
 from dataclasses import replace
@@ -56,7 +57,7 @@ from agent_practice_sprawl.measure import measure, measurement_to_json
 from agent_practice_sprawl.moved_consumers import Traced, trace, with_consumers
 from agent_practice_sprawl.moved_edges import edge_importers
 from agent_practice_sprawl.moves import MOVES_NOTES, OUT_OF_TIME, moves_since_baseline
-from agent_practice_sprawl.names import CONFIG
+from agent_practice_sprawl.names import APPROVAL_CONTEXT_ENV, CONFIG
 from agent_practice_sprawl.perf import PERF_SECTION
 from agent_practice_sprawl.perf_cli import PerfError, perf_measurement, run_perf
 from agent_practice_sprawl.planlint import PLAN_NOTE_KEY, branch_base, plan_findings
@@ -308,14 +309,34 @@ def _save_improved(
         save_baseline(root, new)
 
 
+def _approval_context() -> dict[str, str]:
+    grants: dict[str, str] = {}
+    for line in os.environ.get(APPROVAL_CONTEXT_ENV, "").splitlines():
+        scope, separator, overseer = line.rpartition("=")
+        kind, _, target = scope.partition(":")
+        valid_scope = bool(separator and target.strip()) and kind in {
+            "plan-budget",
+            "redesign",
+        }
+        valid_id = overseer.split() == [overseer] and ":" not in overseer
+        if not valid_scope or not valid_id or scope in grants:
+            raise CliError(
+                f"{APPROVAL_CONTEXT_ENV} needs one unique plan-budget:<plan-path>=<id> "
+                "or redesign:<module>=<id> grant per line"
+            )
+        grants[scope] = overseer
+    return grants
+
+
 def _check(args: argparse.Namespace) -> int:
+    grants = _approval_context()
     root = _root(args)
     cfg = _load(root)
     loaded = load_baseline(root)
     m = measure(root, cfg, full=args.full, baseline=loaded)
     prepared, seeded = _prepared(root, loaded, m, cfg)
     base = branch_base(root, cfg)
-    plans, plan_note = plan_findings(root, cfg, base)
+    plans, plan_note = plan_findings(root, cfg, base, grants)
     if plan_note is not None:
         m.extra[PLAN_NOTE_KEY] = plan_note
     sha = None if base.found is None else base.found[1]
@@ -330,7 +351,7 @@ def _check(args: argparse.Namespace) -> int:
         *plans,
         *adr_findings(root, cfg),
         *diff,
-        *budget_guard_findings(root, cfg, m, sha or "HEAD"),
+        *budget_guard_findings(root, cfg, m, sha or "HEAD", grants),
     ]
     findings = with_fixes([*judged, *changes], m.smell_fixes)
     if not args.no_update:
@@ -380,7 +401,7 @@ def _accept(args: argparse.Namespace) -> int:
         raise CliError(
             "module-budget comes from [[module]].budget_lines in "
             "agent-practice-sprawl.toml; simplify the change or review and raise "
-            "that module's configured budget with the owner. Rerun "
+            "that module's configured budget with the accountable overseer. Rerun "
             "agent-practice-sprawl check --no-update. See the Sprawl checkout's "
             "docs/configuration.md#module-budgets-and-ceilings"
         )
@@ -409,10 +430,11 @@ def _perf(args: argparse.Namespace) -> int:
 
 
 def _plan_lint(args: argparse.Namespace) -> int:
+    grants = _approval_context()
     root = _root(args)
     cfg = _load(root)
     base = None if args.all else branch_base(root, cfg)
-    findings, note = plan_findings(root, cfg, base)
+    findings, note = plan_findings(root, cfg, base, grants)
     if note is not None:
         sys.stderr.write(note + "\n")
     for finding in findings:

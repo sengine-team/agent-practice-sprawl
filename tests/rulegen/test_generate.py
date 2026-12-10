@@ -100,7 +100,7 @@ def test_broken_contract_guidance_quotes_owns() -> None:
     text = render_rules(_cfg(), FILES)["importlinter.ini"]
     assert "broken_contract_guidance" not in text
     assert 'name = app (owns "The app job.") may import only util;' in text
-    assert "or ask the owner to change the charter" in text
+    assert "or ask the accountable overseer to change the charter" in text
     odd = parse_config(_toml().replace("The app job.", "The app job, 100%\\nsure."))
     assert "100%% sure." in render_rules(odd, FILES)["importlinter.ini"]
 
@@ -277,7 +277,10 @@ def test_native_findings_quote_owns_and_leave_unmatched_to_the_edge_check(
         ("boundary", f"depcruise: {ts}"),
     ]
     assert all('app (owns "The app job.")' in f.detail for f in found)
-    assert all(f.detail.endswith("ask the owner to change the charter") for f in found)
+    assert all(
+        f.detail.endswith("ask the accountable overseer to change the charter")
+        for f in found
+    )
 
 
 def test_unsafe_or_shared_crate_names_get_a_finding_not_a_file(tmp_path: Path) -> None:
