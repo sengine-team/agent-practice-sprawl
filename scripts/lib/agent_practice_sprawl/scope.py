@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 from collections import defaultdict
+from functools import cache
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Final
 
@@ -156,22 +157,33 @@ def cluster_signal(
     return total >= CLUSTER_MIN_FILES and ratio > CLUSTER_RATIO, summary
 
 
-def consumers(module: str, edges: Iterable[FileEdge], cfg: Config) -> set[str]:
-    """Return the other modules that import any file of ``module``.
+def consumers_by_module(
+    edges: Iterable[FileEdge], cfg: Config, *, module: str | None = None
+) -> dict[str, set[str]]:
+    """Index cross-module consumers by the module they import.
 
     ``unassigned`` counts as an importer. Edges that touch a generated or
     vendored file at either end are ignored.
     """
-    found: set[str] = set()
+
+    @cache
+    def owner(path: str) -> str | None:
+        return None if _excluded(path, cfg) else module_of(cfg, path)
+
+    found: dict[str, set[str]] = defaultdict(set)
     for edge in edges:
-        if _excluded(edge.importer, cfg) or _excluded(edge.imported, cfg):
+        imported = owner(edge.imported)
+        if imported is None or (module is not None and imported != module):
             continue
-        if module_of(cfg, edge.imported) != module:
-            continue
-        importer = module_of(cfg, edge.importer)
-        if importer != module:
-            found.add(importer)
-    return found
+        importer = owner(edge.importer)
+        if importer is not None and importer != imported:
+            found[imported].add(importer)
+    return dict(found)
+
+
+def consumers(module: str, edges: Iterable[FileEdge], cfg: Config) -> set[str]:
+    """Return the other modules that import files of the requested module."""
+    return consumers_by_module(edges, cfg, module=module).get(module, set())
 
 
 def _prefix(path: str) -> tuple[str, str] | None:

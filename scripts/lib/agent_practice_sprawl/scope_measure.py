@@ -41,7 +41,7 @@ from agent_practice_sprawl.scope import (
     big_cluster_count,
     cluster_signal,
     clusters,
-    consumers,
+    consumers_by_module,
     module_capabilities,
     prefix_groups,
     surface,
@@ -194,6 +194,7 @@ def scope_counts(cfg: Config, inputs: ScopeInputs) -> tuple[Counts, dict[str, ob
     for path in kept:
         by_module.setdefault(module_of(cfg, path), []).append(path)
     caps = capabilities_of(inputs.matches, inputs.capability_table)
+    consumers = consumers_by_module(inputs.edges, cfg)
     ratio: dict[str, str] = {}
     for module in _scoped_modules(cfg):
         name = module.name
@@ -207,7 +208,7 @@ def scope_counts(cfg: Config, inputs: ScopeInputs) -> tuple[Counts, dict[str, ob
         for cap in sorted(module_capabilities(file_set, caps) - listed_caps):
             counts[CAPABILITY_SECTION][module_id(name, cap)] = 1
         listed_users = set(module.consumers or ())
-        for user in sorted(consumers(name, inputs.edges, cfg) - listed_users):
+        for user in sorted(consumers.get(name, set()) - listed_users):
             counts[CONSUMER_SECTION][module_id(name, user)] = 1
         for kind, value in _surface_values(name, file_set, inputs).items():
             counts[SURFACE_SECTION][module_id(name, kind)] = value

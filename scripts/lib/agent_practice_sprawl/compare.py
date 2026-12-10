@@ -45,7 +45,7 @@ from agent_practice_sprawl.sources import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping, Set
+    from collections.abc import Iterable, Mapping, Sequence, Set
     from datetime import date
     from pathlib import Path
 
@@ -284,11 +284,11 @@ def accept(
     b: Baseline,
     m: Measurement,
     section: str,
-    identity: str | None,
+    identity: str | Sequence[str] | None,
     reason: str,
     today: date,
 ) -> Baseline:
-    """Record the measured value of ``identity`` with a reason and a date.
+    """Record measured values for one or more identities with a reason and a date.
 
     With ``identity`` None, record every measured identity the section's
     baseline lacks, under the one reason, as ``accept exceptions`` does.
@@ -298,11 +298,17 @@ def accept(
     """
     measured = m.counts.get(section, {})
     known = b.sections.get(section, {})
-    idents = sorted(set(measured) - set(known)) if identity is None else [identity]
-    if identity is not None and identity not in measured:
-        raise AcceptError(f"{section}/{identity} is not in the current measurement")
+    if identity is None:
+        idents = sorted(set(measured) - set(known))
+    elif isinstance(identity, str):
+        idents = [identity]
+    else:
+        idents = list(dict.fromkeys(identity))
     if not idents:
         raise AcceptError(f"{section} has no new identity to accept")
+    for ident in idents:
+        if ident not in measured:
+            raise AcceptError(f"{section}/{ident} is not in the current measurement")
     if len(reason.split()) < MIN_REASON_WORDS:
         raise AcceptError(f"the reason needs at least {MIN_REASON_WORDS} words")
     used = {

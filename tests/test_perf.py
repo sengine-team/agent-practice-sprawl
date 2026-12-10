@@ -216,6 +216,26 @@ def test_cli_perf_unavailable_exits_nonzero(
     assert "missing-tool" in out
 
 
+def test_cli_accept_perf_measures_each_selected_budget_once(tmp_path: Path) -> None:
+    calls = tmp_path / "calls"
+    command = script(
+        tmp_path / "count.py",
+        f"with open({str(calls)!r}, 'a') as log:\n    log.write('run\\n')\n"
+        """print('{"a": 5, "b": 6}')\n""",
+    )
+    root = perf_repo(tmp_path, (str(command),))
+    assert (
+        main(["accept", "perf", "p.a", "p.b", "--reason", REASON, "--root", str(root)])
+        == 0
+    )
+    assert calls.read_text(encoding="utf-8") == "run\n"
+    entries = load_baseline(root).sections["perf"]
+    assert {ident: entry.value for ident, entry in entries.items()} == {
+        "p.a": 5,
+        "p.b": 6,
+    }
+
+
 def bytes_repo(tmp_path: Path, paths: str) -> Path:
     root = tmp_path / "repo"
     root.mkdir()

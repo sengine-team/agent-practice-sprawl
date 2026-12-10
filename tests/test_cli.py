@@ -17,7 +17,7 @@ from agent_practice_sprawl.baseline import load_baseline
 from agent_practice_sprawl.cli import main
 from agent_practice_sprawl.compare import Finding
 from agent_practice_sprawl.config import ConfigError, load_config
-from agent_practice_sprawl.records import SourceResult
+from agent_practice_sprawl.records import Measurement, SourceResult
 from agent_practice_sprawl.report import render_text
 from agent_practice_sprawl.sources import REGISTRY, SharedInputs, Source
 
@@ -419,6 +419,63 @@ def test_accept_rejects_short_reason(
     )  # fmt: skip
     assert code == 2
     assert "5 words" in err
+
+
+@pytest.mark.parametrize("second_exists", [True, False])
+def test_accept_edges_measures_once_and_saves_only_a_valid_batch(
+    repo: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    second_exists: bool,
+) -> None:
+    first = "app -> core : core/a.py"
+    second = "app -> core : core/b.py"
+    (repo / "agent-practice-sprawl.toml").write_text("[growth]\n", encoding="utf-8")
+    before = load_baseline(repo)
+    counts = {first: 1}
+    if second_exists:
+        counts[second] = 1
+    calls = 0
+
+    def measured(
+        _root: Path, _cfg: Config, *, full: bool, baseline: object
+    ) -> Measurement:
+        nonlocal calls
+        calls += 1
+        assert full
+        assert baseline == before
+        return Measurement({}, {"edges": counts}, {}, {}, {}, {})
+
+    monkeypatch.setattr(cli_module, "measure", measured)
+    code, out, err = go(
+        capsys,
+        "accept",
+        "edges",
+        first,
+        second,
+        "--reason",
+        REASON,
+        "--root",
+        str(repo),
+    )
+    assert code == (0 if second_exists else 2), err
+    assert calls == 1
+    after = load_baseline(repo)
+    if second_exists:
+        recorded = after.sections["edges"]
+        assert {
+            name: (entry.value, entry.reason) for name, entry in recorded.items()
+        } == {
+            first: (1, REASON),
+            second: (1, REASON),
+        }
+        assert all(entry.accepted is not None for entry in recorded.values())
+        assert f"accepted edges {first}" in out
+        assert f"accepted edges {second}" in out
+    else:
+        assert f"edges/{second} is not in the current measurement" in err
+        assert after == before
 
 
 def test_json_format_parses(

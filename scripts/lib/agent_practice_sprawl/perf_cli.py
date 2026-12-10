@@ -15,6 +15,7 @@ from agent_practice_sprawl.perf import (
 from agent_practice_sprawl.records import Measurement
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from pathlib import Path
 
     from agent_practice_sprawl.config import Config
@@ -27,9 +28,15 @@ class PerfError(Exception):
     """A usage or tool problem; ``main`` prints it as one line and exits 2."""
 
 
-def perf_measurement(root: Path, cfg: Config, ident: str) -> Measurement:
-    """Run the budget that owns ``ident``; perf values are not part of ``measure``."""
-    owners = [b for b in cfg.perf if ident == b.name or ident.startswith(f"{b.name}.")]
+def perf_measurement(root: Path, cfg: Config, identities: Sequence[str]) -> Measurement:
+    """Run the budgets that own the requested identities."""
+    owners = [
+        b
+        for b in cfg.perf
+        if any(
+            ident == b.name or ident.startswith(f"{b.name}.") for ident in identities
+        )
+    ]
     run = measure_perf(root, owners, {})
     if run.unavailable:
         named = ", ".join(f"{n} ({why})" for n, why in sorted(run.unavailable.items()))

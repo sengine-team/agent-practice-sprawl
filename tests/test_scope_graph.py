@@ -9,7 +9,7 @@ from agent_practice_sprawl.scope import (
     big_cluster_count,
     cluster_signal,
     clusters,
-    consumers,
+    consumers_by_module,
     prefix_groups,
     trivial_inits,
 )
@@ -143,8 +143,7 @@ def test_consumers_from_edges() -> None:
         edge("loose.py", "a/y.py"),
         edge("a/y.py", "b/x.py"),
     ]
-    assert consumers("a", edges, cfg) == {"b", "unassigned"}
-    assert consumers("b", edges, cfg) == {"a"}
+    assert consumers_by_module(edges, cfg) == {"a": {"b", "unassigned"}, "b": {"a"}}
 
 
 def test_prefix_groups_art_example() -> None:
@@ -176,8 +175,8 @@ def test_generated_globs_excluded() -> None:
     files = ["a.py", "gen/b.py", "vendor/c.py", "d.py"]
     got = clusters("m", files, [edge("a.py", "gen/b.py")], cfg)
     assert sorted(sorted(c) for c in got) == [["a.py"], ["d.py"]]
-    edges = [edge("gen/b.py", "a.py"), edge("vendor/c.py", "a.py")]
-    assert consumers("m", edges, replace(cfg, modules=(module("m", "a.py"),))) == set()
+    edges = [edge("gen/b.py", "a.py"), edge("a.py", "vendor/c.py")]
+    assert consumers_by_module(edges, cfg) == {}
 
 
 def test_one_cluster_of_three_against_baseline_zero_is_healthy() -> None:
