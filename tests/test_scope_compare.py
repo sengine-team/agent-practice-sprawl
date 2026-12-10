@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 from agent_practice_sprawl import measure as measure_module
-from agent_practice_sprawl import sources
+from agent_practice_sprawl import scope, sources
 from agent_practice_sprawl.astgrep import Match, load_capabilities
 from agent_practice_sprawl.baseline import Baseline, Entry, load_baseline, save_baseline
 from agent_practice_sprawl.cli import main
@@ -156,6 +156,25 @@ def test_consumer_in_charter_no_finding() -> None:
     cfg = make_cfg(module("svc", owns=CHARTER), module("web", owns=CHARTER))
     m = scope_m(cfg, files=["svc/a.py", "web/v.py"], edges=[edge])
     assert m.counts["module-consumer"] == {"svc::web": 1}
+
+
+def test_consumer_scope_classifies_each_edge_path_once(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    cfg = make_cfg(module("svc"), module("web"), module("other"))
+    paths = ["svc/a.py", "web/v.py", "other/b.py"]
+    edges = [FileEdge(paths[1], paths[0]), FileEdge(paths[2], paths[0])]
+    original = scope.module_of
+    classified: list[str] = []
+
+    def classify(config: Config, path: str) -> str:
+        classified.append(path)
+        return original(config, path)
+
+    monkeypatch.setattr(scope, "module_of", classify)
+    m = scope_m(cfg, files=paths, edges=edges)
+    assert m.counts["module-consumer"] == {"svc::other": 1, "svc::web": 1}
+    assert sorted(classified) == sorted(paths)
 
 
 @pytest.mark.parametrize(

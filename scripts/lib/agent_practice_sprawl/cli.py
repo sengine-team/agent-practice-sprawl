@@ -178,9 +178,11 @@ def _build_parser() -> argparse.ArgumentParser:
         "--verbose", action="store_true", help="also print each source's runtime"
     )
     sub.add_parser("update", parents=[common], help="tighten the baseline only")
-    acc = sub.add_parser("accept", parents=[common], help="accept one regression")
+    acc = sub.add_parser("accept", parents=[common], help="accept measured regressions")
     acc.add_argument("section")
-    acc.add_argument("identity", nargs="?", help="omit for every new exception")
+    acc.add_argument(
+        "identities", nargs="*", metavar="identity", help="omit for every new exception"
+    )
     acc.add_argument("--reason", required=True)
     lint = sub.add_parser(
         "plan-lint", parents=[common], help="lint changed plans for a budget"
@@ -373,7 +375,7 @@ def _accept(args: argparse.Namespace) -> int:
     # Full run: the section may belong to a source that only runs with --full.
     loaded = load_baseline(root)
     section: str = args.section
-    identity: str | None = args.identity
+    identities: list[str] = args.identities
     if section == "module-budget":
         raise CliError(
             "module-budget comes from [[module]].budget_lines in "
@@ -382,14 +384,14 @@ def _accept(args: argparse.Namespace) -> int:
             "agent-practice-sprawl check --no-update. See the Sprawl checkout's "
             "docs/configuration.md#module-budgets-and-ceilings"
         )
-    if identity is None and section != EXCEPTION_SECTION:
+    if not identities and section != EXCEPTION_SECTION:
         raise CliError(f"accept {section} needs an identity")
-    if section == PERF_SECTION and identity is not None:
-        m = perf_measurement(root, cfg, identity)
+    if section == PERF_SECTION:
+        m = perf_measurement(root, cfg, identities)
     else:
         m = measure(root, cfg, full=True, baseline=loaded)
     today = datetime.date.today()
-    new = accept(loaded, m, section, identity, args.reason, today)
+    new = accept(loaded, m, section, identities or None, args.reason, today)
     save_baseline(root, new)
     before = loaded.sections.get(section, {})
     for ident, entry in sorted(new.sections[section].items()):

@@ -110,11 +110,11 @@ Rerun `check --no-update` after each fix.
 
 ## Accept a regression or record an improvement
 
-Two commands write the baseline on purpose. `accept` lets one value rise. `update` only lowers values.
+Two commands write the baseline on purpose. `accept` lets selected values rise. `update` only lowers values.
 
 | Command | Writes | Use it when |
 | --- | --- | --- |
-| `accept <section> <identity> --reason '<at least 5 words>'` | The current value of one identity, with today's date and your reason | The team agrees a higher value is right. |
+| `accept <section> <identity> [<identity> ...] --reason '<at least 5 words>'` | The current values of the listed identities, with today's date and a shared reason | The team agrees these values can rise for the same reason. |
 | `accept exceptions --reason '...'` | Every new `[[exception]]` entry. Only this section can omit the identity. | You are recording a batch of reviewed exceptions. |
 | `update` | Lower values where the code improved, and newly seen sections | You fixed something and want to stop it slipping back. |
 | `check`, without `--no-update` | The same as `update`, plus a report | You want both in one step. |
@@ -128,7 +128,13 @@ $ agent-practice-sprawl accept functions 'src/app/core.py::grade' --reason 'Grad
 accepted functions src/app/core.py::grade: value 16, 2026-12-01, reason: Grade bands follow the published school table
 ```
 
-`accept` runs the full measurement, slow sources included, so it can take longer than `check`. The baseline now holds the value, the date and the reason. The next check shows a `config-change` warning for it until you commit:
+To accept several edges together, pass each quoted edge identity as its own argument:
+
+```console
+agent-practice-sprawl accept edges 'app -> core : core/a.py' 'app -> core : core/b.py' --reason 'The app now uses both shared helpers'
+```
+
+`accept` runs the full measurement once per call, slow sources included. For `accept perf`, it runs the budgets that own the requested identities. If any requested identity is missing from the measurement, the whole batch fails before the baseline is written. The next check shows a `config-change` warning for each accepted value until you commit:
 
 ```console
 WARN config-change baseline:functions/src/app/core.py::grade: none -> 16
