@@ -132,7 +132,17 @@ paths = []
 tests = ["tests/test_planlint.py"]
 budget_lines = 586
 reason = "Split from tests.command on 2026-12-02 to mirror the command module split. Budget is current size plus 15%, capped at 2000."
-owns = "Tests the plan linter."
+owns = "Tests plan lint rules, plan selection and command reporting."
+capabilities = []
+consumers = []
+
+[[module]]
+name = "tests.plans.units"
+paths = []
+tests = ["tests/test_planlint_units.py"]
+budget_lines = 38
+reason = "Set from 33 plan structure test lines plus 15%, rounded up."
+owns = "Tests plan units tables, skeleton rows and execution plan sections."
 capabilities = []
 consumers = []
 
