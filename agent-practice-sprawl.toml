@@ -69,10 +69,20 @@ consumers = []
 [[module]]
 name = "tests.core"
 paths = []
-tests = ["tests/test_config.py", "tests/test_lines.py", "tests/test_root.py"]
+tests = ["tests/test_lines.py", "tests/test_root.py"]
 budget_lines = 490
 reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
-owns = "Tests config parsing, line counting and finding the tool root."
+owns = "Tests line counting and finding the tool root."
+capabilities = []
+consumers = []
+
+[[module]]
+name = "tests.core.config"
+paths = []
+tests = ["tests/test_config.py"]
+budget_lines = 311
+reason = "Set from 270 configuration test lines plus 15%, rounded up."
+owns = "Tests parsing and validating Sprawl configuration."
 capabilities = []
 consumers = []
 
