@@ -349,10 +349,10 @@ consumers = []
 [[module]]
 name = "tests.packaging"
 paths = []
-tests = ["tests/test_build_plugin.bash", "tests/test_install.bash", "tests/wheel_smoke.bash"]
-budget_lines = 358
-reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
-owns = "Tests building the plugin, the install script and the built wheel."
+tests = ["tests/test_build_plugin.bash", "tests/wheel_smoke.bash"]
+budget_lines = 226
+reason = "Set from the 196 remaining test lines plus 15% after moving the installer test to install.input."
+owns = "Tests building the plugin and the built wheel."
 capabilities = []
 consumers = []
 
@@ -382,6 +382,16 @@ reason = "Added on 2026-12-01 for install.sh, which was unassigned. Budget is cu
 owns = "Installs the CLI with uv and copies the agent plugin to the user's share folder."
 capabilities = []
 consumers = []
+
+[[module]]
+name = "install.input"
+paths = ["scripts/install_args.sh"]
+tests = ["tests/test_install.bash"]
+budget_lines = 190
+reason = "Set from 21 helper lines and 144 installer test lines plus 15%."
+owns = "Parses installer arguments and checks tool availability."
+capabilities = []
+consumers = ["install"]
 
 [[module]]
 name = "agent_practice_sprawl.budget_guard"
