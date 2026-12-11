@@ -223,9 +223,9 @@ consumers = []
 name = "tests.guardrails"
 paths = []
 tests = ["tests/guardrails/**"]
-budget_lines = 1241
-reason = "Added on 2026-12-11 for the anti-auto-growth guardrail tests. Budget is current size (1079) plus 15%."
-owns = "Tests the no-weakening gate, caps, batch review, mandatory expiry and hard fail ceilings."
+budget_lines = 1725
+reason = "Updated on 2026-12-11 (brief b-20261211-2116-7528) for deterministic net-negative module split tests. Budget is current size (1500) plus 15%."
+owns = "Tests the no-weakening gate, net-negative module split verification, caps, batch review, mandatory expiry and hard fail ceilings."
 capabilities = []
 consumers = []
 
@@ -522,9 +522,9 @@ consumers = ["agent-practice-sprawl"]
 [[module]]
 name = "agent_practice_sprawl.guardrails"
 paths = ["scripts/lib/agent_practice_sprawl/guardrails/**"]
-budget_lines = 1286
-reason = "Added on 2026-12-11 as a cohesive module for anti-auto-growth guardrails. Budget is current size (1118) plus 15%."
-owns = "Enforces the no-weakening gate against HEAD, exception and acceptance caps, batch acceptance review, mandatory expiry dates, and un-overridable hard fail ceilings."
+budget_lines = 1754
+reason = "Updated on 2026-12-11 (brief b-20261211-2116-7528) for deterministic net-negative module split verification and split-check diagnostic. Budget is current size (1525) plus 15%."
+owns = "Enforces the no-weakening gate against HEAD, deterministic net-negative module split verification, exception and acceptance caps, batch acceptance review, mandatory expiry dates, and un-overridable hard fail ceilings."
 capabilities = []
 consumers = ["agent-practice-sprawl"]
 

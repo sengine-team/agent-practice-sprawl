@@ -10,6 +10,7 @@ from agent_practice_sprawl.arch_history import HISTORY_NOTE_KEY
 from agent_practice_sprawl.diffsize import DIFF_NOTE_KEY
 from agent_practice_sprawl.exceptions import NOTES as EXCEPTION_NOTES
 from agent_practice_sprawl.graph import GRAPH_NOTES
+from agent_practice_sprawl.guardrails import GUARDRAIL_NOTES
 from agent_practice_sprawl.jsonshape import is_list
 from agent_practice_sprawl.measure import LEFT_OUT_NOTES, measurement_to_json
 from agent_practice_sprawl.moves import MOVES_NOTES
@@ -30,27 +31,24 @@ if TYPE_CHECKING:
 
 def info_notes(m: Measurement) -> list[str]:
     """Return the measurement's info notes, such as a skipped co-change."""
-    note = m.extra.get(COCHANGE_NOTE_KEY)
-    notes = [note] if isinstance(note, str) else []
-    history = m.extra.get(HISTORY_NOTE_KEY)
-    if isinstance(history, str):
-        notes.append(history)
-    diff = m.extra.get(DIFF_NOTE_KEY)
-    if isinstance(diff, str):
-        notes.append(diff)
-    plan = m.extra.get(PLAN_NOTE_KEY)
-    if isinstance(plan, str):
-        notes.append(plan)
-    api = m.extra.get(API_NOTE_KEY)
-    if isinstance(api, str):
-        notes.append(api)
-    hygiene = m.extra.get(HYGIENE_NOTE_KEY)
-    if isinstance(hygiene, str):
-        notes.append(hygiene)
-    graph = m.extra.get(GRAPH_NOTES)
-    if is_list(graph):
-        notes += [item for item in graph if isinstance(item, str)]
-    for key in (LEFT_OUT_NOTES, MOVES_NOTES, EXCEPTION_NOTES, UNPARSED_NOTES):
+    single_keys = (
+        COCHANGE_NOTE_KEY,
+        HISTORY_NOTE_KEY,
+        DIFF_NOTE_KEY,
+        PLAN_NOTE_KEY,
+        API_NOTE_KEY,
+        HYGIENE_NOTE_KEY,
+    )
+    notes = [v for key in single_keys if isinstance(v := m.extra.get(key), str)]
+    list_keys = (
+        GRAPH_NOTES,
+        LEFT_OUT_NOTES,
+        MOVES_NOTES,
+        EXCEPTION_NOTES,
+        UNPARSED_NOTES,
+        GUARDRAIL_NOTES,
+    )
+    for key in list_keys:
         listed = m.extra.get(key)
         if is_list(listed):
             notes += [item for item in listed if isinstance(item, str)]

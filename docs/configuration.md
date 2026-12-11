@@ -360,6 +360,17 @@ To approve a legitimate weakening change, humans and overseers use one of two ex
 Approved weakenings remain auditable as `WARN limit-weakening` lines quoting the approver and
 digest.
 
+**Deterministic net-negative module splits:** Splitting an existing `[[module]]` into two or more
+cohesive `[[module]]` entries (either replacing the prior entry or carving out submodules while
+keeping it) passes the no-weakening gate deterministically without `--approve-weakening` when:
+every split module covers the same or narrower paths/tests, the sum of the split modules'
+`budget_lines` is less than or equal to the prior module's `budget_lines`, every previously covered
+file stays covered with zero hidden `unassigned` growth and no empty new split children, no charter
+field widens (sibling split modules are allowed in `consumers` and `may_import`), and no other
+limit, cap or `[hard_limits]` ceiling is weakened. `check` reports each verified split as an `INFO
+module-split` line, and `agent-practice-sprawl split-check [--format json]` prints verified split
+totals versus blocked net-positive raises, path drops, or ceiling weakenings.
+
 ### `[guardrails]` caps, batch review and mandatory expiry dates
 
 ```toml

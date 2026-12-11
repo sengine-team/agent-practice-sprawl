@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import json
+import sys
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
-from agent_practice_sprawl.guardrails.config_diff import Weakening
+from agent_practice_sprawl.baseline import load_baseline
+from agent_practice_sprawl.config import load_config, previous_config_message
 from agent_practice_sprawl.guardrails.hard_limits import (
     check_accept_hard_limits,
     effective_hard_limit,
@@ -20,19 +24,23 @@ from agent_practice_sprawl.guardrails.limits import (
     resolve_expiry,
     validate_accept,
 )
+from agent_practice_sprawl.guardrails.splits import (
+    ModuleSplit,
+    Weakening,
+    format_split_note,
+)
 from agent_practice_sprawl.guardrails.weakening import (
     WeakeningReport,
     detect_weakenings,
     weakening_digest,
     weakening_findings,
 )
-from agent_practice_sprawl.names import APPROVAL_CONTEXT_ENV
+from agent_practice_sprawl.names import APPROVAL_CONTEXT_ENV, CONFIG
 
 if TYPE_CHECKING:
     import argparse
     import datetime
     from collections.abc import Mapping
-    from pathlib import Path
 
     from agent_practice_sprawl.baseline import Baseline
     from agent_practice_sprawl.config import Config
@@ -41,10 +49,12 @@ if TYPE_CHECKING:
 
 __all__ = [
     "GRANT_KINDS",
+    "GUARDRAIL_NOTES",
     "AcceptCheck",
     "GuardrailCheck",
     "GuardrailContext",
     "GuardrailError",
+    "ModuleSplit",
     "Weakening",
     "WeakeningReport",
     "add_arguments",
@@ -56,10 +66,14 @@ __all__ = [
     "language_of",
     "parse_approval_grants",
     "prepare_accept",
+    "render_split_check",
     "resolve_expiry",
+    "split_check_command",
     "validate_accept",
     "weakening_digest",
 ]
+
+GUARDRAIL_NOTES: Final = "guardrail-notes"
 
 GRANT_KINDS: Final = frozenset(
     {"plan-budget", "redesign", "limit-weakening", "batch-accept"}
@@ -92,8 +106,9 @@ def add_arguments(
     check: argparse.ArgumentParser,
     acc: argparse.ArgumentParser,
     exc: argparse.ArgumentParser,
+    split: argparse.ArgumentParser | None = None,
 ) -> None:
-    """Attach guardrail CLI options to the ``check``, ``accept`` and ``exceptions`` parsers."""
+    """Attach guardrail CLI options to ``check``, ``accept``, ``exceptions`` and ``split-check``."""
     check.add_argument(
         "--approve-weakening", metavar="DIGEST", help="approve weakening digest vs HEAD"
     )
@@ -107,6 +122,8 @@ def add_arguments(
     exc.add_argument(
         "--expires", metavar="YYYY-MM-DD", help="ISO expiry date for proposed entries"
     )
+    if split is not None:
+        split.add_argument("--format", choices=("text", "json"), default="text")
 
 
 def parse_approval_grants(text: str) -> dict[str, str]:
@@ -154,9 +171,87 @@ def prepare_accept(
     return validate_accept(cfg, loaded, resolved, grants)
 
 
+def _split_dict(split: ModuleSplit) -> dict[str, object]:
+    data: dict[str, object] = {
+        "parent": split.parent,
+        "children": [
+            {"name": name, "budget_lines": lines} for name, lines in split.children
+        ],
+        "before_budget": split.before_budget,
+        "after_budget": split.after_budget,
+        "delta": split.delta,
+    }
+    if split.reasons:
+        data["reasons"] = list(split.reasons)
+    return data
+
+
+def render_split_check(report: WeakeningReport, fmt: str = "text") -> str:
+    """Render verified splits and blocked raises/weakenings as text or JSON."""
+    if fmt == "json":
+        payload = {
+            "ok": not report.items,
+            "verified_splits": [_split_dict(s) for s in report.verified_splits],
+            "blocked_splits": [_split_dict(s) for s in report.blocked_splits],
+            "weakenings": [
+                {"identity": w.identity, "before": w.before, "after": w.after}
+                for w in report.items
+            ],
+            "digest": report.digest,
+        }
+        return json.dumps(payload, indent=2, sort_keys=True)
+    lines: list[str] = []
+    for split in report.verified_splits:
+        parts = " + ".join(f"{name} ({budget})" for name, budget in split.children)
+        delta = f"{split.delta:+d}" if split.delta != 0 else "0"
+        lines.append(
+            f"VERIFIED split {split.parent}: {parts} = {split.after_budget} "
+            f"<= {split.before_budget} (delta {delta})"
+        )
+    for split in report.blocked_splits:
+        parts = " + ".join(f"{name} ({budget})" for name, budget in split.children)
+        why = "; ".join(split.reasons)
+        lines.append(
+            f"BLOCKED split {split.parent}: {parts} = {split.after_budget} "
+            f"vs {split.before_budget} ({why})"
+        )
+    lines.extend(f"BLOCKED {w.identity}: {w.before} -> {w.after}" for w in report.items)
+    if report.items:
+        lines.append(
+            f"{len(report.verified_splits)} verified split(s), "
+            f"{len(report.items)} blocked (digest {report.digest})"
+        )
+    elif report.verified_splits:
+        net = sum(s.delta for s in report.verified_splits)
+        delta = f"{net:+d}" if net != 0 else "0"
+        lines.append(
+            f"{len(report.verified_splits)} verified split(s) (net {delta} lines), 0 blocked"
+        )
+    else:
+        lines.append("0 module splits, 0 blocked")
+    return "\n".join(lines)
+
+
+def split_check_command(args: argparse.Namespace) -> int:
+    """Run the ``split-check`` CLI diagnostic against ``HEAD``."""
+    given: Path | None = args.root
+    root = Path.cwd() if given is None else given
+    if (message := previous_config_message(root)) is not None:
+        raise GuardrailError(message)
+    if not (root / CONFIG).is_file():
+        raise GuardrailError(f"no {CONFIG} in {root}")
+    report = detect_weakenings(root, load_config(root), load_baseline(root))
+    sys.stdout.write(render_split_check(report, args.format) + "\n")
+    return 1 if report.items else 0
+
+
 def guardrail_findings(ctx: GuardrailContext) -> GuardrailCheck:
     """Run no-weakening, cap and expiry guardrails and return findings plus enforce override."""
     report = detect_weakenings(ctx.root, ctx.cfg, ctx.loaded)
+    if ctx.measurement is not None and report.verified_splits and not report.items:
+        ctx.measurement.extra[GUARDRAIL_NOTES] = [
+            format_split_note(s) for s in report.verified_splits
+        ]
     weak_findings, force_enforce = weakening_findings(
         report, ctx.cfg.mode, ctx.grants, ctx.approve_weakening
     )

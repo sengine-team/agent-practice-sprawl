@@ -11,6 +11,7 @@ surfaces: [cli]
 ## Sub-features
 
 - `feat.no-weakening-gate` (human, llm / cli) blocks unapproved weakening of limits or baseline entries against `HEAD` in enforce mode, including downgrading `mode = "enforce"` to `"observe"`, until the exact weakening digest is approved.
+- `feat.net-negative-split` (human, llm / cli) verifies deterministic net-negative or budget-preserving `[[module]]` splits (two or more cohesive split modules covering the same or narrower paths whose `budget_lines` sum is `<=` the prior module's `budget_lines`, with zero dropped files, zero hidden unassigned growth, no charter widening, and no other limit or `[hard_limits]` weakening) so `check` passes without `--approve-weakening` while `split-check` reports verified totals vs blocked raises.
 - `feat.caps-and-expiry` (human, llm / cli) enforces `[guardrails]` caps on total `[[exception]]` entries and accepted regressions, refuses silent wildcard batch acceptance, and requires non-expired ISO `YYYY-MM-DD` `expires` dates.
 - `feat.hard-limits` (human, llm / cli) enforces un-overridable `[hard_limits]` and `[hard_limits.languages.<lang>]` ceilings that `accept`, `[[exception]]` and `budget_lines` cannot bypass.
 
@@ -76,6 +77,44 @@ git commit -qm 'add app module with strict python hard limit'
 grep 'FAIL hard-limit module-lines:app' "$proof/hard-limit.log"
 "$cli" accept hard-limit module-lines:app --reason 'attempting to bypass hard ceiling fails' 2> "$proof/hard-accept.err" && exit 1 || test $? -eq 2
 grep 'un-overridable' "$proof/hard-accept.err"
+```
+
+4. Split a committed module into two cohesive modules with the same or narrower paths and a net-negative `budget_lines` total (`45 + 45 = 90 <= 100`). Confirm `check` and `split-check` exit 0 without `--approve-weakening`, and confirm a sneaky net-positive split (`60 + 50 = 110 > 100`) fails closed with exit 1.
+
+```bash
+mkdir -p mod/api mod/db
+printf 'A = 1\n' > mod/api/a.py
+printf 'B = 2\n' > mod/db/b.py
+cat >> agent-practice-sprawl.toml <<'TOML'
+
+[[module]]
+name = "mod"
+paths = ["mod/**"]
+budget_lines = 100
+reason = "Committed module ready for split verification"
+owns = "Sample module to split"
+TOML
+git add mod/api/a.py mod/db/b.py agent-practice-sprawl.toml
+git commit -qm 'add mod module for split proof'
+python3 - <<'PY'
+from pathlib import Path
+p = Path("agent-practice-sprawl.toml")
+old = '[[module]]\nname = "mod"\npaths = ["mod/**"]\nbudget_lines = 100\nreason = "Committed module ready for split verification"\nowns = "Sample module to split"\n'
+new = (
+    '[[module]]\nname = "mod.api"\npaths = ["mod/api/**"]\nbudget_lines = 45\nreason = "Split API slice"\nowns = "API slice"\n\n'
+    '[[module]]\nname = "mod.db"\npaths = ["mod/db/**"]\nbudget_lines = 45\nreason = "Split DB slice"\nowns = "DB slice"\n'
+)
+assert old in p.read_text(encoding="utf-8")
+p.write_text(p.read_text(encoding="utf-8").replace(old, new, 1), encoding="utf-8")
+PY
+"$cli" split-check > "$proof/split-ok.log"
+grep 'VERIFIED split mod: mod.api (45) + mod.db (45) = 90 <= 100 (delta -10)' "$proof/split-ok.log"
+"$cli" check --no-update > "$proof/split-check-ok.log"
+grep 'INFO module-split mod -> mod.api, mod.db: verified net-negative split' "$proof/split-check-ok.log"
+sed -i 's/budget_lines = 45/budget_lines = 60/' agent-practice-sprawl.toml
+"$cli" split-check > "$proof/split-blocked.log" && exit 1 || true
+grep 'BLOCKED module.mod.split' "$proof/split-blocked.log"
+git restore -- agent-practice-sprawl.toml
 ```
 
 ## Gotchas

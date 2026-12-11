@@ -4,15 +4,20 @@ from __future__ import annotations
 
 import datetime
 import tomllib
-from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
+from agent_practice_sprawl.guardrails.splits import (
+    ModuleSplit,
+    RepoFiles,
+    Weakening,
+    analyze_module_changes,
+)
 from agent_practice_sprawl.jsonshape import is_list, is_object
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from agent_practice_sprawl.config import Config, Module
+    from agent_practice_sprawl.config import Config
 
 EXCEPTION_SECTION: Final = "exceptions"
 DEFAULT_FAIL_SECTIONS: Final = frozenset(
@@ -29,15 +34,6 @@ DEFAULT_FAIL_SECTIONS: Final = frozenset(
 SMELL_RANK: Final[dict[str, int]] = {"off": 0, "warn": 1, "fail": 2}
 SIGNOFF_KEY: Final = "ceiling_signoff"
 ISO_DATE_LEN: Final = len("YYYY-MM-DD")
-
-
-@dataclass(frozen=True)
-class Weakening:
-    """One limit, cap, charter, exception or baseline entry weakened vs HEAD."""
-
-    identity: str
-    before: str
-    after: str
 
 
 def _parse_iso(value: object) -> datetime.date | None:
@@ -77,62 +73,56 @@ def _opt_int_raised(head: int | None, cur: int | None) -> bool:
 
 
 def _compare_numeric_limits(head: Config, cur: Config, out: list[Weakening]) -> None:
-    pairs = (
-        ("growth.cyclomatic_limit", head.cyclomatic_limit, cur.cyclomatic_limit),
-        ("growth.dup_min_lines", head.dup_min_lines, cur.dup_min_lines),
-        ("growth.warn_lines", head.warn_lines, cur.warn_lines),
-        ("growth.test_warn_lines", head.test_warn_lines, cur.test_warn_lines),
-        ("growth.module_warn_lines", head.module_warn_lines, cur.module_warn_lines),
-        ("plans.new_modules", head.plan_new_modules, cur.plan_new_modules),
+    groups = (
         (
-            "guardrails.max_exceptions",
-            head.guardrails.max_exceptions,
-            cur.guardrails.max_exceptions,
+            "growth",
+            head,
+            cur,
+            (
+                "cyclomatic_limit",
+                "dup_min_lines",
+                "warn_lines",
+                "test_warn_lines",
+                "module_warn_lines",
+            ),
         ),
         (
-            "guardrails.max_accepted",
-            head.guardrails.max_accepted,
-            cur.guardrails.max_accepted,
+            "guardrails",
+            head.guardrails,
+            cur.guardrails,
+            (
+                "max_exceptions",
+                "max_accepted",
+                "max_batch_accept",
+                "default_expiry_days",
+                "max_expiry_days",
+            ),
         ),
         (
-            "guardrails.max_batch_accept",
-            head.guardrails.max_batch_accept,
-            cur.guardrails.max_batch_accept,
-        ),
-        (
-            "guardrails.default_expiry_days",
-            head.guardrails.default_expiry_days,
-            cur.guardrails.default_expiry_days,
-        ),
-        (
-            "guardrails.max_expiry_days",
-            head.guardrails.max_expiry_days,
-            cur.guardrails.max_expiry_days,
-        ),
-        (
-            "hard_limits.hard_max_cyclomatic",
-            head.hard_limits.hard_max_cyclomatic,
-            cur.hard_limits.hard_max_cyclomatic,
-        ),
-        (
-            "hard_limits.hard_max_function_lines",
-            head.hard_limits.hard_max_function_lines,
-            cur.hard_limits.hard_max_function_lines,
-        ),
-        (
-            "hard_limits.hard_max_module_lines",
-            head.hard_limits.hard_max_module_lines,
-            cur.hard_limits.hard_max_module_lines,
-        ),
-        (
-            "hard_limits.hard_max_exceptions",
-            head.hard_limits.hard_max_exceptions,
-            cur.hard_limits.hard_max_exceptions,
+            "hard_limits",
+            head.hard_limits,
+            cur.hard_limits,
+            (
+                "hard_max_cyclomatic",
+                "hard_max_function_lines",
+                "hard_max_module_lines",
+                "hard_max_exceptions",
+            ),
         ),
     )
-    for key, before, after in pairs:
-        if after > before:
-            out.append(Weakening(key, str(before), str(after)))
+    for prefix, h_obj, c_obj, names in groups:
+        for name in names:
+            before, after = int(getattr(h_obj, name)), int(getattr(c_obj, name))
+            if after > before:
+                out.append(Weakening(f"{prefix}.{name}", str(before), str(after)))
+    if cur.plan_new_modules > head.plan_new_modules:
+        out.append(
+            Weakening(
+                "plans.new_modules",
+                str(head.plan_new_modules),
+                str(cur.plan_new_modules),
+            )
+        )
     _compare_hard_limit_languages(head, cur, out)
 
 
@@ -280,50 +270,6 @@ def _compare_hygiene_and_licenses(
     )
 
 
-def _compare_module_charter(
-    before: Module, after: Module, out: list[Weakening]
-) -> None:
-    prefix = f"module.{before.name}"
-    if after.budget_lines > before.budget_lines:
-        out.append(
-            Weakening(
-                f"{prefix}.budget_lines",
-                str(before.budget_lines),
-                str(after.budget_lines),
-            )
-        )
-    for field_name, old_val, new_val in (
-        ("capabilities", before.capabilities, after.capabilities),
-        ("consumers", before.consumers, after.consumers),
-        ("may_import", before.may_import, after.may_import),
-        ("public", before.public, after.public),
-        ("external", before.external, after.external),
-    ):
-        if old_val is None:
-            continue
-        if new_val is None:
-            out.append(
-                Weakening(f"{prefix}.{field_name}", "restricted", "unrestricted")
-            )
-        elif added := sorted(set(new_val) - set(old_val)):
-            out.append(
-                Weakening(f"{prefix}.{field_name}", "none", f"added {', '.join(added)}")
-            )
-    old_ex = {(e.import_, e.from_): e.expires for e in before.exceptions}
-    for exc in after.exceptions:
-        key = (exc.import_, exc.from_)
-        if key not in old_ex:
-            out.append(Weakening(f"{prefix}.exceptions.{exc.import_}", "none", "added"))
-        elif exc.expires > old_ex[key]:
-            out.append(
-                Weakening(
-                    f"{prefix}.exceptions.{exc.import_}.expires",
-                    old_ex[key].isoformat(),
-                    exc.expires.isoformat(),
-                )
-            )
-
-
 def _compare_signoffs(
     head_signoffs: Mapping[str, datetime.date | None],
     cur_signoffs: Mapping[str, datetime.date | None],
@@ -384,8 +330,9 @@ def config_weakenings(
     cur: Config,
     head_text: str,
     cur_text: str,
-) -> tuple[list[Weakening], bool]:
-    """Return all config weakenings from ``head`` to ``cur`` and whether mode downgraded."""
+    files: RepoFiles | None = None,
+) -> tuple[list[Weakening], bool, tuple[ModuleSplit, ...], tuple[ModuleSplit, ...]]:
+    """Return config weakenings, mode downgrade flag, and verified/blocked splits."""
     out: list[Weakening] = []
     mode_downgraded = False
     if head.mode == "enforce" and cur.mode == "observe":
@@ -395,17 +342,7 @@ def config_weakenings(
     _compare_lists(head, cur, out)
     _compare_sections_and_smells(head, cur, out)
     _compare_hygiene_and_licenses(head, cur, out)
-    cur_by_name = {m.name: m for m in cur.modules}
-    for before in head.modules:
-        after = cur_by_name.get(before.name)
-        if after is None:
-            out.append(
-                Weakening(
-                    f"module.{before.name}", f"budget {before.budget_lines}", "removed"
-                )
-            )
-            continue
-        _compare_module_charter(before, after, out)
+    verified, blocked = analyze_module_changes(head, cur, files, out)
     _compare_signoffs(read_signoffs(head_text), read_signoffs(cur_text), out)
     _compare_exceptions_and_rules(head, cur, out)
-    return out, mode_downgraded
+    return out, mode_downgraded, verified, blocked

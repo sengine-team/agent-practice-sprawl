@@ -59,10 +59,9 @@ from agent_practice_sprawl.guardrails import (
     parse_approval_grants,
     prepare_accept,
     resolve_expiry,
+    split_check_command,
 )
-from agent_practice_sprawl.guardrails import (
-    add_arguments as add_guardrail_arguments,
-)
+from agent_practice_sprawl.guardrails import add_arguments as add_guardrail_arguments
 from agent_practice_sprawl.library_search import search_command as search
 from agent_practice_sprawl.lines import count_lines
 from agent_practice_sprawl.measure import measure, measurement_to_json
@@ -227,7 +226,8 @@ def _build_parser() -> argparse.ArgumentParser:
         "--propose", action="store_true", help="print one for each new crossing import"
     )
     exc.add_argument("--reason", default=UNREVIEWED, help="the reason to print")
-    add_guardrail_arguments(check, acc, exc)
+    split = sub.add_parser("split-check", parents=[common], help="verify module splits")
+    add_guardrail_arguments(check, acc, exc, split)
     meas = sub.add_parser("measure", parents=[common], help="print a measurement")
     meas.add_argument("--json", action="store_true", help="the only format")
     portfolio.add_arguments(sub.add_parser("portfolio", help=portfolio.HELP))
@@ -689,6 +689,7 @@ _COMMANDS: Final = {
     "sh-scan": sh_scan,
     "rules": rules.cli_main,
     "doc-sprawl": doc_sprawl.cli_main,
+    "split-check": split_check_command,
 }
 
 

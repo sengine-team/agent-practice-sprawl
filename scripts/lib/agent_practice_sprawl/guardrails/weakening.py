@@ -16,7 +16,12 @@ from agent_practice_sprawl.baseline import (
 from agent_practice_sprawl.config import Config, ConfigError, Mode, parse_config
 from agent_practice_sprawl.findings import Finding
 from agent_practice_sprawl.gitcalls import run_git
-from agent_practice_sprawl.guardrails.config_diff import Weakening, config_weakenings
+from agent_practice_sprawl.guardrails.config_diff import config_weakenings
+from agent_practice_sprawl.guardrails.splits import (
+    ModuleSplit,
+    Weakening,
+    collect_repo_files,
+)
 from agent_practice_sprawl.names import APPROVAL_CONTEXT_ENV, CONFIG
 
 if TYPE_CHECKING:
@@ -28,11 +33,13 @@ DIGEST_LEN: Final = 12
 
 @dataclass(frozen=True)
 class WeakeningReport:
-    """All detected weakenings against HEAD plus their deterministic digest."""
+    """All detected weakenings against HEAD plus verified/blocked module splits."""
 
     items: tuple[Weakening, ...]
     digest: str
     mode_downgraded: bool
+    verified_splits: tuple[ModuleSplit, ...] = ()
+    blocked_splits: tuple[ModuleSplit, ...] = ()
 
 
 def weakening_digest(items: Sequence[Weakening]) -> str:
@@ -113,6 +120,8 @@ def detect_weakenings(
     """Compare current config and baseline against HEAD and report every weakening."""
     items: list[Weakening] = []
     mode_downgraded = False
+    verified_splits: tuple[ModuleSplit, ...] = ()
+    blocked_splits: tuple[ModuleSplit, ...] = ()
     head_text = _head_text(root, CONFIG)
     if head_text is not None:
         try:
@@ -128,14 +137,17 @@ def detect_weakenings(
             except ConfigError:
                 head_cfg = None
             if head_cfg is not None:
-                found, mode_downgraded = config_weakenings(
-                    head_cfg, cur_cfg, head_text, cur_text
+                files = collect_repo_files(root, head_cfg, cur_cfg)
+                found, mode_downgraded, verified_splits, blocked_splits = (
+                    config_weakenings(head_cfg, cur_cfg, head_text, cur_text, files)
                 )
                 items.extend(found)
     _baseline_weakenings(root, cur_baseline, items)
     ordered = tuple(sorted(items, key=lambda w: (w.identity, w.before, w.after)))
     digest = weakening_digest(ordered) if ordered else ""
-    return WeakeningReport(ordered, digest, mode_downgraded)
+    return WeakeningReport(
+        ordered, digest, mode_downgraded, verified_splits, blocked_splits
+    )
 
 
 def weakening_findings(
