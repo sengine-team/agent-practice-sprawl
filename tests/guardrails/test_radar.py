@@ -171,6 +171,7 @@ def test_check_json_and_radar_summary(
     found = json.loads(raw)["findings"]
     assert {"exception-expiring", "near-ceiling"} <= {item["kind"] for item in found}
     monkeypatch.setenv("GIT_DIR", str(root.parent / "missing-git-directory"))
+    monkeypatch.setenv("GIT_COMMON_DIR", str(root.parent / "missing-common-directory"))
     missing = root.parent / "missing-radar-repo"
     code, raw = _out(capsys, ["radar", "--format", "json", str(root), str(missing)])
     report = json.loads(raw)

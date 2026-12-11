@@ -26,6 +26,7 @@ hook's 30 s."""
 DEFAULT_BASES: Final = ("origin/HEAD", "master", "main")
 INHERITED_GIT_VARS: Final = (
     "GIT_DIR",
+    "GIT_COMMON_DIR",
     "GIT_WORK_TREE",
     "GIT_INDEX_FILE",
     "GIT_OBJECT_DIRECTORY",
