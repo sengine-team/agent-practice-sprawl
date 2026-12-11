@@ -31,6 +31,8 @@ class Measurement:
     """Each module's source lines alone; ``module_lines`` less this is its test lines."""
     large_test_files: dict[str, int] = field(default_factory=dict)
     """Test files above ``[growth] test_warn_lines``, minus generated and vendor ones."""
+    function_metrics: dict[str, tuple[int, int]] = field(default_factory=dict)
+    module_source_exts: dict[str, list[str]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

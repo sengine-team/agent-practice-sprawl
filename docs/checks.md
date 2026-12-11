@@ -2,7 +2,7 @@
 kind: reference
 status: active
 created: 2026-11-28
-last_verified: 2026-12-09
+last_verified: 2026-12-11
 ---
 
 # Agent Practice Sprawl check reference
@@ -395,13 +395,15 @@ approval in the plan or change record. Route the decision to the owner if any of
 evidence is missing. Spending, production releases, destructive actions and external
 communications still require separate owner approval.
 
-Set `AGENT_PRACTICE_SPRAWL_APPROVAL_CONTEXT` in the environment of `plan-lint` or `check`,
+Set `AGENT_PRACTICE_SPRAWL_APPROVAL_CONTEXT` in the environment of `plan-lint`, `accept` or `check`,
 including when the Stop hook launches the check. Pass one grant per line. Each grant names
-the exact relative plan path or module and the overseer ID used in the plan.
+the exact scope and the overseer ID: `plan-budget:<plan-path>=<id>`, `redesign:<module>=<id>`,
+`limit-weakening:<digest|key>=<id>`, or `batch-accept:<section>=<id>`.
 
 ```sh
 export AGENT_PRACTICE_SPRAWL_APPROVAL_CONTEXT='plan-budget:docs/plans/example.md=example-division
-redesign:parser=example-division'
+redesign:parser=example-division
+limit-weakening:a1b2c3d4e5f6=example-division'
 agent-practice-sprawl check --no-update
 ```
 

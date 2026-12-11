@@ -11,6 +11,19 @@ require_files = ["AGENTS.md"]
 pytest_timeout = true
 max_unpushed_commits = 30
 
+[guardrails]
+max_exceptions = 246
+max_accepted = 20
+max_batch_accept = 5
+default_expiry_days = 90
+max_expiry_days = 180
+
+[hard_limits]
+hard_max_cyclomatic = 30
+hard_max_function_lines = 200
+hard_max_module_lines = 2500
+hard_max_exceptions = 246
+
 [graph]
 loose = [
     "hooks/common/generated_hook.py",
@@ -203,6 +216,16 @@ tests = ["tests/budget_guard/**"]
 budget_lines = 558
 reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
 owns = "Tests the budget ceiling and the repeated-raise rules."
+capabilities = []
+consumers = []
+
+[[module]]
+name = "tests.guardrails"
+paths = []
+tests = ["tests/guardrails/**"]
+budget_lines = 1241
+reason = "Added on 2026-12-11 for the anti-auto-growth guardrail tests. Budget is current size (1079) plus 15%."
+owns = "Tests the no-weakening gate, caps, batch review, mandatory expiry and hard fail ceilings."
 capabilities = []
 consumers = []
 
@@ -497,6 +520,15 @@ capabilities = []
 consumers = ["agent-practice-sprawl"]
 
 [[module]]
+name = "agent_practice_sprawl.guardrails"
+paths = ["scripts/lib/agent_practice_sprawl/guardrails/**"]
+budget_lines = 1286
+reason = "Added on 2026-12-11 as a cohesive module for anti-auto-growth guardrails. Budget is current size (1118) plus 15%."
+owns = "Enforces the no-weakening gate against HEAD, exception and acceptance caps, batch acceptance review, mandatory expiry dates, and un-overridable hard fail ceilings."
+capabilities = []
+consumers = ["agent-practice-sprawl"]
+
+[[module]]
 name = "agent_practice_sprawl.core"
 paths = [
     "scripts/lib/agent_practice_sprawl/baseline.py",
@@ -522,6 +554,7 @@ consumers = [
     "agent_practice_sprawl.deadcode",
     "agent_practice_sprawl.diffsize",
     "agent_practice_sprawl.edgecheck",
+    "agent_practice_sprawl.guardrails",
     "agent_practice_sprawl.hook",
     "agent_practice_sprawl.init",
     "agent_practice_sprawl.inspect",
@@ -770,6 +803,7 @@ consumers = [
     "agent_practice_sprawl.deadcode",
     "agent_practice_sprawl.diffsize",
     "agent_practice_sprawl.edgecheck",
+    "agent_practice_sprawl.guardrails",
     "agent_practice_sprawl.init",
     "agent_practice_sprawl.inspect",
     "agent_practice_sprawl.moves",
@@ -940,16 +974,19 @@ reason = "Set by the init command on 2026-11-27: current size plus 15%. Owner to
 edge = "agent_practice_sprawl.core -> agent_practice_sprawl.perf : scripts/lib/agent_practice_sprawl/perf_config.py"
 reason = "Cycle: config.py parses the [[perf]] tables with perf_config, which imports config back"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.core -> agent_practice_sprawl.reuse : scripts/lib/agent_practice_sprawl/reuse/settings.py"
 reason = "Cycle: config.py parses the reuse settings with reuse/settings.py, while reuse imports core"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.reuse -> agent_practice_sprawl.checks : scripts/lib/agent_practice_sprawl/sources.py"
 reason = "Cycle: reuse/registry.py builds its sources on sources.py, while the check runner imports reuse"
 since = 2026-12-01
+expires = 2027-06-01
 
 
 # Imports that the 2026-11-27 and 2026-12-01 module splits made cross a module boundary.
@@ -957,1056 +994,1267 @@ since = 2026-12-01
 edge = "agent-practice-sprawl -> agent_practice_sprawl.checks : scripts/lib/agent_practice_sprawl/compare.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent-practice-sprawl -> agent_practice_sprawl.checks : scripts/lib/agent_practice_sprawl/exceptions.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent-practice-sprawl -> agent_practice_sprawl.checks : scripts/lib/agent_practice_sprawl/excluded.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent-practice-sprawl -> agent_practice_sprawl.checks : scripts/lib/agent_practice_sprawl/measure.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent-practice-sprawl -> agent_practice_sprawl.checks : scripts/lib/agent_practice_sprawl/repo_checks.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent-practice-sprawl -> agent_practice_sprawl.checks : scripts/lib/agent_practice_sprawl/seeding.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent-practice-sprawl -> agent_practice_sprawl.checks : scripts/lib/agent_practice_sprawl/unparsed.py"
 reason = "cli.py imports code that moved out of smells_python.py and moves.py into files of their own"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent-practice-sprawl -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/baseline.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent-practice-sprawl -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent-practice-sprawl -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/files.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent-practice-sprawl -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/findings.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent-practice-sprawl -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent-practice-sprawl -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/lines.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent-practice-sprawl -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/names.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent-practice-sprawl -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/records.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent-practice-sprawl -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/root.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent-practice-sprawl -> agent_practice_sprawl.diffsize : scripts/lib/agent_practice_sprawl/diffsize.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent-practice-sprawl -> agent_practice_sprawl.inspect : scripts/lib/agent_practice_sprawl/arch_history.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent-practice-sprawl -> agent_practice_sprawl.inspect : scripts/lib/agent_practice_sprawl/architecture.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent-practice-sprawl -> agent_practice_sprawl.inspect : scripts/lib/agent_practice_sprawl/toolgates.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent-practice-sprawl -> agent_practice_sprawl.perf : scripts/lib/agent_practice_sprawl/perf.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent-practice-sprawl -> agent_practice_sprawl.perf : scripts/lib/agent_practice_sprawl/perf_cli.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent-practice-sprawl -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/gitcalls.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent-practice-sprawl -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/graph.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent-practice-sprawl -> agent_practice_sprawl.scope : scripts/lib/agent_practice_sprawl/scope_measure.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent-practice-sprawl -> agent_practice_sprawl.shscan : scripts/lib/agent_practice_sprawl/shscan_cli.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent-practice-sprawl -> agent_practice_sprawl.smells : scripts/lib/agent_practice_sprawl/smells.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent-practice-sprawl -> agent_practice_sprawl.smells : scripts/lib/agent_practice_sprawl/smells_combine.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.boundaries -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.boundaries -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/files.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.boundaries -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/findings.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.budget_guard -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.budget_guard -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/findings.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.budget_guard -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.budget_guard -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/lines.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.budget_guard -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/names.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.budget_guard -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/records.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.budget_guard -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/gitcalls.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.checks -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/baseline.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.checks -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.checks -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/files.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.checks -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/findings.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.checks -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.checks -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/lines.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.checks -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/names.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.checks -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/records.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.checks -> agent_practice_sprawl.deadcode : scripts/lib/agent_practice_sprawl/deadcode.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.checks -> agent_practice_sprawl.edgecheck : scripts/lib/agent_practice_sprawl/edgecheck/check.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.checks -> agent_practice_sprawl.edgecheck : scripts/lib/agent_practice_sprawl/edgecheck/findings.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.checks -> agent_practice_sprawl.inspect : scripts/lib/agent_practice_sprawl/apibreaks.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.checks -> agent_practice_sprawl.inspect : scripts/lib/agent_practice_sprawl/arch_history.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.checks -> agent_practice_sprawl.inspect : scripts/lib/agent_practice_sprawl/architecture.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.checks -> agent_practice_sprawl.inspect : scripts/lib/agent_practice_sprawl/leftovers.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.checks -> agent_practice_sprawl.inspect : scripts/lib/agent_practice_sprawl/literals.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.checks -> agent_practice_sprawl.inspect : scripts/lib/agent_practice_sprawl/structure.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.checks -> agent_practice_sprawl.inspect : scripts/lib/agent_practice_sprawl/toolgates.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.checks -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/astgrep.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.checks -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/duplication.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.checks -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/functions.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.checks -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/gitcalls.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.checks -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/graph.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.checks -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/history.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.checks -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/tools.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.checks -> agent_practice_sprawl.reuse : scripts/lib/agent_practice_sprawl/reuse/licenses.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.checks -> agent_practice_sprawl.reuse : scripts/lib/agent_practice_sprawl/reuse/registry.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.checks -> agent_practice_sprawl.rulegen : scripts/lib/agent_practice_sprawl/rulegen/cli.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.checks -> agent_practice_sprawl.scope : scripts/lib/agent_practice_sprawl/scope_findings.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.checks -> agent_practice_sprawl.scope : scripts/lib/agent_practice_sprawl/scope_measure.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.checks -> agent_practice_sprawl.smells : scripts/lib/agent_practice_sprawl/smells.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.checks -> agent_practice_sprawl.smells : scripts/lib/agent_practice_sprawl/smells_astgrep.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.checks -> agent_practice_sprawl.smells : scripts/lib/agent_practice_sprawl/smells_combine.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.checks -> agent_practice_sprawl.smells : scripts/lib/agent_practice_sprawl/smells_common.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.checks -> agent_practice_sprawl.smells : scripts/lib/agent_practice_sprawl/smells_python.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.checks -> agent_practice_sprawl.smells : scripts/lib/agent_practice_sprawl/smells_ts.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.deadcode -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/baseline.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.deadcode -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/files.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.deadcode -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.deadcode -> agent_practice_sprawl.inspect : scripts/lib/agent_practice_sprawl/toolgates.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.deadcode -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/tools.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.diffsize -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.diffsize -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/files.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.diffsize -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/findings.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.diffsize -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/names.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.diffsize -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/gitcalls.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.edgecheck -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.edgecheck -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/files.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.edgecheck -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/findings.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.edgecheck -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.edgecheck -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/lines.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.edgecheck -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/records.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.edgecheck -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/astgrep.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.edgecheck -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/graph.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.edgecheck -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/tools.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.hook -> agent-practice-sprawl : scripts/lib/agent_practice_sprawl/cli.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.hook -> agent-practice-sprawl : scripts/lib/agent_practice_sprawl/report.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.hook -> agent_practice_sprawl.checks : scripts/lib/agent_practice_sprawl/compare.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.hook -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.hook -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.hook -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/names.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.hook -> agent_practice_sprawl.perf : scripts/lib/agent_practice_sprawl/perf_since.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.inspect -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/baseline.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.inspect -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.inspect -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/files.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.inspect -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.inspect -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/root.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.inspect -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/astgrep.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.inspect -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/functions.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.inspect -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/graph.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.inspect -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/tools.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.library_search -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.library_search -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.library_search -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/names.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.library_search -> agent_practice_sprawl.portfolio_tools : scripts/lib/agent_practice_sprawl/portfolio/jsonfields.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.library_search -> agent_practice_sprawl.portfolio_tools : scripts/lib/agent_practice_sprawl/portfolio/repos.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.perf -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/baseline.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.perf -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.perf -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/findings.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.perf -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.perf -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/records.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.perf -> agent_practice_sprawl.diffsize : scripts/lib/agent_practice_sprawl/since_pass.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.perf -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/tools.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.portfolio -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.portfolio -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/files.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.portfolio -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.portfolio -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/names.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.portfolio -> agent_practice_sprawl.portfolio_deps : scripts/lib/agent_practice_sprawl/portfolio/osv.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.portfolio -> agent_practice_sprawl.portfolio_deps : scripts/lib/agent_practice_sprawl/portfolio/packages.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.portfolio -> agent_practice_sprawl.portfolio_deps : scripts/lib/agent_practice_sprawl/portfolio/supply.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.portfolio -> agent_practice_sprawl.portfolio_reuse : scripts/lib/agent_practice_sprawl/portfolio/clones.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.portfolio -> agent_practice_sprawl.portfolio_reuse : scripts/lib/agent_practice_sprawl/portfolio/helper_groups.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.portfolio -> agent_practice_sprawl.portfolio_reuse : scripts/lib/agent_practice_sprawl/portfolio/links.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.portfolio -> agent_practice_sprawl.portfolio_tools : scripts/lib/agent_practice_sprawl/portfolio/farm.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.portfolio -> agent_practice_sprawl.portfolio_tools : scripts/lib/agent_practice_sprawl/portfolio/jsonfields.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.portfolio -> agent_practice_sprawl.portfolio_tools : scripts/lib/agent_practice_sprawl/portfolio/repos.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.portfolio -> agent_practice_sprawl.portfolio_tools : scripts/lib/agent_practice_sprawl/portfolio/scancache.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.portfolio -> agent_practice_sprawl.portfolio_tools : scripts/lib/agent_practice_sprawl/portfolio/sizer.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.portfolio -> agent_practice_sprawl.portfolio_tools : scripts/lib/agent_practice_sprawl/portfolio/splits.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.portfolio -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/history.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.portfolio -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/tools.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.portfolio_deps -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.portfolio_deps -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/files.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.portfolio_deps -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.portfolio_deps -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/lines.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.portfolio_deps -> agent_practice_sprawl.portfolio_tools : scripts/lib/agent_practice_sprawl/portfolio/farm.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.portfolio_deps -> agent_practice_sprawl.portfolio_tools : scripts/lib/agent_practice_sprawl/portfolio/jsonfields.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.portfolio_deps -> agent_practice_sprawl.portfolio_tools : scripts/lib/agent_practice_sprawl/portfolio/repos.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.portfolio_deps -> agent_practice_sprawl.portfolio_tools : scripts/lib/agent_practice_sprawl/portfolio/scancache.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.portfolio_deps -> agent_practice_sprawl.portfolio_tools : scripts/lib/agent_practice_sprawl/portfolio/scanparse.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.portfolio_deps -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/graph.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.portfolio_deps -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/tools.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.portfolio_deps -> agent_practice_sprawl.scope : scripts/lib/agent_practice_sprawl/scope.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.portfolio_reuse -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/files.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.portfolio_reuse -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.portfolio_reuse -> agent_practice_sprawl.inspect : scripts/lib/agent_practice_sprawl/architecture.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.portfolio_reuse -> agent_practice_sprawl.portfolio_tools : scripts/lib/agent_practice_sprawl/portfolio/farm.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.portfolio_reuse -> agent_practice_sprawl.portfolio_tools : scripts/lib/agent_practice_sprawl/portfolio/repos.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.portfolio_reuse -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/astgrep.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.portfolio_reuse -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/duplication.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.portfolio_reuse -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/tools.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.portfolio_tools -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.portfolio_tools -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/files.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.portfolio_tools -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.portfolio_tools -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/tools.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.readers -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.readers -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/files.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.readers -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.readers -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/lines.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.readers -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/root.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.reuse -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/baseline.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.reuse -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.reuse -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/files.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.reuse -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.reuse -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/records.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.reuse -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/root.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.reuse -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/astgrep.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.reuse -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/functions.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.reuse -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/graph.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.reuse -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/tools.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.rulegen -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.rulegen -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/files.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.rulegen -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/findings.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.rulegen -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.rulegen -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/records.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.rulegen -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/graph.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.rulegen -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/tools.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.rulesguard -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.rulesguard -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/names.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.scope -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/baseline.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.scope -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.scope -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/files.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.scope -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/findings.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.scope -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.scope -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/lines.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.scope -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/records.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.scope -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/astgrep.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.scope -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/duplication.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.scope -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/graph.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.shscan -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/files.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.shscan -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.shscan -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/tools.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.smells -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/baseline.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.smells -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.smells -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/files.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.smells -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.smells -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/root.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.smells -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/astgrep.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.smells -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/functions.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.smells -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/tools.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.edgecheck -> agent_practice_sprawl.boundaries : scripts/lib/agent_practice_sprawl/boundaries/charters.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.edgecheck -> agent_practice_sprawl.shscan : scripts/lib/agent_practice_sprawl/shscan.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.rulegen -> agent_practice_sprawl.shscan : scripts/lib/agent_practice_sprawl/shscan.py"
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
+expires = 2027-06-01
 
 
 # Imports that the 2026-12-02 split of the command module made cross a module boundary.
@@ -2014,158 +2262,190 @@ since = 2026-12-01
 edge = "agent-practice-sprawl -> agent_practice_sprawl.adrs : scripts/lib/agent_practice_sprawl/adrlint.py"
 reason = "Crossed no module boundary before the 2026-12-02 command split; the importer is a declared consumer"
 since = 2026-12-02
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent-practice-sprawl -> agent_practice_sprawl.init : scripts/lib/agent_practice_sprawl/proposal.py"
 reason = "Crossed no module boundary before the 2026-12-02 command split; the importer is a declared consumer"
 since = 2026-12-02
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent-practice-sprawl -> agent_practice_sprawl.init : scripts/lib/agent_practice_sprawl/scaffold.py"
 reason = "Crossed no module boundary before the 2026-12-02 command split; the importer is a declared consumer"
 since = 2026-12-02
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent-practice-sprawl -> agent_practice_sprawl.moves : scripts/lib/agent_practice_sprawl/moved_consumers.py"
 reason = "Crossed no module boundary before the 2026-12-02 command split; the importer is a declared consumer"
 since = 2026-12-02
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent-practice-sprawl -> agent_practice_sprawl.moves : scripts/lib/agent_practice_sprawl/moved_edges.py"
 reason = "Crossed no module boundary before the 2026-12-02 command split; the importer is a declared consumer"
 since = 2026-12-02
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent-practice-sprawl -> agent_practice_sprawl.moves : scripts/lib/agent_practice_sprawl/moves.py"
 reason = "Crossed no module boundary before the 2026-12-02 command split; the importer is a declared consumer"
 since = 2026-12-02
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent-practice-sprawl -> agent_practice_sprawl.moves : scripts/lib/agent_practice_sprawl/renames.py"
 reason = "Crossed no module boundary before the 2026-12-02 command split; the importer is a declared consumer"
 since = 2026-12-02
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent-practice-sprawl -> agent_practice_sprawl.plans : scripts/lib/agent_practice_sprawl/planlint.py"
 reason = "Crossed no module boundary before the 2026-12-02 command split; the importer is a declared consumer"
 since = 2026-12-02
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.adrs -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py"
 reason = "Crossed no module boundary before the 2026-12-02 command split; the importer is a declared consumer"
 since = 2026-12-02
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.adrs -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/findings.py"
 reason = "Crossed no module boundary before the 2026-12-02 command split; the importer is a declared consumer"
 since = 2026-12-02
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.budget_guard -> agent_practice_sprawl.plans : scripts/lib/agent_practice_sprawl/planlint.py"
 reason = "Crossed no module boundary before the 2026-12-02 command split; the importer is a declared consumer"
 since = 2026-12-02
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.budget_guard -> agent_practice_sprawl.plans : scripts/lib/agent_practice_sprawl/planmarkdown.py"
 reason = "Crossed no module boundary before the 2026-12-02 command split; the importer is a declared consumer"
 since = 2026-12-02
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.init -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/baseline.py"
 reason = "Crossed no module boundary before the 2026-12-02 command split; the importer is a declared consumer"
 since = 2026-12-02
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.init -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py"
 reason = "Crossed no module boundary before the 2026-12-02 command split; the importer is a declared consumer"
 since = 2026-12-02
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.init -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/files.py"
 reason = "Crossed no module boundary before the 2026-12-02 command split; the importer is a declared consumer"
 since = 2026-12-02
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.init -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/lines.py"
 reason = "Crossed no module boundary before the 2026-12-02 command split; the importer is a declared consumer"
 since = 2026-12-02
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.init -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/graph.py"
 reason = "Crossed no module boundary before the 2026-12-02 command split; the importer is a declared consumer"
 since = 2026-12-02
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.init -> agent_practice_sprawl.scope : scripts/lib/agent_practice_sprawl/scope_measure.py"
 reason = "Crossed no module boundary before the 2026-12-02 command split; the importer is a declared consumer"
 since = 2026-12-02
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.moves -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/baseline.py"
 reason = "Crossed no module boundary before the 2026-12-02 command split; the importer is a declared consumer"
 since = 2026-12-02
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.moves -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py"
 reason = "Crossed no module boundary before the 2026-12-02 command split; the importer is a declared consumer"
 since = 2026-12-02
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.moves -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py"
 reason = "Crossed no module boundary before the 2026-12-02 command split; the importer is a declared consumer"
 since = 2026-12-02
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.moves -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/lines.py"
 reason = "Crossed no module boundary before the 2026-12-02 command split; the importer is a declared consumer"
 since = 2026-12-02
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.moves -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/names.py"
 reason = "Crossed no module boundary before the 2026-12-02 command split; the importer is a declared consumer"
 since = 2026-12-02
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.moves -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/gitcalls.py"
 reason = "Crossed no module boundary before the 2026-12-02 command split; the importer is a declared consumer"
 since = 2026-12-02
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.moves -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/graph.py"
 reason = "Crossed no module boundary before the 2026-12-02 command split; the importer is a declared consumer"
 since = 2026-12-02
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.moves -> agent_practice_sprawl.scope : scripts/lib/agent_practice_sprawl/scope_measure.py"
 reason = "Crossed no module boundary before the 2026-12-02 command split; the importer is a declared consumer"
 since = 2026-12-02
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.plans -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py"
 reason = "Crossed no module boundary before the 2026-12-02 command split; the importer is a declared consumer"
 since = 2026-12-02
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.plans -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/files.py"
 reason = "Crossed no module boundary before the 2026-12-02 command split; the importer is a declared consumer"
 since = 2026-12-02
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.plans -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/findings.py"
 reason = "Crossed no module boundary before the 2026-12-02 command split; the importer is a declared consumer"
 since = 2026-12-02
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.plans -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/names.py"
 reason = "Crossed no module boundary before the 2026-12-02 command split; the importer is a declared consumer"
 since = 2026-12-02
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent_practice_sprawl.plans -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/gitcalls.py"
 reason = "Crossed no module boundary before the 2026-12-02 command split; the importer is a declared consumer"
 since = 2026-12-02
+expires = 2027-06-01
 
 [[exception]]
 edge = "agent-practice-sprawl -> agent_practice_sprawl.init : scripts/lib/agent_practice_sprawl/testmodules.py"
 reason = "Crossed no module boundary before the 2026-12-02 command split; the importer is a declared consumer"
 since = 2026-12-02
+expires = 2027-06-01

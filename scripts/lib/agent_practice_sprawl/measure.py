@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import time
+from collections import defaultdict
+from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.baseline import ID_SEP
@@ -12,9 +14,14 @@ from agent_practice_sprawl.files import (
     matches,
     tracked_files,
 )
-from agent_practice_sprawl.functions import MODULE_SCOPE, function_id
+from agent_practice_sprawl.functions import MODULE_SCOPE, function_id, function_ids
 from agent_practice_sprawl.graph import EDGE_IMPORTERS
-from agent_practice_sprawl.lines import count_lines, large_files, module_lines
+from agent_practice_sprawl.lines import (
+    count_lines,
+    large_files,
+    module_lines,
+    module_of,
+)
 from agent_practice_sprawl.records import Measurement
 from agent_practice_sprawl.smells_combine import (
     COMBINED,
@@ -111,6 +118,8 @@ def measure(
         runtimes={**runtimes, "lines": lines_s},
         full_only=[s.name for s in selected if s.cost == "full"],
         smell_fixes={smell.id: smell.fix for smell in cat.values()},
+        function_metrics=_function_metrics(shared),
+        module_source_exts=_module_exts(cfg, shared.files),
     )
 
 
@@ -119,6 +128,22 @@ def _smell_places(shared: SharedInputs) -> list[str]:
     places = {f"{p}{ID_SEP}{MODULE_SCOPE}" for p in [*shared.files, *shared.test_files]}
     places.update(function_id(metric) for metric in shared.functions or [])
     return sorted(places)
+
+
+def _function_metrics(shared: SharedInputs) -> dict[str, tuple[int, int]]:
+    return {
+        ident: (fm.ccn, fm.nloc) for ident, fm in function_ids(shared.functions or [])
+    }
+
+
+def _module_exts(cfg: Config, files: Sequence[str]) -> dict[str, list[str]]:
+    by_mod: dict[str, set[str]] = defaultdict(set)
+    for path in files:
+        if matches(path, (*cfg.generated, *cfg.vendor)):
+            continue
+        if suffix := PurePosixPath(path).suffix.lower():
+            by_mod[module_of(cfg, path)].add(suffix)
+    return {name: sorted(suffixes) for name, suffixes in by_mod.items()}
 
 
 def measurement_to_json(m: Measurement) -> dict[str, object]:

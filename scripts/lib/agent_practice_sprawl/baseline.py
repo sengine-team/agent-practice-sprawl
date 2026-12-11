@@ -35,6 +35,7 @@ class Entry:
     value: int
     reason: str | None = None
     accepted: str | None = None
+    expires: str | None = None
 
 
 @dataclass(frozen=True)
@@ -78,16 +79,28 @@ def _optional_str(raw: dict[str, object], key: str, where: str) -> str | None:
     return value
 
 
+def _iso_date(value: str, where: str, label: str) -> str:
+    try:  # fromisoformat alone also takes forms such as 20261123
+        datetime.date.fromisoformat(value if ISO_DATE.fullmatch(value) else "")
+    except ValueError as error:
+        raise BaselineError(f"{where}: {label} {value!r} is not YYYY-MM-DD") from error
+    return value
+
+
 def _entry(raw: object, where: str) -> Entry:
     if not is_object(raw):
         raise BaselineError(f"{where}: entry must be an object")
     value = raw.get("value")
     if isinstance(value, bool) or not isinstance(value, int):
         raise BaselineError(f"{where}: value must be an integer")
+    expires = _optional_str(raw, "expires", where)
+    if expires is not None:
+        expires = _iso_date(expires, where, "expires")
     return Entry(
         value=value,
         reason=_optional_str(raw, "reason", where),
         accepted=_optional_str(raw, "accepted", where),
+        expires=expires,
     )
 
 
@@ -103,12 +116,7 @@ def _seen(raw: object, where: str) -> Seen:
         raise BaselineError(
             f"{where}: first_seen needs a date string and an integer value"
         )
-    try:  # fromisoformat alone also takes forms such as 20261123
-        datetime.date.fromisoformat(date if ISO_DATE.fullmatch(date) else "")
-    except ValueError as error:
-        message = f"{where}: first_seen date {date!r} is not YYYY-MM-DD"
-        raise BaselineError(message) from error
-    return Seen(date=date, value=value)
+    return Seen(date=_iso_date(date, where, "first_seen date"), value=value)
 
 
 def _first_seen(raw: object) -> dict[str, dict[str, Seen]]:
@@ -168,6 +176,8 @@ def baseline_text(b: Baseline) -> str:
                 fields["reason"] = entry.reason
             if entry.accepted is not None:
                 fields["accepted"] = entry.accepted
+            if entry.expires is not None:
+                fields["expires"] = entry.expires
             out[ident] = fields
         sections[name] = out
     data: dict[str, object] = {

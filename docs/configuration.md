@@ -2,7 +2,7 @@
 kind: reference
 status: active
 created: 2026-11-28
-last_verified: 2026-12-09
+last_verified: 2026-12-11
 ---
 
 # Configure Agent Practice Sprawl
@@ -24,7 +24,7 @@ there, because it would replace your limits.
 - [Choose files and modules](#init-can-measure-part-of-a-monorepo)
 - [Define module charters](#module-charters-say-what-each-module-is-for)
 - [Set import rules](#a-charter-can-say-what-a-module-may-import) and [record dated edge exceptions](#a-crossing-import-can-be-a-dated-exception)
-- [Set budgets](#module-budgets-and-ceilings), [set the plan limits](#plans-which-files-are-plans-and-how-many-new-modules-they-may-add), [choose the comparison branch](#choose-the-comparison-branch), and [run performance checks](#performance-budgets)
+- [Set budgets](#module-budgets-and-ceilings), [enforce anti-auto-growth guardrails and hard ceilings](#anti-auto-growth-guardrails-and-hard-ceilings), [set the plan limits](#plans-which-files-are-plans-and-how-many-new-modules-they-may-add), [choose the comparison branch](#choose-the-comparison-branch), and [run performance checks](#performance-budgets)
 - [Maintain the baseline](#the-baseline-only-drops-unless-someone-accepts-a-regression) and [follow moved files](#moved-files-keep-their-findings)
 
 See the [check reference](checks.md) for findings, severities, measurement tools, and
@@ -161,20 +161,25 @@ and now cross the new boundary.
 edge = "app.core -> app.perf : src/app/perf_config.py"
 reason = "config reads the perf budgets until the perf module owns them"
 since = 2026-11-24
+expires = 2027-02-22
 ```
 
 - `edge` is the `edges` finding's identity, `<importer module> -> <imported module> : <imported
   path>`, matched exactly. It names no importer file, as the `edges` baseline does not, so
   another file in the importer module that imports the same path is covered too.
-- `reason` needs at least 5 words; `since` is a TOML date. An unknown key, a missing one or a
-  repeated `edge` is a config error.
+- `reason` needs at least 5 words; `since` is a TOML date; `expires` is an ISO `YYYY-MM-DD`
+  date on or after `since`. Existing repos in `observe` mode without `expires` get a migration
+  warning (`exception-expiry`); in `enforce` mode a missing or expired `expires` date fails
+  `check`. An unknown key, a missing required key, an `expires` before `since`, or a repeated
+  `edge` is a config error.
 - The set can only shrink. The `exceptions` section holds each exception under its edge id,
   valued 1, and fails on any exception the baseline does not have yet. A first check never
   seeds it from `agent-practice-sprawl.toml`: it starts empty, so every exception fails until it is accepted.
   Swapping a stale exception for a new edge fails too, since the new edge is a new identity.
-  `agent-practice-sprawl accept exceptions --reason '...'` records every new exception under one reason in one
-  command; each shows as a `config-change`. Removing an exception drops its entry on the next
-  `check` or `update`, so adding it back fails again.
+  `agent-practice-sprawl accept exceptions --reason '...'` accepts a single new exception; for
+  multiple new exceptions list each edge explicitly or pass `--allow-batch <N>` matching the
+  exact count (and a `batch-accept:exceptions=<approver>` grant above `[guardrails] max_batch_accept`).
+  Removing an exception drops its entry on the next `check` or `update`, so adding it back fails again.
 - An exception whose import no longer exists warns as `exception <edge>: stale`, so it gets
   removed. While the import graph did not run, no exception is called stale.
 - `check` prints `INFO exceptions: N dated import exceptions, oldest <date>`.
@@ -325,6 +330,85 @@ The check reads budget raises from Git history, including revisions that used an
 (the latest 200 commits, within 5 s), and an uncommitted raise counts as today. Only modules in
 the current config are judged. If git is missing, slow or shallow, one `redesign-due` warning
 named `history` says the history was not fully read.
+
+## Anti-auto-growth guardrails and hard ceilings
+
+Three anti-auto-growth guardrails plus guaranteed hard fail ceilings stop agents from silently
+growing limits, exceptions or accepted baselines.
+
+### No-weakening gate
+
+In `enforce` mode, `check` compares `agent-practice-sprawl.toml` and `.agent-practice-sprawl/baseline.json`
+against `HEAD`. Any edit that weakens a limit — raising `budget_lines`, raising `cyclomatic_limit`
+or other `[growth]` limits, raising `[guardrails]` or `[hard_limits]` ceilings (including removing
+a stricter per-language hard limit), downgrading `mode = "enforce"` to `"observe"`, lowering a
+section or smell severity, widening a module charter, adding `[[exception]]` or extending an
+expiry date, or adding/raising baseline entries — fails with `FAIL limit-weakening` and a
+deterministic 12-character hex digest of the exact weakening set. Downgrading `mode` from
+`enforce` to `observe` still exits 1 and blocks the Stop hook unless approved.
+
+To approve a legitimate weakening change, humans and overseers use one of two explicit paths
+(neither is defaulted in CI, and any further edit changes the digest and invalidates approval):
+
+- **Human CLI approval:** review the diff and run
+  `agent-practice-sprawl check --no-update --approve-weakening <digest>`.
+- **Managed workflow / overseer grant:** export
+  `AGENT_PRACTICE_SPRAWL_APPROVAL_CONTEXT='limit-weakening:<digest>=<approver-id>'`
+  (or per-item `limit-weakening:<key>=<approver-id>`), scoped with
+  `AGENT_PRACTICE_SPRAWL_APPROVAL_ROOT`.
+
+Approved weakenings remain auditable as `WARN limit-weakening` lines quoting the approver and
+digest.
+
+### `[guardrails]` caps, batch review and mandatory expiry dates
+
+```toml
+[guardrails]
+max_exceptions = 20          # max total [[exception]] entries (default 20)
+max_accepted = 20            # max total accepted baseline regressions outside exceptions (default 20)
+max_batch_accept = 5         # max entries accepted in one command without a batch-accept grant (default 5)
+default_expiry_days = 90     # default lifetime for accept and exceptions --propose (default 90)
+max_expiry_days = 180        # maximum allowed expiry horizon from today (default 180)
+```
+
+- Exceeding `max_exceptions` or `max_accepted` fails `check` (`exception-cap`, `accepted-cap`) and
+  causes `accept` to exit 2.
+- Omitting identities on `accept exceptions` works only for a single new exception unless
+  `--allow-batch <N>` matches the exact count. Accepting more than `max_batch_accept` entries at
+  once requires `AGENT_PRACTICE_SPRAWL_APPROVAL_CONTEXT='batch-accept:<section>=<approver-id>'`.
+- Every `[[exception]]` and every accepted baseline regression (outside `exceptions`, which uses
+  `[[exception]].expires`) needs an ISO `YYYY-MM-DD` `expires` date within `max_expiry_days`.
+  `accept` accepts `--expires YYYY-MM-DD` (defaulting to `today + default_expiry_days`) and
+  `exceptions --propose` prints `expires = YYYY-MM-DD`. Missing expiry dates warn in `observe`
+  mode for backward compatibility and fail with a migration error in `enforce` mode. Expired
+  entries fail `check` (`exception-expiry`, `accepted-expiry`).
+
+### Guaranteed hard fail ceilings (`[hard_limits]`)
+
+`[hard_limits]` sets absolute ceilings that neither `accept`, `[[exception]]`, `budget_lines`,
+`ceiling_signoff`, nor `[sections]` can bypass (`[sections.hard-limit]` is a config error).
+
+```toml
+[hard_limits]
+hard_max_cyclomatic = 30       # default 30
+hard_max_function_lines = 200  # default 200
+hard_max_module_lines = 2500   # default 2500 (source lines)
+hard_max_exceptions = 10       # default 10
+
+[hard_limits.languages.python]
+hard_max_cyclomatic = 25
+hard_max_function_lines = 150
+hard_max_module_lines = 2000
+```
+
+Per-language tables under `[hard_limits.languages.<lang>]` (`python`, `rust`, `typescript`,
+`javascript`, `bash`, `c`, `cpp`, `go`, etc.; aliases like `py`, `rs`, `ts`, `sh`, `shell`
+normalize to canonical names) override `hard_max_cyclomatic`, `hard_max_function_lines` and
+`hard_max_module_lines` for matching files and modules, falling back to `[hard_limits]` defaults.
+Exceeding any hard ceiling always emits `FAIL hard-limit` (blocking in `enforce` mode), and
+`accept` refuses to record any function or exception above its hard ceiling. Raising `[hard_limits]`
+or `[hard_limits.languages.*]` (or removing a stricter language override) is blocked by the
+no-weakening gate unless explicitly approved.
 
 ## Plans: which files are plans and how many new modules they may add
 

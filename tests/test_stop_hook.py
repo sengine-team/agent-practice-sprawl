@@ -139,7 +139,7 @@ def test_unchanged_tree_and_approval_context_skip_second_run(
 
 
 def test_observe_prints_system_message_never_blocks(repo: Path, tmp_path: Path) -> None:
-    set_functions(tmp_path, big=40)
+    set_functions(tmp_path, big=20)
     code, out = run(repo)
     assert code == 0
     assert out is not None
@@ -199,7 +199,7 @@ def test_block_reason_lists_fails_only_with_warn_count(
     repo: Path, tmp_path: Path
 ) -> None:
     enforce(repo)
-    set_functions(tmp_path, big=40)
+    set_functions(tmp_path, big=20)
     (repo / "agent-practice-sprawl.toml").write_text(
         (repo / "agent-practice-sprawl.toml").read_text(encoding="utf-8")
         + "\n# edited\n"

@@ -24,6 +24,7 @@ cat >> agent-practice-sprawl.toml <<'TOML'
 edge = "client -> core : core/value.py"
 reason = "Keep the old client working during migration"
 since = 2026-12-11
+expires = 2027-03-11
 TOML
 ```
 
@@ -50,4 +51,4 @@ cp "$base" "$proof/updated.json"
 
 ## Gotchas
 
-Omitting the identity from `accept exceptions` accepts every new exception under one reason. Review the whole set first and give a reason of at least five words. An accepted exception can still draw a stale-import warning.
+Omitting the identity from `accept exceptions` works only for a single new exception unless `--allow-batch <N>` confirms the exact reviewed count; batches above `[guardrails] max_batch_accept` also require a `batch-accept:exceptions=<approver>` grant. Always give a reason of at least five words and a valid `expires` date (`YYYY-MM-DD`). In enforce mode, an uncommitted exception addition or baseline accept also triggers `limit-weakening` until explicitly approved. An accepted exception can still draw a stale-import warning.

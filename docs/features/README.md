@@ -12,10 +12,12 @@ Follow the [verification skill](../../.agents/skills/verify-app/SKILL.md) to run
 | --- | --- | --- | --- |
 | [Repository checks](repository-check.md) | Initialize a repository and identify a regression. | human, llm | cli |
 | [Import exceptions](import-exceptions.md) | Accept a dated exception and tighten the baseline after removing it. | human, llm | cli |
+| [Anti-auto-growth guardrails](anti-auto-growth.md) | Block unapproved weakening, enforce caps and expiry dates, and verify un-overridable hard ceilings. | human, llm | cli |
 | [Stop reports](stop-report.md) | Read the host response and the stored finding. | llm | hook |
+| [Unified installer](unified-install.md) | Preview CLI, staged plugin, and host-selection plans with `./install.sh --dry-run`. | human, llm | cli |
 
 ## Coverage
 
-Partial. The live checks cover the five operations above. The [usage guide](../usage.md) also covers measurement, plan and ADR linting, grammar downloads, performance budgets, portfolio scans, library searches, shell scans, document inventory and rule generation. Exception proposals, additional check modes, plugin skills, the generated-file guard and other host integrations are outside this proof.
+Partial. The live checks cover the ten sub-features across the five feature docs above. The [usage guide](../usage.md) also covers measurement, plan and ADR linting, grammar downloads, performance budgets, portfolio scans, library searches, shell scans, document inventory and rule generation. Exception proposals, plugin skills, the generated-file guard and live host installation are outside this proof.
 
 Real deployment, publishing and destructive operations are Unrun (destructive/external side-effect).

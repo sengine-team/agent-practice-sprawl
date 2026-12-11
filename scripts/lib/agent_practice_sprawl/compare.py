@@ -287,6 +287,8 @@ def accept(
     identity: str | Sequence[str] | None,
     reason: str,
     today: date,
+    *,
+    expires: date | None = None,
 ) -> Baseline:
     """Record measured values for one or more identities with a reason and a date.
 
@@ -320,9 +322,13 @@ def accept(
     if _normal(reason) in used:
         raise AcceptError("the reason must differ from every reason in the baseline")
     sections = _copy(b)
+    exp_text = None if expires is None else expires.isoformat()
     for ident in idents:
         sections.setdefault(section, {})[ident] = Entry(
-            value=measured[ident], reason=reason.strip(), accepted=today.isoformat()
+            value=measured[ident],
+            reason=reason.strip(),
+            accepted=today.isoformat(),
+            expires=exp_text,
         )
     return replace(b, sections=sections)
 

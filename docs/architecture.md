@@ -56,6 +56,7 @@ The library is split into modules by responsibility. The `[[module]]` entries in
 | Plans, decision records, moves and init | `agent_practice_sprawl.plans`, `.adrs`, `.moves`, `.init` | `planlint.py`, `adrlint.py`, `moves.py`, `renames.py`, `proposal.py`, `scaffold.py`, `testmodules.py` | Lints plans and ADRs, traces file renames, and proposes the first config for `init`, including one `tests.<module>` per source module. |
 | Diff size | `agent_practice_sprawl.diffsize` | `diffsize.py`, `since_pass.py` | Measures the branch diff and the change since the Stop hook's last pass. |
 | Budget guard | `agent_practice_sprawl.budget_guard` | `budget_guard/` | Limits how far and how often a module budget may rise. |
+| Anti-auto-growth guardrails | `agent_practice_sprawl.guardrails` | `guardrails/` | Enforces the no-weakening gate against `HEAD`, exception and acceptance caps, batch review, mandatory expiry dates and un-overridable hard fail ceilings. |
 | Reuse and licenses | `agent_practice_sprawl.reuse` | `reuse/` | Flags hand-written standard-library work and checks dependency licenses, with no network calls. |
 | Library search | `agent_practice_sprawl.library_search` | `library_search/` | Searches package registries. It is the only package whose charter allows network calls. |
 | Portfolio | `agent_practice_sprawl.portfolio`, `.portfolio_tools`, `.portfolio_reuse`, `.portfolio_deps` | `portfolio/` | Scans many repositories weekly for copies between them and known vulnerabilities. |

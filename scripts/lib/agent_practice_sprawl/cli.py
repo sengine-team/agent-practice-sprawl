@@ -51,6 +51,18 @@ from agent_practice_sprawl.files import TEST_GLOBS, listed_files, matches
 from agent_practice_sprawl.findings import judged_sections, sort_key
 from agent_practice_sprawl.gitcalls import Deadline
 from agent_practice_sprawl.graph import GRAPH_RULE, python_packages
+from agent_practice_sprawl.guardrails import (
+    AcceptCheck,
+    GuardrailContext,
+    GuardrailError,
+    guardrail_findings,
+    parse_approval_grants,
+    prepare_accept,
+    resolve_expiry,
+)
+from agent_practice_sprawl.guardrails import (
+    add_arguments as add_guardrail_arguments,
+)
 from agent_practice_sprawl.library_search import search_command as search
 from agent_practice_sprawl.lines import count_lines
 from agent_practice_sprawl.measure import measure, measurement_to_json
@@ -215,6 +227,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "--propose", action="store_true", help="print one for each new crossing import"
     )
     exc.add_argument("--reason", default=UNREVIEWED, help="the reason to print")
+    add_guardrail_arguments(check, acc, exc)
     meas = sub.add_parser("measure", parents=[common], help="print a measurement")
     meas.add_argument("--json", action="store_true", help="the only format")
     portfolio.add_arguments(sub.add_parser("portfolio", help=portfolio.HELP))
@@ -363,22 +376,7 @@ def approval_context_for(root: Path) -> str:
 
 
 def _approval_context(root: Path) -> dict[str, str]:
-    grants: dict[str, str] = {}
-    for line in approval_context_for(root).splitlines():
-        scope, separator, overseer = line.rpartition("=")
-        kind, _, target = scope.partition(":")
-        valid_scope = bool(separator and target.strip()) and kind in {
-            "plan-budget",
-            "redesign",
-        }
-        valid_id = overseer.split() == [overseer] and ":" not in overseer
-        if not valid_scope or not valid_id or scope in grants:
-            raise CliError(
-                f"{APPROVAL_CONTEXT_ENV} needs one unique plan-budget:<plan-path>=<id> "
-                "or redesign:<module>=<id> grant per line"
-            )
-        grants[scope] = overseer
-    return grants
+    return parse_approval_grants(approval_context_for(root))
 
 
 def _check(args: argparse.Namespace) -> int:
@@ -399,8 +397,21 @@ def _check(args: argparse.Namespace) -> int:
     judged = [*compare(m, prepared, cfg), *seeded, *edge_findings(m)]
     judged += rules.native_rule_findings(m)
     judged.sort(key=sort_key)
+    guard = guardrail_findings(
+        GuardrailContext(
+            root,
+            cfg,
+            loaded,
+            prepared,
+            datetime.date.today(),
+            m,
+            grants,
+            args.approve_weakening,
+        )
+    )
     changes = [
         *config_changes(root),
+        *guard.findings,
         *plans,
         *adr_findings(root, cfg),
         *diff,
@@ -409,13 +420,16 @@ def _check(args: argparse.Namespace) -> int:
     findings = with_fixes([*judged, *changes], m.smell_fixes)
     if not args.no_update:
         _save_improved(root, loaded, prepared, m, normalized=normalized)
+    effective_mode = "enforce" if guard.force_enforce else cfg.mode
     if args.format == "json":
         sys.stdout.write(render_json(findings, m) + "\n")
     else:
-        sys.stdout.write(render_text(findings, cfg.mode, info_notes(m)) + "\n")
+        sys.stdout.write(render_text(findings, effective_mode, info_notes(m)) + "\n")
         if args.verbose:
             sys.stdout.write(render_runtimes(m) + "\n")
-    blocking = cfg.mode == "enforce" and any(f.severity == "fail" for f in findings)
+    blocking = effective_mode == "enforce" and any(
+        f.severity == "fail" for f in findings
+    )
     missing = _strict_missing(m) if args.strict else ""
     if missing:
         sys.stderr.write(f"strict: sources unavailable: {missing}\n")
@@ -445,6 +459,7 @@ def _update(args: argparse.Namespace) -> int:
 
 def _accept(args: argparse.Namespace) -> int:
     root = _root(args)
+    grants = _approval_context(root)
     cfg = _load(root)
     # Full run: the section may belong to a source that only runs with --full.
     loaded = load_baseline(root)
@@ -458,21 +473,31 @@ def _accept(args: argparse.Namespace) -> int:
             "agent-practice-sprawl check --no-update. See the Sprawl checkout's "
             "docs/configuration.md#module-budgets-and-ceilings"
         )
+    if section == "hard-limit":
+        raise GuardrailError(
+            "hard-limit findings are un-overridable ceilings and cannot be accepted"
+        )
     if not identities and section != EXCEPTION_SECTION:
         raise CliError(f"accept {section} needs an identity")
-    if section == PERF_SECTION:
-        m = perf_measurement(root, cfg, identities)
-    else:
-        m = measure(root, cfg, full=True, baseline=loaded)
+    m = (
+        perf_measurement(root, cfg, identities)
+        if section == PERF_SECTION
+        else measure(root, cfg, full=True, baseline=loaded)
+    )
     today = datetime.date.today()
-    new = accept(loaded, m, section, identities or None, args.reason, today)
+    req = AcceptCheck(section, identities, (), args.allow_batch, args.expires, today)
+    expires = prepare_accept(cfg, loaded, m, req, grants)
+    new = accept(
+        loaded, m, section, identities or None, args.reason, today, expires=expires
+    )
     _save_partial(root, new)
     before = loaded.sections.get(section, {})
     for ident, entry in sorted(new.sections[section].items()):
         if before.get(ident) != entry:
+            exp = f"expires {entry.expires}, " if entry.expires else ""
             sys.stdout.write(
                 f"accepted {section} {ident}: value {entry.value}, "
-                f"{entry.accepted}, reason: {entry.reason}\n"
+                f"{entry.accepted}, {exp}reason: {entry.reason}\n"
             )
     return EXIT_OK
 
@@ -522,7 +547,10 @@ def _exceptions(args: argparse.Namespace) -> int:
     reason: str = args.reason
     if not propose:
         for item in cfg.exceptions:
-            sys.stdout.write(f"{item.since.isoformat()} {item.edge}: {item.reason}\n")
+            exp = f" (expires {item.expires.isoformat()})" if item.expires else ""
+            sys.stdout.write(
+                f"{item.since.isoformat()}{exp} {item.edge}: {item.reason}\n"
+            )
         return EXIT_OK
     loaded = load_baseline(root)
     m = measure(root, cfg, baseline=loaded)
@@ -531,7 +559,9 @@ def _exceptions(args: argparse.Namespace) -> int:
         raise CliError(f"the import graph did not run: {why}")
     prepared, _seeded, _normalized = _prepared(root, loaded, m, cfg)
     new = sorted(f.identity for f in compare(m, prepared, cfg) if f.kind == "edges")
-    sys.stdout.write(proposed(new, reason, datetime.date.today()))
+    today = datetime.date.today()
+    expires = resolve_expiry(cfg, today, args.expires)
+    sys.stdout.write(proposed(new, reason, today, expires))
     return EXIT_OK
 
 
@@ -684,6 +714,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         ConfigError,
         AcceptError,
         BaselineError,
+        GuardrailError,
         subprocess.CalledProcessError,
         OSError,
     ) as error:

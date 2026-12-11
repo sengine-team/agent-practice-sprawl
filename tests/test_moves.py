@@ -578,8 +578,10 @@ def test_partial_accept_keeps_the_origin_of_older_identities(
     git(root, "add", "--", str(BASELINE_PATH))
     if committed:
         git(root, "commit", "-qm", "accept clone")
-
-    assert _failures(root, capsys) == []
+        assert _failures(root, capsys) == []
+    else:
+        fails = _failures(root, capsys)
+        assert [f for f in fails if not f.startswith("FAIL limit-weakening ")] == []
     assert load_baseline(root).identity_origin == origin
 
 

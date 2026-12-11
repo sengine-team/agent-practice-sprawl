@@ -1,6 +1,6 @@
 ---
 name: verify-app
-description: Verify Sprawl initialization, regression reporting, import exceptions, baseline updates and the Stop hook in a disposable Git repository.
+description: Verify Sprawl initialization, regression reporting, import exceptions, anti-auto-growth guardrails, hard ceilings, the Stop hook and unified install.sh dry-run plans in a disposable Git repository.
 ---
 
 # Verify Agent Practice Sprawl
@@ -42,6 +42,8 @@ git commit -qm fixture
 2. Add the sample entry from [Import exceptions](../../../docs/features/import-exceptions.md). Run `feat.check-regression` while the exception awaits acceptance.
 3. Run `feat.stop-report` in [Stop reports](../../../docs/features/stop-report.md) on that same tree.
 4. Return to Import exceptions for `feat.accept-exception` and `feat.tighten-baseline`.
+5. Run `feat.no-weakening-gate`, `feat.caps-and-expiry` and `feat.hard-limits` in [Anti-auto-growth guardrails](../../../docs/features/anti-auto-growth.md).
+6. From `$checkout`, run `feat.install-dry-run` and `feat.install-host-select` in [Unified installer](../../../docs/features/unified-install.md).
 
 ## Evidence
 
@@ -71,4 +73,6 @@ Source paths below are relative to the checkout.
 | --- | --- |
 | docs/features/repository-check.md | scripts/lib/agent_practice_sprawl/cli.py, scripts/lib/agent_practice_sprawl/scaffold.py, scripts/lib/agent_practice_sprawl/compare.py, scripts/lib/agent_practice_sprawl/report.py |
 | docs/features/import-exceptions.md | scripts/lib/agent_practice_sprawl/cli.py, scripts/lib/agent_practice_sprawl/exceptions.py, scripts/lib/agent_practice_sprawl/compare.py, scripts/lib/agent_practice_sprawl/baseline.py |
+| docs/features/anti-auto-growth.md | scripts/lib/agent_practice_sprawl/guardrails/__init__.py, scripts/lib/agent_practice_sprawl/guardrails/weakening.py, scripts/lib/agent_practice_sprawl/guardrails/config_diff.py, scripts/lib/agent_practice_sprawl/guardrails/limits.py, scripts/lib/agent_practice_sprawl/guardrails/hard_limits.py, scripts/lib/agent_practice_sprawl/config.py |
 | docs/features/stop-report.md | hooks/hooks.json, hooks/common/stop_hook.py, scripts/lib/agent_practice_sprawl/hook.py |
+| docs/features/unified-install.md | install.sh, scripts/install_args.sh, scripts/install_select.sh, scripts/install_plan.sh, scripts/install_cli.sh, scripts/install_stage.sh, scripts/install_hosts.sh |

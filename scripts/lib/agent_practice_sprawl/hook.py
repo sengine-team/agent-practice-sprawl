@@ -438,7 +438,7 @@ def handle(event: Mapping[str, object], host: str, now: float) -> tuple[int, str
         return EXIT_OK, _json({"systemMessage": message})
     parsed = _findings(ran)
     cfg, parsed = _config_for(root, parsed)
-    mode = cfg.mode if cfg else "observe"
+    mode = _effective_mode(cfg, parsed)
     if isinstance(parsed, str):
         _append_report(folder, {**record, "result": "error", "error": parsed})
         message = f"agent-practice-sprawl: check failed ({runner}, {parsed}). See {log}"
@@ -464,6 +464,17 @@ def handle(event: Mapping[str, object], host: str, now: float) -> tuple[int, str
         },
     )
     return EXIT_OK, out
+
+
+def _effective_mode(cfg: Config | None, parsed: list[Finding] | str) -> str:
+    if isinstance(parsed, list) and any(
+        f.kind == "limit-weakening"
+        and f.identity == "growth.mode"
+        and f.severity == "fail"
+        for f in parsed
+    ):
+        return "enforce"
+    return cfg.mode if cfg else "observe"
 
 
 def _config_for(

@@ -1,0 +1,455 @@
+"""Tests for the no-weakening gate and deterministic approval mechanism."""
+
+from __future__ import annotations
+
+import datetime
+import json
+import subprocess
+from typing import TYPE_CHECKING
+
+import pytest
+from agent_practice_sprawl.baseline import Baseline, Entry, save_baseline
+from agent_practice_sprawl.cli import main
+from agent_practice_sprawl.config import load_config
+from agent_practice_sprawl.guardrails import (
+    GuardrailError,
+    detect_weakenings,
+    parse_approval_grants,
+    weakening_digest,
+)
+from agent_practice_sprawl.guardrails.weakening import weakening_findings
+from agent_practice_sprawl.names import APPROVAL_CONTEXT_ENV, APPROVAL_ROOT_ENV
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+type GitRepo = Callable[[dict[str, str]], Path]
+
+BASE_TOML = """[growth]
+mode = "enforce"
+cyclomatic_limit = 15
+dup_min_lines = 8
+warn_lines = 800
+
+[guardrails]
+max_exceptions = 5
+max_accepted = 5
+
+[hard_limits]
+hard_max_cyclomatic = 30
+hard_max_function_lines = 200
+hard_max_module_lines = 2500
+hard_max_exceptions = 10
+
+[hard_limits.languages.python]
+hard_max_cyclomatic = 25
+
+[hygiene]
+require_files = ["AGENTS.md"]
+pytest_timeout = true
+
+[[module]]
+name = "core"
+paths = ["src/**"]
+budget_lines = 100
+reason = "initial charter"
+owns = "Core logic"
+capabilities = []
+consumers = []
+"""
+
+
+def _git(root: Path, *args: str) -> None:
+    subprocess.run(["git", *args], cwd=root, check=True, capture_output=True)
+
+
+def _setup_repo(git_repo: GitRepo, toml: str = BASE_TOML) -> Path:
+    root = git_repo(
+        {
+            "AGENTS.md": "# a\n",
+            "src/__init__.py": "",
+            "src/a.py": "x = 1\n",
+            "agent-practice-sprawl.toml": toml,
+        }
+    )
+    save_baseline(
+        root,
+        Baseline(
+            sections={
+                "functions": {
+                    "src/a.py::f": Entry(
+                        16, "legacy parser kept for now", "2026-12-01", "2027-03-01"
+                    )
+                },
+                "clones": {},
+                "edges": {},
+                "exceptions": {},
+            }
+        ),
+    )
+    _git(root, "add", "-A")
+    _git(root, "commit", "-qm", "baseline")
+    return root
+
+
+def _stub_tools(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in (
+        "LIZARD",
+        "JSCPD",
+        "GRIMP",
+        "DEPCRUISE",
+        "RUFF",
+        "PYDOCLINT",
+        "COMPLEXIPY",
+    ):
+        monkeypatch.setenv(f"AGENT_PRACTICE_SPRAWL_{name}", "/nonexistent")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_ASTGREP", "true")
+    monkeypatch.delenv(APPROVAL_CONTEXT_ENV, raising=False)
+    monkeypatch.delenv(APPROVAL_ROOT_ENV, raising=False)
+
+
+def test_clean_tree_reports_no_weakenings(git_repo: GitRepo) -> None:
+    root = _setup_repo(git_repo)
+    report = detect_weakenings(root, load_config(root), Baseline(sections={}))
+    assert report.items == ()
+    assert report.digest == ""
+    assert report.mode_downgraded is False
+
+
+def test_strengthening_changes_are_not_weakenings(git_repo: GitRepo) -> None:
+    root = _setup_repo(git_repo)
+    tightened = (
+        BASE_TOML.replace("budget_lines = 100", "budget_lines = 80")
+        .replace("cyclomatic_limit = 15", "cyclomatic_limit = 12")
+        .replace("max_exceptions = 5", "max_exceptions = 3")
+        .replace("hard_max_cyclomatic = 25", "hard_max_cyclomatic = 20")
+    )
+    (root / "agent-practice-sprawl.toml").write_text(tightened, encoding="utf-8")
+    save_baseline(
+        root,
+        Baseline(
+            sections={
+                "functions": {
+                    "src/a.py::f": Entry(
+                        14, "legacy parser kept for now", "2026-12-01", "2027-02-01"
+                    )
+                },
+                "clones": {},
+                "edges": {},
+                "exceptions": {},
+            }
+        ),
+    )
+    report = detect_weakenings(root, load_config(root), Baseline(sections={}))
+    assert report.items == ()
+
+
+@pytest.mark.parametrize(
+    ("mutator", "expected_id"),
+    [
+        (
+            lambda t: t.replace("budget_lines = 100", "budget_lines = 150"),
+            "module.core.budget_lines",
+        ),
+        (
+            lambda t: t.replace("cyclomatic_limit = 15", "cyclomatic_limit = 20"),
+            "growth.cyclomatic_limit",
+        ),
+        (
+            lambda t: t.replace("dup_min_lines = 8", "dup_min_lines = 12"),
+            "growth.dup_min_lines",
+        ),
+        (
+            lambda t: t.replace("max_exceptions = 5", "max_exceptions = 8"),
+            "guardrails.max_exceptions",
+        ),
+        (
+            lambda t: t.replace("hard_max_cyclomatic = 30", "hard_max_cyclomatic = 35"),
+            "hard_limits.hard_max_cyclomatic",
+        ),
+        (
+            lambda t: t.replace("hard_max_cyclomatic = 25", "hard_max_cyclomatic = 28"),
+            "hard_limits.languages.python.hard_max_cyclomatic",
+        ),
+        (
+            lambda t: t.replace(
+                "[hard_limits.languages.python]\nhard_max_cyclomatic = 25\n", ""
+            ),
+            "hard_limits.languages.python.hard_max_cyclomatic",
+        ),
+        (
+            lambda t: t.replace("pytest_timeout = true", "pytest_timeout = false"),
+            "hygiene.pytest_timeout",
+        ),
+        (
+            lambda t: t.replace("capabilities = []", 'capabilities = ["network"]'),
+            "module.core.capabilities",
+        ),
+        (
+            lambda t: (
+                t
+                + '\n[[exception]]\nedge = "a -> b : b.py"\nreason = "temporary migration edge kept briefly"\nsince = 2026-12-11\nexpires = 2027-03-01\n'
+            ),
+            "exception.a -> b : b.py",
+        ),
+    ],
+)
+def test_config_weakenings_are_detected_and_fail_in_enforce_mode(
+    git_repo: GitRepo, mutator: Callable[[str], str], expected_id: str
+) -> None:
+    root = _setup_repo(git_repo)
+    (root / "agent-practice-sprawl.toml").write_text(
+        mutator(BASE_TOML), encoding="utf-8"
+    )
+    cfg = load_config(root)
+    report = detect_weakenings(root, cfg, Baseline(sections={}))
+    assert expected_id in {w.identity for w in report.items}
+    findings, force_enforce = weakening_findings(report, cfg.mode, {})
+    assert not force_enforce
+    matching = [f for f in findings if f.identity == expected_id]
+    assert len(matching) == 1
+    assert matching[0].severity == "fail"
+    assert report.digest in matching[0].detail
+
+
+def test_mode_downgrade_from_enforce_to_observe_still_blocks_cli(
+    git_repo: GitRepo,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _stub_tools(tmp_path, monkeypatch)
+    root = _setup_repo(git_repo)
+    (root / "agent-practice-sprawl.toml").write_text(
+        BASE_TOML.replace('mode = "enforce"', 'mode = "observe"'), encoding="utf-8"
+    )
+    code = main(["check", "--root", str(root), "--no-update"])
+    out = capsys.readouterr().out
+    assert code == 1
+    assert "FAIL limit-weakening growth.mode" in out
+    assert "(enforce: blocking)" in out
+
+
+def test_stop_hook_blocks_unapproved_mode_downgrade(
+    git_repo: GitRepo, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from agent_practice_sprawl import hook
+
+    _stub_tools(tmp_path, monkeypatch)
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+    root = _setup_repo(git_repo)
+    marker = root / ".claude" / "agent-practice-sprawl-gate.local"
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    marker.write_text("", encoding="utf-8")
+    (root / ".git" / "info" / "exclude").write_text(
+        ".claude/agent-practice-sprawl-gate.local\n", encoding="utf-8"
+    )
+    (root / "agent-practice-sprawl.toml").write_text(
+        BASE_TOML.replace('mode = "enforce"', 'mode = "observe"'), encoding="utf-8"
+    )
+    code, raw = hook.handle({"cwd": str(root)}, "claude", 1_700_000_000.0)
+    assert code == 0
+    reply = json.loads(raw)
+    assert reply["decision"] == "block"
+    assert "FAIL limit-weakening growth.mode" in reply["reason"]
+
+
+def test_observe_repo_weakening_warns_and_exits_0(
+    git_repo: GitRepo,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _stub_tools(tmp_path, monkeypatch)
+    obs = BASE_TOML.replace('mode = "enforce"', 'mode = "observe"')
+    root = _setup_repo(git_repo, obs)
+    (root / "agent-practice-sprawl.toml").write_text(
+        obs.replace("budget_lines = 100", "budget_lines = 200"), encoding="utf-8"
+    )
+    code = main(["check", "--root", str(root), "--no-update"])
+    out = capsys.readouterr().out
+    assert code == 0
+    assert "WARN limit-weakening module.core.budget_lines" in out
+
+
+def test_baseline_weakening_detects_new_raised_and_extended_expiry(
+    git_repo: GitRepo,
+) -> None:
+    root = _setup_repo(git_repo)
+    weakened = Baseline(
+        sections={
+            "functions": {
+                "src/a.py::f": Entry(
+                    19, "legacy parser kept for now", "2026-12-01", "2027-04-01"
+                ),
+                "src/a.py::g": Entry(
+                    18,
+                    "added another complex function here",
+                    "2026-12-11",
+                    "2027-03-01",
+                ),
+            },
+            "clones": {},
+            "edges": {},
+            "exceptions": {},
+        }
+    )
+    save_baseline(root, weakened)
+    report = detect_weakenings(root, load_config(root), weakened)
+    ids = {w.identity for w in report.items}
+    assert "baseline:functions/src/a.py::f" in ids
+    assert "baseline:functions/src/a.py::f.expires" in ids
+    assert "baseline:functions/src/a.py::g" in ids
+
+
+def test_cli_approve_weakening_requires_exact_digest(
+    git_repo: GitRepo,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _stub_tools(tmp_path, monkeypatch)
+    root = _setup_repo(git_repo)
+    (root / "agent-practice-sprawl.toml").write_text(
+        BASE_TOML.replace("budget_lines = 100", "budget_lines = 150"), encoding="utf-8"
+    )
+    report = detect_weakenings(root, load_config(root), Baseline(sections={}))
+    assert report.digest == weakening_digest(report.items)
+
+    # Wrong digest fails and explains the mismatch.
+    code = main(
+        [
+            "check",
+            "--root",
+            str(root),
+            "--no-update",
+            "--approve-weakening",
+            "000000000000",
+        ]
+    )
+    out = capsys.readouterr().out
+    assert code == 1
+    assert "does not match" in out
+
+    # Exact digest turns FAIL into auditable WARN and exits 0.
+    code = main(
+        [
+            "check",
+            "--root",
+            str(root),
+            "--no-update",
+            "--approve-weakening",
+            report.digest,
+        ]
+    )
+    out = capsys.readouterr().out
+    assert code == 0
+    assert (
+        f"WARN limit-weakening module.core.budget_lines: weakened 100 -> 150 vs HEAD (approved by cli, digest {report.digest})"
+        in out
+    )
+
+    # Further silent edit invalidates the previous digest!
+    (root / "agent-practice-sprawl.toml").write_text(
+        BASE_TOML.replace("budget_lines = 100", "budget_lines = 151"), encoding="utf-8"
+    )
+    code = main(
+        [
+            "check",
+            "--root",
+            str(root),
+            "--no-update",
+            "--approve-weakening",
+            report.digest,
+        ]
+    )
+    out = capsys.readouterr().out
+    assert code == 1
+    assert "FAIL limit-weakening module.core.budget_lines" in out
+
+
+def test_approval_context_grant_and_checkout_scope(
+    git_repo: GitRepo,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _stub_tools(tmp_path, monkeypatch)
+    root = _setup_repo(git_repo)
+    (root / "agent-practice-sprawl.toml").write_text(
+        BASE_TOML.replace("budget_lines = 100", "budget_lines = 150").replace(
+            "cyclomatic_limit = 15", "cyclomatic_limit = 18"
+        ),
+        encoding="utf-8",
+    )
+    # Per-item grant approves only budget_lines; cyclomatic_limit still fails.
+    monkeypatch.setenv(
+        APPROVAL_CONTEXT_ENV, "limit-weakening:module.core.budget_lines=ap-lead"
+    )
+    monkeypatch.setenv(APPROVAL_ROOT_ENV, str(root))
+    code = main(["check", "--root", str(root), "--no-update", "--format", "json"])
+    findings = json.loads(capsys.readouterr().out)["findings"]
+    assert code == 1
+    by_id = {
+        f["identity"]: f["severity"] for f in findings if f["kind"] == "limit-weakening"
+    }
+    assert by_id == {
+        "module.core.budget_lines": "warn",
+        "growth.cyclomatic_limit": "fail",
+    }
+
+    # Exact digest grant approves all items in the scoped checkout.
+    report = detect_weakenings(root, load_config(root), Baseline(sections={}))
+    monkeypatch.setenv(APPROVAL_CONTEXT_ENV, f"limit-weakening:{report.digest}=ap-lead")
+    code = main(["check", "--root", str(root), "--no-update"])
+    out = capsys.readouterr().out
+    assert code == 0
+    assert "approved by ap-lead" in out
+
+    # Wrong APPROVAL_ROOT_ENV revokes the grant.
+    monkeypatch.setenv(APPROVAL_ROOT_ENV, str(tmp_path))
+    code = main(["check", "--root", str(root), "--no-update"])
+    _ = capsys.readouterr()
+    assert code == 1
+
+
+def test_parse_approval_grants_rejects_bad_lines() -> None:
+    grants = parse_approval_grants(
+        "limit-weakening:abc123def456=lead\nbatch-accept:exceptions=lead\n"
+    )
+    assert grants == {
+        "limit-weakening:abc123def456": "lead",
+        "batch-accept:exceptions": "lead",
+    }
+    with pytest.raises(GuardrailError):
+        _ = parse_approval_grants("unknown:scope=lead")
+    with pytest.raises(GuardrailError):
+        _ = parse_approval_grants("limit-weakening:abc=lead\nlimit-weakening:abc=lead")
+    with pytest.raises(GuardrailError):
+        _ = parse_approval_grants("limit-weakening:abc=two words")
+
+
+def test_adding_expires_to_legacy_exception_is_not_a_weakening(
+    git_repo: GitRepo,
+) -> None:
+    legacy = (
+        BASE_TOML
+        + '\n[[exception]]\nedge = "a -> b : b.py"\nreason = "legacy split crossing before migration"\nsince = 2026-12-01\n'
+    )
+    root = _setup_repo(git_repo, legacy)
+    (root / "agent-practice-sprawl.toml").write_text(
+        legacy + "expires = 2027-03-01\n", encoding="utf-8"
+    )
+    report = detect_weakenings(root, load_config(root), Baseline(sections={}))
+    assert report.items == ()
+    # Extending that expiry later IS a weakening.
+    _git(root, "commit", "-qam", "add expires")
+    (root / "agent-practice-sprawl.toml").write_text(
+        legacy + "expires = 2027-05-01\n", encoding="utf-8"
+    )
+    report2 = detect_weakenings(root, load_config(root), Baseline(sections={}))
+    assert [(w.identity, w.before, w.after) for w in report2.items] == [
+        ("exception.a -> b : b.py.expires", "2027-03-01", "2027-05-01")
+    ]
+    assert datetime.date(2027, 5, 1) > datetime.date(2027, 3, 1)

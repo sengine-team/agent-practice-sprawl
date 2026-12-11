@@ -84,7 +84,7 @@ def _reseeded(
         if entry is None:
             result[ident] = Entry(value)
         else:
-            result[ident] = Entry(value, entry.reason, entry.accepted)
+            result[ident] = replace(entry, value=value)
     return result
 
 

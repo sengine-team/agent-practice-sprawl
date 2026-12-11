@@ -38,10 +38,16 @@ def edges(cfg: Config) -> list[str]:
     return [item.edge for item in cfg.exceptions]
 
 
-def proposed(edges: Sequence[str], reason: str, today: datetime.date) -> str:
+def proposed(
+    edges: Sequence[str],
+    reason: str,
+    today: datetime.date,
+    expires: datetime.date | None = None,
+) -> str:
     """``[[exception]]`` TOML for ``edges``, for the accountable overseer to review."""
+    exp = "" if expires is None else f"expires = {expires.isoformat()}\n"
     return "".join(
         f"\n[[exception]]\nedge = {json.dumps(edge)}\n"
-        f"reason = {json.dumps(reason)}\nsince = {today.isoformat()}\n"
+        f"reason = {json.dumps(reason)}\nsince = {today.isoformat()}\n{exp}"
         for edge in edges
     )

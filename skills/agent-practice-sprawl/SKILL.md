@@ -18,10 +18,11 @@ for the decision and a verified expert opinion. Record the delegation, opinion a
 with the change. If the evidence is missing, ask the owner. Spending, production releases,
 destructive actions and external communications still require separate owner approval.
 
-For plan overages and redesign approvals, the calling workflow exports
-`AGENT_PRACTICE_SPRAWL_APPROVAL_CONTEXT` before launching `plan-lint`, `check` or the Stop hook.
-Use one exact grant per line, either `plan-budget:<repo-relative-plan-path>=<overseer-id>` or
-`redesign:<module>=<overseer-id>`. The ID must match the approval line. Leave the variable unset
+For plan overages, redesign approvals, weakening approvals and large batch accepts, the calling workflow exports
+`AGENT_PRACTICE_SPRAWL_APPROVAL_CONTEXT` before launching `plan-lint`, `accept`, `check` or the Stop hook.
+Use one exact grant per line: `plan-budget:<repo-relative-plan-path>=<overseer-id>`,
+`redesign:<module>=<overseer-id>`, `limit-weakening:<digest|key>=<overseer-id>`, or
+`batch-accept:<section>=<overseer-id>`. Leave the variable unset
 in independent sessions. Sprawl uses the supplied grants and never infers authority from the
 checkout, Git author or repository metadata.
 
@@ -266,6 +267,12 @@ Each finding line reads `SEVERITY kind identity: detail`.
 | `plan-approval` | warn | A changed plan has a budget approval line that is new or differs from the merge base, so one committed on the branch counts too (`HEAD` with `--all` or no base branch). A plan renamed on the branch warns on every approval line, since its new name is not at the merge base. The detail quotes it. | Verify the approver's words and authority. |
 | `adr` | fail | A decision record in `docs/adr/` has a bad name or a number another record uses (renumber one, the detail names the next free number), lacks front matter, has a `status` outside `proposed`, `accepted`, `superseded`, `rejected` or a `date` that is not `YYYY-MM-DD`, is `superseded` without a `superseded_by: NNNN` that names an existing record, repeats a front-matter key, or is `rejected` with `paths:` that are not within one `[[rejected]]` entry in `agent-practice-sprawl.toml` (or within the entry named by `rejected: <name>`). | Do what the detail says. |
 | `config-change` | warn | `agent-practice-sprawl.toml` or a baseline entry differs from `HEAD`: a key was added, removed or changed, an entry is new or raised, or a v2 pair's `first_seen` record was removed, dated later or valued higher. A file that is not in `HEAD` yet gives no warning. | Have the accountable overseer review it. Commit `agent-practice-sprawl.toml` and `.agent-practice-sprawl/` after `init`. The Stop hook lists the first 10. |
+| `limit-weakening` | fail in enforce (or on `enforce -> observe` downgrade); warn when approved or in observe | `agent-practice-sprawl.toml` or `.agent-practice-sprawl/baseline.json` weakens a limit, cap, hard limit, charter, exception or baseline entry relative to `HEAD`. | Revert the weakening, or have the human/overseer approve the exact 12-hex digest with `--approve-weakening <digest>` or `AGENT_PRACTICE_SPRAWL_APPROVAL_CONTEXT='limit-weakening:<digest>=<approver>'`. |
+| `exception-cap` | fail | Total `[[exception]]` entries exceed `[guardrails] max_exceptions` (default 20). | Remove stale or temporary exceptions; only raise the cap with explicit overseer approval. |
+| `accepted-cap` | fail | Total accepted baseline regressions (outside `exceptions`) exceed `[guardrails] max_accepted` (default 20). | Fix accepted regressions; only raise the cap with explicit overseer approval. |
+| `exception-expiry` | fail in enforce or when expired/over `max_expiry_days`; warn in observe when missing | An `[[exception]]` is missing `expires = YYYY-MM-DD`, is past `expires`, or exceeds `[guardrails] max_expiry_days` (default 180). | Remove the exception, add a valid `expires` date, or renew with explicit overseer approval. |
+| `accepted-expiry` | fail in enforce or when expired/over `max_expiry_days`; warn in observe when missing | An accepted baseline regression is missing `expires`, is past `expires`, or exceeds `max_expiry_days`. | Fix the regression or re-accept with `--expires YYYY-MM-DD` after overseer approval. |
+| `hard-limit` | fail (un-overridable) | A function, module or exception count exceeds `[hard_limits]` or `[hard_limits.languages.<lang>]` (`hard_max_cyclomatic` 30, `hard_max_function_lines` 200, `hard_max_module_lines` 2500, `hard_max_exceptions` 10). Cannot be accepted or bypassed by `budget_lines` or `[[exception]]`. | Refactor the function, split the module, or remove exceptions so the code falls below the hard ceiling. |
 
 A `[sections.<name>] severity` table in `agent-practice-sprawl.toml` can change a section's severity.
 

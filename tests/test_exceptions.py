@@ -193,15 +193,17 @@ def test_propose_prints_exactly_the_crossing_imports(
     args = ("exceptions", "--propose", "--reason", REASON, "--root", str(split))
     code, out = run(capsys, *args)
     assert code == 0
-    today = datetime.date.today().isoformat()
-    assert out == ENTRY.replace("2026-11-24", today)
+    today = datetime.date.today()
+    exp = (today + datetime.timedelta(days=90)).isoformat()
+    assert out == ENTRY.replace("2026-11-24", today.isoformat()) + f"expires = {exp}\n"
 
 
 def test_a_proposed_exception_passes_once_its_raise_is_accepted(
     split: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    exp = (datetime.date.today() + datetime.timedelta(days=60)).isoformat()
     with (split / "agent-practice-sprawl.toml").open("a", encoding="utf-8") as handle:
-        _ = handle.write(ENTRY)
+        _ = handle.write(ENTRY + f"expires = {exp}\n")
     code, out = run(capsys, "check", "--root", str(split), "--no-update")
     assert code == 1
     assert f"FAIL {SECTION} {SPLIT_EDGE}: {NEW_DETAIL}" in out
@@ -219,10 +221,23 @@ def test_a_proposed_exception_passes_once_its_raise_is_accepted(
     assert out.startswith(f"accepted {SECTION} {SPLIT_EDGE}: value 1, ")
     entry = load_baseline(split).sections[SECTION][SPLIT_EDGE]
     assert (entry.value, entry.reason) == (1, "the split records its crossings")
+    # Uncommitted weakening against HEAD fails in enforce mode until explicitly approved.
     code, out = run(capsys, "check", "--root", str(split), "--no-update")
+    assert code == 1
+    assert f"FAIL limit-weakening exception.{SPLIT_EDGE}" in out
+    digest = out.split("digest ")[1].split(";")[0]
+    code, out = run(
+        capsys,
+        "check",
+        "--root",
+        str(split),
+        "--no-update",
+        "--approve-weakening",
+        digest,
+    )
     assert (code, "FAIL" in out) == (0, False), out
     _, out = run(capsys, "exceptions", "--root", str(split))
-    assert out == f"2026-11-24 {SPLIT_EDGE}: {REASON}\n"
+    assert out == f"2026-11-24 (expires {exp}) {SPLIT_EDGE}: {REASON}\n"
 
 
 def test_accept_without_an_identity_only_takes_exceptions(

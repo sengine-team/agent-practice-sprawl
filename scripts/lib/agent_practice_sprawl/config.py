@@ -46,8 +46,21 @@ TOP_LEVEL_TABLES: Final[frozenset[str]] = frozenset(
         "perf",
         "exception",
         "layers",
+        "guardrails",
+        "hard_limits",
     }
 )
+LANGUAGE_ALIASES: Final = {
+    "py": "python",
+    "rs": "rust",
+    "ts": "typescript",
+    "tsx": "typescript",
+    "js": "javascript",
+    "jsx": "javascript",
+    "sh": "bash",
+    "shell": "bash",
+    "c++": "cpp",
+}
 PLANS_KEYS: Final[frozenset[str]] = frozenset({"globs", "new_modules"})
 DEFAULT_PLAN_GLOBS: Final[tuple[str, ...]] = ("docs/**/plans/*.md",)
 DEFAULT_PLAN_NEW_MODULES: Final = 6
@@ -95,7 +108,7 @@ CHARTERLESS_MODULES: Final[frozenset[str]] = frozenset({"unassigned", "tests"})
 APP_CONSUMER: Final = "app"
 DEFAULT_CYCLOMATIC_LIMIT: Final = 15
 MIN_REASON_WORDS: Final = 5
-EXCEPTION_KEYS: Final = frozenset({"edge", "reason", "since"})
+EXCEPTION_KEYS: Final = frozenset({"edge", "reason", "since", "expires"})
 DEFAULT_WARN_LINES: Final = 800
 DEFAULT_TEST_WARN_LINES: Final = 2000
 DEFAULT_MODULE_WARN_LINES: Final = 2000
@@ -170,11 +183,47 @@ class ImportException:
     """One ``[[exception]]``: a cross-module import kept on purpose (decision 53).
 
     ``edge`` is the ``edges`` id it matches exactly, ``graph.edge_id``.
+    ``expires`` is optional at parse time for observe-mode compatibility and
+    enforced by ``guardrails`` in enforce mode.
     """
 
     edge: str
     reason: str
     since: datetime.date
+    expires: datetime.date | None = None
+
+
+@dataclass(frozen=True)
+class Guardrails:
+    """The ``[guardrails]`` table: caps and expiry lifetimes."""
+
+    max_exceptions: int = 20
+    max_accepted: int = 20
+    max_batch_accept: int = 5
+    default_expiry_days: int = 90
+    max_expiry_days: int = 180
+
+
+@dataclass(frozen=True)
+class LanguageHardLimits:
+    """Per-language overrides under ``[hard_limits.languages.<lang>]``."""
+
+    hard_max_cyclomatic: int | None = None
+    hard_max_function_lines: int | None = None
+    hard_max_module_lines: int | None = None
+
+
+@dataclass(frozen=True)
+class HardLimits:
+    """Absolute un-overridable fail ceilings under ``[hard_limits]``."""
+
+    hard_max_cyclomatic: int = 30
+    hard_max_function_lines: int = 200
+    hard_max_module_lines: int = 2500
+    hard_max_exceptions: int = 10
+    languages: dict[str, LanguageHardLimits] = field(
+        default_factory=dict[str, LanguageHardLimits]
+    )
 
 
 @dataclass(frozen=True)
@@ -242,6 +291,10 @@ class Config:
     """The ``[[exception]]`` entries: edges ids that are not new."""
     layers: tuple[str, ...] = ()
     """``[layers] order``, the top layer first."""
+    guardrails: Guardrails = field(default_factory=Guardrails)
+    """The ``[guardrails]`` caps and expiry settings."""
+    hard_limits: HardLimits = field(default_factory=HardLimits)
+    """The ``[hard_limits]`` absolute ceilings and per-language overrides."""
 
 
 Table = dict[str, object]
@@ -519,6 +572,8 @@ def _sections(raw: object) -> dict[str, Severity]:
     result: dict[str, Severity] = {}
     for name, value in _table(raw, "[sections]").items():
         where = f"[sections.{name}]"
+        if name == "hard-limit":
+            raise ConfigError(f"{where}: hard-limit cannot be overridden")
         if name.startswith(SMELL_SECTION_PREFIX) and name.endswith(FULL_SECTION_SUFFIX):
             base = name.removesuffix(FULL_SECTION_SUFFIX)
             raise ConfigError(
@@ -563,37 +618,97 @@ def _smells(raw: object) -> dict[str, SmellOverride]:
     return result
 
 
+def _check_keys(table: Table, allowed: set[str] | frozenset[str], where: str) -> None:
+    if unknown := sorted(set(table) - allowed):
+        raise ConfigError(f"{where}: unknown key {', '.join(unknown)}")
+
+
 def _graph(raw: object) -> Table:
     table = _table(raw, "[graph]")
-    unknown = sorted(set(table) - GRAPH_KEYS)
-    if unknown:
-        raise ConfigError(f"[graph]: unknown key {', '.join(unknown)}")
+    _check_keys(table, GRAPH_KEYS, "[graph]")
     return table
 
 
 def _plans(raw: object) -> tuple[tuple[str, ...], int]:
     """The ``[plans]`` globs and new-modules limit."""
     table = _table(raw, "[plans]")
-    unknown = sorted(set(table) - PLANS_KEYS)
-    if unknown:
-        raise ConfigError(f"[plans]: unknown key {', '.join(unknown)}")
-    limit = table.get("new_modules", DEFAULT_PLAN_NEW_MODULES)
-    if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
-        raise ConfigError("[plans]: new_modules must be a whole number, 0 or more")
+    _check_keys(table, PLANS_KEYS, "[plans]")
+    limit = _bound_int(table, "new_modules", "[plans]", DEFAULT_PLAN_NEW_MODULES)
     return _strs(table, "globs", "[plans]", DEFAULT_PLAN_GLOBS), limit
 
 
 def _architecture(raw: object) -> Architecture:
-    table = _table(raw, "[architecture]")
-    unknown = sorted(set(table) - ARCHITECTURE_KEYS)
-    if unknown:
-        raise ConfigError(f"[architecture]: unknown key {', '.join(unknown)}")
     where = "[architecture]"
+    table = _table(raw, where)
+    _check_keys(table, ARCHITECTURE_KEYS, where)
     return Architecture(
         seams=_strs(table, "seams", where, ()),
         literal_allowlist=_strs(table, "literal_allowlist", where, ()),
         public_packages=_strs(table, "public_packages", where, ()),
     )
+
+
+def _bound_int(table: Table, key: str, where: str, default: int, low: int = 0) -> int:
+    value = table.get(key, default)
+    if isinstance(value, bool) or not isinstance(value, int) or value < low:
+        raise ConfigError(f"{where}: {key} must be a whole number, {low} or more")
+    return value
+
+
+def _guardrails(raw: object) -> Guardrails:
+    where, d = "[guardrails]", Guardrails()
+    t = _table(raw, where)
+    spec = (
+        ("max_exceptions", d.max_exceptions, 0),
+        ("max_accepted", d.max_accepted, 0),
+        ("max_batch_accept", d.max_batch_accept, 1),
+        ("default_expiry_days", d.default_expiry_days, 1),
+        ("max_expiry_days", d.max_expiry_days, 1),
+    )
+    _check_keys(t, {k for k, _, _ in spec}, where)
+    g = Guardrails(*(_bound_int(t, k, where, dv, low) for k, dv, low in spec))
+    if g.default_expiry_days > g.max_expiry_days:
+        raise ConfigError(
+            f"{where}: default_expiry_days ({g.default_expiry_days}) must not exceed max_expiry_days ({g.max_expiry_days})"
+        )
+    return g
+
+
+def _hard_limits(raw: object) -> HardLimits:
+    where, d = "[hard_limits]", HardLimits()
+    t = _table(raw, where)
+    lang_keys = (
+        "hard_max_cyclomatic",
+        "hard_max_function_lines",
+        "hard_max_module_lines",
+    )
+    _check_keys(t, {*lang_keys, "hard_max_exceptions", "languages"}, where)
+    langs: dict[str, LanguageHardLimits] = {}
+    for raw_lang, raw_ov in _table(
+        t.get("languages", {}), f"{where}.languages"
+    ).items():
+        lang = LANGUAGE_ALIASES.get(raw_lang.strip().lower(), raw_lang.strip().lower())
+        if not lang or lang in langs:
+            msg = (
+                "language name must not be empty"
+                if not lang
+                else f"duplicate language {lang!r}"
+            )
+            raise ConfigError(f"{where}.languages: {msg}")
+        sub = f"{where}.languages.{raw_lang}"
+        ov = _table(raw_ov, sub)
+        _check_keys(ov, set(lang_keys), sub)
+        langs[lang] = LanguageHardLimits(
+            *(_bound_int(ov, k, sub, 1, 1) if k in ov else None for k in lang_keys)
+        )
+    spec = (
+        ("hard_max_cyclomatic", d.hard_max_cyclomatic, 1),
+        ("hard_max_function_lines", d.hard_max_function_lines, 1),
+        ("hard_max_module_lines", d.hard_max_module_lines, 1),
+        ("hard_max_exceptions", d.hard_max_exceptions, 0),
+    )
+    h_vals = [_bound_int(t, k, where, dv, low) for k, dv, low in spec]
+    return HardLimits(h_vals[0], h_vals[1], h_vals[2], h_vals[3], langs)
 
 
 def _exception(item: Table) -> ImportException:
@@ -608,7 +723,15 @@ def _exception(item: Table) -> ImportException:
         raise ConfigError(
             f"{where} {edge}: reason needs at least {MIN_REASON_WORDS} words"
         )
-    return ImportException(edge, reason, since)
+    expires: datetime.date | None = None
+    if "expires" in item:
+        expires = _expires(item["expires"], f"{where} {edge}")
+        if expires < since:
+            raise ConfigError(
+                f"{where} {edge}: expires ({expires.isoformat()}) must be on or after "
+                f"since ({since.isoformat()})"
+            )
+    return ImportException(edge, reason, since, expires)
 
 
 def _exceptions(raw: object) -> tuple[ImportException, ...]:
@@ -711,4 +834,6 @@ def parse_config(text: str) -> Config:
         perf=parse_perf(data.get("perf", [])),
         exceptions=_exceptions(data.get("exception", [])),
         layers=layers,
+        guardrails=_guardrails(data.get("guardrails", {})),
+        hard_limits=_hard_limits(data.get("hard_limits", {})),
     )
