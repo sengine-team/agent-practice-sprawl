@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # This file belongs to the agent-practice-sprawl repo. Edit it here. Do not regenerate it with make hooks.
-# agent-plugins owns the generator: marketplace/shared/hooks/install_grok_hooks.sh.tmpl, run by make hooks, which writes only that repo's plugin copy.
 # The standalone script is not a generated file.
 # install_grok_hooks.sh — install agent-practice-sprawl into ~/.grok/hooks/ (global, always trusted)
 #
