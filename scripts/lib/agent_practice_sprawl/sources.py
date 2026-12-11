@@ -432,7 +432,9 @@ def dead_code_source(
 ) -> SourceResult | ToolResult:
     """Sections ``arch-dead-code`` and ``arch-unused-dependency``."""
     sources = _not_exempt(shared.files, cfg)
-    return _gate_result(dead_code(root, sources, shared.test_files), shared)
+    return _gate_result(
+        dead_code(root, sources, shared.test_files, vendor=cfg.vendor), shared
+    )
 
 
 def _exempt(path: str, cfg: Config) -> bool:
