@@ -26,7 +26,7 @@ from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.baseline import ID_SEP
 from agent_practice_sprawl.deadpython import deptry_run, has_manifest, vulture_run
-from agent_practice_sprawl.files import listed_files
+from agent_practice_sprawl.files import listed_files, matches
 from agent_practice_sprawl.jsonshape import is_list, is_object
 from agent_practice_sprawl.toolgates import (
     DEAD_CODE,
@@ -39,7 +39,7 @@ from agent_practice_sprawl.toolgates import (
 from agent_practice_sprawl.tools import ToolResult, parse_text
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Collection
+    from collections.abc import Callable, Collection, Sequence
     from pathlib import Path
 
 KNIP: Final[Spec] = ("AGENT_PRACTICE_SPRAWL_KNIP", ("npx", "--yes", "knip@6.48.0"))
@@ -61,7 +61,7 @@ def _knip_names(issue: dict[str, object], kind: str) -> list[str]:
     return [str(name) for name in names]
 
 
-def knip_unused(text: str) -> Found:
+def knip_unused(text: str, *, vendor: Sequence[str] = ()) -> Found:
     """Parse knip's JSON report into ``<path>::<name>`` counts per section."""
     report = json.loads(text)
     issues = report.get("issues") if is_object(report) else None
@@ -71,18 +71,26 @@ def knip_unused(text: str) -> Found:
     for issue in issues:
         if not is_object(issue):
             raise ValueError("knip issue is not an object")
+        path = str(issue.get("file"))
+        vendored = matches(path, vendor)
         for kind in KNIP_KINDS:
-            names = _knip_names(issue, kind)
             section = UNUSED_DEPENDENCY if kind in KNIP_DEPENDENCIES else DEAD_CODE
-            found[section].update(f"{issue.get('file')}{ID_SEP}{n}" for n in names)
+            if section == DEAD_CODE and vendored:
+                continue
+            names = _knip_names(issue, kind)
+            found[section].update(f"{path}{ID_SEP}{n}" for n in names)
     return found
 
 
-def _knip(root: Path) -> Found | ToolResult:
+def _knip(root: Path, vendor: Sequence[str]) -> Found | ToolResult:
     done = run_gate(KNIP, ["--reporter", "json"], root)
     if not done.ok:
         return done
-    return parse_text(done.stdout, knip_unused, "knip: unparseable output")
+    return parse_text(
+        done.stdout,
+        lambda text: knip_unused(text, vendor=vendor),
+        "knip: unparseable output",
+    )
 
 
 def machete_unused(output: str) -> Counter[str]:
@@ -108,7 +116,11 @@ def _in(section: str, one: Counter[str] | ToolResult) -> Found | ToolResult:
 
 
 def dead_code(
-    root: Path, sources: Collection[str], tests: Collection[str]
+    root: Path,
+    sources: Collection[str],
+    tests: Collection[str],
+    *,
+    vendor: Sequence[str],
 ) -> GateOutput | ToolResult:
     py = any(p.endswith(".py") for p in sources)
     manifests = [p for p in listed_files(root) if p.endswith("Cargo.toml")]
@@ -116,7 +128,7 @@ def dead_code(
     runs: list[tuple[bool, Callable[[], Found | ToolResult]]] = [
         (py, lambda: _in(DEAD_CODE, vulture_run(root, sources, tests))),
         (py and has_manifest(root), lambda: _in(UNUSED_DEPENDENCY, deptry_run(root))),
-        ((root / "package.json").is_file(), lambda: _knip(root)),
+        ((root / "package.json").is_file(), lambda: _knip(root, vendor)),
         (bool(manifests) and have_machete, lambda: _machete(root)),
     ]
     found: Found = {DEAD_CODE: Counter(), UNUSED_DEPENDENCY: Counter()}

@@ -12,7 +12,7 @@ import pytest
 from agent_practice_sprawl.apibreaks import griffe_breaks, semver_breaks
 from agent_practice_sprawl.baseline import Baseline, Entry
 from agent_practice_sprawl.compare import compare
-from agent_practice_sprawl.config import Architecture, Config
+from agent_practice_sprawl.config import Architecture, Config, parse_config
 from agent_practice_sprawl.deadcode import knip_unused, machete_unused
 from agent_practice_sprawl.deadpython import (
     ARG_LIMIT,
@@ -162,6 +162,35 @@ def test_knip_counts_ratchet(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
     assert isinstance(found, SourceResult)
     assert found.counts == {
         DEAD_CODE: {"dead.ts::<file>": 1, "a.ts::x": 2},
+        UNUSED_DEPENDENCY: {"package.json::left-pad": 1},
+    }
+
+
+def test_knip_excludes_vendored_dead_code(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = repo(tmp_path)
+    (root / "package.json").write_text("{}", encoding="utf-8")
+    cfg = parse_config(
+        '[growth]\nvendor = ["tools/oxlint/anti-slop/**", "web/public/stt/needle-*/**"]'
+    )
+    report = (
+        '{"issues": ['
+        '{"file": "tools/oxlint/anti-slop/shared/dictionary-types.ts",'
+        ' "types": [{"name": "WideningTargetKind"}],'
+        ' "exports": [{"name": "isPopulatedObjectExpression"}]},'
+        ' {"file": "web/public/stt/needle-3-93e88ede/needle.js",'
+        ' "files": [{"name": "web/public/stt/needle-3-93e88ede/needle.js"}]},'
+        ' {"file": "web/public/stt/player.js", "exports": [{"name": "play"}]},'
+        ' {"file": "package.json", "dependencies": [{"name": "left-pad"}]}]}'
+    )
+    fake(monkeypatch, "KNIP", tmp_path, report, 1)
+
+    found = dead_code_source(root, cfg, shared(["web/public/stt/player.js"]))
+
+    assert isinstance(found, SourceResult)
+    assert found.counts == {
+        DEAD_CODE: {"web/public/stt/player.js::play": 1},
         UNUSED_DEPENDENCY: {"package.json::left-pad": 1},
     }
 
