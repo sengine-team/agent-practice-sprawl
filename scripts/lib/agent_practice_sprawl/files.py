@@ -7,7 +7,7 @@ from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Final
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
     from agent_practice_sprawl.config import Config
 
@@ -82,7 +82,7 @@ def is_source(path: str, cfg: Config) -> bool:
     )
 
 
-def listed_files(root: Path) -> list[str]:
+def listed_files(root: Path, *, env: Mapping[str, str] | None = None) -> list[str]:
     """List every measurable file as sorted repo-relative POSIX paths.
 
     These are tracked files plus untracked files that are not ignored. Listed
@@ -92,6 +92,7 @@ def listed_files(root: Path) -> list[str]:
     result = subprocess.run(
         ["git", "ls-files", "-co", "--exclude-standard", "-z"],
         cwd=root,
+        env=env,
         check=True,
         capture_output=True,
     )

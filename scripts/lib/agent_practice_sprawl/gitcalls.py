@@ -52,6 +52,10 @@ class Deadline:
         return max(left, 0.0)
 
 
+def _git_env() -> dict[str, str]:
+    return {k: v for k, v in os.environ.items() if k not in INHERITED_GIT_VARS}
+
+
 def git_result(
     root: Path,
     args: Sequence[str],
@@ -68,7 +72,7 @@ def git_result(
     seconds = deadline.left()
     if seconds <= 0:
         return None
-    env = {k: v for k, v in os.environ.items() if k not in INHERITED_GIT_VARS}
+    env = _git_env()
     if index is not None:
         env["GIT_INDEX_FILE"] = str(index)
     try:
@@ -127,7 +131,7 @@ def module_source_census(
     root: Path, cfg: Config
 ) -> tuple[dict[str, int], dict[str, list[str]]]:
     """Source lines and suffixes per module. Shared with the near-ceiling radar."""
-    listed = listed_files(root)
+    listed = listed_files(root, env=_git_env())
     files = tracked_files(root, cfg, listed=listed)
     exts: dict[str, set[str]] = {}
     for path in files:
@@ -155,7 +159,7 @@ class RadarView(Protocol):
     @property
     def ceiling(self) -> int | None: ...
     @property
-    def ratio_pct(self) -> int | None: ...
+    def ratio_pct(self) -> float | None: ...
 
 
 type RadarRow = tuple[

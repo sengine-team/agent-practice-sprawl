@@ -28,10 +28,10 @@ EDGE = "client -> core : core/value.py"
 SOON, FAR, PAST = (DAY + dt.timedelta(days=n) for n in (10, 40, -1))
 
 
-def _cfg(extra: str = "") -> Config:
+def _cfg(extra: str = "", *, python_ceiling: int = 10) -> Config:
     return parse_config(
         '[growth]\nmode = "enforce"\n[hard_limits]\nhard_max_module_lines = 100\n'
-        "[hard_limits.languages.python]\nhard_max_module_lines = 10\n"
+        f"[hard_limits.languages.python]\nhard_max_module_lines = {python_ceiling}\n"
         '[[module]]\nname = "py"\npaths = ["py/**"]\nbudget_lines = 500\n'
         'reason = "python module under the ceiling"\n'
         '[[module]]\nname = "plain"\npaths = ["plain/**"]\nbudget_lines = 500\n'
@@ -70,6 +70,8 @@ def test_window_parsing_config_and_override() -> None:
     assert radar.parse_within("0d") is None
     with pytest.raises(radar.RadarError, match="14d"):
         _ = radar.parse_within("14 days")
+    with pytest.raises(radar.RadarError, match="14d"):
+        _ = radar.parse_within("9" * 10_000)
     bare = parse_config("[growth]\n")
     assert bare.guardrails.expiring_within_days is None
     assert radar.choose_window(None, bare, None) is None
@@ -86,14 +88,17 @@ def test_window_parsing_config_and_override() -> None:
 
 
 def test_expiring_and_near_ceiling_boundaries() -> None:
+    boundary = DAY + dt.timedelta(days=14)
     cfg = _cfg(
         _exc(EDGE, SOON)
         + _exc("old -> new : new.py", FAR)
         + _exc("past -> now : now.py", PAST, PAST)
+        + _exc("limit -> now : now.py", boundary)
     )
     hits = radar.expiring_hits(cfg, _base(), DAY, 14)
     assert {(hit.kind, hit.identity, hit.days_left) for hit in hits} == {
         ("exception-expiring", EDGE, 10),
+        ("exception-expiring", "limit -> now : now.py", 14),
         ("accepted-expiring", "functions/src/a.py::f", 10),
     }
     assert radar.expiring_hits(cfg, _base(), DAY, None) == ()
@@ -101,14 +106,18 @@ def test_expiring_and_near_ceiling_boundaries() -> None:
     pairs = [(hit.kind, hit.days_left) for hit in last]
     assert pairs == [("exception-expiring", 0), ("accepted-expiring", 0)]
     counted = {"py": 9, "plain": 9, "tests": 100, "missing": 100}
-    ceilings = radar.near_ceiling_hits(cfg, counted, {"py": [".py"]})
-    got = [(h.identity, h.lines, h.ceiling, h.ratio_pct) for h in ceilings]
-    assert got == [("py", 9, 10, 90)]
-    assert radar.near_ceiling_hits(cfg, {"py": 8}, {"py": [".py"]}) == ()
+    assert radar.near_ceiling_hits(cfg, counted, {"py": [".py"]}) == ()
+    just_above = radar.near_ceiling_hits(
+        _cfg(python_ceiling=11), {"py": 10}, {"py": [".py"]}
+    )
+    hit = just_above[0]
+    assert (hit.identity, hit.lines, hit.ceiling) == ("py", 10, 11)
+    assert hit.ratio_pct == pytest.approx(1000 / 11)
+    assert f"{1000 / 11}%" in hit.detail
     over = radar.near_ceiling_hits(cfg, {"py": 11}, {"py": [".py"]})
     assert over[0].ratio_pct == 110
     assert "python" in over[0].detail
-    src, exts = {"py": 9}, {"py": [".py"]}
+    src, exts = {"py": 10}, {"py": [".py"]}
     measured = Measurement(
         src, {}, {}, {}, {}, {}, module_source_lines=src, module_source_exts=exts
     )
@@ -130,7 +139,7 @@ def _repo(git_repo: GitRepo, today: dt.date) -> Path:
         f"since = {start}\nexpires = {soon}\n"
     )
     root = git_repo(
-        {"py/mod.py": "value = 1\n" * 9, "agent-practice-sprawl.toml": toml}
+        {"py/mod.py": "value = 1\n" * 10, "agent-practice-sprawl.toml": toml}
     )
     accepted = {"exceptions": {EDGE: Entry(1, WHY, start, soon)}}
     save_baseline(root, Baseline(sections=accepted, graph_rule=GRAPH_RULE))
@@ -161,6 +170,7 @@ def test_check_json_and_radar_summary(
     assert code == 0
     found = json.loads(raw)["findings"]
     assert {"exception-expiring", "near-ceiling"} <= {item["kind"] for item in found}
+    monkeypatch.setenv("GIT_DIR", str(root.parent / "missing-git-directory"))
     missing = root.parent / "missing-radar-repo"
     code, raw = _out(capsys, ["radar", "--format", "json", str(root), str(missing)])
     report = json.loads(raw)

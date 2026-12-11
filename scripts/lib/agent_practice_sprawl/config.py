@@ -668,12 +668,10 @@ def _guardrails(raw: object) -> Guardrails:
     )
     _check_keys(t, {k for k, _, _ in spec} | {"expiring_within_days"}, where)
     vals = [_bound_int(t, k, where, dv, low) for k, dv, low in spec]
-    days = (
-        None
-        if "expiring_within_days" not in t
-        else _bound_int(t, "expiring_within_days", where, 0, 0)
-    )
-    g = Guardrails(vals[0], vals[1], vals[2], vals[3], vals[4], days)
+    days = None
+    if "expiring_within_days" in t:
+        days = _bound_int(t, "expiring_within_days", where, 0)
+    g = Guardrails(*vals, expiring_within_days=days)
     if g.default_expiry_days > g.max_expiry_days:
         raise ConfigError(
             f"{where}: default_expiry_days ({g.default_expiry_days}) must not exceed max_expiry_days ({g.max_expiry_days})"

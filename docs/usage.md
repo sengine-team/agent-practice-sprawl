@@ -288,7 +288,7 @@ just agent-practice-sprawl --no-update
 | `perf` | Runs the `[[perf]]` budgets and ratchets them. `check` never runs them. |
 | `library-search` | Searches package registries for a library before you write one. See [Checks](checks.md#reuse-a-library-before-writing-one-and-check-its-license-first). |
 | `sh-scan` | Lists each shell script's sources, functions and calls. |
-| `radar [repo...]` | Warns about exceptions and accepted regressions that expire within the window, and about modules at 90% of a hard line ceiling. `--format json` prints a summary another tool can scan. |
+| `radar [repo...]` | Warns about exceptions and accepted regressions that expire within the window, and about modules above 90% of a hard line ceiling. `--format json` prints a summary another tool can scan. |
 
 ## Upgrade the installed CLI
 

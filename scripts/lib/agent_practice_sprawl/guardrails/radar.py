@@ -13,9 +13,7 @@ from agent_practice_sprawl import gitcalls
 from agent_practice_sprawl.baseline import load_baseline
 from agent_practice_sprawl.config import (
     CHARTERLESS_MODULES,
-    ConfigError,
     load_config,
-    previous_config_message,
 )
 from agent_practice_sprawl.findings import Finding
 from agent_practice_sprawl.guardrails.hard_limits import module_limit
@@ -41,6 +39,13 @@ class RadarError(GuardrailError):
     """Bad ``--expiring-within`` value."""
 
 
+def _within_error(raw: str) -> RadarError:
+    shown = raw if len(raw) <= 80 else f"{raw[:77]}..."
+    return RadarError(
+        f"--expiring-within must look like 14d (or 14), or off, got {shown!r}"
+    )
+
+
 @dataclass(frozen=True)
 class RadarHit:
     kind: str
@@ -50,17 +55,18 @@ class RadarHit:
     days_left: int | None = None
     lines: int | None = None
     ceiling: int | None = None
-    ratio_pct: int | None = None
+    ratio_pct: float | None = None
 
 
 def parse_within(raw: str) -> int | None:
     match = _WITHIN.fullmatch(raw.strip())
     if match is None:
-        raise RadarError(
-            f"--expiring-within must look like 14d (or 14), or off, got {raw!r}"
-        )
+        raise _within_error(raw)
     days = match.group("days")
-    count = 0 if days is None else int(days)
+    try:
+        count = 0 if days is None else int(days)
+    except ValueError as error:
+        raise _within_error(raw) from error
     return None if count == 0 else count
 
 
@@ -122,13 +128,14 @@ def near_ceiling_hits(
         if name in CHARTERLESS_MODULES or name not in known or count <= 0:
             continue
         ceiling, lang = module_limit(cfg.hard_limits, source_exts.get(name, ()))
-        if ceiling <= 0 or count * 10 < ceiling * 9:
+        if ceiling <= 0 or count * 10 <= ceiling * 9:
             continue
-        pct = (count * 100) // ceiling
+        pct = count * 100 / ceiling
+        shown_pct = str(pct).removesuffix(".0")
         note = f" ({lang})" if lang is not None else ""
         detail = (
-            f"{count} source lines are {pct}% of hard_max_module_lines "
-            f"{ceiling}{note}; at or above 90% of the hard ceiling"
+            f"{count} source lines are {shown_pct}% of hard_max_module_lines "
+            f"{ceiling}{note}; above 90% of the hard ceiling"
         )
         found.append(
             RadarHit(
@@ -167,8 +174,6 @@ def scan_repo(root: Path, flag: str | None) -> gitcalls.RadarRow:
     try:
         if not root.is_dir():
             raise RadarError(f"not a directory: {root}")
-        if (message := previous_config_message(root)) is not None:
-            raise ConfigError(message)
         cfg = load_config(root)
         window = choose_window(flag, cfg, DEFAULT_RADAR_DAYS)
         counted, exts = gitcalls.module_source_census(root, cfg)

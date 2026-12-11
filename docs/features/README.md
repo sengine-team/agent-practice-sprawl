@@ -18,6 +18,6 @@ Follow the [verification skill](../../.agents/skills/verify-app/SKILL.md) to run
 
 ## Coverage
 
-Partial. The live checks cover the eleven sub-features across the five feature docs above. The [usage guide](../usage.md) also covers measurement, plan and ADR linting, grammar downloads, performance budgets, portfolio scans, library searches, shell scans, document inventory and rule generation. Exception proposals, plugin skills, the generated-file guard and live host installation are outside this proof.
+Partial. The live checks cover the twelve sub-features across the five feature docs above. The [usage guide](../usage.md) also covers measurement, plan and ADR linting, grammar downloads, performance budgets, portfolio scans, library searches, shell scans, document inventory and rule generation. Exception proposals, plugin skills, the generated-file guard and live host installation are outside this proof.
 
 Real deployment, publishing and destructive operations are Unrun (destructive/external side-effect).

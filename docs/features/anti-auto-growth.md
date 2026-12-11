@@ -14,7 +14,7 @@ surfaces: [cli]
 - `feat.net-negative-split` (human, llm / cli) verifies deterministic net-negative or budget-preserving `[[module]]` splits (two or more cohesive split modules covering the same or narrower paths whose `budget_lines` sum is `<=` the prior module's `budget_lines`, with zero dropped files, zero hidden unassigned growth, no charter widening, and no other limit or `[hard_limits]` weakening) so `check` passes without `--approve-weakening` while `split-check` reports verified totals vs blocked raises.
 - `feat.caps-and-expiry` (human, llm / cli) enforces `[guardrails]` caps on total `[[exception]]` entries and accepted regressions, refuses silent wildcard batch acceptance, and requires non-expired ISO `YYYY-MM-DD` `expires` dates.
 - `feat.hard-limits` (human, llm / cli) enforces un-overridable `[hard_limits]` and `[hard_limits.languages.<lang>]` ceilings that `accept`, `[[exception]]` and `budget_lines` cannot bypass.
-- `feat.expiring-radar` (human, llm / cli) warns when an `[[exception]]` or an accepted regression expires within a chosen number of days, and when a module's source lines reach 90% of its hard line ceiling. `check` reports those warnings only while the window is active. `radar` prints the same warnings for one or more repositories.
+- `feat.expiring-radar` (human, llm / cli) warns when an `[[exception]]` or an accepted regression expires within a chosen number of days, and when a module's source lines exceed 90% of its hard line ceiling. `check` reports those warnings only while the window is active. `radar` prints the same warnings for one or more repositories.
 
 ## How to get to it
 
@@ -80,9 +80,10 @@ grep 'FAIL hard-limit module-lines:app' "$proof/hard-limit.log"
 grep 'un-overridable' "$proof/hard-accept.err"
 ```
 
-4. Split a committed module into two cohesive modules with the same or narrower paths and a net-negative `budget_lines` total (`45 + 45 = 90 <= 100`). Confirm `check` and `split-check` exit 0 without `--approve-weakening`, and confirm a sneaky net-positive split (`60 + 50 = 110 > 100`) fails closed with exit 1.
+4. Bring the sample app back under its hard limit, then split a committed module into two cohesive modules with the same or narrower paths and a net-negative `budget_lines` total (`45 + 45 = 90 <= 100`). Confirm `check` and `split-check` exit 0 without `--approve-weakening`, and confirm a sneaky net-positive split (`60 + 50 = 110 > 100`) fails closed with exit 1.
 
 ```bash
+printf 'VALUE = 1\n' > app/example.py
 mkdir -p mod/api mod/db
 printf 'A = 1\n' > mod/api/a.py
 printf 'B = 2\n' > mod/db/b.py
@@ -95,7 +96,7 @@ budget_lines = 100
 reason = "Committed module ready for split verification"
 owns = "Sample module to split"
 TOML
-git add mod/api/a.py mod/db/b.py agent-practice-sprawl.toml
+git add app/example.py mod/api/a.py mod/db/b.py agent-practice-sprawl.toml
 git commit -qm 'add mod module for split proof'
 python3 - <<'PY'
 from pathlib import Path
@@ -112,13 +113,13 @@ PY
 grep 'VERIFIED split mod: mod.api (45) + mod.db (45) = 90 <= 100 (delta -10)' "$proof/split-ok.log"
 "$cli" check --no-update > "$proof/split-check-ok.log"
 grep 'INFO module-split mod -> mod.api, mod.db: verified net-negative split' "$proof/split-check-ok.log"
-sed -i 's/budget_lines = 45/budget_lines = 60/' agent-practice-sprawl.toml
+sed -i '/name = "mod.api"/,/budget_lines/s/budget_lines = 45/budget_lines = 60/; /name = "mod.db"/,/budget_lines/s/budget_lines = 45/budget_lines = 50/' agent-practice-sprawl.toml
 "$cli" split-check > "$proof/split-blocked.log" && exit 1 || true
 grep 'BLOCKED module.mod.split' "$proof/split-blocked.log"
 git restore -- agent-practice-sprawl.toml
 ```
 
-5. In a fresh repository under `$proof`, commit one accepted exception that expires in 10 days and a 9-line Python module under `hard_max_module_lines = 10`. A plain `check` exits 0 and does not mention `exception-expiring`. `check --expiring-within 14d` exits 0 and warns. `radar` exits 1 when one repository is missing, and `--expiring-within off` still warns about the ceiling.
+5. In a fresh repository under `$proof`, commit one accepted exception that expires in 10 days and a 19-line Python module under `hard_max_module_lines = 20`. A plain `check` exits 0 and does not mention `exception-expiring`. `check --expiring-within 14d` exits 0 and warns. `radar` exits 1 when one repository is missing, and `--expiring-within off` still warns about the ceiling.
 
 ```bash
 origin=$PWD
@@ -130,7 +131,7 @@ git config user.email fixture@example.invalid
 git config commit.gpgsign false
 git config core.hooksPath /dev/null
 mkdir -p py .agent-practice-sprawl
-python3 -c 'open("py/mod.py","w").write("value = 1\n"*9)'
+python3 -c 'open("py/mod.py","w").write("value = 1\n"*19)'
 today=$(date -I)
 soon=$(date -d '+10 days' -I)
 edge='client -> core : core/value.py'
@@ -139,7 +140,7 @@ cat > agent-practice-sprawl.toml <<EOF
 [growth]
 mode = "enforce"
 [hard_limits]
-hard_max_module_lines = 10
+hard_max_module_lines = 20
 [[module]]
 name = "py"
 paths = ["py/**"]
@@ -162,7 +163,7 @@ git commit -qm baseline
 if grep -q 'exception-expiring' "$proof/radar-quiet.log"; then exit 1; fi
 "$cli" check --no-update --expiring-within 14d > "$proof/radar-window.log"
 grep -F "WARN exception-expiring ${edge}: expires ${soon} (10 days left); within 14 days" "$proof/radar-window.log"
-grep -F 'WARN near-ceiling py: 9 source lines are 90% of hard_max_module_lines 10; at or above 90% of the hard ceiling' "$proof/radar-window.log"
+grep -F 'WARN near-ceiling py: 19 source lines are 95% of hard_max_module_lines 20; above 90% of the hard ceiling' "$proof/radar-window.log"
 "$cli" radar --format json "$radar" "$proof/missing-radar-repo" > "$proof/radar.json" && exit 1 || true
 jq -e '.summary == {"errors":1,"expiring":1,"near_ceiling":1,"repos":2}' "$proof/radar.json" >/dev/null
 jq -e --arg edge "$edge" '.repos[0].window_days == 14 and .repos[0].expiring[0].identity == $edge and .repos[0].near_ceiling[0].identity == "py" and .repos[1].error != null' "$proof/radar.json" >/dev/null
