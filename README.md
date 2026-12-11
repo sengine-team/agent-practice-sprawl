@@ -62,6 +62,8 @@ You need Git, [uv](https://docs.astral.sh/uv/getting-started/installation/) and 
 
 ## Read the manual
 
+[Verify the core workflows in a scratch repository](docs/features/README.md).
+
 - [Installation](docs/installation.md): install, upgrade, verify, register the agent plugin, uninstall, and fix common problems.
 - [Usage](docs/usage.md): adopt Sprawl in a repository, run the daily check, handle a `FAIL`, choose a mode, and turn on the Stop hook.
 - [Configuration](docs/configuration.md): set budgets, describe what each module is for, and limit imports.
