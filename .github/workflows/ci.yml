@@ -1,0 +1,146 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - name: Keep checkout line endings unchanged
+        if: runner.os == 'Windows'
+        run: git config --global core.autocrlf false
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Install uv and Python 3.13
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: "false"
+
+      - name: Install just
+        if: runner.os != 'Windows'
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
+        with:
+          just-version: "1.59.0"
+
+      - name: Install POSIX tools
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$RUNNER_OS" in
+            Linux)
+              missing=()
+              command -v jq >/dev/null 2>&1 || missing+=(jq)
+              command -v dash >/dev/null 2>&1 || missing+=(dash)
+              if [ "${#missing[@]}" -gt 0 ]; then
+                sudo apt-get update
+                sudo apt-get install -y "${missing[@]}"
+              fi
+              ;;
+            macOS)
+              export HOMEBREW_NO_AUTO_UPDATE=1
+              brew install dash coreutils findutils jq
+              echo "$(brew --prefix coreutils)/libexec/gnubin" >> "$GITHUB_PATH"
+              echo "$(brew --prefix findutils)/libexec/gnubin" >> "$GITHUB_PATH"
+              ;;
+            *)
+              printf 'unsupported runner: %s\n' "$RUNNER_OS" >&2
+              exit 1
+              ;;
+          esac
+
+      - name: Put uv Python on PATH
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          uv python install 3.13
+          dirname "$(uv python find 3.13)" >> "$GITHUB_PATH"
+
+      - name: Check POSIX tools
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          for tool in uv python3 jq just dash sha256sum xargs readlink git bash; do
+            command -v "$tool" >/dev/null 2>&1 || {
+              printf 'missing %s\n' "$tool" >&2
+              exit 1
+            }
+          done
+          # Plugin install hashing needs GNU xargs -d, sha256sum, and readlink --.
+          xargs --version >/dev/null
+          sha256sum --version >/dev/null
+          readlink --version >/dev/null
+
+      - name: Sync dependencies
+        run: uv sync --locked
+
+      - name: Ruff
+        if: runner.os != 'Windows'
+        run: uv run ruff check scripts tests tools hooks
+
+      - name: Ruff format
+        if: runner.os != 'Windows'
+        run: uv run ruff format --check scripts tests tools hooks
+
+      - name: basedpyright
+        if: runner.os != 'Windows'
+        run: uv run basedpyright scripts
+
+      - name: pytest
+        if: runner.os != 'Windows'
+        shell: bash
+        run: scripts/with-build-scratch uv run pytest -q
+
+      - name: pytest
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: uv run pytest -q
+
+      - name: Wheel smoke
+        if: runner.os != 'Windows'
+        shell: bash
+        run: scripts/with-build-scratch bash tests/wheel_smoke.bash
+
+      - name: Plugin and install tests
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          scripts/with-build-scratch bash -euo pipefail -c 'bash tests/test_build_plugin.bash; bash tests/test_install.bash'
+
+      - name: CLI checks
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $version = (Get-Content -Raw VERSION).Trim()
+          $reported = (uv run agent-practice-sprawl --version).Trim()
+          if ($reported -ne "agent-practice-sprawl $version") {
+            throw "CLI reported '$reported', expected 'agent-practice-sprawl $version'"
+          }
+          uv run agent-practice-sprawl --help
