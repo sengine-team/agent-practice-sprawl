@@ -397,6 +397,16 @@ capabilities = []
 consumers = []
 
 [[module]]
+name = "tests.install"
+paths = []
+tests = ["tests/test_install.bash"]
+budget_lines = 400
+reason = "Split from install.input on 2026-12-11 when the host-contract tests outgrew that module. Budget is the current test size plus 15%."
+owns = "Tests the installer under dash and busybox ash, including host selection, a dry run and uninstall."
+capabilities = []
+consumers = []
+
+[[module]]
 name = "hooks"
 paths = ["hooks/**"]
 budget_lines = 111
@@ -419,17 +429,61 @@ name = "install"
 paths = ["install.sh"]
 budget_lines = 119
 reason = "Added on 2026-12-01 for install.sh, which was unassigned. Budget is current size plus 15%."
-owns = "Installs the CLI with uv and copies the agent plugin to the user's share folder."
+owns = "Runs install and uninstall: the CLI, the staged plugin, and the selected hosts."
 capabilities = []
 consumers = []
 
 [[module]]
 name = "install.input"
 paths = ["scripts/install_args.sh"]
-tests = ["tests/test_install.bash"]
 budget_lines = 190
-reason = "Set from 21 helper lines and 144 installer test lines plus 15%."
+reason = "Argument parsing stayed here on 2026-12-11 when the installer tests moved to tests.install. Budget unchanged."
 owns = "Parses installer arguments and checks tool availability."
+capabilities = []
+consumers = ["install"]
+
+[[module]]
+name = "install.select"
+paths = ["scripts/install_select.sh"]
+budget_lines = 92
+reason = "Split from install on 2026-12-11 so host selection has its own budget. Budget is current size plus 15%."
+owns = "Chooses which host commands this run registers or removes."
+capabilities = []
+consumers = ["install"]
+
+[[module]]
+name = "install.plan"
+paths = ["scripts/install_plan.sh"]
+budget_lines = 78
+reason = "Split from install on 2026-12-11 so dry-run planning has its own budget. Budget is current size plus 15%."
+owns = "Prints the commands an install or uninstall would run."
+capabilities = []
+consumers = ["install"]
+
+[[module]]
+name = "install.cli"
+paths = ["scripts/install_cli.sh"]
+budget_lines = 29
+reason = "Split from install on 2026-12-11 so the uv tool install has its own budget. Budget is current size plus 15%."
+owns = "Installs and removes the agent-practice-sprawl command."
+capabilities = []
+consumers = ["install"]
+
+[[module]]
+name = "install.stage"
+paths = ["scripts/install_stage.sh"]
+budget_lines = 76
+reason = "Split from install on 2026-12-11 so plugin staging has its own budget. Budget is current size plus 15%."
+owns = "Publishes the plugin under a content hash and points current at that build."
+capabilities = []
+consumers = ["install"]
+
+[[module]]
+name = "install.hosts"
+paths = ["scripts/install_hosts.sh"]
+budget_lines = 160
+reason = "Split from install on 2026-12-11 so host registration has its own budget. Budget is current size plus 15%."
+owns = "Registers and removes the plugin in Claude Code, Codex, Grok and Antigravity."
 capabilities = []
 consumers = ["install"]
 

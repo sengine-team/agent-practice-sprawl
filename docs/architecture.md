@@ -2,7 +2,7 @@
 kind: architecture
 status: active
 created: 2026-12-01
-last_verified: 2026-12-02
+last_verified: 2026-12-11
 ---
 
 # How Agent Practice Sprawl is built
@@ -34,7 +34,7 @@ Sprawl ships three pieces: the installer, the CLI and the agent plugin.
 
 - **`install.sh`** installs the CLI with `uv tool install`. It then builds the plugin and registers it with each agent it finds on PATH.
 - **The CLI** is a Python 3.13 wheel. The library lives in `scripts/lib/agent_practice_sprawl`, and the wheel also carries `rules/` and `tools/`.
-- **The agent plugin** holds three skills, a Stop hook and a guard against hand edits to generated rule files. It carries its own copy of the library, so the hook does not depend on a checkout. The installer puts it in `~/.local/share/agent-practice-sprawl/plugin`.
+- **The agent plugin** holds three skills, a Stop hook and a guard against hand edits to generated rule files. It carries its own copy of the library, so the hook does not depend on a checkout. The installer puts it at `~/.local/share/agent-practices/agent-practice-sprawl/current`.
 
 Two files hold the state that matters, and both are committed in the measured repository. `agent-practice-sprawl.toml` holds the mode, the source globs, and a budget and charter for each module. `baseline.json` holds the last accepted value of every measurement. The Stop hook keeps its own state outside the repository, under `~/.local/state/agent-practice-sprawl/<repo>-<hash>/`.
 

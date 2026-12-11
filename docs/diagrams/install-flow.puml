@@ -1,68 +1,95 @@
 @startuml
 !include style.iuml
-title sh ./install.sh [~--cli-only] [~--no-register]
+title sh ./install.sh [--host ...]
 
 start
-if (uv on PATH?) then (no)
-  :Say to install uv first;
+if (This run installs or fully removes the CLI?) then (yes)
+  if (uv on PATH?) then (no)
+    :Say to install uv first;
+    stop
+    note right: exit 1
+  endif
+else (no)
+endif
+:Resolve --host.
+auto keeps commands on PATH.
+all and a named list require theirs.
+none registers nobody;
+if (A required host command is missing?) then (yes)
   stop
   note right: exit 1
 endif
-:uv tool install ~--reinstall ~--python 3.13 <checkout>;
-:Run the installed agent-practice-sprawl --version
-and compare it with VERSION;
-if (Versions match?) then (no)
-  stop
-  note right: exit 1
-endif
-if (uv's bin folder on PATH?) then (no)
-  :Print: run uv tool update-shell
-  and reopen the terminal;
-endif
-if (--cli-only?) then (yes)
+if (--dry-run?) then (yes)
+  :Print the planned commands;
   stop
   note right: exit 0
 endif
-if (bash and jq on PATH?) then (no)
+if (--uninstall?) then (yes)
+  :Remove this repo's registrations
+  for the selected hosts;
+  if (auto, all or none?) then (yes)
+    :Uninstall the CLI and remove
+    the staged plugin, including the
+    previous data-folder copy;
+  else (no)
+  endif
+  stop
+  note right: exit 0
+endif
+if (--skip-cli?) then (no)
+  :uv tool install ~--reinstall ~--python 3.13 <checkout>;
+  :Run the installed agent-practice-sprawl --version
+  and compare it with VERSION;
+  if (Versions match?) then (no)
+    stop
+    note right: exit 1
+  endif
+  if (uv's bin folder on PATH?) then (no)
+    :Print: run uv tool update-shell
+    and reopen the terminal;
+  else (yes)
+  endif
+else (yes)
+  :Leave the installed CLI alone;
+endif
+if (bash, jq, python3 and sha256sum on PATH?) then (no)
   stop
   note right: exit 1
 endif
-:scripts/build-plugin --out
-<data>/agent-practice-sprawl/plugin
+:Build the plugin, store it by content hash
+under <data>/agent-practices/agent-practice-sprawl/builds
+and point current at that build.
 (<data> is XDG_DATA_HOME, else .local/share
 in the home folder);
-if (--no-register?) then (yes)
+if (host is none?) then (yes)
   stop
   note right: exit 0
 endif
-if (claude on PATH?) then (yes)
+if (claude selected?) then (yes)
   :Point the agent-practice-sprawl-local marketplace
-  at <plugin>/claude and install the plugin;
+  at current/claude and install the plugin;
 else (no)
-  :Skipped Claude Code;
 endif
-if (codex on PATH?) then (yes)
+if (codex selected?) then (yes)
   :Point the agent-practice-sprawl-local marketplace
-  at <plugin>/codex and add the plugin;
+  at current/codex and add the plugin;
   if (agent-ops supports plugin hook trust?) then (yes)
     :Trust the Codex plugin hooks;
   else (no)
     :Warn that Codex may ask for hook review;
   endif
 else (no)
-  :Skipped Codex;
 endif
-if (grok on PATH?) then (yes)
-  :Write agent-practice-sprawl-gate.json
-  into the Grok hooks folder;
+if (grok selected?) then (yes)
+  :Remove every existing agent-practice-sprawl
+  Grok entry, install the staged Claude plugin
+  and write agent-practice-sprawl-gate.json;
 else (no)
-  :Skipped Grok;
 endif
-if (agy on PATH?) then (yes)
+if (agy selected?) then (yes)
   :Install the Antigravity plugin from
-  <plugin>/agy/plugins/agent-practice-sprawl;
+  current/agy/plugins/agent-practice-sprawl;
 else (no)
-  :Skipped Antigravity;
 endif
 :Restart agent sessions to load the plugin;
 stop

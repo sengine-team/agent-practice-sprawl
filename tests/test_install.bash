@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Behavioral checks for install.sh, with stub uv, claude, codex, grok and agent-ops commands.
+# Behavioral checks for install.sh, with stub uv, claude, codex, grok, agy and agent-ops commands.
 # Runs the installer under dash and busybox ash when they are present.
+# Host stubs come first on PATH, and the rest of PATH is only /usr/bin:/bin plus
+# jq, python3 and just, so a run cannot register a plugin with a real host CLI.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -13,16 +15,27 @@ fail() {
 	exit 1
 }
 
-# make_stubs DIR: write logging stubs for uv, claude, codex, grok and agent-ops into DIR/stubs.
+# make_stubs DIR: write logging stubs for uv, claude, codex, grok, agy and agent-ops into DIR/stubs.
 make_stubs() {
 	local dir="$1" stubs="$1/stubs"
-	mkdir -p "$stubs" "$dir/uvbin"
+	mkdir -p "$stubs" "$dir/uvbin" "$dir/bins"
+	local tool
+	# Only these real commands are visible. Host CLIs in /usr/bin stay hidden
+	# so a missing stub cannot fall through to the machine's own agy or grok.
+	for tool in sh bash sha256sum xargs awk mv ln mktemp find sort chmod cp rm cat tr readlink sed grep ls mkdir dirname basename; do
+		ln -s "$(command -v "$tool")" "$dir/bins/$tool"
+	done
+	# The mise shim for jq fails when mise itself is off PATH.
+	ln -s /usr/bin/jq "$dir/bins/jq"
+	ln -s "$(command -v python3)" "$dir/bins/python3"
+	ln -s "$(command -v just)" "$dir/bins/just"
 	cat >"$stubs/uv" <<EOF
 #!/bin/sh
 echo "uv \$*" >>"$dir/log"
 case "\$1 \$2" in
 "tool install") printf '#!/bin/sh\necho "agent-practice-sprawl $version"\n' >"$dir/uvbin/agent-practice-sprawl"
 	chmod +x "$dir/uvbin/agent-practice-sprawl" ;;
+"tool uninstall") rm -f "$dir/uvbin/agent-practice-sprawl" ;;
 "tool dir") echo "$dir/stubs/../uvbin" ;;
 esac
 EOF
@@ -37,6 +50,13 @@ case "\$*" in
 	else echo '[]'; fi ;;
 "plugin marketplace add "*) printf '%s' "\$4" >"$dir/claude-path" ;;
 "plugin marketplace remove "*) : >"$dir/claude-path" ;;
+"plugin list --json")
+	if [ -s "$dir/claude-installed" ]; then
+		echo '[{"id":"agent-practice-sprawl@agent-practice-sprawl-local"}]'
+	else echo '[]'; fi ;;
+"plugin install "*) echo 1 >"$dir/claude-installed" ;;
+"plugin update "*) echo 1 >"$dir/claude-installed" ;;
+"plugin uninstall "*) : >"$dir/claude-installed" ;;
 esac
 EOF
 	cat >"$stubs/codex" <<EOF
@@ -49,9 +69,37 @@ case "\$*" in
 	else echo '{"marketplaces":[]}'; fi ;;
 "plugin marketplace add "*) printf '%s' "\$4" >"$dir/codex-path" ;;
 "plugin marketplace remove "*) : >"$dir/codex-path" ;;
+"plugin list --json")
+	if [ -s "$dir/codex-installed" ]; then
+		echo '[{"pluginId":"agent-practice-sprawl@agent-practice-sprawl-local","name":"agent-practice-sprawl"}]'
+	else echo '[]'; fi ;;
+"plugin add "*) echo 1 >"$dir/codex-installed" ;;
+"plugin remove "*) : >"$dir/codex-installed" ;;
 esac
 EOF
-	printf '#!/bin/sh\necho "grok $*" >>"%s/log"\n' "$dir" >"$stubs/grok"
+	cat >"$stubs/grok" <<EOF
+#!/bin/sh
+echo "grok \$*" >>"$dir/log"
+plugins="$dir/grok-plugins.json"
+[ -f "\$plugins" ] || echo '[]' >"\$plugins"
+case "\$1 \$2" in
+"plugin list") cat "\$plugins" ;;
+"plugin uninstall")
+	jq --arg id "\$4" 'map(select(.repo_key != \$id))' "\$plugins" >"\$plugins.tmp"
+	mv "\$plugins.tmp" "\$plugins" ;;
+"plugin install")
+	jq --arg p "\$3" '. + [{"name":"agent-practice-sprawl","repo_key":"plugin-new","path":\$p}]' "\$plugins" >"\$plugins.tmp"
+	mv "\$plugins.tmp" "\$plugins" ;;
+esac
+EOF
+	cat >"$stubs/agy" <<EOF
+#!/bin/sh
+echo "agy \$*" >>"$dir/log"
+case "\$1 \$2" in
+"plugin install") printf '%s' "\$3" >"$dir/agy-path" ;;
+"plugin uninstall") : >"$dir/agy-path" ;;
+esac
+EOF
 	# DIR/agent-ops-mode picks the agent-ops stub's behavior: new (default), old (no --plugin) or fail.
 	cat >"$stubs/agent-ops" <<EOF
 #!/bin/sh
@@ -66,6 +114,13 @@ case "\$*" in
 esac
 EOF
 	chmod +x "$stubs"/*
+	cat >"$dir/grok-plugins.json" <<'EOF'
+[
+  {"name":"agent-practice-sprawl","repo_key":"plugin-aaa","path":"/old/a"},
+  {"name":"agent-practice-sprawl","repo_key":"plugin-bbb","path":"/old/b"},
+  {"name":"other-plugin","repo_key":"plugin-ccc","path":"/old/c"}
+]
+EOF
 }
 
 # run_install DIR SHELL [ARGS...]: run install.sh with DIR as HOME and the stubs first on PATH.
@@ -75,20 +130,36 @@ run_install() {
 	read -r -a shell <<<"$2"
 	shift 2
 	HOME="$dir/home" XDG_DATA_HOME="$dir/data" GROK_HOME="$dir/grok" \
-		PATH="$dir/stubs:$dir/uvbin:$PATH" "${shell[@]}" "$root/install.sh" "$@" >"$dir/out" 2>&1
+		PATH="$dir/stubs:$dir/uvbin:$dir/bins" \
+		"${shell[@]}" "$root/install.sh" "$@" >"$dir/out" 2>&1
+}
+
+# host_log_empty DIR: fail when a stub host or uv recorded a command.
+host_log_empty() {
+	if grep -Eq '^(uv|claude|codex|grok|agy|agent-ops) ' "$1/log"; then
+		fail "$2: dry-run invoked a command: $(cat "$1/log")"
+	fi
+}
+
+sprawl_plugins() {
+	jq '[.[] | select(.name == "agent-practice-sprawl")] | length' "$1/grok-plugins.json"
 }
 
 shells=()
 for candidate in dash "busybox ash"; do
-	if command -v "${candidate%% *}" >/dev/null 2>&1; then shells+=("$candidate"); fi
+	bin=$(command -v "${candidate%% *}" 2>/dev/null) || bin=
+	if [ -n "$bin" ]; then
+		if [ "$candidate" = dash ]; then shells+=("$bin"); else shells+=("$bin ash"); fi
+	fi
 done
 [ "${#shells[@]}" -gt 0 ] || fail 'neither dash nor busybox is installed'
 
 for shell in "${shells[@]}"; do
-	name="${shell// /-}"
+	name=$(basename "${shell%% *}")
+	if [ "$name" = busybox ]; then name=busybox-ash; fi
 	dir="$tmp/$name"
 	make_stubs "$dir"
-	plugin="$dir/data/agent-practice-sprawl/plugin"
+	plugin="$dir/data/agent-practices/agent-practice-sprawl/current"
 	runner() { run_install "$dir" "$shell" "$@"; }
 
 	# An earlier install registered another path: the first run replaces it.
@@ -96,19 +167,39 @@ for shell in "${shells[@]}"; do
 	printf '%s' /old/codex >"$dir/codex-path"
 	runner || fail "$shell: first install failed: $(cat "$dir/out")"
 	if grep -q 'update-shell' "$dir/out"; then fail "$shell: PATH warning for a bin folder already on PATH"; fi
+	test -L "$plugin" || fail "$shell: current plugin link missing"
 	test -f "$plugin/claude/plugins/agent-practice-sprawl/.claude-plugin/plugin.json" ||
 		fail "$shell: no Claude plugin copy"
 	test -f "$plugin/codex/.agents/plugins/marketplace.json" || fail "$shell: no Codex marketplace"
+	test -f "$plugin/agy/plugins/agent-practice-sprawl/.antigravity-plugin/plugin.json" ||
+		fail "$shell: no Antigravity plugin"
+	test ! -e "$plugin/agy/plugins/agent-practice-sprawl/hooks/hooks.json" ||
+		fail "$shell: Antigravity tree still has hooks/hooks.json"
 	test "$(cat "$dir/claude-path")" = "$plugin/claude" || fail "$shell: Claude path not updated"
 	test "$(cat "$dir/codex-path")" = "$plugin/codex" || fail "$shell: Codex path not updated"
+	test "$(cat "$dir/agy-path")" = "$plugin/agy/plugins/agent-practice-sprawl" ||
+		fail "$shell: Antigravity path not recorded"
 	grep -qx 'claude plugin marketplace remove agent-practice-sprawl-local' "$dir/log" ||
 		fail "$shell: old Claude marketplace kept"
-	grep -qx 'claude plugin install agent-practice-sprawl@agent-practice-sprawl-local' "$dir/log" ||
+	grep -qx 'claude plugin marketplace add '"$plugin/claude"' --scope user' "$dir/log" ||
+		fail "$shell: Claude marketplace add missing --scope user"
+	grep -qx 'claude plugin install agent-practice-sprawl@agent-practice-sprawl-local --scope user' "$dir/log" ||
 		fail "$shell: Claude plugin not installed"
+	grep -qx 'claude plugin list --json' "$dir/log" || fail "$shell: Claude plugin list not checked"
 	grep -qx 'codex plugin add agent-practice-sprawl@agent-practice-sprawl-local' "$dir/log" ||
 		fail "$shell: Codex plugin not installed"
+	grep -qx 'codex plugin list --json' "$dir/log" || fail "$shell: Codex plugin list not checked"
 	grep -qx 'agent-ops trust-codex-hooks --plugin agent-practice-sprawl@agent-practice-sprawl-local' "$dir/log" ||
 		fail "$shell: Codex hooks not trusted"
+	grep -qx 'grok plugin uninstall --confirm plugin-aaa' "$dir/log" ||
+		fail "$shell: first duplicate Grok entry kept"
+	grep -qx 'grok plugin uninstall --confirm plugin-bbb' "$dir/log" ||
+		fail "$shell: second duplicate Grok entry kept"
+	grep -qx "grok plugin install $plugin/claude/plugins/agent-practice-sprawl --trust" "$dir/log" ||
+		fail "$shell: Grok plugin not installed from the staged copy"
+	test "$(sprawl_plugins "$dir")" = 1 || fail "$shell: Grok still has duplicate entries"
+	test "$(jq '[.[] | select(.name == "other-plugin")] | length' "$dir/grok-plugins.json")" = 1 ||
+		fail "$shell: uninstall removed another Grok plugin"
 	grep -q "$plugin/claude/plugins/agent-practice-sprawl/hooks/common/stop_hook.py" \
 		"$dir/grok/hooks/agent-practice-sprawl-gate.json" || fail "$shell: Grok hooks do not use the copy"
 	if grep -rq -- "$root" "$dir/grok/hooks"; then fail "$shell: Grok hooks point at the checkout"; fi
@@ -121,6 +212,7 @@ for shell in "${shells[@]}"; do
 	if grep -q 'marketplace remove\|marketplace add' "$dir/log"; then
 		fail "$shell: rerun re-registered a marketplace"
 	fi
+	test "$(sprawl_plugins "$dir")" = 1 || fail "$shell: rerun duplicated the Grok plugin"
 
 	# An older agent-ops without --plugin only warns; a failing trust fails the install.
 	echo old >"$dir/agent-ops-mode"
@@ -140,16 +232,139 @@ for shell in "${shells[@]}"; do
 	# --no-register builds the copy and leaves the agents alone.
 	: >"$dir/log"
 	runner --no-register || fail "$shell: --no-register failed"
-	if grep -q '^claude\|^codex\|^agent-ops' "$dir/log"; then fail "$shell: --no-register touched an agent"; fi
+	if grep -Eq '^(claude|codex|grok|agy|agent-ops) ' "$dir/log"; then
+		fail "$shell: --no-register touched an agent"
+	fi
 
-	# --cli-only stops after the CLI, and a bad argument exits 2.
-	rm -rf -- "$plugin"
+	# --cli-only is --host none: stage the plugin, do not register a host.
+	: >"$dir/log"
 	runner --cli-only || fail "$shell: --cli-only failed"
-	test ! -e "$plugin" || fail "$shell: --cli-only built the plugin"
+	test -f "$plugin/.agent-practice-sprawl-build" || fail "$shell: --cli-only did not stage the plugin"
+	if grep -Eq '^(claude|codex|grok|agy|agent-ops) ' "$dir/log"; then
+		fail "$shell: --cli-only touched an agent"
+	fi
+
+	# --host none matches --cli-only.
+	: >"$dir/log"
+	runner --host none || fail "$shell: --host none failed: $(cat "$dir/out")"
+	if grep -Eq '^(claude|codex|grok|agy|agent-ops) ' "$dir/log"; then
+		fail "$shell: --host none touched an agent"
+	fi
+
+	# --host all fails before uv when a host command is absent.
+	mv "$dir/stubs/agy" "$dir/stubs/agy.off"
+	: >"$dir/log"
+	cp "$dir/claude-path" "$dir/claude-path.snap"
+	set +e
+	runner --host all
+	status=$?
+	set -e
+	test "$status" -eq 1 || fail "$shell: --host all with agy missing exited $status"
+	grep -q 'missing host commands: agy' "$dir/out" || fail "$shell: --host all did not name agy"
+	if grep -q '^uv ' "$dir/log"; then fail "$shell: --host all changed the machine"; fi
+	cmp -s "$dir/claude-path" "$dir/claude-path.snap" || fail "$shell: --host all rewrote Claude"
+	mv "$dir/stubs/agy.off" "$dir/stubs/agy"
+
+	# --host auto registers only the hosts that are present.
+	mv "$dir/stubs/codex" "$dir/stubs/codex.off"
+	mv "$dir/stubs/agy" "$dir/stubs/agy.off"
+	: >"$dir/log"
+	runner --host auto || fail "$shell: --host auto failed: $(cat "$dir/out")"
+	grep -q '^Skipped Codex: codex is not on PATH\.$' "$dir/out" || fail "$shell: no Codex skip notice"
+	grep -q '^Skipped Antigravity (agy): agy is not on PATH\.$' "$dir/out" ||
+		fail "$shell: no Antigravity skip notice"
+	grep -q '^claude ' "$dir/log" || fail "$shell: --host auto skipped Claude"
+	grep -q '^grok ' "$dir/log" || fail "$shell: --host auto skipped Grok"
+	if grep -Eq '^(codex|agy) ' "$dir/log"; then fail "$shell: --host auto called a missing host"; fi
+	mv "$dir/stubs/codex.off" "$dir/stubs/codex"
+	mv "$dir/stubs/agy.off" "$dir/stubs/agy"
+
+	# --dry-run prints the plan and leaves the registrations untouched.
+	cp "$dir/claude-path" "$dir/claude-path.snap"
+	cp "$dir/grok-plugins.json" "$dir/grok-plugins.snap"
+	: >"$dir/log"
+	runner --dry-run || fail "$shell: --dry-run failed: $(cat "$dir/out")"
+	host_log_empty "$dir" "$shell"
+	cmp -s "$dir/claude-path" "$dir/claude-path.snap" || fail "$shell: --dry-run rewrote Claude"
+	cmp -s "$dir/grok-plugins.json" "$dir/grok-plugins.snap" || fail "$shell: --dry-run rewrote Grok"
+	grep -q '^dry-run: uv tool install --reinstall --python 3.13 ' "$dir/out" ||
+		fail "$shell: --dry-run did not plan the CLI install"
+	grep -q '^dry-run: agy plugin install ' "$dir/out" || fail "$shell: --dry-run omitted agy"
+
+	# A rebuild keeps the previous content hash so an old hook path still exists.
+	base="$dir/data/agent-practices/agent-practice-sprawl"
+	tree_hash=$(basename "$(readlink "$base/current")")
+	mkdir -p "$base/builds/previous" "$base/builds/stale"
+	echo kept >"$base/builds/previous/kept"
+	echo stale >"$base/builds/stale/x"
+	ln -sfn builds/previous "$base/current"
+	runner || fail "$shell: rebuild failed: $(cat "$dir/out")"
+	test -f "$base/builds/previous/kept" || fail "$shell: rebuild removed the previous plugin"
+	test ! -e "$base/builds/stale" || fail "$shell: rebuild kept an unrelated hash"
+	test "$(readlink "$base/current")" = "builds/$tree_hash" || fail "$shell: current does not follow the new hash"
+
+	# --skip-cli registers hosts and does not reinstall the command.
+	rm -f "$dir/uvbin/agent-practice-sprawl"
+	: >"$dir/log"
+	runner --skip-cli || fail "$shell: --skip-cli failed: $(cat "$dir/out")"
+	if grep -q 'uv tool install' "$dir/log"; then fail "$shell: --skip-cli installed the CLI"; fi
+	test ! -e "$dir/uvbin/agent-practice-sprawl" || fail "$shell: --skip-cli recreated the command"
+	grep -q '^claude ' "$dir/log" || fail "$shell: --skip-cli did not register Claude"
+	grep -q 'Skipped the CLI install\.' "$dir/out" || fail "$shell: --skip-cli gave no notice"
+
+	# --uninstall removes this repo's registrations and leaves other data alone.
+	runner || fail "$shell: reinstall before uninstall failed: $(cat "$dir/out")"
+	mkdir -p "$dir/data/agent-practices/other-repo" "$dir/home/.local/state/agent-practice-sprawl"
+	echo keep >"$dir/data/agent-practices/other-repo/keep"
+	echo report >"$dir/home/.local/state/agent-practice-sprawl/report"
+	runner --uninstall || fail "$shell: --uninstall failed: $(cat "$dir/out")"
+	test ! -e "$base" || fail "$shell: --uninstall left the staged plugin"
+	test ! -e "$dir/uvbin/agent-practice-sprawl" || fail "$shell: --uninstall left the command"
+	test ! -e "$dir/grok/hooks/agent-practice-sprawl-gate.json" || fail "$shell: --uninstall left Grok hooks"
+	test ! -s "$dir/claude-path" || fail "$shell: --uninstall left the Claude marketplace"
+	test ! -s "$dir/codex-path" || fail "$shell: --uninstall left the Codex marketplace"
+	test ! -s "$dir/agy-path" || fail "$shell: --uninstall left the Antigravity plugin"
+	test "$(sprawl_plugins "$dir")" = 0 || fail "$shell: --uninstall left a Grok entry"
+	test "$(jq '[.[] | select(.name == "other-plugin")] | length' "$dir/grok-plugins.json")" = 1 ||
+		fail "$shell: --uninstall removed another Grok plugin"
+	test "$(cat "$dir/data/agent-practices/other-repo/keep")" = keep ||
+		fail "$shell: --uninstall removed another product"
+	test "$(cat "$dir/home/.local/state/agent-practice-sprawl/report")" = report ||
+		fail "$shell: --uninstall removed Stop-hook reports"
+
+	# A second uninstall is a no-op success.
+	runner --uninstall || fail "$shell: second --uninstall failed: $(cat "$dir/out")"
+
+	# just install forwards arguments to install.sh.
+	: >"$dir/log"
+	HOME="$dir/home" XDG_DATA_HOME="$dir/data" GROK_HOME="$dir/grok" \
+		PATH="$dir/stubs:$dir/uvbin:$dir/bins" \
+		just --justfile "$root/justfile" --working-directory "$root" install --dry-run \
+		>"$dir/out" 2>&1 || fail "$shell: just install --dry-run failed: $(cat "$dir/out")"
+	host_log_empty "$dir" "$shell just"
+	grep -q '^dry-run: uv tool install --reinstall --python 3.13 ' "$dir/out" ||
+		fail "$shell: just install did not delegate to install.sh"
+
+	# Bad arguments exit 2.
 	set +e
 	runner --bogus
 	status=$?
 	set -e
 	test "$status" -eq 2 || fail "$shell: bad argument exited $status"
+	set +e
+	runner --host
+	status=$?
+	set -e
+	test "$status" -eq 2 || fail "$shell: --host without a value exited $status"
+	set +e
+	runner --host bogon
+	status=$?
+	set -e
+	test "$status" -eq 2 || fail "$shell: unknown host exited $status"
+	set +e
+	runner --cli-only --host claude
+	status=$?
+	set -e
+	test "$status" -eq 2 || fail "$shell: conflicting host flags exited $status"
 	printf 'install.sh passed under %s\n' "$shell"
 done

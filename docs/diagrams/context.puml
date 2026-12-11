@@ -4,7 +4,7 @@
 title Agent Practice Sprawl: system context
 
 Person(developer, $developerLabel, "Writes code, reviews findings, and decides budgets and accepted regressions")
-System_Ext(agent, $agentLabel, "Claude Code, Codex or Grok. Edits code in the repository and stops when its turn ends")
+System_Ext(agent, $agentLabel, "Claude Code, Codex, Grok or Antigravity. Edits code in the repository and stops when its turn ends")
 System(sprawl, $sprawlLabel, "Measures a repository, compares it with a committed baseline, and reports regressions", $link="container.svg")
 System_Ext(repo, $repoLabel, "A Git working tree. Holds the source, agent-practice-sprawl.toml and the baseline")
 System_Ext(tools, $toolsLabel, "lizard, jscpd, grimp, ast-grep, ruff, complexipy and others, run through uvx and npx at pinned versions")

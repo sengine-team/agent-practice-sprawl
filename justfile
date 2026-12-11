@@ -7,9 +7,9 @@ set positional-arguments
 default:
     @just --list --unsorted
 
-# Install the CLI with uv and copy the plugin, from a release tag or the tested commit.
-install:
-    sh ./install.sh
+# Install the CLI and register the plugin. Arguments are passed to install.sh.
+install *args:
+    sh ./install.sh "$@"
 
 # Lint Python with ruff.
 lint:

@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: active
-last_verified: 2026-12-02
+last_verified: 2026-12-11
 ---
 
 # Install the optional Agent Practice Sprawl agent plugin
@@ -19,18 +19,19 @@ using it if you move or remove the checkout. For command-line workflows, see the
 
 ## Install with the installer
 
-On Linux, macOS, or WSL, run `sh ./install.sh` from the checkout. It installs the CLI, builds
-the plugin into `~/.local/share/agent-practice-sprawl/plugin`, and registers that copy as the
-`agent-practice-sprawl-local` marketplace in Claude Code and Codex. It also installs the Grok
-hooks and registers the Antigravity plugin from the copy. Rerun the installer from a newer
-checkout to upgrade at the same path. Restart agent sessions afterwards.
+On Linux, macOS, or WSL, run `sh ./install.sh` from the checkout. It installs the CLI and stages
+the plugin at `~/.local/share/agent-practices/agent-practice-sprawl/current`. `current` is a link
+to a content-hashed build. The installer registers that copy with each of Claude Code, Codex,
+Grok and Antigravity whose command is on PATH. Rerun the installer from a newer checkout to
+point `current` at the new build. Restart agent sessions afterwards.
 
 ## Register the plugin by hand
 
-After `sh ./install.sh --no-register`, or for an agent installed later, register the installed
-copy as [Installation](installation.md#register-one-agent-by-hand) shows. Point each agent at
-`~/.local/share/agent-practice-sprawl/plugin`, never at a checkout or a `dist/` build. Hooks call
-`python3` from the agent's environment, so use Python 3.13 there too.
+After `sh ./install.sh --host none`, or for an agent installed later, register the installed
+copy as [Installation](installation.md#register-one-agent-by-hand) shows. `--no-register` means
+the same thing. Point each agent at
+`~/.local/share/agent-practices/agent-practice-sprawl/current`, never at a checkout or a `dist/`
+build. Hooks call `python3` from the agent's environment, so use Python 3.13 there too.
 
 The plugin packages the [Agent Practice Sprawl](../skills/agent-practice-sprawl/SKILL.md),
 [performance budgets](../skills/performance-budgets/SKILL.md), and
@@ -38,9 +39,10 @@ The plugin packages the [Agent Practice Sprawl](../skills/agent-practice-sprawl/
 
 ## Build the marketplaces to test a change
 
-`scripts/build-plugin` stages the plugin from the checkout. The installer runs it with
-`--out ~/.local/share/agent-practice-sprawl/plugin`. Run it yourself, with Bash and `jq`
-available, only to test the build:
+`scripts/build-plugin` stages the plugin from the checkout. The installer runs it into a
+temporary directory, then publishes
+`~/.local/share/agent-practices/agent-practice-sprawl/current` as a link to that build.
+Run the script yourself, with Bash, `jq` and `python3` available, only to test the build:
 
 ```bash
 plugin_build=$(scripts/build-plugin)
@@ -54,11 +56,12 @@ Do not register a `dist/` build with an agent. Install with `sh ./install.sh` in
 
 ## Install the Grok hooks
 
-`sh ./install.sh` does this for you when `grok` is on PATH. To do it by hand, run the hook installer
-from the installed plugin copy. The hook commands point to the folder you run it from.
+`sh ./install.sh` does this for you when `grok` is on PATH, and it also installs the Grok plugin
+from the staged Claude tree. To install the hooks by hand, run the hook installer from the
+installed plugin copy. The hook commands point to the folder you run it from.
 
 ```bash
-bash ~/.local/share/agent-practice-sprawl/plugin/claude/plugins/agent-practice-sprawl/hooks/grok/install_grok_hooks.sh
+bash ~/.local/share/agent-practices/agent-practice-sprawl/current/claude/plugins/agent-practice-sprawl/hooks/grok/install_grok_hooks.sh
 ```
 
 The script writes `agent-practice-sprawl-gate.json` under `$GROK_HOME/hooks` or `~/.grok/hooks`. Start a new

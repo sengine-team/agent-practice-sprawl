@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: active
-last_verified: 2026-12-01
+last_verified: 2026-12-11
 ---
 
 # Install Agent Practice Sprawl
@@ -13,7 +13,7 @@ On macOS, Linux or WSL, run `sh ./install.sh` from a checkout of this repository
 - **Kind:** reference
 - **Status:** active
 - **Read when:** installing, upgrading, verifying or removing Agent Practice Sprawl, or diagnosing missing prerequisites.
-- **Search terms:** installation, install.sh, --cli-only, --no-register, uninstall, upgrade, install smoke, Windows PowerShell, macOS, Linux, mise, uv, npx, wheel, WSL, PATH
+- **Search terms:** installation, install.sh, --host, --cli-only, --no-register, --dry-run, --uninstall, --skip-cli, upgrade, install smoke, Windows PowerShell, macOS, Linux, mise, uv, npx, wheel, WSL, PATH
 
 ## Install the prerequisites
 
@@ -86,7 +86,7 @@ Run `git --version`, `uv --version`, `uvx --version` and `node --version`. Check
 
    ```text
    Installed agent-practice-sprawl 0.2.0 in /home/you/.local/bin
-   Built the plugin in /home/you/.local/share/agent-practice-sprawl/plugin
+   Built the plugin in /home/you/.local/share/agent-practices/agent-practice-sprawl/current
    Registered the Claude Code plugin. Restart Claude Code sessions to load it.
    Registered the Codex plugin. Restart Codex sessions to load it.
    Skipped Grok: grok is not on PATH.
@@ -102,11 +102,11 @@ The checkout is not needed afterwards. The installed command and the plugin copy
 | Step | Where | How to see it |
 | --- | --- | --- |
 | Installs the CLI with `uv tool install --reinstall --python 3.13` | uv's tool folder, with the command in `uv tool dir --bin` | `uv tool list` |
-| Builds the plugin copy | `$XDG_DATA_HOME/agent-practice-sprawl/plugin`, or `~/.local/share/agent-practice-sprawl/plugin` | `ls ~/.local/share/agent-practice-sprawl/plugin` shows `claude`, `codex` and `agy` |
-| Registers the `agent-practice-sprawl-local` marketplace and installs `agent-practice-sprawl@agent-practice-sprawl-local` in Claude Code | Claude Code's plugin settings | `claude plugin list` |
-| Does the same in Codex | Codex's plugin settings | `codex plugin list` |
-| Writes the Grok hook file `agent-practice-sprawl-gate.json` | `$GROK_HOME/hooks`, or `~/.grok/hooks` | `ls ~/.grok/hooks` |
-| Installs the Antigravity plugin | From the installed plugin copy under `agy/plugins/agent-practice-sprawl` | `agy plugin list` |
+| Builds the plugin copy | `$XDG_DATA_HOME/agent-practices/agent-practice-sprawl/current`, or `~/.local/share/agent-practices/agent-practice-sprawl/current` | `ls` shows `claude`, `codex` and `agy`. `current` is a link to a content-hashed build, and the previous build is kept |
+| Registers the `agent-practice-sprawl-local` marketplace and installs `agent-practice-sprawl@agent-practice-sprawl-local` in Claude Code | Claude Code's user plugin settings | `claude plugin list` |
+| Does the same in Codex, then trusts the Codex hooks when `agent-ops` supports it | Codex's plugin settings | `codex plugin list` |
+| Installs the Grok plugin from the staged Claude tree, after removing every existing `agent-practice-sprawl` entry, and writes `agent-practice-sprawl-gate.json` | Grok's plugin list, and `$GROK_HOME/hooks` or `~/.grok/hooks` | `grok plugin list` and `ls ~/.grok/hooks` |
+| Installs the Antigravity plugin from `agy/plugins/agent-practice-sprawl` | Antigravity's plugin list | `agy plugin list` |
 
 After the Codex install, the installer runs `agent-ops trust-codex-hooks --plugin agent-practice-sprawl@agent-practice-sprawl-local` so new Codex sessions do not stop at "Hooks need review"; if `agent-ops` is missing or too old to take `--plugin`, it prints a warning and goes on. An agent that is not on PATH is skipped with a `Skipped ...` line. Nothing in any measured repository changes. The Stop hook stays silent until a repository opts in, as [Usage](usage.md#gate-an-agents-turn-with-the-stop-hook) describes.
 
@@ -116,28 +116,34 @@ After the Codex install, the installer runs `agent-ops trust-codex-hooks --plugi
 
 | Command | Result |
 | --- | --- |
-| `sh ./install.sh --cli-only` | Installs only the command. No plugin is built and no agent settings change. |
-| `sh ./install.sh --no-register` | Installs the command and builds the plugin copy, but leaves agent settings alone. |
+| `sh ./install.sh --host auto` | The default. Registers each of Claude Code, Codex, Grok and Antigravity whose command is on PATH, and skips the others. |
+| `sh ./install.sh --host all` | Requires all four commands before it changes anything. |
+| `sh ./install.sh --host claude,codex` | Registers that subset. Fails if one of them is missing. Repeat `--host`, or use `--host=claude,codex`. |
+| `sh ./install.sh --host none` | Installs the command and stages the plugin. Does not register a host. `--cli-only` and `--no-register` mean the same thing. |
+| `sh ./install.sh --skip-cli` | Stages the plugin and registers hosts. Leaves the installed command alone. |
+| `sh ./install.sh --dry-run` | Prints the planned commands and changes nothing. |
+| `sh ./install.sh --uninstall` | Removes this repo's registrations for the selected hosts. With `auto`, `all` or `none`, also removes the command and the staged plugin. |
 | `sh ./install.sh --help` | Prints the usage. |
 
-The installer exits 0 when it succeeds, 1 when a step fails, and 2 for an unknown argument.
+The installer exits 0 when it succeeds, 1 when a step fails or a requested host command is missing, and 2 for a bad argument.
 
 ### Register one agent by hand
 
-After `--no-register`, or to add an agent you installed later, register the plugin copy yourself. Rerunning `sh ./install.sh` does the same for every agent on PATH.
+After `--host none`, or to add an agent you installed later, register the plugin copy yourself. Rerunning `sh ./install.sh` does the same for every agent on PATH.
 
 ```sh
-plugin=~/.local/share/agent-practice-sprawl/plugin
+plugin=~/.local/share/agent-practices/agent-practice-sprawl/current
 
 # Claude Code
-claude plugin marketplace add "$plugin/claude"
-claude plugin install agent-practice-sprawl@agent-practice-sprawl-local
+claude plugin marketplace add "$plugin/claude" --scope user
+claude plugin install agent-practice-sprawl@agent-practice-sprawl-local --scope user
 
 # Codex
 codex plugin marketplace add "$plugin/codex"
 codex plugin add agent-practice-sprawl@agent-practice-sprawl-local
 
 # Grok
+grok plugin install "$plugin/claude/plugins/agent-practice-sprawl" --trust
 bash "$plugin/claude/plugins/agent-practice-sprawl/hooks/grok/install_grok_hooks.sh"
 
 # Antigravity
@@ -158,7 +164,7 @@ uv tool install --python 3.13 $wheel.FullName
 uv tool update-shell
 ```
 
-Open a new PowerShell window afterwards. On macOS or Linux, `sh ./install.sh --cli-only` installs the command alone.
+Open a new PowerShell window afterwards. On macOS or Linux, `sh ./install.sh --host none` installs the command and stages the plugin without registering a host.
 
 The agent plugin's hooks use Bash and Unix tools. To use them on Windows, run the installer and the agent together inside WSL. The `portfolio` command needs POSIX file locking and should also run in WSL.
 
@@ -173,7 +179,7 @@ agent-practice-sprawl warm
 
 The first prints `agent-practice-sprawl 0.2.0`, or the version in the checkout's `VERSION` file. `warm` downloads the Python, TypeScript, TSX, JavaScript and Rust parser grammars once, so later checks work offline.
 
-To confirm the plugin, run `claude plugin list` or `codex plugin list` and look for `agent-practice-sprawl@agent-practice-sprawl-local`, enabled, with the same version. Claude Code shows it read from `~/.local/share/agent-practice-sprawl/plugin/claude/plugins/agent-practice-sprawl`.
+To confirm the plugin, run `claude plugin list` or `codex plugin list` and look for `agent-practice-sprawl@agent-practice-sprawl-local`, enabled, with the same version. Claude Code shows it read from `~/.local/share/agent-practices/agent-practice-sprawl/current/claude/plugins/agent-practice-sprawl`.
 
 Then follow [Usage](usage.md#adopt-sprawl-in-a-repository) to set up your first repository.
 
@@ -187,21 +193,13 @@ A repository set up by an earlier release, with `sprawl.toml`, `growth.toml` or 
 
 ## Uninstall
 
-Remove the agent registrations first, then the command and the plugin copy:
+From the checkout, run:
 
 ```sh
-plugin=~/.local/share/agent-practice-sprawl/plugin
-claude plugin uninstall agent-practice-sprawl@agent-practice-sprawl-local
-claude plugin marketplace remove agent-practice-sprawl-local
-codex plugin remove agent-practice-sprawl@agent-practice-sprawl-local
-codex plugin marketplace remove agent-practice-sprawl-local
-bash "$plugin/claude/plugins/agent-practice-sprawl/hooks/grok/install_grok_hooks.sh" --uninstall
-agy plugin uninstall agent-practice-sprawl
-uv tool uninstall agent-practice-sprawl
-rm -rf ~/.local/share/agent-practice-sprawl
+sh ./install.sh --uninstall
 ```
 
-Skip the lines for agents you never registered. The Stop hook's reports stay in `~/.local/state/agent-practice-sprawl` until you delete that folder.
+That removes the registrations for every host command on PATH, the `agent-practice-sprawl` command, and the staged plugin, including a copy left at the previous `~/.local/share/agent-practice-sprawl` path. `sh ./install.sh --host claude --uninstall` removes only the Claude Code registration. The Stop hook's reports stay in `~/.local/state/agent-practice-sprawl` until you delete that folder.
 
 Each measured repository keeps its `agent-practice-sprawl.toml`, its `.agent-practice-sprawl/` folder and any `.claude/agent-practice-sprawl-gate.local` marker. Remove those from a repository only if it should stop using Sprawl.
 
@@ -212,8 +210,10 @@ Each measured repository keeps its `agent-practice-sprawl.toml`, its `.agent-pra
 | `Run uv tool update-shell and reopen your terminal to use agent-practice-sprawl on PATH.` | uv's tool folder is not on PATH. Run `uv tool update-shell`, then open a new terminal. `uv tool dir --bin` prints the folder. |
 | `agent-practice-sprawl: command not found` right after installing | Same cause. Open a new terminal, or run the command by its full path from `uv tool dir --bin`. |
 | `install.sh: install uv first ...` | uv is missing. Install it and rerun. |
-| `install.sh: jq is required to build the plugin` | Install `jq`, or rerun with `--cli-only` if you do not need the plugin. |
+| `install.sh: jq is required to build the plugin` | Install `jq`, then rerun. Staging the plugin needs it, including `--host none`. |
+| `install.sh: python3 is required to build the plugin` | Install Python 3.13 system-wide so `python3` is on PATH, then rerun. |
 | `install.sh: grok hook install failed` | The Grok hook installer needs `python3` on PATH. Install Python 3.13 system-wide, then rerun. |
+| `install.sh: missing host commands: agy` | `--host all` or a named `--host` list included a command that is not on PATH. Install that host, or use `--host auto`. |
 | `install.sh: unexpected installed version: ...` | The installed command reports a different version from the checkout's `VERSION` file. Rerun from a clean checkout of a tag or tested commit. |
 | `agent-practice-sprawl: error: sprawl.toml in ... is an earlier release's config; rename it ...` | The repository uses an old file name. Do not run `init`, which would replace your limits. Follow the [migration guide](cut-over.md). The same applies to `growth.toml` and `agentic-sprawl.toml`. |
 | A check reports `tool-unavailable` | A measuring tool could not download or run. Run `agent-practice-sprawl warm` with network access, and check `uvx --version` and `npx --version`. The [checks reference](checks.md#measuring-tools-are-pinned-by-version) lists each tool. |

@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: active
-last_verified: 2026-12-02
+last_verified: 2026-12-11
 ---
 
 # Migrate to Agent Practice Sprawl
@@ -19,7 +19,7 @@ and lets the stop continue.
 
 ## Install the renamed CLI
 
-Follow the [installation guide](installation.md) to install the current CLI with `sh ./install.sh`. The installer copies the agent plugin to `~/.local/share/agent-practice-sprawl/plugin`, so the plugin no longer depends on a checkout. Run `agent-practice-sprawl --version` to verify the install and `agent-practice-sprawl warm` to cache the parser grammars.
+Follow the [installation guide](installation.md) to install the current CLI with `sh ./install.sh`. The installer stages the agent plugin at `~/.local/share/agent-practices/agent-practice-sprawl/current`, so the plugin no longer depends on a checkout. Run `agent-practice-sprawl --version` to verify the install and `agent-practice-sprawl warm` to cache the parser grammars.
 
 ## Move configuration and state
 

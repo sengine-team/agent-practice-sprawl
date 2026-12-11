@@ -26,6 +26,24 @@ test "$(jq -r .version "$root/.codex-plugin/plugin.json")" = "$version"
 test -f "$tmp/out/.agent-practice-sprawl-build"
 test "$(jq -r .version "$tmp/out/claude/plugins/agent-practice-sprawl/.claude-plugin/plugin.json")" = "$version"
 test "$(jq -r .version "$tmp/out/codex/plugins/agent-practice-sprawl/.codex-plugin/plugin.json")" = "$version"
+agy_plugin="$tmp/out/agy/plugins/agent-practice-sprawl"
+test "$(jq -r .version "$agy_plugin/.antigravity-plugin/plugin.json")" = "$version"
+test -f "$agy_plugin/hooks.json"
+test ! -e "$agy_plugin/hooks/hooks.json"
+test -f "$tmp/out/claude/plugins/agent-practice-sprawl/hooks/hooks.json"
+python3 - "$agy_plugin/skills/agent-practice-sprawl/SKILL.md" <<'PY'
+import pathlib
+import sys
+
+text = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
+end = text.find("\n---\n", 4)
+body = text[end + len("\n---\n") :]
+if len(body.encode()) > 24000:
+    sys.exit(f"agy skill body is {len(body.encode())} bytes")
+PY
+if command -v agy >/dev/null 2>&1; then
+	agy plugin validate --strict "$agy_plugin" >/dev/null
+fi
 test -x "$tmp/out/claude/plugins/agent-practice-sprawl/scripts/agent-practice-sprawl"
 
 mkdir -p "$tmp/full"

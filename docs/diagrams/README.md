@@ -2,7 +2,7 @@
 kind: reference
 status: active
 created: 2026-12-01
-last_verified: 2026-12-01
+last_verified: 2026-12-11
 ---
 
 # Agent Practice Sprawl diagrams
@@ -16,7 +16,7 @@ Each picture is a PlantUML source with its rendered SVG beside it. [Architecture
 | [component-cli.svg](component-cli.svg) | Components inside the CLI, grouped by responsibility. Links back to the container view. | `[[module]]` groups in `agent-practice-sprawl.toml`, `scripts/lib/agent_practice_sprawl/` |
 | [check-flow.svg](check-flow.svg) | Activity diagram of `check`, from loading the config to the exit code. | `cli.py` `_check`, `measure.py`, `compare.py` |
 | [stop-hook-flow.svg](stop-hook-flow.svg) | Activity diagram of the opt-in Stop hook. | `hook.py` `handle` and `_decide` |
-| [install-flow.svg](install-flow.svg) | Activity diagram of `sh ./install.sh` and its two flags. | `install.sh` |
+| [install-flow.svg](install-flow.svg) | Activity diagram of `sh ./install.sh`, including host selection, a dry run and uninstall. | `install.sh` |
 
 `names.puml` holds the alias and label of every box, and `style.iuml` holds the shared look of the activity diagrams. Both are local includes. The C4 pictures include the bundled `<C4/...>` library, never a web address.
 

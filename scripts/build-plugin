@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stage the agent-practice-sprawl plugin as a Claude marketplace and a Codex marketplace.
+# Stage the agent-practice-sprawl plugin as Claude, Codex and Antigravity trees.
 #
 # Usage: scripts/build-plugin [--out DIR]
 #
@@ -8,7 +8,10 @@
 #   claude/plugins/agent-practice-sprawl/                   skills, hooks, scripts, rules, tools
 #   codex/.agents/plugins/marketplace.json   marketplace agent-practice-sprawl-local
 #   codex/plugins/agent-practice-sprawl/                    the same plugin files
-# Grok installs from the Claude tree. Manifest versions come from VERSION.
+#   agy/plugins/agent-practice-sprawl/                      Antigravity plugin
+# Grok installs from the Claude tree. The Antigravity tree drops hooks/hooks.json,
+# which that host never loads, and moves the long skill sections into references
+# so the skill body stays within the host's load limit. Manifest versions come from VERSION.
 # An existing DIR is replaced only when an earlier build made it, or it is empty.
 # Needs jq. Prints DIR. Exit codes: 0 built; 1 refused or failed; 2 bad use.
 set -euo pipefail
@@ -146,6 +149,55 @@ mkdir -p "$agy_root/.antigravity-plugin"
 with_version "$ROOT/.antigravity-plugin/plugin.json" "$agy_root/.antigravity-plugin/plugin.json"
 cp -- "$ROOT/hooks/agy/hooks.json" "$agy_root/hooks.json"
 chmod 0644 "$agy_root/hooks.json"
+# Antigravity reads hooks.json at the plugin root and warns on hooks/hooks.json.
+rm -f -- "$agy_root/hooks/hooks.json"
+command -v python3 >/dev/null 2>&1 || die 1 "python3 is required"
+python3 -I - "$agy_root/skills/$PLUGIN/SKILL.md" <<'PY' || die 1 "could not fit the Antigravity skill"
+import pathlib
+import sys
+
+path = pathlib.Path(sys.argv[1])
+text = path.read_text(encoding="utf-8")
+marker = "\n---\n"
+end = text.find(marker, 4)
+if not text.startswith("---\n") or end < 0:
+    sys.exit("build-plugin: agy skill is missing frontmatter")
+front = text[: end + len(marker)]
+body = text[end + len(marker) :]
+limit = 24000
+
+
+def move_section(source: str, heading: str, ref_name: str) -> str:
+    if source.startswith(heading):
+        start = 0
+    else:
+        found = source.find("\n" + heading)
+        if found < 0:
+            sys.exit(f"build-plugin: agy skill is missing {heading.strip()}")
+        start = found + 1
+    rest = source[start + len(heading) :]
+    rel = rest.find("\n## ")
+    end_at = len(source) if rel < 0 else start + len(heading) + rel
+    chunk = source[start:end_at].rstrip() + "\n"
+    after = "" if rel < 0 else source[end_at + 1 :]
+    pointer = heading + "\nRead references/" + ref_name + " beside this skill.\n"
+    if after:
+        pointer += "\n"
+    ref = path.parent / "references" / ref_name
+    ref.parent.mkdir(exist_ok=True)
+    ref.write_text("# agent-practice-sprawl skill\n\n" + chunk, encoding="utf-8")
+    ref.chmod(0o644)
+    return source[:start] + pointer + after
+
+
+if len(body.encode()) > limit:
+    body = move_section(body, "## Read each finding kind\n", "finding-kinds.md")
+    body = move_section(body, "## Run the command\n", "commands.md")
+size = len(body.encode())
+if size > limit:
+    sys.exit(f"build-plugin: agy skill body is {size} bytes; the limit is {limit}")
+path.write_text(front + body, encoding="utf-8")
+PY
 
 printf 'agent-practice-sprawl plugin build %s\n' "$version" >"$stage/$MARKER"
 find "$stage" -type d -exec chmod 0755 {} +

@@ -1,7 +1,7 @@
 ' Registry of the things the Agent Practice Sprawl pictures draw.
 ' alias | label | technology | kind
 ' developer | Developer | - | Person
-' agent | Coding agent | Claude Code, Codex, Grok | System_Ext
+' agent | Coding agent | Claude Code, Codex, Grok, Antigravity | System_Ext
 ' repo | Measured repository | Git working tree | System_Ext
 ' tools | Measuring tools | uvx and npx, pinned versions | System_Ext
 ' registries | Package registries and osv.dev | HTTPS | System_Ext
