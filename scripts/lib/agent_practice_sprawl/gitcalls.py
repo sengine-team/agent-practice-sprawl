@@ -2,14 +2,19 @@
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import time
-from typing import TYPE_CHECKING, Final
+from pathlib import Path, PurePosixPath
+from typing import TYPE_CHECKING, Final, Protocol
+
+from agent_practice_sprawl.files import listed_files, tracked_files
+from agent_practice_sprawl.lines import count_lines, module_lines, module_of
 
 if TYPE_CHECKING:
+    import argparse
     from collections.abc import Callable, Sequence
-    from pathlib import Path
 
     from agent_practice_sprawl.config import Config
 
@@ -116,3 +121,122 @@ def merge_base(
         if sha:
             return candidate, sha
     return None
+
+
+def module_source_census(
+    root: Path, cfg: Config
+) -> tuple[dict[str, int], dict[str, list[str]]]:
+    """Source lines and suffixes per module. Shared with the near-ceiling radar."""
+    listed = listed_files(root)
+    files = tracked_files(root, cfg, listed=listed)
+    exts: dict[str, set[str]] = {}
+    for path in files:
+        if suffix := PurePosixPath(path).suffix.lower():
+            exts.setdefault(module_of(cfg, path), set()).add(suffix)
+    counted = module_lines(cfg, count_lines(root, files))
+    return counted, {name: sorted(vals) for name, vals in exts.items()}
+
+
+class RadarView(Protocol):
+    """Read-only fields the expiry and near-ceiling report prints."""
+
+    @property
+    def kind(self) -> str: ...
+    @property
+    def identity(self) -> str: ...
+    @property
+    def detail(self) -> str: ...
+    @property
+    def expires(self) -> str | None: ...
+    @property
+    def days_left(self) -> int | None: ...
+    @property
+    def lines(self) -> int | None: ...
+    @property
+    def ceiling(self) -> int | None: ...
+    @property
+    def ratio_pct(self) -> int | None: ...
+
+
+type RadarRow = tuple[
+    str, int | None, Sequence[RadarView], Sequence[RadarView], str | None
+]
+
+
+def _radar_hit(hit: RadarView) -> dict[str, object]:
+    return {
+        "ceiling": hit.ceiling,
+        "days_left": hit.days_left,
+        "detail": hit.detail,
+        "expires": hit.expires,
+        "identity": hit.identity,
+        "kind": hit.kind,
+        "lines": hit.lines,
+        "ratio_pct": hit.ratio_pct,
+        "severity": "warn",
+    }
+
+
+def format_radar(rows: Sequence[RadarRow], fmt: str) -> str:
+    """Text or JSON for ``radar``. ``rows`` are root, window, expiring, near, error."""
+    if fmt == "json":
+        repos: list[dict[str, object]] = [
+            {
+                "error": error,
+                "expiring": [_radar_hit(hit) for hit in soon],
+                "near_ceiling": [_radar_hit(hit) for hit in near],
+                "root": root,
+                "window_days": window,
+            }
+            for root, window, soon, near, error in rows
+        ]
+        summary = {
+            "errors": sum(row[4] is not None for row in rows),
+            "expiring": sum(len(row[2]) for row in rows),
+            "near_ceiling": sum(len(row[3]) for row in rows),
+            "repos": len(rows),
+        }
+        payload: dict[str, object] = {"repos": repos, "summary": summary}
+        return json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+    lines: list[str] = []
+    expiring = near = errors = 0
+    for root, window, soon, close, error in rows:
+        if error is not None:
+            errors += 1
+            lines.append(f"{root}: error: {error}")
+            continue
+        shown = "off" if window is None else str(window)
+        lines.append(f"{root}: window {shown}")
+        lines.extend(
+            f"WARN {hit.kind} {hit.identity}: {hit.detail}" for hit in (*soon, *close)
+        )
+        expiring += len(soon)
+        near += len(close)
+    lines.append(
+        f"summary repos {len(rows)} expiring {expiring} near-ceiling {near} errors {errors}"
+    )
+    return "\n".join(lines) + "\n"
+
+
+def register_radar_parser(
+    radar: argparse.ArgumentParser,
+    check: argparse.ArgumentParser,
+    run: Callable[[argparse.Namespace], int],
+) -> None:
+    """Add ``--expiring-within`` to ``check`` and the options on ``radar``."""
+    check.add_argument(
+        "--expiring-within",
+        metavar="Nd",
+        help="warn inside N days and near a hard ceiling",
+    )
+    radar.add_argument(
+        "repos", nargs="*", type=Path, help="repositories; default is --root"
+    )
+    radar.add_argument(
+        "--root", type=Path, default=None, help="repo when no paths are given"
+    )
+    radar.add_argument(
+        "--expiring-within", metavar="Nd", help="window; default 14d or the config"
+    )
+    radar.add_argument("--format", choices=("text", "json"), default="text")
+    radar.set_defaults(run=run)

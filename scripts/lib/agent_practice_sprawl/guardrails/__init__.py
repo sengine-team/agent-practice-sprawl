@@ -24,6 +24,12 @@ from agent_practice_sprawl.guardrails.limits import (
     resolve_expiry,
     validate_accept,
 )
+from agent_practice_sprawl.guardrails.radar import (
+    Subparsers,
+    choose_window,
+    radar_findings,
+    register_cli,
+)
 from agent_practice_sprawl.guardrails.splits import (
     ModuleSplit,
     Weakening,
@@ -92,6 +98,7 @@ class GuardrailContext:
     measurement: Measurement | None = None
     grants: Mapping[str, str] = field(default_factory=dict[str, str])
     approve_weakening: str | None = None
+    expiring_within: str | None = None
 
 
 @dataclass(frozen=True)
@@ -103,12 +110,13 @@ class GuardrailCheck:
 
 
 def add_arguments(
+    sub: Subparsers,
     check: argparse.ArgumentParser,
     acc: argparse.ArgumentParser,
     exc: argparse.ArgumentParser,
     split: argparse.ArgumentParser | None = None,
 ) -> None:
-    """Attach guardrail CLI options to ``check``, ``accept``, ``exceptions`` and ``split-check``."""
+    """Attach the guardrail commands and options."""
     check.add_argument(
         "--approve-weakening", metavar="DIGEST", help="approve weakening digest vs HEAD"
     )
@@ -124,6 +132,7 @@ def add_arguments(
     )
     if split is not None:
         split.add_argument("--format", choices=("text", "json"), default="text")
+    register_cli(sub, check)
 
 
 def parse_approval_grants(text: str) -> dict[str, str]:
@@ -260,10 +269,15 @@ def guardrail_findings(ctx: GuardrailContext) -> GuardrailCheck:
         if ctx.measurement is not None
         else []
     )
+    window = choose_window(ctx.expiring_within, ctx.cfg, None)
+    near = window is not None
     findings = [
         *hard,
         *weak_findings,
         *cap_findings(ctx.cfg, ctx.prepared),
         *expiry_findings(ctx.cfg, ctx.prepared, ctx.today),
+        *radar_findings(
+            ctx.cfg, ctx.prepared, ctx.today, window, ctx.measurement, near=near
+        ),
     ]
     return GuardrailCheck(findings, force_enforce)

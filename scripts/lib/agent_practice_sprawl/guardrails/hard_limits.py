@@ -73,7 +73,7 @@ def effective_hard_limit(
     return int(getattr(hard, field)), None
 
 
-def _module_limit(hard: HardLimits, exts: Sequence[str]) -> tuple[int, str | None]:
+def module_limit(hard: HardLimits, exts: Sequence[str]) -> tuple[int, str | None]:
     langs = sorted({lang for ext in exts if (lang := language_of(ext)) is not None})
     if not langs:
         return hard.hard_max_module_lines, None
@@ -136,7 +136,7 @@ def hard_limit_findings(cfg: Config, m: Measurement) -> list[Finding]:
         lines = m.module_source_lines.get(mod.name, 0)
         if lines <= 0:
             continue
-        max_mod, mod_lang = _module_limit(hard, mod_exts.get(mod.name, ()))
+        max_mod, mod_lang = module_limit(hard, mod_exts.get(mod.name, ()))
         if lines > max_mod:
             findings.append(
                 Finding(

@@ -35,7 +35,7 @@ license and reuse settings.
 - **Kind:** reference
 - **Status:** active
 - **Read when:** setting Agent Practice Sprawl limits, editing module charters, reviewing exceptions, or maintaining a baseline.
-- **Search terms:** agent-practice-sprawl.toml, source globs, monorepo, module budgets, charter, import rules, generated rules, baseline
+- **Search terms:** agent-practice-sprawl.toml, source globs, monorepo, module budgets, charter, import rules, generated rules, baseline, expiring_within_days, radar
 
 ## The `[growth]` table sets the mode and the basic limits
 
@@ -393,6 +393,21 @@ max_expiry_days = 180        # maximum allowed expiry horizon from today (defaul
   `exceptions --propose` prints `expires = YYYY-MM-DD`. Missing expiry dates warn in `observe`
   mode for backward compatibility and fail with a migration error in `enforce` mode. Expired
   entries fail `check` (`exception-expiry`, `accepted-expiry`).
+
+`expiring_within_days` is optional. Leave it unset and `check` stays quiet about dates that
+are still in the future. Set it to a positive number of days, or pass `--expiring-within 14d`
+(`14`, `14D`, `off` and `0` are also accepted), and `check` adds warnings for `[[exception]]`
+entries and accepted regressions that expire inside that window (`exception-expiring`,
+`accepted-expiring`). The same run warns when a module's source lines are at least 90% of its
+effective `hard_max_module_lines` (`near-ceiling`), including a module already over the ceiling.
+The flag wins over the config value. `0` and `off` turn the window off. These warnings do not
+fail `check`.
+
+`agent-practice-sprawl radar <repo...>` prints the same warnings for each repository. It uses
+`expiring_within_days` when that key is set, and 14 days when the key is absent. `--format json`
+prints `repos` and `summary` with `repos`, `expiring`, `near_ceiling` and `errors`. The command
+exits 0 when every repository can be read, and 1 when any repository cannot. Warnings do not
+change that exit code. `--expiring-within off` still lists near-ceiling modules.
 
 ### Guaranteed hard fail ceilings (`[hard_limits]`)
 

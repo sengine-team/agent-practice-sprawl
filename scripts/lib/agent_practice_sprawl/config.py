@@ -202,6 +202,7 @@ class Guardrails:
     max_batch_accept: int = 5
     default_expiry_days: int = 90
     max_expiry_days: int = 180
+    expiring_within_days: int | None = None
 
 
 @dataclass(frozen=True)
@@ -665,8 +666,14 @@ def _guardrails(raw: object) -> Guardrails:
         ("default_expiry_days", d.default_expiry_days, 1),
         ("max_expiry_days", d.max_expiry_days, 1),
     )
-    _check_keys(t, {k for k, _, _ in spec}, where)
-    g = Guardrails(*(_bound_int(t, k, where, dv, low) for k, dv, low in spec))
+    _check_keys(t, {k for k, _, _ in spec} | {"expiring_within_days"}, where)
+    vals = [_bound_int(t, k, where, dv, low) for k, dv, low in spec]
+    days = (
+        None
+        if "expiring_within_days" not in t
+        else _bound_int(t, "expiring_within_days", where, 0, 0)
+    )
+    g = Guardrails(vals[0], vals[1], vals[2], vals[3], vals[4], days)
     if g.default_expiry_days > g.max_expiry_days:
         raise ConfigError(
             f"{where}: default_expiry_days ({g.default_expiry_days}) must not exceed max_expiry_days ({g.max_expiry_days})"

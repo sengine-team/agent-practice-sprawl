@@ -227,7 +227,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     exc.add_argument("--reason", default=UNREVIEWED, help="the reason to print")
     split = sub.add_parser("split-check", parents=[common], help="verify module splits")
-    add_guardrail_arguments(check, acc, exc, split)
+    add_guardrail_arguments(sub, check, acc, exc, split)
     meas = sub.add_parser("measure", parents=[common], help="print a measurement")
     meas.add_argument("--json", action="store_true", help="the only format")
     portfolio.add_arguments(sub.add_parser("portfolio", help=portfolio.HELP))
@@ -407,6 +407,7 @@ def _check(args: argparse.Namespace) -> int:
             m,
             grants,
             args.approve_weakening,
+            args.expiring_within,
         )
     )
     changes = [
@@ -708,7 +709,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         return EXIT_ERROR
     try:
-        return _COMMANDS[args.command](args)
+        return (_COMMANDS.get(args.command) or args.run)(args)
     except (
         CliError,
         PerfError,

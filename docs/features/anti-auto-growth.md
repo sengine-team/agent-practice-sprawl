@@ -14,6 +14,7 @@ surfaces: [cli]
 - `feat.net-negative-split` (human, llm / cli) verifies deterministic net-negative or budget-preserving `[[module]]` splits (two or more cohesive split modules covering the same or narrower paths whose `budget_lines` sum is `<=` the prior module's `budget_lines`, with zero dropped files, zero hidden unassigned growth, no charter widening, and no other limit or `[hard_limits]` weakening) so `check` passes without `--approve-weakening` while `split-check` reports verified totals vs blocked raises.
 - `feat.caps-and-expiry` (human, llm / cli) enforces `[guardrails]` caps on total `[[exception]]` entries and accepted regressions, refuses silent wildcard batch acceptance, and requires non-expired ISO `YYYY-MM-DD` `expires` dates.
 - `feat.hard-limits` (human, llm / cli) enforces un-overridable `[hard_limits]` and `[hard_limits.languages.<lang>]` ceilings that `accept`, `[[exception]]` and `budget_lines` cannot bypass.
+- `feat.expiring-radar` (human, llm / cli) warns when an `[[exception]]` or an accepted regression expires within a chosen number of days, and when a module's source lines reach 90% of its hard line ceiling. `check` reports those warnings only while the window is active. `radar` prints the same warnings for one or more repositories.
 
 ## How to get to it
 
@@ -117,6 +118,63 @@ grep 'BLOCKED module.mod.split' "$proof/split-blocked.log"
 git restore -- agent-practice-sprawl.toml
 ```
 
+5. In a fresh repository under `$proof`, commit one accepted exception that expires in 10 days and a 9-line Python module under `hard_max_module_lines = 10`. A plain `check` exits 0 and does not mention `exception-expiring`. `check --expiring-within 14d` exits 0 and warns. `radar` exits 1 when one repository is missing, and `--expiring-within off` still warns about the ceiling.
+
+```bash
+origin=$PWD
+radar=$(mktemp -d "$proof/radar.XXXXXXXX")
+git init -q "$radar"
+cd "$radar"
+git config user.name Fixture
+git config user.email fixture@example.invalid
+git config commit.gpgsign false
+git config core.hooksPath /dev/null
+mkdir -p py .agent-practice-sprawl
+python3 -c 'open("py/mod.py","w").write("value = 1\n"*9)'
+today=$(date -I)
+soon=$(date -d '+10 days' -I)
+edge='client -> core : core/value.py'
+reason='short reason for this test'
+cat > agent-practice-sprawl.toml <<EOF
+[growth]
+mode = "enforce"
+[hard_limits]
+hard_max_module_lines = 10
+[[module]]
+name = "py"
+paths = ["py/**"]
+budget_lines = 500
+reason = "sample module under a tight hard ceiling"
+owns = "Sample module for the ceiling radar"
+[[exception]]
+edge = "$edge"
+reason = "$reason"
+since = $today
+expires = $soon
+EOF
+jq -n \
+  --arg edge "$edge" --arg today "$today" --arg soon "$soon" --arg reason "$reason" \
+  '{version:1, graph_rule:1, sections:{exceptions:{($edge):{value:1, reason:$reason, accepted:$today, expires:$soon}}}}' \
+  > .agent-practice-sprawl/baseline.json
+git add -A
+git commit -qm baseline
+"$cli" check --no-update > "$proof/radar-quiet.log"
+if grep -q 'exception-expiring' "$proof/radar-quiet.log"; then exit 1; fi
+"$cli" check --no-update --expiring-within 14d > "$proof/radar-window.log"
+grep -F "WARN exception-expiring ${edge}: expires ${soon} (10 days left); within 14 days" "$proof/radar-window.log"
+grep -F 'WARN near-ceiling py: 9 source lines are 90% of hard_max_module_lines 10; at or above 90% of the hard ceiling' "$proof/radar-window.log"
+"$cli" radar --format json "$radar" "$proof/missing-radar-repo" > "$proof/radar.json" && exit 1 || true
+jq -e '.summary == {"errors":1,"expiring":1,"near_ceiling":1,"repos":2}' "$proof/radar.json" >/dev/null
+jq -e --arg edge "$edge" '.repos[0].window_days == 14 and .repos[0].expiring[0].identity == $edge and .repos[0].near_ceiling[0].identity == "py" and .repos[1].error != null' "$proof/radar.json" >/dev/null
+"$cli" radar --expiring-within off "$radar" > "$proof/radar-off.txt"
+if grep -q 'exception-expiring' "$proof/radar-off.txt"; then exit 1; fi
+grep -F 'WARN near-ceiling py:' "$proof/radar-off.txt"
+tail -n 1 "$proof/radar-off.txt" | grep -F 'summary repos 1 expiring 0 near-ceiling 1 errors 0'
+cd "$origin"
+```
+
 ## Gotchas
 
 `--approve-weakening` requires the exact digest of the current weakening diff; any further edit invalidates it. Managed workflows supply `AGENT_PRACTICE_SPRAWL_APPROVAL_CONTEXT='limit-weakening:<digest>=<approver>'` (or `batch-accept:<section>=<approver>` above `max_batch_accept`) scoped with `AGENT_PRACTICE_SPRAWL_APPROVAL_ROOT`. Observe mode keeps backward compatibility by warning on missing expiry dates and exiting 0.
+
+`check` warns with `exception-expiring`, `accepted-expiring` and `near-ceiling` while `--expiring-within` or `[guardrails] expiring_within_days` sets a window. The flag wins. `0` and `off` turn the window off. `radar` uses that window, or 14 days when the key is absent, and it still reports a near-ceiling module when the window is off. Those warnings leave the exit code at 0. `radar` exits 1 when a repository cannot be read. An entry that has already expired stays on `exception-expiry` or `accepted-expiry`.

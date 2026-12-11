@@ -12,7 +12,7 @@ Follow the [verification skill](../../.agents/skills/verify-app/SKILL.md) to run
 | --- | --- | --- | --- |
 | [Repository checks](repository-check.md) | Initialize a repository and identify a regression. | human, llm | cli |
 | [Import exceptions](import-exceptions.md) | Accept a dated exception and tighten the baseline after removing it. | human, llm | cli |
-| [Anti-auto-growth guardrails](anti-auto-growth.md) | Block unapproved weakening, verify net-negative module splits, enforce caps and expiry dates, and verify un-overridable hard ceilings. | human, llm | cli |
+| [Anti-auto-growth guardrails](anti-auto-growth.md) | Block unapproved weakening, verify net-negative module splits, enforce caps and expiry dates, warn before an expiry or a hard ceiling, and verify un-overridable hard ceilings. | human, llm | cli |
 | [Stop reports](stop-report.md) | Read the host response and the stored finding. | llm | hook |
 | [Unified installer](unified-install.md) | Preview CLI, staged plugin, and host-selection plans with `./install.sh --dry-run`. | human, llm | cli |
 

@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: active
-last_verified: 2026-12-02
+last_verified: 2026-12-11
 ---
 
 # Use Agent Practice Sprawl in a repository
@@ -16,7 +16,7 @@ follow the workflow's [verified delegation for the specific decision](checks.md#
 - **Kind:** reference
 - **Status:** active
 - **Read when:** setting up Agent Practice Sprawl in a repository, running checks, handling a finding, choosing observe or enforce mode, turning on the Stop hook, linting a plan, or running the portfolio scan.
-- **Search terms:** agent-practice-sprawl, init, check, update, accept, baseline, observe, enforce, exit codes, Stop hook, opt-in marker, plan-lint, portfolio, doc-sprawl, just
+- **Search terms:** agent-practice-sprawl, init, check, update, accept, baseline, observe, enforce, exit codes, Stop hook, opt-in marker, plan-lint, portfolio, doc-sprawl, radar, just
 
 ## Adopt Sprawl in a repository
 
@@ -288,6 +288,7 @@ just agent-practice-sprawl --no-update
 | `perf` | Runs the `[[perf]]` budgets and ratchets them. `check` never runs them. |
 | `library-search` | Searches package registries for a library before you write one. See [Checks](checks.md#reuse-a-library-before-writing-one-and-check-its-license-first). |
 | `sh-scan` | Lists each shell script's sources, functions and calls. |
+| `radar [repo...]` | Warns about exceptions and accepted regressions that expire within the window, and about modules at 90% of a hard line ceiling. `--format json` prints a summary another tool can scan. |
 
 ## Upgrade the installed CLI
 
