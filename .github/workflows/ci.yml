@@ -61,15 +61,59 @@ jobs:
               ;;
             macOS)
               export HOMEBREW_NO_AUTO_UPDATE=1
-              brew install dash coreutils findutils jq
+              brew install dash coreutils findutils jq libmagic
               echo "$(brew --prefix coreutils)/libexec/gnubin" >> "$GITHUB_PATH"
               echo "$(brew --prefix findutils)/libexec/gnubin" >> "$GITHUB_PATH"
+              prefix="$(brew --prefix libmagic)"
+              printf 'TYPECODE_LIBMAGIC_PATH=%s\n' "$prefix/lib/libmagic.dylib" >> "$GITHUB_ENV"
+              db="$prefix/share/misc/magic.mgc"
+              if [ -f "$db" ]; then
+                printf 'TYPECODE_LIBMAGIC_DB_PATH=%s\n' "$db" >> "$GITHUB_ENV"
+              fi
               ;;
             *)
               printf 'unsupported runner: %s\n' "$RUNNER_OS" >&2
               exit 1
               ;;
           esac
+
+      - name: Install shfmt
+        if: runner.os != 'Windows'
+        shell: sh -eu {0}
+        run: |
+          prefix="${HOME}/.local/bin"
+          mkdir -p "$prefix"
+          os=$(uname -s)
+          arch=$(uname -m)
+          case "$os-$arch" in
+            Linux-x86_64) asset=linux_amd64 ;;
+            Linux-aarch64|Linux-arm64) asset=linux_arm64 ;;
+            Darwin-x86_64) asset=darwin_amd64 ;;
+            Darwin-arm64) asset=darwin_arm64 ;;
+            *)
+              printf 'unsupported platform: %s-%s\n' "$os" "$arch" >&2
+              exit 1
+              ;;
+          esac
+          url="https://github.com/mvdan/sh/releases/download/v3.14.1/shfmt_v3.14.1_${asset}"
+          curl -fsSL -o "$prefix/shfmt" "$url"
+          chmod 755 "$prefix/shfmt"
+          printf '%s\n' "$prefix" >> "$GITHUB_PATH"
+          "$prefix/shfmt" --version
+
+      - name: Install shfmt
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'amd64' }
+          $dir = Join-Path $env:RUNNER_TEMP 'shfmt-bin'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $dest = Join-Path $dir 'shfmt.exe'
+          $url = "https://github.com/mvdan/sh/releases/download/v3.14.1/shfmt_v3.14.1_windows_$arch.exe"
+          Invoke-WebRequest -Uri $url -OutFile $dest
+          Add-Content -Path $env:GITHUB_PATH -Value $dir
+          & $dest --version
 
       - name: Put uv Python on PATH
         if: runner.os != 'Windows'
@@ -79,12 +123,37 @@ jobs:
           uv python install 3.13
           dirname "$(uv python find 3.13)" >> "$GITHUB_PATH"
 
+      - name: Put Python 3.13 and Git shells on PATH
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $gitBin = 'C:\Program Files\Git\bin'
+          if (-not (Get-Command sh -ErrorAction SilentlyContinue) -or -not (Get-Command bash -ErrorAction SilentlyContinue)) {
+            Add-Content -Path $env:GITHUB_PATH -Value $gitBin
+            $env:PATH = "$gitBin;$env:PATH"
+          }
+          $python = (uv python find 3.13).Trim()
+          $dir = Split-Path -Parent $python
+          $python3 = Join-Path $dir 'python3.exe'
+          if (-not (Test-Path $python3)) {
+            Copy-Item -Path $python -Destination $python3
+          }
+          Add-Content -Path $env:GITHUB_PATH -Value $dir
+          $env:PATH = "$dir;$env:PATH"
+          python3 -c "import sys; raise SystemExit(sys.version_info < (3, 13))"
+          foreach ($tool in @('sh', 'bash', 'python3')) {
+            if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) {
+              throw "missing $tool"
+            }
+          }
+
       - name: Check POSIX tools
         if: runner.os != 'Windows'
         shell: bash
         run: |
           set -euo pipefail
-          for tool in uv python3 jq just dash sha256sum xargs readlink git bash; do
+          for tool in uv python3 jq just dash sha256sum xargs readlink git bash shfmt; do
             command -v "$tool" >/dev/null 2>&1 || {
               printf 'missing %s\n' "$tool" >&2
               exit 1

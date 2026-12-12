@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import stat
 import subprocess
 from dataclasses import replace
@@ -393,7 +394,8 @@ def test_baseline_roundtrip_is_sorted_and_stable(tmp_path: Path) -> None:
     assert load_baseline(tmp_path) == b
     save_baseline(tmp_path, load_baseline(tmp_path))
     assert path.read_text(encoding="utf-8") == text
-    assert stat.S_IMODE(path.stat().st_mode) == 0o644
+    if os.name == "posix":
+        assert stat.S_IMODE(path.stat().st_mode) == 0o644
     assert [p.name for p in path.parent.iterdir()] == ["baseline.json"]
 
 

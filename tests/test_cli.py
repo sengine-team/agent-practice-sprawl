@@ -20,6 +20,7 @@ from agent_practice_sprawl.config import ConfigError, load_config
 from agent_practice_sprawl.records import Measurement, SourceResult
 from agent_practice_sprawl.report import render_text
 from agent_practice_sprawl.sources import REGISTRY, SharedInputs, Source
+from agent_practice_sprawl.tools import _launcher, _windows_argv
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -621,6 +622,9 @@ def test_render_text_summary_lines() -> None:
     assert render_text([fail], "enforce").endswith("(enforce: blocking)")
 
 
+@pytest.mark.skipif(
+    os.name != "posix", reason="the plugin shim is a POSIX shell script"
+)
 def test_shim_is_executable_and_runs_isolated(repo: Path) -> None:
     shim = PLUGIN / "scripts" / "agent-practice-sprawl"
     assert shim.stat().st_mode & stat.S_IXUSR
@@ -729,3 +733,69 @@ def test_check_never_runs_a_perf_command(
     assert not marker.exists()
     assert go(capsys, "perf", "--root", str(repo))[0] == 0
     assert marker.exists()
+
+
+def test_windows_argv_runs_a_python_shebang(tmp_path: Path) -> None:
+    script = tmp_path / "tool"
+    script.write_text(f"#!{sys.executable}\n", encoding="utf-8")
+    assert _windows_argv([str(script), "a"]) == [sys.executable, str(script), "a"]
+
+
+def test_windows_argv_runs_env_python(tmp_path: Path) -> None:
+    script = tmp_path / "tool"
+    script.write_text("#!/usr/bin/env python3\n", encoding="utf-8")
+    assert _windows_argv([str(script)]) == [sys.executable, str(script)]
+
+
+def test_windows_argv_keeps_flags_after_env(tmp_path: Path) -> None:
+    script = tmp_path / "tool"
+    script.write_text("#!/usr/bin/env -S python3 -u\n", encoding="utf-8")
+    assert _windows_argv([str(script)]) == [sys.executable, "-u", str(script)]
+
+
+def test_windows_argv_finds_an_extensionless_shell_script(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    shell = bindir / "sh"
+    shell.write_text("", encoding="utf-8")
+    script = bindir / "valgrind"
+    script.write_text(f"#!{shell}\n", encoding="utf-8")
+    monkeypatch.setenv("PATH", str(bindir))
+    assert _windows_argv(["valgrind", "--tool=callgrind"]) == [
+        str(shell),
+        str(script),
+        "--tool=callgrind",
+    ]
+
+
+def test_windows_argv_leaves_a_bare_exe_name(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PATH", "")
+    assert _windows_argv(["git", "status"]) == ["git", "status"]
+
+
+def test_launcher_keeps_backslashes_on_windows(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setenv(
+        "AGENT_PRACTICE_SPRAWL_LIZARD", r"C:\Tools\python.exe C:\Tools\lizard.py"
+    )
+    assert _launcher("AGENT_PRACTICE_SPRAWL_LIZARD", ("lizard",)) == [
+        r"C:\Tools\python.exe",
+        r"C:\Tools\lizard.py",
+    ]
+    monkeypatch.setenv(
+        "AGENT_PRACTICE_SPRAWL_LIZARD",
+        r'"C:\Program Files\python.exe" "C:\Tools\lizard.py"',
+    )
+    assert _launcher("AGENT_PRACTICE_SPRAWL_LIZARD", ("lizard",)) == [
+        r"C:\Program Files\python.exe",
+        r"C:\Tools\lizard.py",
+    ]
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_LIZARD", r'tool --flag="value"')
+    assert _launcher("AGENT_PRACTICE_SPRAWL_LIZARD", ("lizard",)) == [
+        "tool",
+        '--flag="value"',
+    ]

@@ -6,6 +6,7 @@ import subprocess
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+import pytest
 from agent_practice_sprawl import planlint
 from agent_practice_sprawl.cli import main
 from agent_practice_sprawl.planlint import changed_plans, lint_plan
@@ -14,7 +15,6 @@ from agent_practice_sprawl.planmarkdown import number
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    import pytest
     from agent_practice_sprawl.gitcalls import Deadline
 
 TOML = (
@@ -614,6 +614,9 @@ def _log_merge_base(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return log
 
 
+@pytest.mark.skipif(
+    os.name != "posix", reason="the git stand-in is an extensionless shell script"
+)
 def test_check_finds_the_merge_base_once(
     git_repo: Callable[[dict[str, str]], Path],
     capsys: pytest.CaptureFixture[str],

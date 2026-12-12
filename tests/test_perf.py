@@ -261,7 +261,10 @@ def test_bytes_missing_path_unavailable_baseline_unchanged(
     assert "matches no files" in result.error
 
 
-@pytest.mark.skipif(os.geteuid() == 0, reason="root can read any folder")
+@pytest.mark.skipif(
+    not hasattr(os, "geteuid") or os.geteuid() == 0,
+    reason="needs a non-root POSIX user; chmod 0 does not hide a directory otherwise",
+)
 def test_bytes_unreadable_folder_unavailable(tmp_path: Path) -> None:
     folder = tmp_path / "data"
     (folder / "locked").mkdir(parents=True)

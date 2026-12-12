@@ -51,8 +51,9 @@ pydoclint parses with the Python that runs it, so it runs as `uvx --python X.Y` 
 of `requires-python` in the repo's `pyproject.toml`, when there is one. ruff and complexipy have
 their own parsers and read every Python version's syntax.
 
-Agent Practice Sprawl reads definitions for the architecture checks from universal-ctags when `ctags` is
-on `PATH`. Otherwise it runs `tools/symbols_dump.py` using
+Agent Practice Sprawl reads definitions for the architecture checks from universal-ctags when
+`ctags --version` reports Universal Ctags. BSD ctags, including the macOS default, is ignored.
+When universal-ctags is absent it runs `tools/symbols_dump.py` using
 `uv run --no-project --with tree-sitter-language-pack==1.25.2`. Both extract definitions
 for Python, TypeScript, JavaScript and Rust.
 

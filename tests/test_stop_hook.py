@@ -397,6 +397,9 @@ def test_timeout_logged_and_allows(repo: Path, monkeypatch: pytest.MonkeyPatch) 
     assert line["result"] == "timeout"
 
 
+@pytest.mark.skipif(
+    os.name != "posix", reason="Windows does not store Unix permission bits"
+)
 def test_state_files_are_readable_by_other_uids(repo: Path) -> None:
     run(repo)
     folder = state_dir(repo)

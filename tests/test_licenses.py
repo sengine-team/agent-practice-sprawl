@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import stat
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -733,6 +734,10 @@ def test_rust_without_a_lock_is_not_run_so_none_is_written(
     assert not (tmp_path / "cargo.log").exists()
 
 
+@pytest.mark.skipif(
+    os.name != "posix",
+    reason="the stand-in tools are extensionless shell scripts on a POSIX PATH",
+)
 def test_tool_commands_pin_versions_and_stay_offline(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

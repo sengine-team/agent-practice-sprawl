@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import shlex
 import shutil
 from typing import TYPE_CHECKING
@@ -59,6 +60,8 @@ def test_preview_lists_the_canonical_docs_command(
     *,
     docs_available: bool,
 ) -> None:
+    if os.name != "posix" and docs_available:
+        pytest.skip("the agent-practice-docs stand-in is an extensionless shell script")
     root = git_repo(
         {"agent-practice-docs.toml": "schema_version = 1\n", "README.md": "# Example\n"}
     )
@@ -113,6 +116,8 @@ def test_doc_sprawl_delegation(
     status: int,
     diagnostic: str,
 ) -> None:
+    if os.name != "posix" and available:
+        pytest.skip("the agent-practice-docs stand-in is an extensionless shell script")
     root = tmp_path / "Invented repo"
     root.mkdir()
     (root / ".nobackup").touch()

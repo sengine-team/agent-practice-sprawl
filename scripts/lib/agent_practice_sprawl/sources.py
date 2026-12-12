@@ -134,6 +134,8 @@ if TYPE_CHECKING:
 Cost = Literal["fast", "full"]
 
 SLICE_SHARE: Final = 0.8
+# A tool stopped by the slice ends at the deadline. One that times out on its own ends earlier.
+_SLICE_EARLY: Final = 0.05
 BOUNDARY_TIMEOUT: Final = 15.0
 CORE_SECTIONS: Final = frozenset({"functions", "clones", "edges"})
 FAIL_WHEN_NEW: Final = frozenset({DEAD_SHIM, API_BREAK, DEAD_CODE, EXCEPTION_SECTION})
@@ -671,6 +673,23 @@ def _merge(
     extra.update(outcome.extra)
 
 
+def _slice_timeout(outcome: str, ended: float | None, deadline: float) -> str:
+    """Return ``timeout`` when the slice stopped the source, else ``outcome``.
+
+    ``wait`` can return after the source's tool has already reported the cutoff,
+    so the future is done and the raw ``timeout after …`` text would otherwise
+    replace the canonical reason.
+    """
+    cutoff = "timeout after " in outcome or outcome.endswith(
+        "no time left in the source's slice"
+    )
+    if ended is None or not cutoff:
+        return outcome
+    if ended + _SLICE_EARLY < deadline:
+        return outcome
+    return "timeout"
+
+
 def run_sources(
     root: Path,
     cfg: Config,
@@ -733,7 +752,9 @@ def run_sources(
             continue
         outcome = _outcome(future)
         if isinstance(outcome, str):
-            unavailable[source.name] = outcome
+            unavailable[source.name] = _slice_timeout(
+                outcome, finished[source.name].ended, deadline
+            )
             continue
         _merge(source, outcome, counts, extra, skipped)
     return SourceRun(counts, extra, unavailable, runtimes, skipped)

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import subprocess
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -73,8 +74,8 @@ def test_rejected_path_reported(git_repo: Callable[[dict[str, str]], Path]) -> N
 def test_boundary_fail_and_error(tmp_path: Path) -> None:
     cfg = make_config(
         boundaries=(
-            Boundary("good", ("true",)),
-            Boundary("bad", ("false",)),
+            Boundary("good", (sys.executable, "-c", "raise SystemExit(0)")),
+            Boundary("bad", (sys.executable, "-c", "raise SystemExit(1)")),
             Boundary("missing", ("/nonexistent",)),
         )
     )
@@ -86,7 +87,11 @@ def test_boundary_fail_and_error(tmp_path: Path) -> None:
 
 
 def test_boundary_timeout_is_error(tmp_path: Path) -> None:
-    cfg = make_config(boundaries=(Boundary("slow", ("sleep", "5")),))
+    cfg = make_config(
+        boundaries=(
+            Boundary("slow", (sys.executable, "-c", "import time; time.sleep(5)")),
+        )
+    )
     result = run_boundaries(tmp_path, cfg, timeout=0.2)
     assert result["slow"].startswith("error: ")
     assert "timeout" in result["slow"]

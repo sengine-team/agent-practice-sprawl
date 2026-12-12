@@ -201,7 +201,9 @@ def _append_report(folder: Path, record: Record) -> None:
     path = folder / "reports.jsonl"
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, FILE_MODE)
     with os.fdopen(fd, "a", encoding="utf-8") as fh:
-        os.fchmod(fh.fileno(), FILE_MODE)
+        # Windows has no fchmod; the open flags are the mode it can honor.
+        if hasattr(os, "fchmod"):
+            os.fchmod(fh.fileno(), FILE_MODE)
         fh.write(_json(record) + "\n")
 
 
@@ -233,6 +235,17 @@ def _recipe(root: Path) -> str | None:
     return APP if done.returncode == 0 and APP in done.stdout.split() else None
 
 
+def _windows_check(argv: list[str]) -> list[str]:
+    """On Windows, run the checkout shim through this Python, not through bash."""
+    if os.name != "nt" or not argv:
+        return argv
+    shim = Path(argv[0])
+    main = shim.resolve().parent / "agent_practice_sprawl_main.py"
+    if shim.name != "agent-practice-sprawl" or not main.is_file():
+        return argv
+    return [sys.executable, "-I", str(main), *argv[1:]]
+
+
 def _command(root: Path) -> tuple[list[str], str]:
     """Return the check argv and the runner name recorded in the report."""
     if (name := _recipe(root)) is not None:
@@ -245,6 +258,21 @@ class _Ran:
     returncode: int
     stdout: str
     stderr: str
+
+
+def _stop_group(proc: subprocess.Popen[str]) -> None:
+    """Stop ``proc`` and the processes it started. A process that already exited is fine."""
+    if os.name == "nt":
+        # start_new_session maps to a new process group. taskkill /T stops that tree.
+        subprocess.run(
+            ["taskkill", "/F", "/T", "/PID", str(proc.pid)],
+            check=False,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        return
+    with contextlib.suppress(ProcessLookupError):
+        os.killpg(proc.pid, signal.SIGKILL)
 
 
 def _run(argv: Sequence[str], root: Path, timeout: float) -> _Ran | None:
@@ -273,8 +301,7 @@ def _run(argv: Sequence[str], root: Path, timeout: float) -> _Ran | None:
     except subprocess.TimeoutExpired:
         # Kill the whole group: just and the tools it starts would outlive the wait.
         # The group may already have exited between the timeout and the kill.
-        with contextlib.suppress(ProcessLookupError):
-            os.killpg(proc.pid, signal.SIGKILL)
+        _stop_group(proc)
         # A process that left the group may still hold the pipes. The killed
         # child is gone; leave the pipes rather than wait past the cap.
         with contextlib.suppress(subprocess.TimeoutExpired):
@@ -418,6 +445,7 @@ def handle(event: Mapping[str, object], host: str, now: float) -> tuple[int, str
     if before == state.last_tree_hash and state.blocks.get(before, 0) == 0:
         return EXIT_OK, ""
     argv, runner = _command(root)
+    argv = _windows_check(argv)
     record: Record = {
         "timestamp": datetime.datetime.fromtimestamp(now, datetime.UTC).isoformat(),
         "host": host,

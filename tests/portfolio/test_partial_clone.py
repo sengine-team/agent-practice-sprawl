@@ -135,6 +135,9 @@ def test_sizer_runs_with_lazy_fetch_off(
     assert seen.read_text(encoding="utf-8").strip() == "1"
 
 
+@pytest.mark.skipif(
+    os.name != "posix", reason="the git stand-in is an extensionless shell script"
+)
 def test_every_git_process_gets_the_variable(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -667,6 +667,60 @@ def test_definitions_use_ctags_when_forced(
     assert "--map-TypeScript=+.tsx" in argv.read_text(encoding="utf-8")
 
 
+def _ctags_script(path: Path, body: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f"#!/bin/sh\n{body}\n", encoding="utf-8")
+    path.chmod(0o755)
+
+
+def test_bsd_ctags_falls_back_to_tree_sitter(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    binary = tmp_path / "bin" / "ctags"
+    _ctags_script(
+        binary,
+        "echo 'usage: ctags [-BFTaduwvx] [-f tagsfile] file ...' >&2\nexit 1",
+    )
+    monkeypatch.setenv("PATH", f"{binary.parent}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.delenv("AGENT_PRACTICE_SPRAWL_SYMBOLS", raising=False)
+    out = tmp_path / "tags.json"
+    out.write_text(
+        '{"_type": "tag", "name": "f", "path": "./a.py", "line": 1, '
+        '"kind": "function", "language": "Python"}\n',
+        encoding="utf-8",
+    )
+    argv = tmp_path / "argv.json"
+    monkeypatch.setenv(TREE_SITTER_ENV, FAKE_TOOL)
+    monkeypatch.setenv("FAKE_TOOL_OUTPUT", str(out))
+    monkeypatch.setenv("FAKE_TOOL_ARGV", str(argv))
+    (tmp_path / "a.py").write_text("def f():\n    pass\n", encoding="utf-8")
+    found = definitions(tmp_path, ["a.py"], "repo")
+    assert not isinstance(found, ToolResult), getattr(found, "error", found)
+    assert [item.name for item in found] == ["f"]
+    assert argv.is_file()
+
+
+def test_universal_ctags_on_path_is_used(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    binary = tmp_path / "bin" / "ctags"
+    tag = (
+        '{"_type": "tag", "name": "f", "path": "./a.py", "line": 1, '
+        '"kind": "function", "language": "Python"}'
+    )
+    _ctags_script(
+        binary,
+        'if [ "$1" = "--version" ]; then echo "Universal Ctags 6.1.0"; exit 0; fi\n'
+        f"printf '%s\\n' '{tag}'",
+    )
+    monkeypatch.setenv("PATH", f"{binary.parent}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.delenv("AGENT_PRACTICE_SPRAWL_SYMBOLS", raising=False)
+    (tmp_path / "a.py").write_text("def f():\n    pass\n", encoding="utf-8")
+    found = definitions(tmp_path, ["a.py"], "repo")
+    assert not isinstance(found, ToolResult), getattr(found, "error", found)
+    assert [item.name for item in found] == ["f"]
+
+
 def test_cold_grammar_cache_names_the_warm_command(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

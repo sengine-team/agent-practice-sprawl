@@ -28,7 +28,6 @@ class ToolResult:
     error: str
     returncode: int = 0
     stderr: str = ""
-    """A successful run's stderr, kept apart from stdout unless merged."""
 
 
 class _Deadline(threading.local):
@@ -64,7 +63,6 @@ def time_left(timeout: float) -> float:
 
 
 def _one_line(text: str) -> str:
-    """Collapse text to its first non-empty line, capped in length."""
     for line in text.splitlines():
         if line.strip():
             return line.strip()[:MAX_ERROR_CHARS]
@@ -72,7 +70,6 @@ def _one_line(text: str) -> str:
 
 
 def _error_line(stderr: str) -> str:
-    """Return the last non-empty stderr line that is not npm noise."""
     for line in reversed(stderr.splitlines()):
         stripped = line.strip()
         if stripped and not stripped.startswith(NOISE_PREFIXES):
@@ -81,7 +78,6 @@ def _error_line(stderr: str) -> str:
 
 
 def failed(error: str) -> ToolResult:
-    """Return a failed result that carries ``error`` unchanged."""
     return ToolResult(ok=False, stdout="", error=error)
 
 
@@ -97,7 +93,6 @@ def _failed_tool(
     returncode: int,
     keep_output: bool,
 ) -> ToolResult:
-    """A non-ok exit. ``keep_output`` keeps the full stdout and stderr."""
     if not keep_output:
         return _failure(message)
     return ToolResult(
@@ -115,7 +110,6 @@ def parse_text[T](
     unparseable: str,
     errors: tuple[type[Exception], ...] = (ValueError,),
 ) -> T | ToolResult:
-    """Return ``parse(text)``, or ``failed(unparseable)`` when it raises one of ``errors``."""
     try:
         return parse(text)
     except errors:
@@ -128,14 +122,12 @@ def parse_output[T](
     unparseable: str,
     errors: tuple[type[Exception], ...] = (ValueError,),
 ) -> T | ToolResult:
-    """Return a failed ``result`` as it is, else ``parse_text`` of its stdout."""
     if not result.ok:
         return result
     return parse_text(result.stdout, parse, unparseable, errors)
 
 
 def _windows_npx() -> list[str] | None:
-    """Find the npx entry point bundled beside a native Windows Node.js."""
     if (node := shutil.which("node.exe")) is None:
         return None
     script = Path(node).parent / "node_modules" / "npm" / "bin" / "npx-cli.js"
@@ -144,7 +136,15 @@ def _windows_npx() -> list[str] | None:
 
 def _launcher(env_var: str, default: tuple[str, ...]) -> Sequence[str] | ToolResult:
     try:
-        override = shlex.split(os.getenv(env_var, ""))
+        words = shlex.split(os.getenv(env_var, ""), posix=sys.platform != "win32")
+        override = (
+            [
+                w[1:-1] if len(w) > 1 and w[0] == w[-1] and w[0] in "\"'" else w
+                for w in words
+            ]
+            if sys.platform == "win32"
+            else words
+        )
     except ValueError:
         return _failure(f"{env_var}: invalid command line")
     if override:
@@ -156,6 +156,47 @@ def _launcher(env_var: str, default: tuple[str, ...]) -> Sequence[str] | ToolRes
         return _failure("npx: install Node.js with npm beside node.exe")
     # Keep repository paths out of cmd.exe's batch argument parser.
     return [*npx, *default[1:]]
+
+
+def _shebang_interpreter(path: Path) -> list[str] | None:
+    try:
+        with path.open("rb") as handle:
+            head = handle.readline(256)
+    except OSError:
+        head = b""
+    decoded = head[2:].decode("utf-8", "replace").strip().split()
+    words = decoded if head.startswith(b"#!") else []
+    if words and Path(words[0]).name == "env":
+        words = words[1:]
+        while words and words[0].startswith("-"):
+            words = words[1:]
+    program = words[0] if words else ""
+    if program and not Path(program).is_file():
+        python = Path(program).name.startswith("python")
+        program = sys.executable if python else shutil.which(Path(program).name) or ""
+    return [program, *words[1:]] if program else None
+
+
+def _script_file(program: str) -> Path | None:
+    direct = Path(program)
+    if direct.is_file() or program != direct.name:
+        return direct if direct.is_file() else None
+    for directory in os.environ.get("PATH", "").split(os.pathsep):
+        if directory and (Path(directory) / program).is_file():
+            return Path(directory) / program
+    return None
+
+
+def _windows_argv(command: Sequence[str]) -> list[str]:
+    script = _script_file(command[0]) if command else None
+    interpreter = None if script is None else _shebang_interpreter(script)
+    if script is None or interpreter is None:
+        return list(command)
+    return [*interpreter, str(script), *command[1:]]
+
+
+def platform_argv(command: Sequence[str]) -> list[str]:
+    return _windows_argv(command) if sys.platform == "win32" else list(command)
 
 
 def run_tool(
@@ -172,9 +213,8 @@ def run_tool(
 ) -> ToolResult:
     """Run a tool and return its output or a one-line error.
 
-    The command is ``shlex.split(os.getenv(env_var, ""))`` when that variable is
-    set and non-empty, otherwise ``default``. A missing executable, a timeout
-    or an exit code outside ``ok_codes`` gives ``ok=False``. The timeout is
+    Windows overrides keep backslashes and drop quotes; else ``default``.
+    Missing executable, timeout, or exit outside ``ok_codes`` fails. Timeout is
     capped by the thread's ``tool_deadline``. A linter that exits 1 when it
     finds something passes ``ok_codes=(0, 1)``. A tool that prints its report
     on stderr passes ``stderr_to_stdout=True``, which merges the two streams; then
@@ -187,7 +227,7 @@ def run_tool(
     launcher = _launcher(env_var, default)
     if isinstance(launcher, ToolResult):
         return launcher
-    command = [*launcher, *args]
+    command = platform_argv([*launcher, *args])
     limit = time_left(timeout)
     if limit <= 0:
         return _failure(f"{command[0]}: timeout, no time left in the source's slice")

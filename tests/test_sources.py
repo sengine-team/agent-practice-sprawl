@@ -428,6 +428,20 @@ def test_timed_out_tool_is_stopped_at_the_slice(
     assert "timeout" in seen[0].error
 
 
+def test_slice_timeout_keeps_a_tool_that_timed_out_on_its_own() -> None:
+    early = sources._slice_timeout("lizard: timeout after 2s", 1.0, 10.0)
+    assert early == "lizard: timeout after 2s"
+    other = sources._slice_timeout("boom", 0.8, 0.8)
+    assert other == "boom"
+    assert sources._slice_timeout("curl: i/o timeout", 0.8, 0.8) == "curl: i/o timeout"
+
+
+def test_slice_timeout_collapses_a_cutoff_at_the_deadline() -> None:
+    assert sources._slice_timeout("python: timeout after 0.8s", 0.8, 0.8) == "timeout"
+    late = "ctags: timeout, no time left in the source's slice"
+    assert sources._slice_timeout(late, 0.81, 0.8) == "timeout"
+
+
 def test_boundaries_honour_the_slice_deadline(tmp_path: Path) -> None:
     cfg = replace(
         make_cfg(),

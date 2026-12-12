@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import fcntl
 import json
 import os
 import subprocess
@@ -78,6 +77,9 @@ def xdg(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, Path]:
     return config, state / "agent-practice-sprawl" / "portfolio"
 
 
+@pytest.mark.skipif(
+    os.name != "posix", reason="portfolio file locking needs POSIX fcntl"
+)
 @pytest.mark.slow
 @pytest.mark.timeout(300)
 def test_portfolio_writes_report_and_leaves_repos_alone(
@@ -157,6 +159,9 @@ def farms(state: Path) -> list[str]:
     return sorted(p.name for p in state.iterdir() if p.name.startswith(".farm-"))
 
 
+@pytest.mark.skipif(
+    os.name != "posix", reason="portfolio file locking needs POSIX fcntl"
+)
 def test_failed_scan_propagates_and_removes_the_farm(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -172,6 +177,9 @@ def test_failed_scan_propagates_and_removes_the_farm(
     assert farms(state) == []
 
 
+@pytest.mark.skipif(
+    os.name != "posix", reason="portfolio file locking needs POSIX fcntl"
+)
 def test_leftover_farms_removed_at_start(tmp_path: Path) -> None:
     state = tmp_path / "state"
     (state / ".farm-old" / "alpha").mkdir(parents=True)
@@ -217,9 +225,14 @@ def test_lookback_covers_weeks_not_files(tmp_path: Path) -> None:
     assert loaded[-1] == "2026-08-03"
 
 
+@pytest.mark.skipif(
+    os.name != "posix", reason="portfolio file locking needs POSIX fcntl"
+)
 def test_second_run_while_locked_exits_2_and_keeps_farms(
     tmp_path: Path, xdg: tuple[Path, Path], capsys: pytest.CaptureFixture[str]
 ) -> None:
+    import fcntl
+
     _, state = xdg
     (state / ".farm-busy").mkdir(parents=True)
     config = empty_config(tmp_path)
@@ -231,7 +244,12 @@ def test_second_run_while_locked_exits_2_and_keeps_farms(
     assert not list(state.glob("*.json"))
 
 
+@pytest.mark.skipif(
+    os.name != "posix", reason="portfolio file locking needs POSIX fcntl"
+)
 def test_lock_is_released_after_a_run(tmp_path: Path) -> None:
+    import fcntl
+
     state = tmp_path / "state"
     config = empty_config(tmp_path)
     run_portfolio(config=config, state=state, day=date(2026, 11, 23))
@@ -242,6 +260,9 @@ def test_lock_is_released_after_a_run(tmp_path: Path) -> None:
         assert held.tell() == 0
 
 
+@pytest.mark.skipif(
+    os.name != "posix", reason="portfolio file locking needs POSIX fcntl"
+)
 def test_cleanup_failure_keeps_the_scan_error(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

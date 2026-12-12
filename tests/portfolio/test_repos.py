@@ -151,6 +151,10 @@ def test_snapshots_newest_first(tmp_path: Path) -> None:
         write_snapshot(state, "../x", {})
 
 
+@pytest.mark.skipif(
+    os.name != "posix",
+    reason="chmod 0 does not hide a directory on Windows",
+)
 def test_unreadable_and_file_roots_skipped(tmp_path: Path) -> None:
     good = tmp_path / "good"
     make_repo(good / "r")

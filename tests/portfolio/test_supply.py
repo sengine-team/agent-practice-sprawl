@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import sys
 import time
@@ -261,6 +262,8 @@ def test_real_scancode_reads_a_two_file_folder(tmp_path: Path) -> None:
     )
     (folder / "b.py").write_text("b = 2\n", encoding="utf-8")
     found = copied_files(folder, replace(NO_CONFIG))
+    if isinstance(found, ToolResult) and "libmagic" in found.error:
+        pytest.skip("libmagic is not installed")
     assert found == CopiedScan([CopiedFile("a.py", ("Acme Widgets Inc.",), ("MIT",))])
 
 
@@ -281,6 +284,8 @@ def test_real_scancode_reads_every_file_of_a_batch(tmp_path: Path) -> None:
     for name, text in files.items():
         (folder / name).write_text(text, encoding="utf-8")
     found = copied_files(folder, NO_CONFIG)
+    if isinstance(found, ToolResult) and "libmagic" in found.error:
+        pytest.skip("libmagic is not installed")
     assert found == CopiedScan(
         [
             CopiedFile("b.py", ("Second Inc.",), ("MIT",)),
@@ -304,7 +309,8 @@ def test_second_run_on_unchanged_blobs_runs_no_scancode(
     assert not argv.exists()
     assert second == first
     assert first == CopiedScan([CopiedFile("a.py", ("Acme Widgets Inc.",), ("MIT",))])
-    assert store.stat().st_mode & 0o777 == 0o644
+    if os.name == "posix":
+        assert store.stat().st_mode & 0o777 == 0o644
 
 
 def test_only_changed_files_are_scanned_again(
