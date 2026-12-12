@@ -95,7 +95,13 @@ def changed_plans(
 
 def all_plans(root: Path, globs: tuple[str, ...]) -> list[str]:
     """List every plan, tracked or untracked, sorted."""
-    return [path for path in listed_files(root) if matches(path, globs)]
+    if run_git(root, "rev-parse", "--is-inside-work-tree") is None:
+        files = sorted(
+            p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()
+        )
+    else:
+        files = listed_files(root)
+    return [path for path in files if matches(path, globs)]
 
 
 def _text_at(root: Path, since: str, path: str, deadline: Deadline) -> str:

@@ -317,13 +317,16 @@ def _root_source_failure(files: list[str], cfg: Config) -> str | None:
     )
 
 
-def hygiene_check(root: Path, cfg: Config) -> HygieneResult:
+def hygiene_check(
+    root: Path, cfg: Config, *, state_root: Path | None = None
+) -> HygieneResult:
     """Return the failed hygiene items and any skip note."""
     hygiene = cfg.hygiene
     failures = [
         f"missing {name}"
         for name in hygiene.require_files
         if not (root / name).exists()
+        and not (state_root is not None and (state_root / name).exists())
     ]
     files: list[str] | None = None
     if hygiene.pytest_timeout or hygiene.max_root_source_files is not None:

@@ -806,3 +806,83 @@ def test_block_reason_points_module_budget_to_config_not_accept(
     reason = hook._block_reason(mixed, log)
     assert "accept <section>" in reason
     assert "budget_lines" in reason
+
+
+def test_stop_hook_sidecar_parity_worktree_and_zero_upstream_writes(
+    git_repo: GitRepo,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "empty-xdg"))
+    monkeypatch.delenv("AGENT_PRACTICE_SIDECAR", raising=False)
+    upstream = git_repo({"src/a.py": "x = 1\n" * 6, "AGENTS.md": "# a\n"})
+    sidecar = tmp_path / "sidecar"
+    sidecar.mkdir()
+    (sidecar / "sidecar.toml").write_text(
+        f'app_root = "{upstream}"\n', encoding="utf-8"
+    )
+    pointer = upstream / ".git" / "info" / "agent-practice-sidecar"
+    pointer.write_text(f"{sidecar}\n", encoding="utf-8")
+    assert cli_main(["init", "--root", str(upstream), "--sidecar", str(sidecar)]) == 0
+    _ = capsys.readouterr()
+    cfg = sidecar / "agent-practice-sprawl.toml"
+    cfg.write_text(
+        cfg.read_text(encoding="utf-8").replace('"observe"', '"enforce"'),
+        encoding="utf-8",
+    )
+    marker = sidecar / MARKER
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    marker.write_text("", encoding="utf-8")
+
+    # Stop hook from upstream detects sidecar and leaves upstream git status empty
+    code_up, out_up = run(upstream)
+    assert code_up == 0
+    assert out_up is None or "error" not in str(out_up)
+    assert reports(upstream)[-1]["result"] != "error"
+    status = subprocess.run(
+        ["git", "-C", str(upstream), "status", "--porcelain"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    assert status == ""
+    assert not (upstream / ".claude").exists()
+    assert not (upstream / ".agent-practice-sprawl").exists()
+
+    # Enforce regression triggers block when Stop fires from sidecar dir too
+    set_functions(tmp_path, hot=25)
+    (sidecar / "agent-practice-sprawl.toml").write_text(
+        cfg.read_text(encoding="utf-8") + "\n", encoding="utf-8"
+    )
+    code_sc, out_sc = run(sidecar)
+    assert code_sc == 0
+    assert out_sc is not None
+    assert out_sc.get("decision") == "block"
+    assert reports(upstream)[-1]["result"] == "blocked"
+    assert (
+        subprocess.run(
+            ["git", "-C", str(upstream), "status", "--porcelain"],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout
+        == ""
+    )
+
+    # Linked worktree inherits sidecar via --git-common-dir
+    wt = tmp_path / "upstream-wt"
+    _git(upstream, "worktree", "add", str(wt), "-b", "hook-wt")
+    code_wt, out_wt = run(wt)
+    assert code_wt == 0
+    assert out_wt is not None
+    assert out_wt.get("decision") == "block"
+    assert (
+        subprocess.run(
+            ["git", "-C", str(wt), "status", "--porcelain"],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout
+        == ""
+    )

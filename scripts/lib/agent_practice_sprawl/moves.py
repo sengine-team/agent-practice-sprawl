@@ -196,6 +196,7 @@ def moves_since_baseline(
     *,
     identity_origin: str | None = None,
     deadline: Deadline | None = None,
+    state_root: Path | None = None,
 ) -> Moves:
     """The files moved since the baseline was committed, with that commit's config.
 
@@ -204,14 +205,15 @@ def moves_since_baseline(
     a note. When ``deadline`` runs out, no moves are followed, with a note.
     """
     budget = Deadline() if deadline is None else deadline
+    is_sidecar = state_root is not None and state_root.resolve() != root.resolve()
     commit = None
     if identity_origin is not None and OBJECT_ID.fullmatch(identity_origin):
         commit = _blob(root, f"{identity_origin}^{{commit}}", budget)
-    if commit is None:
+    if commit is None and not is_sidecar:
         commit = baseline_commit(root, budget)
     before: Config = cfg
     notes: tuple[str, ...] = ()
-    if commit is not None:
+    if commit is not None and not is_sidecar:
         try:
             before = config_at(root, commit, budget)
         except ConfigError as error:

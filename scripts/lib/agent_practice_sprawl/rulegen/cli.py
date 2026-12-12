@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Final, Protocol
 
-from agent_practice_sprawl.config import load_config, parse_config
+from agent_practice_sprawl.config import load_config, parse_config, resolve_target
 from agent_practice_sprawl.files import tracked_files
 from agent_practice_sprawl.findings import Finding
 from agent_practice_sprawl.jsonshape import is_list
@@ -33,6 +33,8 @@ class Inputs(Protocol):
 
     @property
     def files(self) -> list[str]: ...
+    @property
+    def state_root(self) -> Path | None: ...
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
@@ -40,6 +42,7 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     sub = parser.add_subparsers(dest="rules_command", required=True)
     gen = sub.add_parser("generate", help=HELP)
     gen.add_argument("--root", type=Path, default=None, help="repo root")
+    gen.add_argument("--sidecar", type=Path, default=None, help="sidecar dir")
     gen.add_argument(
         "--diff", action="store_true", help="print the diff, write nothing"
     )
@@ -60,15 +63,16 @@ def _diff(old: str | None, new: str | None, path: str) -> str:
 
 def cli_main(args: argparse.Namespace) -> int:
     """Write the rule files, or print their unified diff with ``--diff``."""
-    root: Path = args.root or Path.cwd()
+    target = resolve_target(args.root, args.sidecar)
+    root, state_root = target.app_root, target.state_root
     charters: Path | None = args.charters
     text = None if charters is None else charters.read_text(encoding="utf-8")
-    cfg = load_config(root) if text is None else parse_config(text)
+    cfg = load_config(state_root) if text is None else parse_config(text)
     want = rendered_for(root, cfg, tracked_files(root, cfg))
-    have = on_disk(root)
+    have = on_disk(state_root)
     changed = [p for p in sorted({*want, *have}) if want.get(p) != have.get(p)]
     as_diff: bool = args.diff
-    limit = root.resolve() / RULES_DIR
+    limit = state_root.resolve() / RULES_DIR
     escapes = [p for p in changed if not (limit / p).resolve().is_relative_to(limit)]
     if escapes and not as_diff:
         sys.stderr.write(
@@ -76,26 +80,27 @@ def cli_main(args: argparse.Namespace) -> int:
         )
         return EXIT_ERROR
     for path in changed:
-        target = root / RULES_DIR / path
+        target_path = state_root / RULES_DIR / path
         if as_diff:
             sys.stdout.write(
                 _diff(have.get(path), want.get(path), f"{RULES_DIR}/{path}")
             )
         elif path in want:
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(want[path], encoding="utf-8")
+            target_path.parent.mkdir(parents=True, exist_ok=True)
+            target_path.write_text(want[path], encoding="utf-8")
         else:
-            target.unlink()
+            target_path.unlink()
     return EXIT_OK
 
 
 def native_source(root: Path, cfg: Config, shared: Inputs) -> SourceResult:
     """``rules-stale`` and the native tools' findings, stored as rows."""
-    if not charted(cfg) and not (root / RULES_DIR).is_dir():
+    rules_root = root if shared.state_root is None else shared.state_root
+    if not charted(cfg) and not (rules_root / RULES_DIR).is_dir():
         return SourceResult(counts={}, extra={})
     found = [
-        *stale_rules(root, cfg, shared.files),
-        *native_findings(root, cfg, shared.files),
+        *stale_rules(root, cfg, shared.files, state_root=rules_root),
+        *native_findings(root, cfg, shared.files, state_root=rules_root),
     ]
     rows = [[f.kind, f.identity, f.detail, f.severity] for f in found]
     return SourceResult(counts={}, extra={KEY: rows} if rows else {})

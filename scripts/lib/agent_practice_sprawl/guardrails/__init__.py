@@ -5,11 +5,14 @@ from __future__ import annotations
 import json
 import sys
 from dataclasses import dataclass, field, replace
-from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.baseline import load_baseline
-from agent_practice_sprawl.config import load_config, previous_config_message
+from agent_practice_sprawl.config import (
+    load_config,
+    previous_config_message,
+    resolve_target,
+)
 from agent_practice_sprawl.guardrails.hard_limits import (
     check_accept_hard_limits,
     effective_hard_limit,
@@ -47,6 +50,7 @@ if TYPE_CHECKING:
     import argparse
     import datetime
     from collections.abc import Mapping
+    from pathlib import Path
 
     from agent_practice_sprawl.baseline import Baseline
     from agent_practice_sprawl.config import Config
@@ -55,31 +59,13 @@ if TYPE_CHECKING:
     from agent_practice_sprawl.records import Measurement
 
 __all__ = [
-    "GRANT_KINDS",
-    "GUARDRAIL_NOTES",
-    "AcceptCheck",
-    "GuardrailCheck",
-    "GuardrailContext",
-    "GuardrailError",
-    "ModuleSplit",
-    "Weakening",
-    "WeakeningReport",
-    "add_arguments",
-    "check_accept_hard_limits",
-    "detect_weakenings",
-    "effective_hard_limit",
-    "expiry_approved",
-    "guardrail_findings",
-    "hard_limit_findings",
-    "language_of",
-    "parse_approval_grants",
-    "prepare_accept",
-    "render_split_check",
-    "resolve_expiry",
-    "split_check_command",
-    "validate_accept",
-    "weakening_digest",
-]
+    "GRANT_KINDS", "GUARDRAIL_NOTES", "AcceptCheck", "GuardrailCheck", "GuardrailContext",
+    "GuardrailError", "ModuleSplit", "Weakening", "WeakeningReport", "add_arguments",
+    "check_accept_hard_limits", "detect_weakenings", "effective_hard_limit",
+    "expiry_approved", "guardrail_findings", "hard_limit_findings", "language_of",
+    "parse_approval_grants", "prepare_accept", "render_split_check", "resolve_expiry",
+    "split_check_command", "validate_accept", "weakening_digest",
+]  # fmt: skip
 
 GUARDRAIL_NOTES: Final = "guardrail-notes"
 
@@ -101,6 +87,7 @@ class GuardrailContext:
     grants: Mapping[str, str] = field(default_factory=dict[str, str])
     approve_weakening: str | None = None
     expiring_within: str | None = None
+    state_root: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -157,10 +144,11 @@ def parse_approval_grants(text: str) -> dict[str, str]:
 
 
 def expiry_approved(
-    root: Path, cfg: Config, loaded: Baseline, grants: Mapping[str, str]
-) -> bool:
+    root: Path, cfg: Config, loaded: Baseline, grants: Mapping[str, str],
+    *, state_root: Path | None = None,
+) -> bool:  # fmt: skip
     """Return True when ``max_expiry_days`` is within 90 days or approved by ``grants``."""
-    return max_expiry_approved(detect_weakenings(root, cfg, loaded), grants)
+    return max_expiry_approved(detect_weakenings(root, cfg, loaded, state_root=state_root), grants)  # fmt: skip
 
 
 def prepare_accept(
@@ -181,7 +169,9 @@ def prepare_accept(
     )
     resolved = replace(req, target_identities=targets, measurement=measurement)
     ok = (
-        expiry_approved(req.root, cfg, loaded, grants) if req.root is not None else None
+        expiry_approved(req.root, cfg, loaded, grants, state_root=req.state_root)
+        if req.root is not None
+        else None
     )
     return validate_accept(cfg, loaded, resolved, grants, approved=ok)
 
@@ -244,20 +234,22 @@ def render_split_check(report: WeakeningReport, fmt: str = "text") -> str:
 
 def split_check_command(args: argparse.Namespace) -> int:
     """Run the ``split-check`` CLI diagnostic against ``HEAD``."""
-    given: Path | None = args.root
-    root = Path.cwd() if given is None else given
-    if (message := previous_config_message(root)) is not None:
+    target = resolve_target(args.root, getattr(args, "sidecar", None))
+    app, cfg_root = target.app_root, target.state_root
+    if (message := previous_config_message(cfg_root)) is not None:
         raise GuardrailError(message)
-    if not (root / CONFIG).is_file():
-        raise GuardrailError(f"no {CONFIG} in {root}")
-    report = detect_weakenings(root, load_config(root), load_baseline(root))
+    if not (cfg_root / CONFIG).is_file():
+        raise GuardrailError(f"no {CONFIG} in {cfg_root}")
+    report = detect_weakenings(
+        app, load_config(cfg_root), load_baseline(cfg_root), state_root=cfg_root
+    )
     sys.stdout.write(render_split_check(report, args.format) + "\n")
     return 1 if report.items else 0
 
 
 def guardrail_findings(ctx: GuardrailContext) -> GuardrailCheck:
     """Run no-weakening, cap and expiry guardrails and return findings plus enforce override."""
-    report = detect_weakenings(ctx.root, ctx.cfg, ctx.loaded)
+    report = detect_weakenings(ctx.root, ctx.cfg, ctx.loaded, state_root=ctx.state_root)
     if ctx.measurement is not None and report.verified_splits and not report.items:
         ctx.measurement.extra[GUARDRAIL_NOTES] = [
             format_split_note(s) for s in report.verified_splits

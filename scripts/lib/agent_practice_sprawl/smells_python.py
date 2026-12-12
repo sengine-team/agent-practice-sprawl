@@ -387,6 +387,8 @@ def _scan_complexipy_batch(
                 "no",
                 "--output-format",
                 "json",
+                "--cache-dir",
+                str(Path(tmp) / "cache"),
                 "--output",
                 str(report),
                 *batch,

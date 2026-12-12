@@ -65,7 +65,7 @@ You need Git, [uv](https://docs.astral.sh/uv/getting-started/installation/) and 
 [Verify the core workflows in a scratch repository](docs/features/README.md).
 
 - [Installation](docs/installation.md): install, upgrade, verify, register the agent plugin, uninstall, and fix common problems.
-- [Usage](docs/usage.md): adopt Sprawl in a repository, run the daily check, handle a `FAIL`, choose a mode, and turn on the Stop hook.
+- [Usage](docs/usage.md): adopt Sprawl in a repository, run the daily check, handle a `FAIL`, choose a mode, use a [sidecar directory](docs/features/sidecar.md) for unowned repos, and turn on the Stop hook.
 - [Configuration](docs/configuration.md): set budgets, describe what each module is for, and limit imports.
 - [Checks](docs/checks.md): look up a finding, the tool that produced it, and the options that control it.
 - [Agent plugin](docs/agent-plugin.md): the skills, the Stop hook and where the hook keeps its reports.
@@ -101,5 +101,5 @@ Agent Practice Sprawl is released under the [Apache License, Version 2.0](https:
   hook in a repo, or changing this plugin.
 - **Search terms:** agent-practice-sprawl, agent-practice-sprawl.toml, baseline, ratchet, module budget, complexity,
   clones, import edges, code smells, observe, enforce, Stop hook, opt-in marker, licenses,
-  library-search, reimplementation, clean room, growth-check (the old name), growth.toml,
-  .growth
+  library-search, reimplementation, clean room, sidecar, sidecar.toml, AGENT_PRACTICE_SIDECAR,
+  status, growth-check (the old name), growth.toml, .growth

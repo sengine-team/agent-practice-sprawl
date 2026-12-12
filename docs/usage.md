@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: active
-last_verified: 2026-12-11
+last_verified: 2026-12-12
 ---
 
 # Use Agent Practice Sprawl in a repository
@@ -16,7 +16,7 @@ follow the workflow's [verified delegation for the specific decision](checks.md#
 - **Kind:** reference
 - **Status:** active
 - **Read when:** setting up Agent Practice Sprawl in a repository, running checks, handling a finding, choosing observe or enforce mode, turning on the Stop hook, linting a plan, or running the portfolio scan.
-- **Search terms:** agent-practice-sprawl, init, check, update, accept, baseline, observe, enforce, exit codes, Stop hook, opt-in marker, plan-lint, portfolio, doc-sprawl, radar, just
+- **Search terms:** agent-practice-sprawl, init, check, status, update, accept, baseline, observe, enforce, exit codes, Stop hook, opt-in marker, plan-lint, portfolio, doc-sprawl, radar, sidecar, sidecar.toml, AGENT_PRACTICE_SIDECAR, just
 
 ## Adopt Sprawl in a repository
 
@@ -280,6 +280,7 @@ just agent-practice-sprawl --no-update
 
 | Command | What it does |
 | --- | --- |
+| `status [--format json]` | Prints the resolved `app_root`, `state_root`, sidecar resolution source, config mode, and baseline summary without writing files. |
 | `measure --json` | Prints the full measurement, for example to see which module gained lines after you add a folder. |
 | `warm` | Downloads the parser grammars once for offline use. |
 | `exceptions [--propose --reason '...']` | Lists the `[[exception]]` entries, or prints one for each new crossing import. |
@@ -289,6 +290,17 @@ just agent-practice-sprawl --no-update
 | `library-search` | Searches package registries for a library before you write one. See [Checks](checks.md#reuse-a-library-before-writing-one-and-check-its-license-first). |
 | `sh-scan` | Lists each shell script's sources, functions and calls. |
 | `radar [repo...]` | Warns about exceptions and accepted regressions that expire within the window, and about modules above 90% of a hard line ceiling. `--format json` prints a summary another tool can scan. |
+
+## Use a sidecar for an unowned repository
+
+To measure an upstream repository without writing files into its working tree, keep `agent-practice-sprawl.toml`, `.agent-practice-sprawl/`, plans, ADRs, and `.claude/agent-practice-sprawl-gate.local` in a separate sidecar directory. Sprawl resolves the sidecar in four tiers:
+
+1. `--sidecar <dir>` or `AGENT_PRACTICE_SIDECAR`.
+2. `<git-common-dir>/info/agent-practice-sidecar` inside the upstream repository, resolved through `git rev-parse --git-common-dir` so linked git worktrees inherit it while `git status` stays empty.
+3. `sidecar.toml` containing `app_root = "<path>"` when invoked from inside the sidecar directory.
+4. Optional `[sidecars.*]` entries in `~/.config/agent-ops/config.toml` when present.
+
+Commands and the Stop hook produce the same results whether run from the upstream checkout or the sidecar directory, and leave `git -C <upstream> status --porcelain` empty. See [Sidecar Sprawl parity](features/sidecar.md).
 
 ## Upgrade the installed CLI
 

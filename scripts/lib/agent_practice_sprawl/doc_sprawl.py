@@ -8,20 +8,27 @@ import shutil
 import subprocess
 import sys
 from collections import defaultdict
-from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
+from agent_practice_sprawl.config import resolve_target
 from agent_practice_sprawl.files import listed_files
 
 if TYPE_CHECKING:
     from argparse import Namespace
+    from pathlib import Path
 
 DOCS: Final = "agent-practice-docs"
 
 
 def _markdown_files(root: Path) -> list[Path]:
+    try:
+        paths = listed_files(root)
+    except subprocess.CalledProcessError:
+        paths = sorted(
+            p.relative_to(root).as_posix() for p in root.rglob("*.md") if p.is_file()
+        )
     files: list[Path] = []
-    for path in listed_files(root):
+    for path in paths:
         file = root / path
         if file.suffix.lower() == ".md" and file.resolve() == file:
             files.append(file)
@@ -57,8 +64,8 @@ def _docs_problem(root: Path) -> str | None:
 
 def cli_main(args: Namespace) -> int:
     """List files, mechanical candidates and the optional documentation-tool handoff."""
-    given: Path | None = args.root
-    root = Path.cwd() if given is None else given.resolve()
+    target = resolve_target(args.root, getattr(args, "sidecar", None))
+    root = target.state_root.resolve()
     problem = _docs_problem(root)
     preview = [DOCS, "cleanup", "--repo", str(root), "--dry-run", "--json"]
     if args.agent_practice_docs:

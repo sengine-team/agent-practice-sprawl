@@ -32,13 +32,16 @@ from agent_practice_sprawl.config import (
     ConfigError,
     load_config,
     previous_config_message,
+    resolve_target,
 )
 from agent_practice_sprawl.jsonshape import is_list, is_object
 from agent_practice_sprawl.names import (
     APP,
     APPROVAL_CONTEXT_ENV,
     APPROVAL_ROOT_ENV,
+    CONFIG,
     MARKER,
+    STATE,
 )
 from agent_practice_sprawl.perf_since import Stop, keep_snapshot, measure_since
 from agent_practice_sprawl.report import render_text
@@ -117,15 +120,12 @@ def _tracked(root: Path, rel: str) -> bool:
     return bool(_git(root, "ls-files", "-z", "--", rel).stdout)
 
 
-def tree_hash(root: Path) -> str:
+def tree_hash(root: Path, *, state_root: Path | None = None) -> str:
     """Hash approval context, git status, the diff and untracked, unignored files."""
     digest = hashlib.sha256()
-    digest.update(approval_context_for(root).encode())
+    digest.update(approval_context_for(root, state_root).encode())
     digest.update(b"\0")
-    for args in (
-        ("status", "--porcelain=v1", "-z"),
-        ("diff", "--binary", "HEAD"),
-    ):
+    for args in (("status", "--porcelain=v1", "-z"), ("diff", "--binary", "HEAD")):
         done = _git(root, *args)
         digest.update(f"{' '.join(args)}\0{done.returncode}\0".encode())
         digest.update(done.stdout)
@@ -136,9 +136,13 @@ def tree_hash(root: Path) -> str:
         try:
             content = path.read_bytes()
         except OSError as error:
-            # An unreadable file still changes the hash when its error changes.
             content = f"<unreadable: {type(error).__name__}>".encode()
         digest.update(f"{len(content)}\0".encode() + content)
+    if state_root is not None and state_root.resolve() != root.resolve():
+        for rel in (CONFIG, f"{STATE}/baseline.json"):
+            target = state_root / rel
+            data = target.read_bytes() if target.is_file() else b""
+            digest.update(f"sidecar\0{rel}\0{len(data)}\0".encode() + data)
     return digest.hexdigest()
 
 
@@ -253,6 +257,17 @@ def _command(root: Path) -> tuple[list[str], str]:
     return [str(SHIM), "check", "--format", "json", "--root", str(root)], str(SHIM)
 
 
+def _command_for(root: Path, state_root: Path) -> tuple[list[str], str, Path]:
+    if state_root.resolve() == root.resolve():
+        argv, runner = _command(root)
+        return argv, runner, root
+    if (name := _recipe(state_root)) is not None:
+        argv = ["just", name, "--format", "json", "--root", str(root), "--sidecar", str(state_root)]  # fmt: skip
+        return argv, f"just {name}", state_root
+    argv = [str(SHIM), "check", "--format", "json", "--root", str(root), "--sidecar", str(state_root)]  # fmt: skip
+    return argv, str(SHIM), root
+
+
 @dataclass(frozen=True)
 class _Ran:
     returncode: int
@@ -275,27 +290,30 @@ def _stop_group(proc: subprocess.Popen[str]) -> None:
         os.killpg(proc.pid, signal.SIGKILL)
 
 
-def _run(argv: Sequence[str], root: Path, timeout: float) -> _Ran | None:
+def _run(
+    argv: Sequence[str],
+    cwd: Path,
+    timeout: float,
+    *,
+    approval_root: Path | None = None,
+    state_root: Path | None = None,
+) -> _Ran | None:
     """Run ``argv`` in its own process group; on timeout kill the group, return None.
 
     Raises ``OSError`` when the command cannot start.
     """
     env = os.environ.copy()
     if APPROVAL_ROOT_ENV in env:
-        env[APPROVAL_CONTEXT_ENV] = approval_context_for(root)
+        env[APPROVAL_CONTEXT_ENV] = approval_context_for(
+            approval_root or cwd, state_root
+        )
         if scope := env[APPROVAL_ROOT_ENV]:
-            # Preserve the meaning of a relative scope when the child changes cwd.
             env[APPROVAL_ROOT_ENV] = str(Path(scope).absolute())
     proc = subprocess.Popen(
-        list(argv),
-        cwd=root,
-        env=env,
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
+        list(argv), cwd=cwd, env=env, stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
         start_new_session=True,
-    )
+    )  # fmt: skip
     try:
         out, err = proc.communicate(timeout=timeout)
     except subprocess.TimeoutExpired:
@@ -421,40 +439,48 @@ def _opt_in_marker(root: Path | None) -> Path | None:
     return marker if marker.is_file() else None
 
 
-def handle(event: Mapping[str, object], host: str, now: float) -> tuple[int, str]:
-    """Run one Stop event. Return the exit code and the stdout JSON text.
+def _hook_roots(event: Mapping[str, object]) -> tuple[Path, Path] | str | None:
+    """Resolve ``(app_root, state_root)`` for an opted-in repo, error message, or None."""
+    try:
+        target = resolve_target(_event_cwd(event))
+    except ConfigError as error:
+        return f"agent-practice-sprawl: {error}"
+    root = repo_root(target.app_root)
+    state_root = target.state_root if target.sidecar is not None else root
+    marker = _opt_in_marker(state_root)
+    if root is None or state_root is None or marker is None:
+        return None
+    if repo_root(state_root) is not None and _tracked(state_root, marker.relative_to(state_root).as_posix()):  # fmt: skip
+        return REFUSAL
+    return root, state_root
 
-    Grok also fires Stop as a session shuts down, with ``reason: "shutdown"``.
-    The session is exiting, so that event gets the no-op reply with no check.
-    Only the Grok host is checked; Claude and Codex Stop payloads carry no
-    such reason.
-    """
+
+def handle(event: Mapping[str, object], host: str, now: float) -> tuple[int, str]:
+    """Run one Stop event. Return the exit code and the stdout JSON text."""
     deadline = time.monotonic() + HOOK_BUDGET
     if host == GROK_HOST and event.get("reason") == SHUTDOWN_REASON:
         return EXIT_OK, ""
-    root = repo_root(_event_cwd(event))
-    marker = _opt_in_marker(root)
-    if root is None or marker is None:
+    resolved = _hook_roots(event)
+    if resolved is None:
         return EXIT_OK, ""
-    if _tracked(root, marker.relative_to(root).as_posix()):
-        return EXIT_OK, _json({"systemMessage": REFUSAL})
+    if isinstance(resolved, str):
+        return EXIT_OK, _json({"systemMessage": resolved})
+    root, state_root = resolved
     folder = state_dir(root)
     log = folder / "reports.jsonl"
-    state = _load_state(state_dir(root))
-    before = tree_hash(root)
+    state = _load_state(folder)
+    before = tree_hash(root, state_root=state_root)
     if before == state.last_tree_hash and state.blocks.get(before, 0) == 0:
         return EXIT_OK, ""
-    argv, runner = _command(root)
+    argv, runner, run_cwd = _command_for(root, state_root)
     argv = _windows_check(argv)
     record: Record = {
         "timestamp": datetime.datetime.fromtimestamp(now, datetime.UTC).isoformat(),
-        "host": host,
-        "runner": runner,
-        "tree_hash": before,
-    }
+        "host": host, "runner": runner, "tree_hash": before,
+    }  # fmt: skip
     limit = _timeout()
     try:
-        ran = _run(argv, root, limit)
+        ran = _run(argv, run_cwd, limit, approval_root=root, state_root=state_root)
     except OSError as error:
         reason = f"could not start: {error.strerror or error}"
         _append_report(folder, {**record, "result": "error", "error": reason})
@@ -465,7 +491,7 @@ def handle(event: Mapping[str, object], host: str, now: float) -> tuple[int, str
         message = f"agent-practice-sprawl: check timed out after {limit:g} s. See {log}"
         return EXIT_OK, _json({"systemMessage": message})
     parsed = _findings(ran)
-    cfg, parsed = _config_for(root, parsed)
+    cfg, parsed = _config_for(state_root, parsed)
     mode = _effective_mode(cfg, parsed)
     if isinstance(parsed, str):
         _append_report(folder, {**record, "result": "error", "error": parsed})
@@ -474,8 +500,7 @@ def handle(event: Mapping[str, object], host: str, now: float) -> tuple[int, str
     stop = Stop(root, folder, deadline)
     measured = measure_since(stop, cfg, state)
     parsed = [*parsed, *measured.findings]
-    # Hash again: the check may tighten .agent-practice-sprawl/baseline.json as it runs.
-    tree = tree_hash(root)
+    tree = tree_hash(root, state_root=state_root)
     result, out, logged = _decide(parsed, mode, state, tree, log)
     note = keep_snapshot(stop, state, measured, (result, parsed))
     state.last_tree_hash = tree
@@ -514,23 +539,13 @@ def _config_for(
     try:
         return load_config(root), parsed
     except ConfigError as error:
-        return None, parsed if isinstance(
-            parsed, str
-        ) else f"agent-practice-sprawl.toml: {error}"
+        return None, parsed if isinstance(parsed, str) else f"agent-practice-sprawl.toml: {error}"  # fmt: skip
 
 
 def _decide(
     parsed: Sequence[Finding], mode: str, state: _State, tree: str, log: Path
 ) -> tuple[Result, str, Sequence[Finding]]:
-    """Pick the result, the stdout JSON and the findings to log for one check.
-
-    In enforce mode a fail blocks once per tree; the same tree again is
-    reported as unresolved, so the agent is never blocked twice in a row.
-    A check with no fail forgets every remembered block, so the same
-    regression made again after a pass blocks again. Each failing tree state
-    blocks once until a pass, so A (blocked), B (failing), A does not block A
-    a second time.
-    """
+    """Pick the result, stdout JSON and findings to log; enforce blocks once per tree."""
     fails = [f for f in parsed if f.severity == "fail"]
     if not fails:
         state.blocks.clear()

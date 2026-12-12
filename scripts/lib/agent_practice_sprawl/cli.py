@@ -38,15 +38,17 @@ from agent_practice_sprawl.compare import (
 from agent_practice_sprawl.config import (
     Config,
     ConfigError,
+    Target,
     load_config,
     parse_config,
     previous_config_message,
+    resolve_target,
 )
 from agent_practice_sprawl.diffsize import DIFF_NOTE_KEY, check_diff
 from agent_practice_sprawl.edgecheck.check import edge_findings
 from agent_practice_sprawl.exceptions import SECTION as EXCEPTION_SECTION
 from agent_practice_sprawl.exceptions import proposed
-from agent_practice_sprawl.excluded import propose_excluded
+from agent_practice_sprawl.excluded import propose_excluded, render_status
 from agent_practice_sprawl.files import TEST_GLOBS, listed_files, matches
 from agent_practice_sprawl.findings import judged_sections, sort_key
 from agent_practice_sprawl.gitcalls import Deadline
@@ -165,61 +167,40 @@ def package_version() -> str:
 
 def _build_parser() -> argparse.ArgumentParser:
     common = _Parser(add_help=False)
-    common.add_argument(
-        "--root", type=Path, default=None, help="repo root (default: current folder)"
-    )
+    common.add_argument("--root", type=Path, default=None, help="repo root (default: current folder)")  # fmt: skip
+    common.add_argument("--sidecar", type=Path, default=None, help="sidecar dir for config and state")  # fmt: skip
     parser = _Parser(prog="agent-practice-sprawl", description="Ratchet repo growth.")
-    parser.add_argument(
-        "--version",
-        action="version",
-        version=f"agent-practice-sprawl {package_version()}",
-    )
+    parser.add_argument("--version", action="version", version=f"agent-practice-sprawl {package_version()}")  # fmt: skip
     sub = parser.add_subparsers(dest="command", required=True, parser_class=_Parser)
 
     def cmd(name: str, help_text: str) -> argparse.ArgumentParser:
         return sub.add_parser(name, parents=[common], help=help_text)
 
     init = cmd("init", "write agent-practice-sprawl.toml and a baseline")
-    init.add_argument(
-        "--paths",
-        nargs="+",
-        default=[],
-        metavar="GLOB",
-        help="measure only these folders, such as 'plugins/x/**' (default: all)",
-    )
+    init.add_argument("--paths", nargs="+", default=[], metavar="GLOB", help="measure only these folders, such as 'plugins/x/**' (default: all)")  # fmt: skip
     check = cmd("check", "compare with the baseline")
     check.add_argument("--format", choices=("text", "json"), default="text")
     check.add_argument("--no-update", action="store_true")
     check.add_argument("--full", action="store_true", help="also run full sources")
-    check.add_argument(
-        "--strict",
-        action="store_true",
-        help="exit 1 when a fast source is unavailable or timed out, in any mode",
-    )
+    check.add_argument("--strict", action="store_true", help="exit 1 when a fast source is unavailable or timed out, in any mode")  # fmt: skip
     check.add_argument("--all-warnings", action="store_true", help="show every WARN")
-    check.add_argument(
-        "--verbose", action="store_true", help="show every WARN and source runtimes"
-    )
+    check.add_argument("--verbose", action="store_true", help="show every WARN and source runtimes")  # fmt: skip
+    status = cmd("status", "show resolved app/sidecar roots, config mode and baseline")
+    status.add_argument("--format", choices=("text", "json"), default="text")
     cmd("update", "tighten the baseline only")
     acc = cmd("accept", "accept measured regressions")
     acc.add_argument("section")
-    acc.add_argument(
-        "identities", nargs="*", metavar="identity", help="omit for every new exception"
-    )
+    acc.add_argument("identities", nargs="*", metavar="identity", help="omit for every new exception")  # fmt: skip
     acc.add_argument("--reason", required=True)
     lint = cmd("plan-lint", "lint changed plans for a budget")
-    lint.add_argument(
-        "--all", action="store_true", help="lint every plan, not only changed ones"
-    )
+    lint.add_argument("--all", action="store_true", help="lint every plan, not only changed ones")  # fmt: skip
     cmd("adr-lint", "lint decision records in docs/adr")
     cmd("warm", "download the tree-sitter grammars once")
     perf = cmd("perf", "run the [[perf]] budgets and ratchet them")
     perf.add_argument("--name", help="run only this budget")
     perf.add_argument("--no-update", action="store_true")
     exc = cmd("exceptions", "list or propose [[exception]] entries")
-    exc.add_argument(
-        "--propose", action="store_true", help="print one for each new crossing import"
-    )
+    exc.add_argument("--propose", action="store_true", help="print one for each new crossing import")  # fmt: skip
     exc.add_argument("--reason", default=UNREVIEWED, help="the reason to print")
     split = cmd("split-check", "verify module splits")
     add_guardrail_arguments(sub, check, acc, exc, split)
@@ -229,18 +210,15 @@ def _build_parser() -> argparse.ArgumentParser:
     search.add_arguments(sub.add_parser("library-search", help=search.HELP))
     sh_scan_arguments(cmd("sh-scan", SH_SCAN_HELP))
     docs = cmd("doc-sprawl", "preview Markdown inventory and cleanup candidates")
-    docs.add_argument(
-        "--agent-practice-docs",
-        action="store_true",
-        help="run the configured documentation tool's JSON cleanup dry-run",
-    )
+    docs.add_argument("--agent-practice-docs", action="store_true", help="run the configured documentation tool's JSON cleanup dry-run")  # fmt: skip
     rules.add_arguments(sub.add_parser("rules", help=rules.HELP))
     return parser
 
 
-def _root(args: argparse.Namespace) -> Path:
-    given: Path | None = args.root
-    return Path.cwd() if given is None else given
+def _target(args: argparse.Namespace, *, allow_missing_sidecar: bool = False) -> Target:
+    return resolve_target(
+        args.root, args.sidecar, allow_missing_sidecar=allow_missing_sidecar
+    )
 
 
 def _load(root: Path) -> Config:
@@ -288,13 +266,22 @@ def _without_charters(b: Baseline, charters: Mapping[str, Charter]) -> Baseline:
 
 
 def _prepared(
-    root: Path, loaded: Baseline, m: Measurement, cfg: Config
+    root: Path,
+    loaded: Baseline,
+    m: Measurement,
+    cfg: Config,
+    *,
+    state_root: Path | None = None,
 ) -> tuple[Baseline, list[Finding], bool]:
     """Follow moves since the baseline's commit, seed unjudged sections and new
     modules, then record first sightings."""
     deadline = Deadline()
     moves = moves_since_baseline(
-        root, cfg, identity_origin=loaded.identity_origin, deadline=deadline
+        root,
+        cfg,
+        identity_origin=loaded.identity_origin,
+        deadline=deadline,
+        state_root=state_root,
     )
     traced = trace(root, moves, cfg, edge_importers(m.extra), deadline)
     notes = list(moves.notes)
@@ -309,11 +296,7 @@ def _prepared(
     seeded, findings = seed_baseline(moved, m, cfg)
     if moves.skipped:
         findings.append(Finding("moves", "renames", SKIPPED_DETAIL, "warn"))
-    traced_sections = {
-        section
-        for section in ("edges", CONSUMER_SECTION)
-        if loaded.sections.get(section)
-    }
+    traced_sections = {s for s in ("edges", CONSUMER_SECTION) if loaded.sections.get(s)}
     normalized = (
         not notes
         and not moves.skipped
@@ -323,14 +306,20 @@ def _prepared(
     return record_first_seen(seeded, m, datetime.date.today()), findings, normalized
 
 
-def _save_partial(root: Path, baseline: Baseline) -> None:
+def _save_partial(
+    state_root: Path, baseline: Baseline, *, app_root: Path | None = None
+) -> None:
     """Keep the snapshot of identities this write did not revisit."""
-    origin = baseline.identity_origin or baseline_commit(root)
-    save_baseline(root, replace(baseline, identity_origin=origin))
+    is_sidecar = app_root is not None and app_root.resolve() != state_root.resolve()
+    origin = baseline.identity_origin or (
+        snapshot_commit(app_root) if is_sidecar and app_root else baseline_commit(state_root)
+    )  # fmt: skip
+    save_baseline(state_root, replace(baseline, identity_origin=origin))
 
 
 def _save_improved(
-    root: Path,
+    app_root: Path,
+    state_root: Path,
     loaded: Baseline,
     prepared: Baseline,
     m: Measurement,
@@ -341,33 +330,30 @@ def _save_improved(
     new = improve(prepared, m)
     if baseline_text(new) == baseline_text(loaded):
         return
+    is_sidecar = app_root.resolve() != state_root.resolve()
     if normalized:
-        # A rewrite measured on a dirty tree uses the commit that later records it.
         origin = (
-            snapshot_commit(root)
-            if loaded.identity_origin or baseline_commit(root)
+            snapshot_commit(app_root)
+            if is_sidecar or loaded.identity_origin or baseline_commit(state_root)
             else None
         )
-        save_baseline(root, replace(new, identity_origin=origin))
+        save_baseline(state_root, replace(new, identity_origin=origin))
     else:
-        _save_partial(root, new)
+        _save_partial(state_root, new, app_root=app_root)
 
 
-def approval_context_for(root: Path) -> str:
+def approval_context_for(root: Path, state_root: Path | None = None) -> str:
     """Return inherited grant text applicable to the target checkout."""
     context = os.environ.get(APPROVAL_CONTEXT_ENV, "")
     scope = os.environ.get(APPROVAL_ROOT_ENV)
-    if (
-        context
-        and scope is not None
-        and (not scope or Path(scope).resolve() != root.resolve())
-    ):
+    allowed = {root.resolve(), state_root.resolve()} if state_root else {root.resolve()}
+    if context and scope is not None and (not scope or Path(scope).resolve() not in allowed):  # fmt: skip
         return ""
     return context
 
 
-def _approval_context(root: Path) -> dict[str, str]:
-    return parse_approval_grants(approval_context_for(root))
+def _approval_context(root: Path, state_root: Path | None = None) -> dict[str, str]:
+    return parse_approval_grants(approval_context_for(root, state_root))
 
 
 def _emit_check(
@@ -377,59 +363,67 @@ def _emit_check(
         sys.stdout.write(render_json(findings, m) + "\n")
         return
     all_warns = bool(args.all_warnings or args.verbose)
-    sys.stdout.write(
-        render_text(findings, mode, info_notes(m), all_warnings=all_warns) + "\n"
-    )
+    sys.stdout.write(render_text(findings, mode, info_notes(m), all_warnings=all_warns) + "\n")  # fmt: skip
     if args.verbose:
         sys.stdout.write(render_runtimes(m) + "\n")
 
 
+def _status(args: argparse.Namespace) -> int:
+    target = _target(args)
+    cfg, loaded = _load(target.state_root), load_baseline(target.state_root)
+    sys.stdout.write(render_status(target, cfg, loaded, args.format) + "\n")
+    return EXIT_OK
+
+
+def _measure_target(
+    app: Path,
+    state: Path,
+    cfg: Config,
+    *,
+    full: bool = False,
+    baseline: Baseline | None = None,
+) -> Measurement:
+    if state != app:
+        return measure(app, cfg, full=full, baseline=baseline, state_root=state)
+    if baseline is None:
+        return measure(app, cfg, full=full)
+    return measure(app, cfg, full=full, baseline=baseline)
+
+
 def _check(args: argparse.Namespace) -> int:
-    root = _root(args)
-    grants = _approval_context(root)
-    cfg = _load(root)
-    loaded = load_baseline(root)
-    m = measure(root, cfg, full=args.full, baseline=loaded)
-    prepared, seeded, normalized = _prepared(root, loaded, m, cfg)
-    base = branch_base(root, cfg)
-    plans, plan_note = plan_findings(root, cfg, base, grants)
+    target = _target(args)
+    app, state = target.app_root, target.state_root
+    grants = _approval_context(app, state)
+    cfg, loaded = _load(state), load_baseline(state)
+    m = _measure_target(app, state, cfg, full=args.full, baseline=loaded)
+    prepared, seeded, normalized = _prepared(app, loaded, m, cfg, state_root=state)
+    diff_base = branch_base(app, cfg)
+    plan_base = diff_base if state == app else branch_base(state, cfg)
+    plans, plan_note = plan_findings(state, cfg, plan_base, grants)
     if plan_note is not None:
         m.extra[PLAN_NOTE_KEY] = plan_note
-    sha = None if base.found is None else base.found[1]
-    diff, diff_note = check_diff(root, cfg, sha, slow=base.slow)
+    diff_sha = None if diff_base.found is None else diff_base.found[1]
+    plan_sha = None if plan_base.found is None else plan_base.found[1]
+    diff, diff_note = check_diff(app, cfg, diff_sha, slow=diff_base.slow)
     if diff_note is not None:
         m.extra[DIFF_NOTE_KEY] = diff_note
-    judged = [*compare(m, prepared, cfg), *seeded, *edge_findings(m)]
-    judged += rules.native_rule_findings(m)
+    judged = [*compare(m, prepared, cfg), *seeded, *edge_findings(m), *rules.native_rule_findings(m)]  # fmt: skip
     judged.sort(key=sort_key)
     ctx = GuardrailContext(
-        root,
-        cfg,
-        loaded,
-        prepared,
-        datetime.date.today(),
-        m,
-        grants,
-        args.approve_weakening,
-        args.expiring_within,
-    )
+        app, cfg, loaded, prepared, datetime.date.today(), m, grants,
+        args.approve_weakening, args.expiring_within, state_root=state,
+    )  # fmt: skip
     guard = guardrail_findings(ctx)
     changes = [
-        *config_changes(root),
-        *guard.findings,
-        *plans,
-        *adr_findings(root, cfg),
-        *diff,
-        *budget_guard_findings(root, cfg, m, sha or "HEAD", grants),
-    ]
+        *config_changes(state), *guard.findings, *plans, *adr_findings(state, cfg),
+        *diff, *budget_guard_findings(state, cfg, m, plan_sha or "HEAD", grants),
+    ]  # fmt: skip
     findings = with_fixes([*judged, *changes], m.smell_fixes)
     if not args.no_update:
-        _save_improved(root, loaded, prepared, m, normalized=normalized)
+        _save_improved(app, state, loaded, prepared, m, normalized=normalized)
     effective_mode = "enforce" if guard.force_enforce else cfg.mode
     _emit_check(args, findings, m, effective_mode)
-    blocking = effective_mode == "enforce" and any(
-        f.severity == "fail" for f in findings
-    )
+    blocking = effective_mode == "enforce" and any(f.severity == "fail" for f in findings)  # fmt: skip
     missing = _strict_missing(m) if args.strict else ""
     if missing:
         sys.stderr.write(f"strict: sources unavailable: {missing}\n")
@@ -446,77 +440,71 @@ def _strict_missing(m: Measurement) -> str:
 
 
 def _update(args: argparse.Namespace) -> int:
-    root = _root(args)
-    cfg = _load(root)
-    loaded = load_baseline(root)
-    m = measure(root, cfg, baseline=loaded)
-    prepared, seeded, normalized = _prepared(root, loaded, m, cfg)
-    _save_improved(root, loaded, prepared, m, normalized=normalized)
+    target = _target(args)
+    app, state = target.app_root, target.state_root
+    cfg, loaded = _load(state), load_baseline(state)
+    m = _measure_target(app, state, cfg, baseline=loaded)
+    prepared, seeded, normalized = _prepared(app, loaded, m, cfg, state_root=state)
+    _save_improved(app, state, loaded, prepared, m, normalized=normalized)
     sys.stdout.writelines(f"{f.kind} {f.identity}: {f.detail}\n" for f in seeded)
     sys.stdout.write("baseline tightened\n")
     return EXIT_OK
 
 
 def _accept(args: argparse.Namespace) -> int:
-    root = _root(args)
-    grants = _approval_context(root)
-    cfg = _load(root)
-    # Full run: the section may belong to a source that only runs with --full.
-    loaded = load_baseline(root)
+    target = _target(args)
+    app, state = target.app_root, target.state_root
+    grants = _approval_context(app, state)
+    cfg, loaded = _load(state), load_baseline(state)
     section: str = args.section
     identities: list[str] = args.identities
     if section == "module-budget":
         raise CliError(
-            "module-budget comes from [[module]].budget_lines in "
-            "agent-practice-sprawl.toml; simplify the change or review and raise "
-            "that module's configured budget with the accountable overseer. Rerun "
-            "agent-practice-sprawl check --no-update. See the Sprawl checkout's "
-            "docs/configuration.md#module-budgets-and-ceilings"
+            "module-budget comes from [[module]].budget_lines in agent-practice-sprawl.toml; "
+            "simplify the change or review and raise that module's configured budget with the "
+            "accountable overseer. Rerun agent-practice-sprawl check --no-update. See the "
+            "Sprawl checkout's docs/configuration.md#module-budgets-and-ceilings"
         )
     if section == "hard-limit":
-        raise GuardrailError(
-            "hard-limit findings are un-overridable ceilings and cannot be accepted"
-        )
+        raise GuardrailError("hard-limit findings are un-overridable ceilings and cannot be accepted")  # fmt: skip
     if not identities and section != EXCEPTION_SECTION:
         raise CliError(f"accept {section} needs an identity")
     m = (
-        perf_measurement(root, cfg, identities)
+        perf_measurement(app, cfg, identities)
         if section == PERF_SECTION
-        else measure(root, cfg, full=True, baseline=loaded)
+        else _measure_target(app, state, cfg, full=True, baseline=loaded)
     )
     today = datetime.date.today()
     req = AcceptCheck(
-        section, identities, (), args.allow_batch, args.expires, today, root=root
-    )
+        section, identities, (), args.allow_batch, args.expires, today,
+        root=app, state_root=state,
+    )  # fmt: skip
     expires = prepare_accept(cfg, loaded, m, req, grants)
-    new = accept(
-        loaded, m, section, identities or None, args.reason, today, expires=expires
-    )
-    _save_partial(root, new)
+    new = accept(loaded, m, section, identities or None, args.reason, today, expires=expires)  # fmt: skip
+    _save_partial(state, new, app_root=app)
     before = loaded.sections.get(section, {})
     for ident, entry in sorted(new.sections[section].items()):
         if before.get(ident) != entry:
             exp = f"expires {entry.expires}, " if entry.expires else ""
-            sys.stdout.write(
-                f"accepted {section} {ident}: value {entry.value}, "
-                f"{entry.accepted}, {exp}reason: {entry.reason}\n"
-            )
+            sys.stdout.write(f"accepted {section} {ident}: value {entry.value}, {entry.accepted}, {exp}reason: {entry.reason}\n")  # fmt: skip
     return EXIT_OK
 
 
 def _perf(args: argparse.Namespace) -> int:
-    root = _root(args)
+    target = _target(args)
+    app, state = target.app_root, target.state_root
     return run_perf(
-        root, _load(root), args.name, update=not args.no_update, save=_save_partial
-    )
+        app, _load(state), args.name, update=not args.no_update,
+        save=lambda r, b: _save_partial(r, b, app_root=app), state_root=state,
+    )  # fmt: skip
 
 
 def _plan_lint(args: argparse.Namespace) -> int:
-    root = _root(args)
-    grants = _approval_context(root)
-    cfg = _load(root)
-    base = None if args.all else branch_base(root, cfg)
-    findings, note = plan_findings(root, cfg, base, grants)
+    target = _target(args)
+    app, state = target.app_root, target.state_root
+    grants, cfg = _approval_context(app, state), _load(state)
+    base = None if args.all else branch_base(state, cfg)
+    findings, note = plan_findings(state, cfg, base, grants)
     if note is not None:
         sys.stderr.write(note + "\n")
     for finding in findings:
@@ -526,15 +514,15 @@ def _plan_lint(args: argparse.Namespace) -> int:
 
 
 def _adr_lint(args: argparse.Namespace) -> int:
-    root = _root(args)
-    lines = lint_adrs(root, _load(root))
+    state = _target(args).state_root
+    lines = lint_adrs(state, _load(state))
     sys.stdout.writelines(f"{line}\n" for line in lines)
     return EXIT_REGRESSION if lines else EXIT_OK
 
 
 def _warm(args: argparse.Namespace) -> int:
     """Cache the grammars, so later checks need no network."""
-    result = warm_symbols(_root(args))
+    result = warm_symbols(_target(args).app_root)
     if not result.ok:
         raise CliError(f"warm failed: {result.error}")
     sys.stdout.write(result.stdout)
@@ -543,37 +531,34 @@ def _warm(args: argparse.Namespace) -> int:
 
 def _exceptions(args: argparse.Namespace) -> int:
     """List the exceptions, or print TOML for the new edges to review (decision 53)."""
-    root = _root(args)
-    cfg = _load(root)
+    target = _target(args)
+    app, state = target.app_root, target.state_root
+    cfg = _load(state)
     propose: bool = args.propose
     reason: str = args.reason
     if not propose:
         for item in cfg.exceptions:
             exp = f" (expires {item.expires.isoformat()})" if item.expires else ""
-            sys.stdout.write(
-                f"{item.since.isoformat()}{exp} {item.edge}: {item.reason}\n"
-            )
+            sys.stdout.write(f"{item.since.isoformat()}{exp} {item.edge}: {item.reason}\n")  # fmt: skip
         return EXIT_OK
-    loaded = load_baseline(root)
-    m = measure(root, cfg, baseline=loaded)
+    loaded = load_baseline(state)
+    m = _measure_target(app, state, cfg, baseline=loaded)
     if "edges" not in judged_sections(m):
         why = m.unavailable.get("graph", "not judged")
         raise CliError(f"the import graph did not run: {why}")
-    prepared, _seeded, _normalized = _prepared(root, loaded, m, cfg)
+    prepared, _seeded, _normalized = _prepared(app, loaded, m, cfg, state_root=state)
     new = sorted(f.identity for f in compare(m, prepared, cfg) if f.kind == "edges")
     today = datetime.date.today()
-    ok = expiry_approved(root, cfg, loaded, _approval_context(root))
+    ok = expiry_approved(app, cfg, loaded, _approval_context(app, state), state_root=state)  # fmt: skip
     expires = resolve_expiry(cfg, today, args.expires, approved=ok)
     sys.stdout.write(proposed(new, reason, today, expires))
     return EXIT_OK
 
 
 def _measure(args: argparse.Namespace) -> int:
-    root = _root(args)
-    m = measure(root, _load(root))
-    sys.stdout.write(
-        json.dumps(measurement_to_json(m), indent=2, sort_keys=True) + "\n"
-    )
+    target = _target(args)
+    m = _measure_target(target.app_root, target.state_root, _load(target.state_root))
+    sys.stdout.write(json.dumps(measurement_to_json(m), indent=2, sort_keys=True) + "\n")  # fmt: skip
     return EXIT_OK
 
 
@@ -604,13 +589,12 @@ def _layout(root: Path, scope: PathScope, listed: Sequence[str]) -> Layout:
 
 
 def _init(args: argparse.Namespace) -> int:
-    root = _root(args)
-    if (message := previous_config_message(root)) is not None:
+    target = _target(args, allow_missing_sidecar=True)
+    root, state = target.app_root, target.state_root
+    if (message := previous_config_message(state)) is not None:
         raise CliError(message)
-    if (found := root / CONFIG).exists():
-        raise CliError(
-            f"{found.name} already exists in {root}; init will not overwrite"
-        )
+    if (found := state / CONFIG).exists():
+        raise CliError(f"{found.name} already exists in {state}; init will not overwrite")  # fmt: skip
     scope, listed = _scoped(root, args.paths)
     layout = _layout(root, scope, listed)
     tests = test_file_paths(listed, layout.tests)
@@ -621,32 +605,25 @@ def _init(args: argparse.Namespace) -> int:
     today = datetime.date.today()
     text = agent_practice_sprawl_toml(layout, lines, today, test_lines)
     draft = parse_config(text)
-    # Measure before writing, so a crash leaves nothing to block a retry.
-    # Full, so co-change pairs that exist today are in the baseline too.
-    # A source that cannot run does not block init. Its sections are omitted,
-    # so they do not start without a baseline. The first check that can run
-    # it seeds them. A full-only source is the same, seeded by check --full.
-    m = measure(root, draft, full=True)
+    m = _measure_target(root, state, draft, full=True)
     missing = sorted(
-        n
-        for n in m.unavailable
+        n for n in m.unavailable
         if (m.sections_by_source.get(n) or n in PRODUCERS) and n not in m.full_only
-    )
+    )  # fmt: skip
     later = sorted(n for n in m.unavailable if n in m.full_only)
     names = [module.name for module in draft.modules]
     charters, dropped = detected_charters(m.counts, names)
     text = agent_practice_sprawl_toml(layout, lines, today, test_lines, charters)
-    parse_config(text)  # the charters must validate before anything is written
+    parse_config(text)
     judged = record_first_seen(_judged_baseline(m), m, today)
-    save_baseline(root, _without_charters(judged, charters))
-    (root / CONFIG).write_text(text, encoding="utf-8")
-    skipped = (
-        f"consumers left out of charters (no such module): {', '.join(dropped)}\n"
-        if dropped
-        else ""
-    )
+    if target.sidecar is not None:
+        state.mkdir(parents=True, exist_ok=True)
+        judged = replace(judged, identity_origin=snapshot_commit(root))
+    save_baseline(state, _without_charters(judged, charters))
+    (state / CONFIG).write_text(text, encoding="utf-8")
+    skipped = f"consumers left out of charters (no such module): {', '.join(dropped)}\n" if dropped else ""  # fmt: skip
     sys.stdout.write(
-        f"wrote agent-practice-sprawl.toml and .agent-practice-sprawl/baseline.json in observe mode\n"
+        "wrote agent-practice-sprawl.toml and .agent-practice-sprawl/baseline.json in observe mode\n"
         f"unavailable sources: {', '.join(sorted(m.unavailable)) or 'none'}\n"
         "each module's charter lists what init detected; write its owns line\n"
         f"{skipped}{_init_notes(m, missing, later, layout)}\n"
@@ -676,9 +653,15 @@ def _init_notes(
     return "".join(f"{line}\n" for line in lines)
 
 
+def _sh_scan(args: argparse.Namespace) -> int:
+    args.root = _target(args).app_root
+    return sh_scan(args)
+
+
 _COMMANDS: Final = {
     "init": _init,
     "check": _check,
+    "status": _status,
     "update": _update,
     "accept": _accept,
     "plan-lint": _plan_lint,
@@ -689,7 +672,7 @@ _COMMANDS: Final = {
     "warm": _warm,
     "portfolio": portfolio.cli_main,
     "library-search": search.cli_main,
-    "sh-scan": sh_scan,
+    "sh-scan": _sh_scan,
     "rules": rules.cli_main,
     "doc-sprawl": doc_sprawl.cli_main,
     "split-check": split_check_command,

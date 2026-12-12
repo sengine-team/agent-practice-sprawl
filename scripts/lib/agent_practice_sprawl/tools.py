@@ -245,6 +245,7 @@ def run_tool(
         done = subprocess.run(
             command,
             cwd=cwd,
+            env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
             input=raw_stdin,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT if stderr_to_stdout else subprocess.PIPE,

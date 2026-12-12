@@ -83,16 +83,21 @@ def rendered_for(root: Path, cfg: Config, files: Sequence[str]) -> dict[str, str
 
 
 def stale_rules(
-    root: Path, cfg: Config, files: Sequence[str] | None = None
+    root: Path,
+    cfg: Config,
+    files: Sequence[str] | None = None,
+    *,
+    state_root: Path | None = None,
 ) -> list[Finding]:
     """A ``rules-stale`` finding per rule file that differs from what would be written."""
-    if not charted(cfg) and not (root / RULES_DIR).is_dir():
+    rules_root = root if state_root is None else state_root
+    if not charted(cfg) and not (rules_root / RULES_DIR).is_dir():
         return []
     if files is None:
         files = tracked_files(root, cfg)
     crates = crate_names(root, files)
     want = render_rules(cfg, files, crates)
-    have = on_disk(root)
+    have = on_disk(rules_root)
     severity = cfg.section_severity.get(STALE, "warn")
     why = f"differs from what `agent-practice-sprawl rules generate` writes; run it, or {ASK_OVERSEER}"
     return [

@@ -175,6 +175,7 @@ class SharedInputs:
     smells: dict[str, Counts] = field(default_factory=dict[str, "Counts"])
     """Smell counts per producer. Each smell producer writes only the key of
     its own name; ``measure`` combines them (see ``smells_combine``)."""
+    state_root: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -256,13 +257,13 @@ def graph_source(
     return SourceResult(counts={"edges": ids}, extra=extra)
 
 
-def repo_checks_source(root: Path, cfg: Config, _shared: SharedInputs) -> SourceResult:
+def repo_checks_source(root: Path, cfg: Config, shared: SharedInputs) -> SourceResult:
     """Extras ``rejected``, ``boundaries`` and ``hygiene``; no sections.
 
     Boundary commands run one after another with a 15 s cap each, so several
     slow ones can overrun the source's time slice.
     """
-    hygiene = hygiene_check(root, cfg)
+    hygiene = hygiene_check(root, cfg, state_root=shared.state_root)
     extra: dict[str, object] = {
         "rejected": rejected_present(root, cfg),
         "boundaries": run_boundaries(root, cfg, timeout=BOUNDARY_TIMEOUT),

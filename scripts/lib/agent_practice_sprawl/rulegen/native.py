@@ -102,8 +102,14 @@ def _run(env: str, cmd: tuple[str, ...], args: Sequence[str], root: Path) -> Too
     )
 
 
-def _python(root: Path, cfg: Config, files: Sequence[str]) -> list[Finding]:
-    path = f"{RULES_DIR}/{IMPORTLINTER}"
+def _python(
+    root: Path, cfg: Config, files: Sequence[str], rules_root: Path
+) -> list[Finding]:
+    path = (
+        f"{RULES_DIR}/{IMPORTLINTER}"
+        if rules_root == root
+        else str(rules_root / RULES_DIR / IMPORTLINTER)
+    )
     default = ("env", f"PYTHONPATH={':'.join(import_roots(files))}", *LINT_DEFAULT)
     result = _run(LINT_ENV, default, [path, "--no-cache"], root)
     pkgs = packages(files, owner_of(cfg))
@@ -127,10 +133,17 @@ def _owned(
     return [p for p in keep if owner(p) not in CHARTERLESS_MODULES]
 
 
-def _ts(root: Path, cfg: Config, files: Sequence[str]) -> list[Finding]:
+def _ts(
+    root: Path, cfg: Config, files: Sequence[str], rules_root: Path
+) -> list[Finding]:
     owner = owner_of(cfg)
     ts = _owned(files, owner, TS_SUFFIXES)
-    args = ["--config", f"{RULES_DIR}/{DEPCRUISE}", "--output-type", "err", *ts]
+    cfg_arg = (
+        f"{RULES_DIR}/{DEPCRUISE}"
+        if rules_root == root
+        else str(rules_root / RULES_DIR / DEPCRUISE)
+    )
+    args = ["--config", cfg_arg, "--output-type", "err", *ts]
     result = _run(DEPCRUISE_ENV, DEPCRUISE_DEFAULT, args, root)
 
     def where(line: str) -> str:
@@ -139,7 +152,7 @@ def _ts(root: Path, cfg: Config, files: Sequence[str]) -> list[Finding]:
     return _judge(cfg, ("ts", "depcruise"), result, lambda line: "→" in line, where)
 
 
-def _crate(root: Path, cfg: Config, manifest: str) -> list[Finding]:
+def _crate(root: Path, cfg: Config, manifest: str, rules_root: Path) -> list[Finding]:
     meta = run_tool(CARGO_ENV, CARGO_DEFAULT, [*METADATA, manifest], root, TIMEOUT)
     found = parse_output(meta, lambda t: crates(t, root), METADATA_BAD)
     if isinstance(found, ToolResult):
@@ -150,8 +163,9 @@ def _crate(root: Path, cfg: Config, manifest: str) -> list[Finding]:
         select = ["--manifest-path", crate.manifest, "--package", crate.name]
         select += crate.target
         deny = f"{RULES_DIR}/{DENY_DIR}/{crate.name}.toml"
-        if (root / deny).is_file():
-            args = [*select[:2], "--config", deny, "check", "bans"]
+        if (rules_root / deny).is_file():
+            deny_arg = deny if rules_root == root else str(rules_root / deny)
+            args = [*select[:2], "--config", deny_arg, "check", "bans"]
             result = _run(DENY_ENV, DENY_DEFAULT, args, root)
             tool = ("rust", "cargo deny check bans")
             findings += _judge(cfg, tool, result, _rust_line, lambda _: module)
@@ -187,21 +201,26 @@ def _shell(root: Path, cfg: Config, files: Sequence[str]) -> list[Finding]:
 
 
 def native_findings(
-    root: Path, cfg: Config, files: Sequence[str] | None = None
+    root: Path,
+    cfg: Config,
+    files: Sequence[str] | None = None,
+    *,
+    state_root: Path | None = None,
 ) -> list[Finding]:
     """Run each language's native tool on its rule file; Rust and shell need none."""
     modules = charted(cfg)
     if not modules:
         return []
+    rules_root = root if state_root is None else state_root
     listed = tracked_files(root, cfg) if files is None else files
     findings: list[Finding] = []
-    if (root / RULES_DIR / IMPORTLINTER).is_file():
-        findings += _python(root, cfg, listed)
-    if (root / RULES_DIR / DEPCRUISE).is_file():
-        findings += _ts(root, cfg, listed)
+    if (rules_root / RULES_DIR / IMPORTLINTER).is_file():
+        findings += _python(root, cfg, listed, rules_root)
+    if (rules_root / RULES_DIR / DEPCRUISE).is_file():
+        findings += _ts(root, cfg, listed, rules_root)
     owner = owner_of(cfg)
     names = {m.name for m in modules}
     for manifest in sorted(p for p in listed if PurePosixPath(p).name == MANIFEST):
         if owner(manifest) in names:
-            findings += _crate(root, cfg, manifest)
+            findings += _crate(root, cfg, manifest, rules_root)
     return findings + _shell(root, cfg, listed)

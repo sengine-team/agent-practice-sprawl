@@ -123,17 +123,22 @@ def _baseline_weakenings(root: Path, cur: Baseline, out: list[Weakening]) -> Non
 
 
 def detect_weakenings(
-    root: Path, cur_cfg: Config, cur_baseline: Baseline
+    root: Path,
+    cur_cfg: Config,
+    cur_baseline: Baseline,
+    *,
+    state_root: Path | None = None,
 ) -> WeakeningReport:
     """Compare current config and baseline against HEAD and report every weakening."""
+    cfg_root = root if state_root is None else state_root
     items: list[Weakening] = []
     mode_downgraded = False
     verified_splits: tuple[ModuleSplit, ...] = ()
     blocked_splits: tuple[ModuleSplit, ...] = ()
-    head_text = _head_text(root, CONFIG)
+    head_text = _head_text(cfg_root, CONFIG)
     if head_text is not None:
         try:
-            cur_text: str | None = (root / CONFIG).read_text(encoding="utf-8")
+            cur_text: str | None = (cfg_root / CONFIG).read_text(encoding="utf-8")
         except OSError:
             cur_text = None
         if cur_text is None:
@@ -150,7 +155,7 @@ def detect_weakenings(
                     config_weakenings(head_cfg, cur_cfg, head_text, cur_text, files)
                 )
                 items.extend(found)
-    _baseline_weakenings(root, cur_baseline, items)
+    _baseline_weakenings(cfg_root, cur_baseline, items)
     cur_max = cur_cfg.guardrails.max_expiry_days
     over = cur_max > DEFAULT_MAX_EXPIRY_DAYS
     if over and not any(w.identity == MAX_EXPIRY_KEY for w in items):

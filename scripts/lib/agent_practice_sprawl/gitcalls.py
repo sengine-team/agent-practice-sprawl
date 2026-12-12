@@ -241,6 +241,9 @@ def register_radar_parser(
         "--root", type=Path, default=None, help="repo when no paths are given"
     )
     radar.add_argument(
+        "--sidecar", type=Path, default=None, help="sidecar dir for config and state"
+    )
+    radar.add_argument(
         "--expiring-within", metavar="Nd", help="window; default 14d or the config"
     )
     radar.add_argument("--format", choices=("text", "json"), default="text")

@@ -14,6 +14,7 @@ from agent_practice_sprawl.baseline import load_baseline
 from agent_practice_sprawl.config import (
     CHARTERLESS_MODULES,
     load_config,
+    resolve_target,
 )
 from agent_practice_sprawl.findings import Finding
 from agent_practice_sprawl.guardrails.hard_limits import module_limit
@@ -169,16 +170,19 @@ def radar_findings(
     return [Finding(hit.kind, hit.identity, hit.detail, "warn") for hit in hits]
 
 
-def scan_repo(root: Path, flag: str | None) -> gitcalls.RadarRow:
+def scan_repo(
+    root: Path, flag: str | None, *, sidecar: Path | None = None
+) -> gitcalls.RadarRow:
     shown = str(root)
     try:
         if not root.is_dir():
             raise RadarError(f"not a directory: {root}")
-        cfg = load_config(root)
+        target = resolve_target(root, sidecar)
+        cfg = load_config(target.state_root)
         window = choose_window(flag, cfg, DEFAULT_RADAR_DAYS)
-        counted, exts = gitcalls.module_source_census(root, cfg)
+        counted, exts = gitcalls.module_source_census(target.app_root, cfg)
         today = datetime.date.today()
-        soon = expiring_hits(cfg, load_baseline(root), today, window)
+        soon = expiring_hits(cfg, load_baseline(target.state_root), today, window)
         near = near_ceiling_hits(cfg, counted, exts)
     except Exception as error:
         return shown, None, (), (), " ".join(str(error).split())
@@ -190,7 +194,8 @@ def cli_main(args: argparse.Namespace) -> int:
     if flag is not None:
         _ = parse_within(flag)
     roots: list[Path] = list(args.repos) or [args.root or Path.cwd()]
-    rows = [scan_repo(path, flag) for path in roots]
+    sidecar: Path | None = getattr(args, "sidecar", None)
+    rows = [scan_repo(path, flag, sidecar=sidecar) for path in roots]
     sys.stdout.write(gitcalls.format_radar(rows, args.format))
     return 1 if any(row[4] is not None for row in rows) else 0
 

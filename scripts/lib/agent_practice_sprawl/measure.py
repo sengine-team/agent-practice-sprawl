@@ -57,6 +57,7 @@ def measure(
     budget_s: float = DEFAULT_BUDGET_S,
     registry: Sequence[Source] | None = None,
     baseline: Baseline | None = None,
+    state_root: Path | None = None,
 ) -> Measurement:
     """Measure ``root``. Fills ``SharedInputs`` once, then runs the sources.
 
@@ -75,6 +76,7 @@ def measure(
         files=tracked_files(root, cfg, listed=listed),
         test_files=tracked_files(root, cfg, include_tests=True, listed=listed),
         baseline=baseline,
+        state_root=state_root,
     )
     sources = REGISTRY if registry is None else registry
     lines_started = time.monotonic()

@@ -44,7 +44,7 @@ Two forms. Use the first until the console script is installed. Use the second a
   tag or a tested commit, installs it with uv. Never install from a git worktree. The same
   arguments follow the name.
 
-Every command takes `--root PATH` and defaults to the current folder.
+Every command takes `--root PATH` (default: current folder) and `--sidecar DIR` (override sidecar config/state directory).
 
 | Command | What it does |
 | --- | --- |
@@ -59,7 +59,19 @@ Every command takes `--root PATH` and defaults to the current folder.
 | `agent-practice-sprawl rules generate [--diff] [--charters FILE]` | Writes the native boundary rule files into `.agent-practice-sprawl/rules/` from the charters: `importlinter.ini`, `dependency-cruiser.cjs` and `deny/<crate>.toml`. `--diff` prints the change and writes nothing. `--charters` reads a proposed charter file instead of `agent-practice-sprawl.toml`. A module without `may_import` gets no rules. |
 | `agent-practice-sprawl sh-scan [--json] [PATH...]` | Lists what each shell script sources, the functions it defines with their byte ranges, and the commands it calls, read from `shfmt --to-json` (`-ln posix` for an `sh` or `dash` `#!` line). A `source` or `.` with a literal path, or with a `# shellcheck source=` directive above it, resolves from the repo root; any other prints `<path>:<line>: warning: unresolved source <text>`. A script shfmt cannot parse prints a warning. With no paths it scans every listed `.sh` or `.bash` file and every file with no suffix and a shell `#!` line. A missing `shfmt` prints `tool-unavailable` and exits 2. |
 | `agent-practice-sprawl measure --json` | Prints the raw measurement. It reads no baseline, so `module-cluster` and `module-surface` show the measured values, not the held values `check` compares. |
+| `agent-practice-sprawl status [--format json]` | Prints the resolved `app_root`, `state_root`, sidecar resolution source, config mode, and baseline summary without writing files. |
 | `agent-practice-sprawl split-check [--format json]` | Verifies net-negative or budget-preserving `[[module]]` splits against `HEAD` and reports verified split totals versus blocked raises, path drops, hidden unassigned growth, or limit weakenings. |
+
+### Use a sidecar for an unowned repository
+
+Keep `agent-practice-sprawl.toml`, `.agent-practice-sprawl/`, plans, ADRs, and `.claude/agent-practice-sprawl-gate.local` inside a companion sidecar directory while scanning source files in `app_root`. Sprawl resolves `(app_root, state_root)` with the unified 4-tier contract:
+
+1. Explicit `--sidecar <dir>` flag or `AGENT_PRACTICE_SIDECAR` environment variable.
+2. Local-only pointer file `<git-common-dir>/info/agent-practice-sidecar` inside the upstream repo (resolved via `git rev-parse --git-common-dir`, so linked git worktrees inherit it and `git status` stays empty).
+3. Sidecar-side `sidecar.toml` with `app_root = "<path>"` when invoked from inside the sidecar directory.
+4. Optional fallback to `[sidecars.*]` in `~/.config/agent-ops/config.toml` if present.
+
+Running `status`, `check`, or the Stop hook from either the upstream repo or the sidecar directory produces identical results and leaves `git -C <upstream> status --porcelain` empty.
 
 ## Hand budget findings back to the planner
 

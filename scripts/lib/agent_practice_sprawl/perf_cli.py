@@ -52,19 +52,21 @@ def run_perf(
     *,
     update: bool,
     save: Callable[[Path, Baseline], None],
+    state_root: Path | None = None,
 ) -> int:
     """Run the ``[[perf]]`` budgets, ratchet them when ``update``, and print the result."""
+    cfg_root = root if state_root is None else state_root
     budgets = [b for b in cfg.perf if named in (None, b.name)]
     if not budgets:
         raise PerfError(
             f"no [[perf]] budget {named}" if named else "no [[perf]] budgets"
         )
-    loaded = load_baseline(root)
+    loaded = load_baseline(cfg_root)
     run = measure_perf(root, budgets, loaded.sections.get(PERF_SECTION, {}))
     if update:
         new = ratchet_perf(loaded, run.values)
         if baseline_text(new) != baseline_text(loaded):
-            save(root, new)
+            save(cfg_root, new)
     section = loaded.sections.get(PERF_SECTION, {})
     for ident, shown in sorted(run.seeded.items()):
         sys.stdout.write(f"seeded {ident} at {shown}\n")

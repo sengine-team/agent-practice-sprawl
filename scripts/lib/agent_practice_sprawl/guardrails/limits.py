@@ -39,6 +39,7 @@ class AcceptCheck:
     today: datetime.date
     measurement: Measurement | None = None
     root: Path | None = None
+    state_root: Path | None = None
 
 
 def parse_expiry_date(raw: str, label: str = "--expires") -> datetime.date:
