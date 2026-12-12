@@ -497,7 +497,7 @@ def handle(event: Mapping[str, object], host: str, now: float) -> tuple[int, str
 def _effective_mode(cfg: Config | None, parsed: list[Finding] | str) -> str:
     if isinstance(parsed, list) and any(
         f.kind == "limit-weakening"
-        and f.identity == "growth.mode"
+        and f.identity in {"growth.mode", "guardrails.max_expiry_days"}
         and f.severity == "fail"
         for f in parsed
     ):

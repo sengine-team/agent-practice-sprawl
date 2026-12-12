@@ -48,7 +48,7 @@ def test_guardrails_config_defaults_and_validation() -> None:
     assert cfg.guardrails.max_accepted == 20
     assert cfg.guardrails.max_batch_accept == 5
     assert cfg.guardrails.default_expiry_days == 90
-    assert cfg.guardrails.max_expiry_days == 180
+    assert cfg.guardrails.max_expiry_days == 90
 
     custom = parse_config(
         "[guardrails]\nmax_exceptions = 3\nmax_accepted = 4\n"
@@ -205,8 +205,8 @@ def test_mandatory_expiry_observe_warns_and_enforce_fails_migration() -> None:
     [
         (TODAY, False),
         (TODAY - datetime.timedelta(days=1), True),
-        (TODAY + datetime.timedelta(days=180), False),
-        (TODAY + datetime.timedelta(days=181), True),
+        (TODAY + datetime.timedelta(days=90), False),
+        (TODAY + datetime.timedelta(days=91), True),
     ],
 )
 def test_expiry_date_and_max_lifetime_boundaries(
@@ -401,3 +401,30 @@ def test_cli_accept_writes_default_and_explicit_expires(
     assert code == 0
     assert f"expires {exp_str}" in out
     assert load_baseline(root).sections["functions"]["src/a.py::f"].expires == exp_str
+
+
+def test_unapproved_max_expiry_above_90_stays_capped_until_granted() -> None:
+    cfg = parse_config(
+        '[growth]\nmode = "enforce"\n[guardrails]\ndefault_expiry_days = 100\nmax_expiry_days = 120\n'
+    )
+    day_100, b = TODAY + datetime.timedelta(days=100), Baseline(sections={})
+    req = AcceptCheck(
+        "functions", ["a.py::f"], ["a.py::f"], None, day_100.isoformat(), TODAY
+    )
+    with pytest.raises(GuardrailError, match="hard limit"):
+        _ = resolve_expiry(cfg, TODAY, None)
+    with pytest.raises(GuardrailError, match="hard limit"):
+        _ = validate_accept(cfg, b, req, {})
+    grant = {"limit-weakening:guardrails.max_expiry_days": "owner"}
+    assert validate_accept(cfg, b, req, grant) == day_100
+    cfg_exc = replace(
+        cfg, exceptions=(ImportException("a -> b : b.py", REASON, TODAY, day_100),)
+    )
+    exc_req = AcceptCheck(
+        "exceptions", ["a -> b : b.py"], ["a -> b : b.py"], None, None, TODAY
+    )
+    with pytest.raises(GuardrailError, match="exceeds max_expiry_days"):
+        _ = validate_accept(replace(cfg_exc, mode="observe"), b, exc_req, {})
+    assert validate_accept(cfg_exc, b, exc_req, grant) is None
+    assert [f.kind for f in expiry_findings(cfg_exc, b, TODAY)] == ["exception-expiry"]
+    assert expiry_findings(cfg_exc, b, TODAY, approved=True) == []

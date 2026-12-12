@@ -2,7 +2,7 @@
 kind: reference
 status: active
 created: 2026-11-28
-last_verified: 2026-12-11
+last_verified: 2026-12-12
 ---
 
 # Configure Agent Practice Sprawl
@@ -345,7 +345,8 @@ a stricter per-language hard limit), downgrading `mode = "enforce"` to `"observe
 section or smell severity, widening a module charter, adding `[[exception]]` or extending an
 expiry date, or adding/raising baseline entries — fails with `FAIL limit-weakening` and a
 deterministic 12-character hex digest of the exact weakening set. Downgrading `mode` from
-`enforce` to `observe` still exits 1 and blocks the Stop hook unless approved.
+`enforce` to `observe` or setting `[guardrails] max_expiry_days` above 90 (even in `observe` mode,
+on a new config, or when already committed) still exits 1 and blocks the Stop hook unless approved.
 
 To approve a legitimate weakening change, humans and overseers use one of two explicit paths
 (neither is defaulted in CI, and any further edit changes the digest and invalidates approval):
@@ -379,7 +380,7 @@ max_exceptions = 20          # max total [[exception]] entries (default 20)
 max_accepted = 20            # max total accepted baseline regressions outside exceptions (default 20)
 max_batch_accept = 5         # max entries accepted in one command without a batch-accept grant (default 5)
 default_expiry_days = 90     # default lifetime for accept and exceptions --propose (default 90)
-max_expiry_days = 180        # maximum allowed expiry horizon from today (default 180)
+max_expiry_days = 90         # maximum allowed expiry horizon from today (default and hard limit 90)
 ```
 
 - Exceeding `max_exceptions` or `max_accepted` fails `check` (`exception-cap`, `accepted-cap`) and
@@ -388,11 +389,17 @@ max_expiry_days = 180        # maximum allowed expiry horizon from today (defaul
   `--allow-batch <N>` matches the exact count. Accepting more than `max_batch_accept` entries at
   once requires `AGENT_PRACTICE_SPRAWL_APPROVAL_CONTEXT='batch-accept:<section>=<approver-id>'`.
 - Every `[[exception]]` and every accepted baseline regression (outside `exceptions`, which uses
-  `[[exception]].expires`) needs an ISO `YYYY-MM-DD` `expires` date within `max_expiry_days`.
-  `accept` accepts `--expires YYYY-MM-DD` (defaulting to `today + default_expiry_days`) and
-  `exceptions --propose` prints `expires = YYYY-MM-DD`. Missing expiry dates warn in `observe`
-  mode for backward compatibility and fail with a migration error in `enforce` mode. Expired
-  entries fail `check` (`exception-expiry`, `accepted-expiry`).
+  `[[exception]].expires`) needs an ISO `YYYY-MM-DD` `expires` date within `max_expiry_days`
+  (default and hard limit: 90 days). `accept` accepts `--expires YYYY-MM-DD` (defaulting to
+  `today + default_expiry_days`) and `exceptions --propose` prints `expires = YYYY-MM-DD`.
+  Raising `max_expiry_days` above 90 is treated as a hard-limit weakening violation that blocks
+  `check` unless explicitly approved via `--approve-weakening <digest>` or
+  `AGENT_PRACTICE_SPRAWL_APPROVAL_CONTEXT` (`limit-weakening:<digest>=<approver-id>` or
+  `limit-weakening:guardrails.max_expiry_days=<approver-id>`, scoped with
+  `AGENT_PRACTICE_SPRAWL_APPROVAL_ROOT`). `accept` and `exceptions --propose` also cap expiry dates
+  at 90 days unless that `AGENT_PRACTICE_SPRAWL_APPROVAL_CONTEXT` grant is present. Missing expiry
+  dates warn in `observe` mode for backward compatibility and fail with a migration error in
+  `enforce` mode. Expired entries fail `check` (`exception-expiry`, `accepted-expiry`).
 
 `expiring_within_days` is optional. Leave it unset and `check` stays quiet about dates that
 are still in the future. Set it to a positive number of days, or pass `--expiring-within 14d`

@@ -165,6 +165,12 @@ def test_strengthening_changes_are_not_weakenings(git_repo: GitRepo) -> None:
             "guardrails.max_exceptions",
         ),
         (
+            lambda t: t.replace(
+                "max_accepted = 5", "max_accepted = 5\nmax_expiry_days = 120"
+            ),
+            "guardrails.max_expiry_days",
+        ),
+        (
             lambda t: t.replace("hard_max_cyclomatic = 30", "hard_max_cyclomatic = 35"),
             "hard_limits.hard_max_cyclomatic",
         ),
@@ -206,7 +212,7 @@ def test_config_weakenings_are_detected_and_fail_in_enforce_mode(
     report = detect_weakenings(root, cfg, Baseline(sections={}))
     assert expected_id in {w.identity for w in report.items}
     findings, force_enforce = weakening_findings(report, cfg.mode, {})
-    assert not force_enforce
+    assert force_enforce == (expected_id == "guardrails.max_expiry_days")
     matching = [f for f in findings if f.identity == expected_id]
     assert len(matching) == 1
     assert matching[0].severity == "fail"
@@ -231,6 +237,15 @@ def test_mode_downgrade_from_enforce_to_observe_still_blocks_cli(
     assert "(enforce: blocking)" in out
 
 
+def _enable_stop_hook(root: Path) -> None:
+    marker = root / ".claude" / "agent-practice-sprawl-gate.local"
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    marker.write_text("", encoding="utf-8")
+    (root / ".git" / "info" / "exclude").write_text(
+        ".claude/agent-practice-sprawl-gate.local\n", encoding="utf-8"
+    )
+
+
 def test_stop_hook_blocks_unapproved_mode_downgrade(
     git_repo: GitRepo, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -239,12 +254,7 @@ def test_stop_hook_blocks_unapproved_mode_downgrade(
     _stub_tools(tmp_path, monkeypatch)
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
     root = _setup_repo(git_repo)
-    marker = root / ".claude" / "agent-practice-sprawl-gate.local"
-    marker.parent.mkdir(parents=True, exist_ok=True)
-    marker.write_text("", encoding="utf-8")
-    (root / ".git" / "info" / "exclude").write_text(
-        ".claude/agent-practice-sprawl-gate.local\n", encoding="utf-8"
-    )
+    _enable_stop_hook(root)
     (root / "agent-practice-sprawl.toml").write_text(
         BASE_TOML.replace('mode = "enforce"', 'mode = "observe"'), encoding="utf-8"
     )
@@ -317,32 +327,15 @@ def test_cli_approve_weakening_requires_exact_digest(
     report = detect_weakenings(root, load_config(root), Baseline(sections={}))
     assert report.digest == weakening_digest(report.items)
 
+    argv = ["check", "--root", str(root), "--no-update"]
     # Wrong digest fails and explains the mismatch.
-    code = main(
-        [
-            "check",
-            "--root",
-            str(root),
-            "--no-update",
-            "--approve-weakening",
-            "000000000000",
-        ]
-    )
+    code = main([*argv, "--approve-weakening", "000000000000"])
     out = capsys.readouterr().out
     assert code == 1
     assert "does not match" in out
 
     # Exact digest turns FAIL into auditable WARN and exits 0.
-    code = main(
-        [
-            "check",
-            "--root",
-            str(root),
-            "--no-update",
-            "--approve-weakening",
-            report.digest,
-        ]
-    )
+    code = main([*argv, "--approve-weakening", report.digest])
     out = capsys.readouterr().out
     assert code == 0
     assert (
@@ -354,16 +347,7 @@ def test_cli_approve_weakening_requires_exact_digest(
     (root / "agent-practice-sprawl.toml").write_text(
         BASE_TOML.replace("budget_lines = 100", "budget_lines = 151"), encoding="utf-8"
     )
-    code = main(
-        [
-            "check",
-            "--root",
-            str(root),
-            "--no-update",
-            "--approve-weakening",
-            report.digest,
-        ]
-    )
+    code = main([*argv, "--approve-weakening", report.digest])
     out = capsys.readouterr().out
     assert code == 1
     assert "FAIL limit-weakening module.core.budget_lines" in out
@@ -453,3 +437,48 @@ def test_adding_expires_to_legacy_exception_is_not_a_weakening(
         ("exception.a -> b : b.py.expires", "2027-03-01", "2027-05-01")
     ]
     assert datetime.date(2027, 5, 1) > datetime.date(2027, 3, 1)
+
+
+def test_max_expiry_over_90_blocks_even_in_observe_or_committed_until_approved(
+    git_repo: GitRepo,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    from agent_practice_sprawl import hook
+
+    _stub_tools(tmp_path, monkeypatch)
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+    obs = BASE_TOML.replace('mode = "enforce"', 'mode = "observe"')
+    raised = obs.replace("max_accepted = 5", "max_accepted = 5\nmax_expiry_days = 120")
+    root = _setup_repo(git_repo, raised)
+    argv = ["check", "--root", str(root), "--no-update"]
+    assert main(argv) == 1
+    out = capsys.readouterr().out
+    assert "FAIL limit-weakening guardrails.max_expiry_days" in out
+    assert "hard limit 90" in out
+    _enable_stop_hook(root)
+    _, raw = hook.handle({"cwd": str(root)}, "claude", 1_700_000_000.0)
+    assert json.loads(raw)["decision"] == "block"
+    report = detect_weakenings(root, load_config(root), Baseline(sections={}))
+    assert main([*argv, "--approve-weakening", report.digest]) == 0
+    assert "WARN limit-weakening guardrails.max_expiry_days" in capsys.readouterr().out
+    (root / "agent-practice-sprawl.toml").write_text(
+        raised.replace("120", "121"), encoding="utf-8"
+    )
+    assert main([*argv, "--approve-weakening", report.digest]) == 1
+    new_digest = detect_weakenings(
+        root, load_config(root), Baseline(sections={})
+    ).digest
+    monkeypatch.setenv(APPROVAL_CONTEXT_ENV, f"limit-weakening:{new_digest}=owner")
+    monkeypatch.setenv(APPROVAL_ROOT_ENV, str(root))
+    assert main(argv) == 0
+    # Untracked config (no HEAD config) above 90 is also detected and blocked.
+    untracked = tmp_path / "untracked"
+    untracked.mkdir()
+    (untracked / "agent-practice-sprawl.toml").write_text(raised, encoding="utf-8")
+    u_report = detect_weakenings(
+        untracked, load_config(untracked), Baseline(sections={})
+    )
+    assert u_report.max_expiry_exceeded
+    assert u_report.items[0].identity == "guardrails.max_expiry_days"

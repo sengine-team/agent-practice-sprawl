@@ -10,10 +10,13 @@ from agent_practice_sprawl.baseline import (
     BASELINE_PATH,
     Baseline,
     BaselineError,
-    Seen,
     parse_baseline,
 )
-from agent_practice_sprawl.config import Config, ConfigError, Mode, parse_config
+from agent_practice_sprawl.config import (
+    DEFAULT_MAX_EXPIRY_DAYS,
+    ConfigError,
+    parse_config,
+)
 from agent_practice_sprawl.findings import Finding
 from agent_practice_sprawl.gitcalls import run_git
 from agent_practice_sprawl.guardrails.config_diff import config_weakenings
@@ -28,7 +31,11 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
     from pathlib import Path
 
+    from agent_practice_sprawl.baseline import Seen
+    from agent_practice_sprawl.config import Config, Mode
+
 DIGEST_LEN: Final = 12
+MAX_EXPIRY_KEY: Final = "guardrails.max_expiry_days"
 
 
 @dataclass(frozen=True)
@@ -40,6 +47,7 @@ class WeakeningReport:
     mode_downgraded: bool
     verified_splits: tuple[ModuleSplit, ...] = ()
     blocked_splits: tuple[ModuleSplit, ...] = ()
+    max_expiry_exceeded: bool = False
 
 
 def weakening_digest(items: Sequence[Weakening]) -> str:
@@ -143,11 +151,58 @@ def detect_weakenings(
                 )
                 items.extend(found)
     _baseline_weakenings(root, cur_baseline, items)
+    cur_max = cur_cfg.guardrails.max_expiry_days
+    over = cur_max > DEFAULT_MAX_EXPIRY_DAYS
+    if over and not any(w.identity == MAX_EXPIRY_KEY for w in items):
+        items.append(
+            Weakening(MAX_EXPIRY_KEY, str(DEFAULT_MAX_EXPIRY_DAYS), str(cur_max))
+        )
     ordered = tuple(sorted(items, key=lambda w: (w.identity, w.before, w.after)))
     digest = weakening_digest(ordered) if ordered else ""
     return WeakeningReport(
-        ordered, digest, mode_downgraded, verified_splits, blocked_splits
+        ordered, digest, mode_downgraded, verified_splits, blocked_splits, over
     )
+
+
+def max_expiry_approved(
+    report: WeakeningReport, grants: Mapping[str, str], approve: str | None = None
+) -> bool:
+    """Return True when ``max_expiry_days`` is within the 90-day hard limit or approved."""
+    return (
+        not report.max_expiry_exceeded
+        or approve == report.digest
+        or f"limit-weakening:{report.digest}" in grants
+        or f"limit-weakening:{MAX_EXPIRY_KEY}" in grants
+    )
+
+
+def _one_finding(
+    item: Weakening,
+    report: WeakeningReport,
+    approver: str | None,
+    hint: str,
+    enforced: bool,
+) -> tuple[Finding, bool]:
+    hard = report.max_expiry_exceeded and item.identity == MAX_EXPIRY_KEY
+    prefix = (
+        f"max_expiry_days {item.after} exceeds hard limit {DEFAULT_MAX_EXPIRY_DAYS} ({item.before} -> {item.after})"
+        if hard
+        else f"weakened {item.before} -> {item.after} vs HEAD"
+    )
+    if approver is not None:
+        return Finding(
+            "limit-weakening",
+            item.identity,
+            f"{prefix} (approved by {approver}, digest {report.digest})",
+            "warn",
+        ), False
+    force = hard or (report.mode_downgraded and item.identity == "growth.mode")
+    return Finding(
+        "limit-weakening",
+        item.identity,
+        f"{prefix}; {hint}",
+        "fail" if (enforced or hard) else "warn",
+    ), force
 
 
 def weakening_findings(
@@ -156,42 +211,31 @@ def weakening_findings(
     grants: Mapping[str, str],
     approve_digest: str | None = None,
 ) -> tuple[list[Finding], bool]:
-    """Turn ``report`` into findings and whether an unapproved mode downgrade forces enforce."""
+    """Turn ``report`` into findings and whether an unapproved violation forces enforce."""
     if not report.items:
         return [], False
     cli_ok = approve_digest is not None and approve_digest == report.digest
     digest_grant = grants.get(f"limit-weakening:{report.digest}")
-    mismatch = (
+    bad = (
         f" (provided --approve-weakening {approve_digest!r} does not match {report.digest})"
         if approve_digest is not None and not cli_ok
         else ""
     )
+    hint = (
+        f"explicit approval required (digest {report.digest}; pass --approve-weakening {report.digest} "
+        f"or {APPROVAL_CONTEXT_ENV}='limit-weakening:{report.digest}=<approver>'){bad}"
+    )
     enforced = cur_mode == "enforce" or report.mode_downgraded
-    findings: list[Finding] = []
-    unapproved_downgrade = False
-    for item in report.items:
-        approver: str | None = None
-        if cli_ok:
-            approver = "cli"
-        elif digest_grant is not None:
-            approver = digest_grant
-        elif (item_grant := grants.get(f"limit-weakening:{item.identity}")) is not None:
-            approver = item_grant
-        if approver is not None:
-            detail = (
-                f"weakened {item.before} -> {item.after} vs HEAD "
-                f"(approved by {approver}, digest {report.digest})"
-            )
-            findings.append(Finding("limit-weakening", item.identity, detail, "warn"))
-            continue
-        if report.mode_downgraded and item.identity == "growth.mode":
-            unapproved_downgrade = True
-        severity = "fail" if enforced else "warn"
-        detail = (
-            f"weakened {item.before} -> {item.after} vs HEAD; explicit approval required "
-            f"(digest {report.digest}; pass --approve-weakening {report.digest} or "
-            f"{APPROVAL_CONTEXT_ENV}='limit-weakening:{report.digest}=<approver>')"
-            f"{mismatch}"
+    pairs = [
+        _one_finding(
+            item,
+            report,
+            "cli"
+            if cli_ok
+            else digest_grant or grants.get(f"limit-weakening:{item.identity}"),
+            hint,
+            enforced,
         )
-        findings.append(Finding("limit-weakening", item.identity, detail, severity))
-    return findings, unapproved_downgrade
+        for item in report.items
+    ]
+    return [f for f, _ in pairs], any(force for _, force in pairs)

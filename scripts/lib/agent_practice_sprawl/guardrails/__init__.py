@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
@@ -25,7 +25,6 @@ from agent_practice_sprawl.guardrails.limits import (
     validate_accept,
 )
 from agent_practice_sprawl.guardrails.radar import (
-    Subparsers,
     choose_window,
     radar_findings,
     register_cli,
@@ -38,6 +37,7 @@ from agent_practice_sprawl.guardrails.splits import (
 from agent_practice_sprawl.guardrails.weakening import (
     WeakeningReport,
     detect_weakenings,
+    max_expiry_approved,
     weakening_digest,
     weakening_findings,
 )
@@ -51,6 +51,7 @@ if TYPE_CHECKING:
     from agent_practice_sprawl.baseline import Baseline
     from agent_practice_sprawl.config import Config
     from agent_practice_sprawl.findings import Finding
+    from agent_practice_sprawl.guardrails.radar import Subparsers
     from agent_practice_sprawl.records import Measurement
 
 __all__ = [
@@ -67,6 +68,7 @@ __all__ = [
     "check_accept_hard_limits",
     "detect_weakenings",
     "effective_hard_limit",
+    "expiry_approved",
     "guardrail_findings",
     "hard_limit_findings",
     "language_of",
@@ -118,17 +120,18 @@ def add_arguments(
 ) -> None:
     """Attach the guardrail commands and options."""
     check.add_argument(
-        "--approve-weakening", metavar="DIGEST", help="approve weakening digest vs HEAD"
+        "--approve-weakening",
+        metavar="DIGEST",
+        help="approve weakening digest (including max_expiry_days > 90)",
     )
-    acc.add_argument("--expires", metavar="YYYY-MM-DD", help="ISO expiry date")
+    acc.add_argument("--expires", metavar="YYYY-MM-DD", help="ISO expiry (max 90d)")
     acc.add_argument(
-        "--allow-batch",
-        type=int,
-        metavar="N",
-        help="confirm wildcard exception batch size",
+        "--allow-batch", type=int, metavar="N", help="confirm wildcard exception batch"
     )
     exc.add_argument(
-        "--expires", metavar="YYYY-MM-DD", help="ISO expiry date for proposed entries"
+        "--expires",
+        metavar="YYYY-MM-DD",
+        help="ISO expiry for proposed entries (max 90d)",
     )
     if split is not None:
         split.add_argument("--format", choices=("text", "json"), default="text")
@@ -153,6 +156,13 @@ def parse_approval_grants(text: str) -> dict[str, str]:
     return grants
 
 
+def expiry_approved(
+    root: Path, cfg: Config, loaded: Baseline, grants: Mapping[str, str]
+) -> bool:
+    """Return True when ``max_expiry_days`` is within 90 days or approved by ``grants``."""
+    return max_expiry_approved(detect_weakenings(root, cfg, loaded), grants)
+
+
 def prepare_accept(
     cfg: Config,
     loaded: Baseline,
@@ -161,31 +171,26 @@ def prepare_accept(
     grants: Mapping[str, str],
 ) -> datetime.date | None:
     """Resolve wildcard targets and validate an ``accept`` call against all guardrails."""
-    measured = measurement.counts.get(req.section, {})
-    known = loaded.sections.get(req.section, {})
     targets = (
-        sorted(set(measured) - set(known))
+        sorted(
+            set(measurement.counts.get(req.section, {}))
+            - set(loaded.sections.get(req.section, {}))
+        )
         if not req.explicit_identities
         else list(dict.fromkeys(req.explicit_identities))
     )
-    resolved = AcceptCheck(
-        req.section,
-        req.explicit_identities,
-        targets,
-        req.allow_batch,
-        req.expires_raw,
-        req.today,
-        measurement,
+    resolved = replace(req, target_identities=targets, measurement=measurement)
+    ok = (
+        expiry_approved(req.root, cfg, loaded, grants) if req.root is not None else None
     )
-    return validate_accept(cfg, loaded, resolved, grants)
+    return validate_accept(cfg, loaded, resolved, grants, approved=ok)
 
 
 def _split_dict(split: ModuleSplit) -> dict[str, object]:
+    kids = [{"name": n, "budget_lines": b} for n, b in split.children]
     data: dict[str, object] = {
         "parent": split.parent,
-        "children": [
-            {"name": name, "budget_lines": lines} for name, lines in split.children
-        ],
+        "children": kids,
         "before_budget": split.before_budget,
         "after_budget": split.after_budget,
         "delta": split.delta,
@@ -209,30 +214,26 @@ def render_split_check(report: WeakeningReport, fmt: str = "text") -> str:
             "digest": report.digest,
         }
         return json.dumps(payload, indent=2, sort_keys=True)
-    lines: list[str] = []
-    for split in report.verified_splits:
-        parts = " + ".join(f"{name} ({budget})" for name, budget in split.children)
-        delta = f"{split.delta:+d}" if split.delta != 0 else "0"
-        lines.append(
-            f"VERIFIED split {split.parent}: {parts} = {split.after_budget} "
-            f"<= {split.before_budget} (delta {delta})"
-        )
-    for split in report.blocked_splits:
-        parts = " + ".join(f"{name} ({budget})" for name, budget in split.children)
-        why = "; ".join(split.reasons)
-        lines.append(
-            f"BLOCKED split {split.parent}: {parts} = {split.after_budget} "
-            f"vs {split.before_budget} ({why})"
-        )
+
+    def _parts(s: ModuleSplit) -> str:
+        return " + ".join(f"{n} ({b})" for n, b in s.children)
+
+    lines = [
+        f"VERIFIED split {s.parent}: {_parts(s)} = {s.after_budget} <= {s.before_budget} (delta {f'{s.delta:+d}' if s.delta else '0'})"
+        for s in report.verified_splits
+    ]
+    lines += [
+        f"BLOCKED split {s.parent}: {_parts(s)} = {s.after_budget} vs {s.before_budget} ({'; '.join(s.reasons)})"
+        for s in report.blocked_splits
+    ]
     lines.extend(f"BLOCKED {w.identity}: {w.before} -> {w.after}" for w in report.items)
     if report.items:
         lines.append(
-            f"{len(report.verified_splits)} verified split(s), "
-            f"{len(report.items)} blocked (digest {report.digest})"
+            f"{len(report.verified_splits)} verified split(s), {len(report.items)} blocked (digest {report.digest})"
         )
     elif report.verified_splits:
         net = sum(s.delta for s in report.verified_splits)
-        delta = f"{net:+d}" if net != 0 else "0"
+        delta = f"{net:+d}" if net else "0"
         lines.append(
             f"{len(report.verified_splits)} verified split(s) (net {delta} lines), 0 blocked"
         )
@@ -271,11 +272,12 @@ def guardrail_findings(ctx: GuardrailContext) -> GuardrailCheck:
     )
     window = choose_window(ctx.expiring_within, ctx.cfg, None)
     near = window is not None
+    expiry_ok = max_expiry_approved(report, ctx.grants, ctx.approve_weakening)
     findings = [
         *hard,
         *weak_findings,
         *cap_findings(ctx.cfg, ctx.prepared),
-        *expiry_findings(ctx.cfg, ctx.prepared, ctx.today),
+        *expiry_findings(ctx.cfg, ctx.prepared, ctx.today, approved=expiry_ok),
         *radar_findings(
             ctx.cfg, ctx.prepared, ctx.today, window, ctx.measurement, near=near
         ),

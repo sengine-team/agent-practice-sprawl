@@ -113,6 +113,7 @@ DEFAULT_WARN_LINES: Final = 800
 DEFAULT_TEST_WARN_LINES: Final = 2000
 DEFAULT_MODULE_WARN_LINES: Final = 2000
 DEFAULT_DUP_MIN_LINES: Final = 12
+DEFAULT_MAX_EXPIRY_DAYS: Final = 90
 SMELL_SECTION_PREFIX: Final = "smell-"
 FULL_SECTION_SUFFIX: Final = "-full"
 """Smell sections are ``smell-<id>`` and ``smell-<id>-full``; ``smells.py``
@@ -201,7 +202,7 @@ class Guardrails:
     max_accepted: int = 20
     max_batch_accept: int = 5
     default_expiry_days: int = 90
-    max_expiry_days: int = 180
+    max_expiry_days: int = DEFAULT_MAX_EXPIRY_DAYS
     expiring_within_days: int | None = None
 
 

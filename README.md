@@ -2,7 +2,7 @@
 kind: reference
 status: active
 created: 2026-11-23
-last_verified: 2026-12-07
+last_verified: 2026-12-12
 ---
 
 # Agent Practice Sprawl
@@ -56,7 +56,7 @@ You need Git, [uv](https://docs.astral.sh/uv/getting-started/installation/) and 
    agent-practice-sprawl accept functions 'src/app/core.py::grade' --reason 'Grade bands follow the published table'
    ```
 
-   Raise a module budget in `agent-practice-sprawl.toml` instead. When you improve something, run `agent-practice-sprawl update` to lower the baseline so the gain cannot slip back. Commit the baseline change with your code.
+   Raise a module budget in `agent-practice-sprawl.toml` instead. Accepted regressions and import exceptions carry an expiry date capped at 90 days by default (`[guardrails] max_expiry_days`); raising `max_expiry_days` above 90 is blocked unless explicitly approved through the weakening-approval digest flow. When you improve something, run `agent-practice-sprawl update` to lower the baseline so the gain cannot slip back. Commit the baseline change with your code.
 
 [Usage](docs/usage.md) walks through each of these steps and what to do with each kind of finding.
 

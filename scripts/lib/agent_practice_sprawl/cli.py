@@ -55,6 +55,7 @@ from agent_practice_sprawl.guardrails import (
     AcceptCheck,
     GuardrailContext,
     GuardrailError,
+    expiry_approved,
     guardrail_findings,
     parse_approval_grants,
     prepare_accept,
@@ -484,7 +485,9 @@ def _accept(args: argparse.Namespace) -> int:
         else measure(root, cfg, full=True, baseline=loaded)
     )
     today = datetime.date.today()
-    req = AcceptCheck(section, identities, (), args.allow_batch, args.expires, today)
+    req = AcceptCheck(
+        section, identities, (), args.allow_batch, args.expires, today, root=root
+    )
     expires = prepare_accept(cfg, loaded, m, req, grants)
     new = accept(
         loaded, m, section, identities or None, args.reason, today, expires=expires
@@ -559,7 +562,8 @@ def _exceptions(args: argparse.Namespace) -> int:
     prepared, _seeded, _normalized = _prepared(root, loaded, m, cfg)
     new = sorted(f.identity for f in compare(m, prepared, cfg) if f.kind == "edges")
     today = datetime.date.today()
-    expires = resolve_expiry(cfg, today, args.expires)
+    ok = expiry_approved(root, cfg, loaded, _approval_context(root))
+    expires = resolve_expiry(cfg, today, args.expires, approved=ok)
     sys.stdout.write(proposed(new, reason, today, expires))
     return EXIT_OK
 

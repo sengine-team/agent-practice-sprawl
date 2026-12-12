@@ -1,7 +1,7 @@
 ---
 kind: feature
 status: active
-last_verified: 2026-12-11
+last_verified: 2026-12-12
 actors: [human, llm]
 surfaces: [cli]
 ---
@@ -10,9 +10,9 @@ surfaces: [cli]
 
 ## Sub-features
 
-- `feat.no-weakening-gate` (human, llm / cli) blocks unapproved weakening of limits or baseline entries against `HEAD` in enforce mode, including downgrading `mode = "enforce"` to `"observe"`, until the exact weakening digest is approved.
+- `feat.no-weakening-gate` (human, llm / cli) blocks unapproved weakening of limits or baseline entries against `HEAD` in enforce mode, including downgrading `mode = "enforce"` to `"observe"` or setting `[guardrails] max_expiry_days` above its 90-day hard limit (blocked in any mode until approved), until the exact weakening digest is approved.
 - `feat.net-negative-split` (human, llm / cli) verifies deterministic net-negative or budget-preserving `[[module]]` splits (two or more cohesive split modules covering the same or narrower paths whose `budget_lines` sum is `<=` the prior module's `budget_lines`, with zero dropped files, zero hidden unassigned growth, no charter widening, and no other limit or `[hard_limits]` weakening) so `check` passes without `--approve-weakening` while `split-check` reports verified totals vs blocked raises.
-- `feat.caps-and-expiry` (human, llm / cli) enforces `[guardrails]` caps on total `[[exception]]` entries and accepted regressions, refuses silent wildcard batch acceptance, and requires non-expired ISO `YYYY-MM-DD` `expires` dates.
+- `feat.caps-and-expiry` (human, llm / cli) enforces `[guardrails]` caps on total `[[exception]]` entries and accepted regressions, refuses silent wildcard batch acceptance, and requires non-expired ISO `YYYY-MM-DD` `expires` dates within `max_expiry_days` (default and hard limit 90 days; raising above 90 requires explicit weakening-digest approval).
 - `feat.hard-limits` (human, llm / cli) enforces un-overridable `[hard_limits]` and `[hard_limits.languages.<lang>]` ceilings that `accept`, `[[exception]]` and `budget_lines` cannot bypass.
 - `feat.expiring-radar` (human, llm / cli) warns when an `[[exception]]` or an accepted regression expires within a chosen number of days, and when a module's source lines exceed 90% of its hard line ceiling. `check` reports those warnings only while the window is active. `radar` prints the same warnings for one or more repositories.
 
@@ -176,6 +176,6 @@ cd "$origin"
 
 ## Gotchas
 
-`--approve-weakening` requires the exact digest of the current weakening diff; any further edit invalidates it. Managed workflows supply `AGENT_PRACTICE_SPRAWL_APPROVAL_CONTEXT='limit-weakening:<digest>=<approver>'` (or `batch-accept:<section>=<approver>` above `max_batch_accept`) scoped with `AGENT_PRACTICE_SPRAWL_APPROVAL_ROOT`. Observe mode keeps backward compatibility by warning on missing expiry dates and exiting 0.
+`--approve-weakening` requires the exact digest of the current weakening diff; any further edit invalidates it. Managed workflows supply `AGENT_PRACTICE_SPRAWL_APPROVAL_CONTEXT='limit-weakening:<digest>=<approver>'` (or `batch-accept:<section>=<approver>` above `max_batch_accept`) scoped with `AGENT_PRACTICE_SPRAWL_APPROVAL_ROOT`. Raising `[guardrails] max_expiry_days` above its 90-day default and hard limit blocks `check`, the Stop hook, and expiry dates beyond 90 days in `accept` and `exceptions --propose` in both `enforce` and `observe` modes until explicitly approved. Observe mode keeps backward compatibility by warning on missing expiry dates and exiting 0.
 
 `check` warns with `exception-expiring`, `accepted-expiring` and `near-ceiling` while `--expiring-within` or `[guardrails] expiring_within_days` sets a window. The flag wins. `0` and `off` turn the window off. `radar` uses that window, or 14 days when the key is absent, and it still reports a near-ceiling module when the window is off. Those warnings leave the exit code at 0. `radar` exits 1 when a repository cannot be read. An entry that has already expired stays on `exception-expiry` or `accepted-expiry`.

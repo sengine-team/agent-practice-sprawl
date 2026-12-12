@@ -1,7 +1,7 @@
 ---
 kind: feature
 status: active
-last_verified: 2026-12-11
+last_verified: 2026-12-12
 actors: [human, llm]
 surfaces: [cli]
 ---
@@ -51,4 +51,4 @@ cp "$base" "$proof/updated.json"
 
 ## Gotchas
 
-Omitting the identity from `accept exceptions` works only for a single new exception unless `--allow-batch <N>` confirms the exact reviewed count; batches above `[guardrails] max_batch_accept` also require a `batch-accept:exceptions=<approver>` grant. Always give a reason of at least five words and a valid `expires` date (`YYYY-MM-DD`). In enforce mode, an uncommitted exception addition or baseline accept also triggers `limit-weakening` until explicitly approved. An accepted exception can still draw a stale-import warning.
+Omitting the identity from `accept exceptions` works only for a single new exception unless `--allow-batch <N>` confirms the exact reviewed count; batches above `[guardrails] max_batch_accept` also require a `batch-accept:exceptions=<approver>` grant. Always give a reason of at least five words and a valid `expires` date (`YYYY-MM-DD`) within `[guardrails] max_expiry_days` (default and hard limit 90 days; raising above 90 requires explicit weakening-digest approval). In enforce mode, an uncommitted exception addition or baseline accept also triggers `limit-weakening` until explicitly approved. An accepted exception can still draw a stale-import warning.
