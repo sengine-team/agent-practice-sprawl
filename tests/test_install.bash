@@ -92,7 +92,9 @@ plugins="$dir/grok-plugins.json"
 case "\$1 \$2" in
 "plugin list") cat "\$plugins" ;;
 "plugin uninstall")
-	jq --arg id "\$4" 'map(select(.repo_key != \$id))' "\$plugins" >"\$plugins.tmp"
+	jq -e --arg n "\$4" 'any(.[]; .name == \$n)' "\$plugins" >/dev/null ||
+		{ printf 'Error: Plugin "%s" not found.\n' "\$4" >&2; exit 1; }
+	jq --arg n "\$4" 'map(select(.name != \$n))' "\$plugins" >"\$plugins.tmp"
 	mv "\$plugins.tmp" "\$plugins" ;;
 "plugin install")
 	jq --arg p "\$3" '. + [{"name":"agent-practice-sprawl","repo_key":"plugin-new","path":\$p}]' "\$plugins" >"\$plugins.tmp"
@@ -152,6 +154,15 @@ sprawl_plugins() {
 	jq '[.[] | select(.name == "agent-practice-sprawl")] | length' "$1/grok-plugins.json"
 }
 
+# grok_uninstalled_by_name DIR SHELL WHEN: fail unless uninstall used the plugin name.
+grok_uninstalled_by_name() {
+	grep -qx 'grok plugin uninstall --confirm agent-practice-sprawl' "$1/log" ||
+		fail "$2: $3 Grok uninstall did not use the plugin name"
+	grep -Eq 'grok plugin uninstall --confirm plugin-' "$1/log" &&
+		fail "$2: $3 Grok uninstall used a repo_key"
+	return 0
+}
+
 shells=()
 for candidate in dash "busybox ash"; do
 	bin=$(command -v "${candidate%% *}" 2>/dev/null) || bin=
@@ -201,10 +212,7 @@ for shell in "${shells[@]}"; do
 	grep -qx 'codex plugin list --json' "$dir/log" || fail "$shell: Codex plugin list not checked"
 	grep -qx 'agent-ops trust-codex-hooks --plugin agent-practice-sprawl@agent-practice-sprawl-local' "$dir/log" ||
 		fail "$shell: Codex hooks not trusted"
-	grep -qx 'grok plugin uninstall --confirm plugin-aaa' "$dir/log" ||
-		fail "$shell: first duplicate Grok entry kept"
-	grep -qx 'grok plugin uninstall --confirm plugin-bbb' "$dir/log" ||
-		fail "$shell: second duplicate Grok entry kept"
+	grok_uninstalled_by_name "$dir" "$shell" first-install
 	grep -qx "grok plugin install $plugin/claude/plugins/agent-practice-sprawl --trust" "$dir/log" ||
 		fail "$shell: Grok plugin not installed from the staged copy"
 	test "$(sprawl_plugins "$dir")" = 1 || fail "$shell: Grok still has duplicate entries"
@@ -224,6 +232,7 @@ for shell in "${shells[@]}"; do
 	if grep -q 'marketplace remove\|marketplace add' "$dir/log"; then
 		fail "$shell: rerun re-registered a marketplace"
 	fi
+	grok_uninstalled_by_name "$dir" "$shell" rerun
 	test "$(sprawl_plugins "$dir")" = 1 || fail "$shell: rerun duplicated the Grok plugin"
 
 	# codex plugin list --json may return .installed, .plugins or a bare array, never .available alone.
@@ -367,6 +376,7 @@ for shell in "${shells[@]}"; do
 	test ! -s "$dir/claude-path" || fail "$shell: --uninstall left the Claude marketplace"
 	test ! -s "$dir/codex-path" || fail "$shell: --uninstall left the Codex marketplace"
 	test ! -s "$dir/agy-path" || fail "$shell: --uninstall left the Antigravity plugin"
+	grok_uninstalled_by_name "$dir" "$shell" --uninstall
 	test "$(sprawl_plugins "$dir")" = 0 || fail "$shell: --uninstall left a Grok entry"
 	test "$(jq '[.[] | select(.name == "other-plugin")] | length' "$dir/grok-plugins.json")" = 1 ||
 		fail "$shell: --uninstall removed another Grok plugin"

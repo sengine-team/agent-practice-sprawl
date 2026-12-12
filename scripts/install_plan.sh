@@ -19,7 +19,7 @@ plan_host() {
 		;;
 	grok)
 		echo "dry-run: grok plugin list --json"
-		echo "dry-run: grok plugin uninstall --confirm <repo_key>"
+		echo "dry-run: grok plugin uninstall --confirm <name>"
 		echo "dry-run: grok plugin install $claude_plugin --trust"
 		echo "dry-run: bash $claude_plugin/hooks/grok/install_grok_hooks.sh"
 		;;
@@ -42,7 +42,7 @@ plan_uninstall_host() {
 		;;
 	grok)
 		echo "dry-run: grok plugin list --json"
-		echo "dry-run: grok plugin uninstall --confirm <repo_key>"
+		echo "dry-run: grok plugin uninstall --confirm <name>"
 		echo "dry-run: bash $root/hooks/grok/install_grok_hooks.sh --uninstall"
 		;;
 	agy)

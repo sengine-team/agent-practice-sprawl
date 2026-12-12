@@ -60,13 +60,13 @@ trust_codex_hooks() {
 	fi
 }
 
-# grok_ids JSON: one repo_key per matching plugin entry.
+# grok_ids JSON: one plugin name per matching plugin entry.
 grok_ids() {
 	printf '%s\n' "$1" | jq -r --arg n "$PLUGIN" '
 		(if type == "array" then .
 			elif (.plugins | type) == "array" then .plugins
 			else [] end)
-		| [ .[] | select(.name == $n) | (.repo_key // .name) | select(. != null and . != "") ]
+		| [ .[] | select(.name == $n) | .name | select(. != null and . != "") ]
 		| unique | .[]
 	' || die 'cannot read the Grok plugin list'
 }
@@ -75,7 +75,7 @@ uninstall_grok_entries() {
 	list=$(grok plugin list --json) || die 'grok plugin list failed'
 	ids=$(grok_ids "$list") || die 'cannot read the Grok plugin list'
 	[ -n "$ids" ] || return 0
-	# shellcheck disable=SC2086 # ids are repo keys, one per line, with no spaces
+	# shellcheck disable=SC2086 # ids are plugin names, one per line, with no spaces
 	old_ifs=$IFS
 	IFS='
 '
