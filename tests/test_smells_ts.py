@@ -54,7 +54,7 @@ def use_fake(
     recorded.write_text(
         (report or FIXTURES / "eslint-smells.json")
         .read_text(encoding="utf-8")
-        .replace("/sample-root", str(tmp_path.resolve())),
+        .replace("/sample-root", tmp_path.resolve().as_posix()),
         encoding="utf-8",
     )
     monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_ESLINT", command(recorded))

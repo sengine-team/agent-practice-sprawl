@@ -4,6 +4,7 @@ import json
 import os
 import shlex
 import shutil
+import stat
 import subprocess
 import sys
 import time
@@ -234,8 +235,8 @@ def test_enforce_blocks_once_then_allows_and_logs_unresolved(
     assert isinstance(reason, str)
     assert "FAIL functions src/a.py::big" in reason
     assert (
-        f"{PLUGIN / 'scripts' / 'agent-practice-sprawl'} accept <section> <identity>"
-        in (reason)
+        f"{shlex.quote(str(PLUGIN / 'scripts' / 'agent-practice-sprawl'))} accept <section> <identity>"
+        in reason
     )
     assert "if the accountable overseer approves" in reason
     # The event carries no stop_hook_active field, as Grok may send none.
@@ -716,6 +717,7 @@ def test_lost_base_object_resets_the_base(repo: Path) -> None:
     ).stdout.strip()
     lost = state_dir(repo) / "objects" / blob[:2] / blob[2:]
     assert lost.is_file()
+    lost.chmod(stat.S_IWRITE | stat.S_IREAD)
     lost.unlink()
     before = saved_state(repo)["last_pass_tree"]
     add_lines(repo, "a.txt", 9)

@@ -199,6 +199,15 @@ def platform_argv(command: Sequence[str]) -> list[str]:
     return _windows_argv(command) if sys.platform == "win32" else list(command)
 
 
+def _decode(stream: bytes | str | None) -> str:
+    raw = (
+        stream.decode("utf-8", errors="replace")
+        if isinstance(stream, bytes)
+        else stream
+    )
+    return (raw or "").replace("\r\n", "\n")
+
+
 def run_tool(
     env_var: str,
     default: tuple[str, ...],
@@ -231,16 +240,14 @@ def run_tool(
     limit = time_left(timeout)
     if limit <= 0:
         return _failure(f"{command[0]}: timeout, no time left in the source's slice")
+    raw_stdin = stdin.encode("utf-8", errors="replace") if stdin is not None else None
     try:
         done = subprocess.run(
             command,
             cwd=cwd,
-            input=stdin,
+            input=raw_stdin,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT if stderr_to_stdout else subprocess.PIPE,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
             timeout=limit,
             check=False,
         )
@@ -250,23 +257,12 @@ def run_tool(
         return _failure(f"{command[0]}: timeout after {limit:g}s")
     except OSError as exc:
         return _failure(f"{command[0]}: could not run ({exc.strerror or exc})")
+    stdout, stderr = _decode(done.stdout), _decode(done.stderr)
     if done.returncode not in ok_codes:
-        detail = _error_line(
-            done.stdout if stderr_to_stdout else (done.stderr or done.stdout)
-        )
+        detail = _error_line(stdout if stderr_to_stdout else (stderr or stdout))
         suffix = f": {detail}" if detail else ""
         message = f"{command[0]}: exit {done.returncode}{suffix}"
         return _failed_tool(
-            message,
-            stdout=done.stdout,
-            stderr=done.stderr,
-            returncode=done.returncode,
-            keep_output=keep_output,
-        )
-    return ToolResult(
-        ok=True,
-        stdout=done.stdout,
-        error="",
-        returncode=done.returncode,
-        stderr=done.stderr or "",
-    )
+            message, stdout=stdout, stderr=stderr, returncode=done.returncode, keep_output=keep_output
+        )  # fmt: skip
+    return ToolResult(ok=True, stdout=stdout, error="", returncode=done.returncode, stderr=stderr)  # fmt: skip

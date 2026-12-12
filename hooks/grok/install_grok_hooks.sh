@@ -67,4 +67,7 @@ renderer="$here/../../scripts/lib/agent_practice_sprawl/install_gate.py"
 	echo "missing $renderer" >&2
 	exit 1
 }
+if command -v cygpath >/dev/null 2>&1; then
+	plugin_root="$(cygpath -m "$plugin_root")"
+fi
 python3 -I "$renderer" "$plugin_root" "$template" "$target"

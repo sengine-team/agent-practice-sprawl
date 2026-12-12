@@ -33,6 +33,8 @@ def test_timeout_marker_fails_a_sleeping_test(tmp_path: Path) -> None:
         "    time.sleep(30)\n",
         encoding="utf-8",
     )
+    empty_cfg = tmp_path / "empty.ini"
+    empty_cfg.write_text("[pytest]\n", encoding="utf-8")
     result = subprocess.run(
         [
             sys.executable,
@@ -45,7 +47,7 @@ def test_timeout_marker_fails_a_sleeping_test(tmp_path: Path) -> None:
             "--rootdir",
             str(tmp_path),
             "-c",
-            "/dev/null",
+            str(empty_cfg),
             str(inner),
         ],
         capture_output=True,

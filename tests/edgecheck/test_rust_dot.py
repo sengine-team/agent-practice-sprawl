@@ -115,11 +115,11 @@ def test_cargo_modules_runs_without_sysroot_once_per_manifest(
     package = {"name": "app", "manifest_path": f"{app}/Cargo.toml", "targets": [main]}
     (tmp_path / "meta.json").write_text(json.dumps({"packages": [package]}))
     log = tmp_path / "args.log"
+    meta = (tmp_path / "meta.json").as_posix()
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_CARGO", f"sh -c 'cat \"{meta}\"' x")
     monkeypatch.setenv(
-        "AGENT_PRACTICE_SPRAWL_CARGO", f"sh -c 'cat {tmp_path / 'meta.json'}' x"
-    )
-    monkeypatch.setenv(
-        "AGENT_PRACTICE_SPRAWL_CARGO_MODULES", f"sh -c 'echo \"$*\" >> {log}' x"
+        "AGENT_PRACTICE_SPRAWL_CARGO_MODULES",
+        f'sh -c \'printf "%s\\n" "$*" >> "{log.as_posix()}"\' x',
     )
     assert rust_edges(tmp_path, ["Cargo.toml", "crates/app/Cargo.toml"]) == []
     [line] = log.read_text(encoding="utf-8").splitlines()

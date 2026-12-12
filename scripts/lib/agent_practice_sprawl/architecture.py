@@ -162,12 +162,16 @@ def _universal_ctags(path: str) -> bool:
 
 def _ctags_on_path() -> str | None:
     """``ctags`` from PATH, including an extensionless Windows file."""
-    found = shutil.which("ctags")
-    if found is not None or sys.platform != "win32":
-        return found
+    if sys.platform != "win32":
+        return shutil.which("ctags")
     for directory in os.environ.get("PATH", "").split(os.pathsep):
-        candidate = Path(directory) / "ctags" if directory else None
-        if candidate is not None and candidate.is_file():
+        if not directory:
+            continue
+        found = shutil.which("ctags", path=directory)
+        if found is not None:
+            return found
+        candidate = Path(directory) / "ctags"
+        if candidate.is_file():
             return str(candidate)
     return None
 

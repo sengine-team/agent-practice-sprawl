@@ -9,6 +9,7 @@ from __future__ import annotations
 import http.client
 import inspect
 import io
+import json
 import urllib.error
 import urllib.request
 from dataclasses import replace
@@ -256,7 +257,7 @@ def test_terms_rejected_if_private(tmp_path: Path) -> None:
     (root / "kitchen").mkdir()
     (root / "file.txt").write_text("x", encoding="utf-8")
     config = tmp_path / "portfolio.toml"
-    config.write_text(f'roots = ["{root}"]\n', encoding="utf-8")
+    config.write_text(f"roots = [{json.dumps(str(root))}]\n", encoding="utf-8")
     names = repo_names(portfolio_roots(config))
     assert names == frozenset({"widget-engine", "pantry"})
     for term in (
@@ -401,7 +402,7 @@ def test_command_writes_the_report_with_ship_from_sprawl_toml(
     monkeypatch.setenv("XDG_CONFIG_HOME", str(config_home))
     (config_home / "agent-practice-sprawl").mkdir(parents=True)
     (config_home / "agent-practice-sprawl" / "portfolio.toml").write_text(
-        f'roots = ["{tmp_path / "projects"}"]\n', encoding="utf-8"
+        f"roots = [{json.dumps(str(tmp_path / 'projects'))}]\n", encoding="utf-8"
     )
     _repo(tmp_path / "projects" / "secretproj")
     fetch = Replay()
@@ -547,7 +548,7 @@ def test_a_missing_or_empty_root_is_refused(tmp_path: Path) -> None:
     with pytest.raises(SearchInputError, match="gone"):
         portfolio_roots(tmp_path / "none.toml", [missing])
     config = tmp_path / "portfolio.toml"
-    config.write_text(f'roots = ["{missing}"]\n', encoding="utf-8")
+    config.write_text(f"roots = [{json.dumps(str(missing))}]\n", encoding="utf-8")
     with pytest.raises(SearchInputError, match="gone"):
         portfolio_roots(config)
     plain = tmp_path / "plain"

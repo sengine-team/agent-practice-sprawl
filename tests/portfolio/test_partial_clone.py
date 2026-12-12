@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shlex
 import shutil
 import stat
 from typing import TYPE_CHECKING
@@ -29,9 +30,13 @@ ABSENT = "object not present locally (partial clone)"
 
 
 def objects_of(clone: Path) -> list[str]:
-    """Every file under the clone's object store, sorted."""
+    """Every file under the clone's object store, sorted (excluding temporary *.lock)."""
     base = clone / ".git" / "objects"
-    return sorted(str(p.relative_to(base)) for p in base.rglob("*") if p.is_file())
+    return sorted(
+        str(p.relative_to(base))
+        for p in base.rglob("*")
+        if p.is_file() and not p.name.endswith(".lock")
+    )
 
 
 def partial_clone(tmp_path: Path, files: dict[str, str]) -> Path:
@@ -107,8 +112,9 @@ def stub_printing_env(tmp_path: Path, name: str) -> tuple[Path, Path]:
     seen = tmp_path / f"{name}.seen"
     stub = tmp_path / name
     stub.write_text(
-        f'#!/bin/sh\necho "${{GIT_NO_LAZY_FETCH-unset}}" > {seen}\nexit 1\n',
+        f'#!/bin/sh\necho "${{GIT_NO_LAZY_FETCH-unset}}" > {shlex.quote(seen.as_posix())}\nexit 1\n',
         encoding="utf-8",
+        newline="\n",
     )
     stub.chmod(stub.stat().st_mode | stat.S_IXUSR)
     return stub, seen

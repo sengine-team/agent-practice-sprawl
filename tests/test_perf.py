@@ -240,7 +240,7 @@ def bytes_repo(tmp_path: Path, paths: str) -> Path:
     root = tmp_path / "repo"
     root.mkdir()
     (root / "agent-practice-sprawl.toml").write_text(
-        f'[[perf]]\nname = "t"\nkind = "bytes"\npaths = ["{paths}"]\nreason = "r"\n',
+        f'[[perf]]\nname = "t"\nkind = "bytes"\npaths = [{json.dumps(paths)}]\nreason = "r"\n',
         encoding="utf-8",
     )
     save_baseline(root, Baseline(sections={"perf": {"t": Entry(100)}}))

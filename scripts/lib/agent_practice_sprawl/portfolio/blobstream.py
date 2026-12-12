@@ -69,6 +69,25 @@ class Streamed:
     """Paths left out because their blobs are not present locally."""
 
 
+_WIN_FILENAME_EXCED_RANGE: Final = 206
+_WIN_PATH_TOO_LONG: Final = frozenset({3, 123, _WIN_FILENAME_EXCED_RANGE})
+_WIN_MAX_COMPONENT: Final = 255
+_WIN_MAX_PATH: Final = 260
+
+
+def _name_too_long(target: Path, error: OSError) -> bool:
+    """True when ``error`` is a filename or path-length limit on POSIX or Windows."""
+    if error.errno == errno.ENAMETOOLONG:
+        return True
+    winerror: object = getattr(error, "winerror", None)
+    if winerror == _WIN_FILENAME_EXCED_RANGE:
+        return True
+    return winerror in _WIN_PATH_TOO_LONG and (
+        len(str(target)) >= _WIN_MAX_PATH
+        or any(len(part) > _WIN_MAX_COMPONENT for part in target.parts)
+    )
+
+
 def _write_blob(target: Path, content: bytes) -> OSError | None:
     """Write one farm file; return the error instead of raising it."""
     try:
@@ -112,8 +131,9 @@ def stream(repo: Path, blobs: list[Blob], base: Path) -> Streamed:
             if isinstance(content, Absent):
                 absent.append(blob.path)
                 continue
-            error = _write_blob(base / blob.path, content)
-            if error is not None and error.errno != errno.ENAMETOOLONG:
+            target = base / blob.path
+            error = _write_blob(target, content)
+            if error is not None and not _name_too_long(target, error):
                 return Streamed(
                     f"could not write {blob.path}: {error.strerror or error}"
                 )

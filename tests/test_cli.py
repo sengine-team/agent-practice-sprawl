@@ -718,15 +718,16 @@ def test_check_never_runs_a_perf_command(
     marker = repo.parent / "perf-ran.marker"
     tool = repo.parent / "perf_tool.py"
     tool.write_text(
-        f"#!{sys.executable}\n"
+        "#!/usr/bin/env python3\n"
         f"open({str(marker)!r}, 'w').close()\nprint('{{\"a\": 1}}')\n",
         encoding="utf-8",
+        newline="\n",
     )
     tool.chmod(tool.stat().st_mode | stat.S_IXUSR)
     assert go(capsys, "init", "--root", str(repo))[0] == 0
     append_config(
         repo,
-        f'\n[[perf]]\nname = "p"\nkind = "count"\ncommand = ["{tool}"]\nreason = "r"\n',
+        f'\n[[perf]]\nname = "p"\nkind = "count"\ncommand = [{json.dumps(str(tool))}]\nreason = "r"\n',
     )
     for command in ("check", "update"):
         assert go(capsys, command, "--root", str(repo))[0] in (0, 1)

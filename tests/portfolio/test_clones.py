@@ -268,3 +268,27 @@ def test_cleanup_failure_after_a_stream_failure_is_skipped_not_raised(
     assert "Permission denied" in built.skipped[0].reason
     assert "Device or resource busy" in built.skipped[0].reason
     assert built.index == {}
+
+
+def test_groups_from_pairs_strips_windows_extended_prefix() -> None:
+    index = {"/f/a/x.py": ("a", "x.py"), "/f/b/x.py": ("b", "x.py")}
+    pair = (("//?//f/a/x.py", 1, 20), ("//?//f/b/x.py", 3, 22))
+    (group,) = groups_from_pairs([pair], index)
+    assert group.members == (("a", "x.py", 1, 20), ("b", "x.py", 3, 22))
+
+
+def test_name_too_long_recognizes_windows_errors() -> None:
+    from agent_practice_sprawl.portfolio.blobstream import _name_too_long
+
+    class _WinOSError(OSError):
+        def __init__(self, code: int) -> None:
+            super().__init__(f"winerror {code}")
+            self._code = code
+
+        @property
+        def winerror(self) -> int:
+            return self._code
+
+    assert _name_too_long(Path("a.py"), _WinOSError(206))
+    assert _name_too_long(Path("deep") / ("x" * 300 + ".py"), _WinOSError(3))
+    assert not _name_too_long(Path("short.py"), _WinOSError(3))

@@ -259,7 +259,7 @@ def test_variable_based_sys_path_resolves(tmp_path: Path) -> None:
     beta = tmp_path / "w" / "beta"
     source = (
         "import sys\nfrom pathlib import Path\n"
-        f'LGS = Path("{beta}")\n'
+        f"LGS = Path({str(beta)!r})\n"
         "SRC = LGS / 'src'\n"
         "sys.path.insert(0, str(LGS / 'src'))\n"
         "sys.path.append(str(SRC))\n"
@@ -288,8 +288,8 @@ def test_unreadable_expression_is_counted_not_dropped(tmp_path: Path) -> None:
 def test_alias_of_another_repo_matches_by_inode(tmp_path: Path) -> None:
     repos = make_pair(tmp_path / "w", {})
     alias = tmp_path / "alias"
-    alias.symlink_to(tmp_path / "w")
-    source = f'import sys\nsys.path.insert(0, "{alias}/beta/src")\n'
+    alias.symlink_to(tmp_path / "w", target_is_directory=True)
+    source = f"import sys\nsys.path.insert(0, {str(alias / 'beta' / 'src')!r})\n"
     alpha = tmp_path / "w" / "alpha"
     (alpha / "run.py").write_text(source, encoding="utf-8")
     git(alpha, "add", "-A")
@@ -306,7 +306,7 @@ def test_importlib_load_absolute_path_reported(tmp_path: Path) -> None:
     beta = tmp_path / "w" / "beta" / "src" / "lib.py"
     source = (
         "import importlib.util\n"
-        f'spec = importlib.util.spec_from_file_location("m", "{beta}")\n'
+        f'spec = importlib.util.spec_from_file_location("m", {str(beta)!r})\n'
     )
     repos = make_pair(tmp_path / "w", {"run.py": source})
     (link,) = scan_of(repos, tmp_path).links

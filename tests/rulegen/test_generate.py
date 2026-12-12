@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shlex
 from datetime import date
 from typing import TYPE_CHECKING
 
@@ -179,7 +180,7 @@ def test_diff_against_proposed_charters_file(
 
 def _fake(tmp_path: Path, name: str, script: str) -> str:
     tool = tmp_path / name
-    tool.write_text(f"#!/bin/sh\n{script}\n", encoding="utf-8")
+    tool.write_text(f"#!/bin/sh\n{script}\n", encoding="utf-8", newline="\n")
     tool.chmod(0o755)
     return str(tool)
 
@@ -199,7 +200,9 @@ def test_rust_cycle_is_boundary_finding(
     (tmp_path / "meta.json").write_text(json.dumps({"packages": [package]}), "utf-8")
     monkeypatch.setenv(
         "AGENT_PRACTICE_SPRAWL_CARGO",
-        _fake(tmp_path, "cargo", f"cat {tmp_path}/meta.json"),
+        _fake(
+            tmp_path, "cargo", f"cat {shlex.quote((tmp_path / 'meta.json').as_posix())}"
+        ),
     )
     modules = 'case "$*" in *--acyclic*) echo "Error: circular dependency between \\`core::a\\` and \\`core::b\\`." >&2; exit 1;; esac'
     monkeypatch.setenv(

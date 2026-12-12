@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from agent_practice_sprawl.duplication import pair_id, parse_jscpd_report, run_jscpd
+from agent_practice_sprawl.files import relative_posix, strip_extended
 from agent_practice_sprawl.tools import ToolResult
 
 if TYPE_CHECKING:
@@ -79,7 +80,9 @@ def test_run_jscpd_reads_report_from_output_dir(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     sample = tmp_path / "report.json"
-    sample.write_text(fixture_text().replace("/sample-root", str(tmp_path)))
+    sample.write_text(
+        fixture_text().replace("/sample-root", tmp_path.resolve().as_posix())
+    )
     use_fake(monkeypatch, sample)
     assert run_jscpd(tmp_path, ["src/a.py", "src/b.py"], 5) == {
         "src/a.py <> src/b.py": 8
@@ -145,3 +148,10 @@ def test_run_jscpd_passes_min_tokens_and_min_lines(
     argv = json.loads(argv_file.read_text(encoding="utf-8"))
     assert argv[argv.index("--min-tokens") + 1] == "50"
     assert argv[argv.index("--min-lines") + 1] == "8"
+
+
+def test_strip_extended_and_relative_posix_handle_windows_prefix() -> None:
+    assert strip_extended(r"\\?\C:\repo\pkg\a.py") == r"C:\repo\pkg\a.py"
+    assert strip_extended("//?/C:/repo/pkg/a.py") == "C:/repo/pkg/a.py"
+    assert strip_extended(r"\\?\UNC\srv\share\a.py") == r"\\srv\share\a.py"
+    assert relative_posix("//?//repo/pkg/a.py", Path("/repo")) == "pkg/a.py"

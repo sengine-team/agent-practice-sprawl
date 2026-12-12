@@ -669,7 +669,7 @@ def test_definitions_use_ctags_when_forced(
 
 def _ctags_script(path: Path, body: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(f"#!/bin/sh\n{body}\n", encoding="utf-8")
+    path.write_text(f"#!/bin/sh\n{body}\n", encoding="utf-8", newline="\n")
     path.chmod(0o755)
 
 

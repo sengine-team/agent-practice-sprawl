@@ -64,7 +64,7 @@ def use_fakes(
     ruff.write_text(
         (FIXTURES / "ruff-smells.json")
         .read_text(encoding="utf-8")
-        .replace("/sample-root", str(tmp_path.resolve())),
+        .replace("/sample-root", tmp_path.resolve().as_posix()),
         encoding="utf-8",
     )
     rows: list[dict[str, object]] = json.loads(
@@ -339,7 +339,7 @@ def _with_ruff_syntax_error(tmp_path: Path) -> None:
     findings: list[dict[str, object]] = json.loads(
         (FIXTURES / "ruff-smells.json")
         .read_text(encoding="utf-8")
-        .replace("/sample-root", str(tmp_path.resolve()))
+        .replace("/sample-root", tmp_path.resolve().as_posix())
     )
     findings.append(
         {

@@ -14,8 +14,10 @@ timeout skips the check with a note.
 from __future__ import annotations
 
 import shutil
+import stat
 import time
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.diffsize import (
@@ -31,7 +33,7 @@ from agent_practice_sprawl.diffsize import (
 from agent_practice_sprawl.findings import Finding
 
 if TYPE_CHECKING:
-    from pathlib import Path
+    from collections.abc import Callable
 
     from agent_practice_sprawl.config import Config, Severity
 
@@ -129,9 +131,24 @@ def measure(
     return Measured(_finding(*size, cfg.mode), tree)
 
 
+def _make_writable(
+    func: Callable[[str], object], path: str, _exc: BaseException
+) -> None:
+    try:
+        Path(path).chmod(stat.S_IWRITE | stat.S_IREAD)
+        func(path)
+    except OSError:
+        pass
+
+
+def _rmtree(path: Path) -> None:
+    if path.exists():
+        shutil.rmtree(path, onexc=_make_writable)
+
+
 def discard(folder: Path) -> None:
     """Remove the fresh snapshot folder."""
-    shutil.rmtree(folder / NEXT_OBJECTS, ignore_errors=True)
+    _rmtree(folder / NEXT_OBJECTS)
 
 
 def _reachable(root: Path, tree: str, folder: Path, deadline: float) -> set[str] | None:
@@ -159,7 +176,7 @@ def _carry(kept: Path, fresh: Path, wanted: set[str]) -> None:
 def _swap(folder: Path) -> None:
     """Put ``objects.next`` in place of ``objects``, undoing the first step on failure."""
     kept, old = folder / OBJECTS, folder / OLD_OBJECTS
-    shutil.rmtree(old, ignore_errors=True)
+    _rmtree(old)
     if kept.exists():
         kept.rename(old)
     try:
@@ -168,7 +185,7 @@ def _swap(folder: Path) -> None:
         if old.exists():
             old.rename(kept)
         raise
-    shutil.rmtree(old, ignore_errors=True)
+    _rmtree(old)
 
 
 def promote(root: Path, folder: Path, tree: str, deadline: float) -> str | None:

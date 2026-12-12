@@ -36,7 +36,12 @@ def git(repo: Path, *args: str, when: datetime | None = None) -> str:
         "GIT_COMMITTER_EMAIL": "t@example.com",
     }
     done = subprocess.run(
-        ["git", *args], cwd=repo, env=env, text=True, check=True, capture_output=True
+        ["git", "-c", "maintenance.auto=false", *args],
+        cwd=repo,
+        env=env,
+        text=True,
+        check=True,
+        capture_output=True,
     )
     return done.stdout.strip()
 
@@ -127,7 +132,7 @@ def test_load_portfolio_config(tmp_path: Path) -> None:
     path = tmp_path / "portfolio.toml"
     path.write_text('roots = ["/a", "/b"]\nexclude = ["x"]\n', encoding="utf-8")
     loaded = load_portfolio_config(path)
-    assert [str(r) for r in loaded.roots] == ["/a", "/b"]
+    assert [r.as_posix() for r in loaded.roots] == ["/a", "/b"]
     assert loaded.exclude == {"x"}
     path.write_text("roots = []\n", encoding="utf-8")
     with pytest.raises(PortfolioConfigError):

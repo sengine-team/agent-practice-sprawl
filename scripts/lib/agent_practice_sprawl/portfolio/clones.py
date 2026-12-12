@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import tempfile
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -24,6 +25,7 @@ from agent_practice_sprawl.duplication import (
     MIN_TOKENS,
     REPORT_NAME,
 )
+from agent_practice_sprawl.files import strip_extended
 from agent_practice_sprawl.jsonshape import is_list, is_object
 from agent_practice_sprawl.portfolio.repos import run_git
 from agent_practice_sprawl.tools import ToolResult, failed, parse_text, run_tool
@@ -155,6 +157,10 @@ def _merged(
     return CloneGroup(id=digest, members=first, lines=lines, fragments=len(blocks))
 
 
+def _key(name: str) -> str:
+    return os.path.normcase(Path(strip_extended(name)).as_posix())
+
+
 def groups_from_pairs(
     pairs: list[tuple[Fragment, Fragment]], index: dict[str, tuple[str, str]]
 ) -> list[CloneGroup]:
@@ -163,18 +169,22 @@ def groups_from_pairs(
     One group per set of member files: blocks shared by the same files merge,
     and ``lines`` is the sum of their lines.
     """
-    across = [
-        (first, second)
-        for first, second in pairs
-        if first[0] in index
-        and second[0] in index
-        and index[first[0]][0] != index[second[0]][0]
-    ]
+    lookup = {_key(path): value for path, value in index.items()}
+    across: list[tuple[Fragment, Fragment]] = []
+    for first, second in pairs:
+        first_k = (_key(first[0]), first[1], first[2])
+        second_k = (_key(second[0]), second[1], second[2])
+        if (
+            first_k[0] in lookup
+            and second_k[0] in lookup
+            and lookup[first_k[0]][0] != lookup[second_k[0]][0]
+        ):
+            across.append((first_k, second_k))
     by_files: dict[
         tuple[tuple[str, str], ...], list[tuple[tuple[str, str, int, int], ...]]
     ] = {}
     for component in _components(across):
-        block = _members_of(component, index)
+        block = _members_of(component, lookup)
         files = tuple(sorted((repo, path) for repo, path, _, _ in block))
         by_files.setdefault(files, []).append(block)
     found = (_merged(blocks) for blocks in by_files.values())

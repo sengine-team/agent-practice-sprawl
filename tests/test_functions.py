@@ -258,3 +258,22 @@ def test_windows_npx_uses_node_executable(
         )
     assert result.ok
     assert calls == [[str(node), str(npx), "--yes", "jscpd", "src/a & b.py"]]
+
+
+def test_run_tool_preserves_lf_stdin_and_normalizes_crlf_stdout(tmp_path: Path) -> None:
+    code = (
+        "import sys;"
+        "data = sys.stdin.buffer.read();"
+        "assert data == b'a\\nb\\n', repr(data);"
+        "sys.stdout.buffer.write(b'ok\\r\\n')"
+    )
+    result = run_tool(
+        "AGENT_PRACTICE_SPRAWL_NO_SUCH_VAR",
+        (sys.executable, "-c", code),
+        [],
+        tmp_path,
+        5,
+        stdin="a\nb\n",
+    )
+    assert result.ok
+    assert result.stdout == "ok\n"

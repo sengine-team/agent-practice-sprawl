@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import subprocess
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Final
@@ -21,37 +22,25 @@ TEST_GLOBS: Final = (
 )
 SOURCE_SUFFIXES: Final = frozenset(
     {
-        ".c",
-        ".cc",
-        ".cjs",
-        ".cpp",
-        ".cts",
-        ".go",
-        ".h",
-        ".hpp",
-        ".java",
-        ".js",
-        ".jsx",
-        ".mjs",
-        ".mts",
-        ".py",
-        ".rb",
-        ".rs",
-        ".sh",
-        ".ts",
-        ".tsx",
+        ".c", ".cc", ".cjs", ".cpp", ".cts", ".go", ".h", ".hpp", ".java",
+        ".js", ".jsx", ".mjs", ".mts", ".py", ".rb", ".rs", ".sh", ".ts", ".tsx",
     }
-)
+)  # fmt: skip
+
+
+def strip_extended(name: str) -> str:
+    """Drop a Windows ``\\\\?\\`` or ``//?/`` extended-length prefix if present."""
+    if name.startswith(("\\\\?\\UNC\\", "//?/UNC/")):
+        return "\\\\" + name[8:]
+    return name[4:] if name.startswith(("\\\\?\\", "//?/")) else name
 
 
 def relative_posix(name: str, root: Path) -> str:
     """Return ``name`` as a repo-relative POSIX path when it is under ``root``."""
-    path = Path(name)
-    if path.is_absolute():
-        try:
-            path = path.relative_to(root)
-        except ValueError:
-            return PurePosixPath(*path.parts).as_posix()
+    path = Path(strip_extended(name))
+    if path.is_absolute() or path.root:
+        with contextlib.suppress(ValueError):
+            path = path.relative_to(Path(strip_extended(str(root))))
     return path.as_posix()
 
 

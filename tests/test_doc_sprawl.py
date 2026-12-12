@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import shlex
 import shutil
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
@@ -10,7 +11,6 @@ from agent_practice_sprawl.cli import main
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-    from pathlib import Path
 
 
 def test_doc_sprawl_inventory(
@@ -67,8 +67,11 @@ def test_preview_lists_the_canonical_docs_command(
     )
     git = shutil.which("git")
     assert git is not None
-    (tmp_path / "git").symlink_to(git)
-    monkeypatch.setenv("PATH", str(tmp_path))
+    if os.name == "posix":
+        (tmp_path / "git").symlink_to(git)
+        monkeypatch.setenv("PATH", str(tmp_path))
+    else:
+        monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{Path(git).parent}")
     marker = root / "agent-practice-docs-ran"
     if docs_available:
         tool = tmp_path / "agent-practice-docs"

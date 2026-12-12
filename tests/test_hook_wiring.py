@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import os
 import shlex
+import shutil
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -170,10 +171,26 @@ def codex_wiring(env: Mapping[str, str]) -> Wiring:
     )
 
 
+def _bash() -> str:
+    """Return a working bash executable (Git Bash, not the WSL stub, on Windows)."""
+    if os.name == "nt":
+        for candidate in (
+            Path(r"C:\Program Files\Git\bin\bash.exe"),
+            Path(r"C:\Program Files\Git\usr\bin\bash.exe"),
+        ):
+            if candidate.is_file():
+                return str(candidate)
+        if (sh := shutil.which("sh")) is not None:
+            sibling = Path(sh).with_name("bash.exe")
+            if sibling.is_file():
+                return str(sibling)
+    return "bash"
+
+
 def grok_wiring(env: Mapping[str, str], home: Path) -> Wiring:
     """Run the shipped Grok installer into the scratch home; take the Stop command."""
     done = subprocess.run(
-        ["bash", str(PLUGIN / "hooks" / "grok" / "install_grok_hooks.sh")],
+        [_bash(), str(PLUGIN / "hooks" / "grok" / "install_grok_hooks.sh")],
         env=dict(env),
         capture_output=True,
         text=True,
@@ -361,7 +378,7 @@ def test_installer_quotes_a_plugin_root_with_a_space(
     hooks = tmp_path / "hooks"
     done = subprocess.run(
         [
-            "bash",
+            _bash(),
             str(PLUGIN / "hooks" / "grok" / "install_grok_hooks.sh"),
             "--plugin-root",
             str(root),
@@ -380,7 +397,7 @@ def test_installer_quotes_a_plugin_root_with_a_space(
     )
     command = installed["hooks"]["Stop"][0]["hooks"][0]["command"]
     assert isinstance(command, str)
-    assert shlex.quote(str(root)) in command
+    assert shlex.quote(root.as_posix()) in command
 
 
 def render_language_hook(plugin: str, plugin_root: Path) -> bytes:
@@ -391,7 +408,7 @@ def render_language_hook(plugin: str, plugin_root: Path) -> bytes:
     """
     template = plugin_root / "hooks" / "grok" / f"{plugin}-gate.json"
     payload = json.loads(template.read_text(encoding="utf-8"))
-    replaced = _substitute_plugin_root(payload, str(plugin_root))
+    replaced = _substitute_plugin_root(payload, plugin_root.as_posix())
     return (json.dumps(replaced, indent=2, sort_keys=True) + "\n").encode()
 
 
@@ -425,4 +442,4 @@ def test_grok_gate_template_and_installer_render_the_same_hook(
     installed = scratch_home / ".grok" / "hooks" / "agent-practice-sprawl-gate.json"
     rendered = render_language_hook("agent-practice-sprawl", PLUGIN)
     assert json.loads(rendered) == json.loads(installed.read_text("utf-8"))
-    assert str(PLUGIN) in wiring.command
+    assert PLUGIN.as_posix() in wiring.command

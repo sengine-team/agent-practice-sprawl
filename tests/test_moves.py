@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -118,17 +119,20 @@ def baseline(edges: list[str], clones: Mapping[str, int] | None = None) -> Basel
 def test_renamed_since_reads_committed_staged_and_untracked_moves(
     git_repo: GitRepo,
 ) -> None:
-    root = git_repo({"a.py": BODY, "b.py": BODY + "b\n", "sp ace/é*.py": BODY + "c\n"})
+    glob = "*" if os.name == "posix" else "[1]"
+    old_special = f"sp ace/é{glob}.py"
+    new_special = f"sp ace/ü{glob}.py"
+    root = git_repo({"a.py": BODY, "b.py": BODY + "b\n", old_special: BODY + "c\n"})
     base = head(root)
     git(root, "mv", "a.py", "committed.py")
     git(root, "commit", "-qm", "move a")
     git(root, "mv", "b.py", "staged.py")
-    (root / "sp ace/é*.py").rename(root / "sp ace/ü*.py")
+    (root / old_special).rename(root / new_special)
     status = git(root, "status", "--porcelain")
     assert renamed_since(root, base).renames == {
         "a.py": "committed.py",
         "b.py": "staged.py",
-        "sp ace/é*.py": "sp ace/ü*.py",
+        old_special: new_special,
     }
     assert git(root, "status", "--porcelain") == status
 

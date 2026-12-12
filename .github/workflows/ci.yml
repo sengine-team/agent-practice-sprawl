@@ -129,7 +129,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $gitBin = 'C:\Program Files\Git\bin'
-          if (-not (Get-Command sh -ErrorAction SilentlyContinue) -or -not (Get-Command bash -ErrorAction SilentlyContinue)) {
+          if (Test-Path $gitBin) {
             Add-Content -Path $env:GITHUB_PATH -Value $gitBin
             $env:PATH = "$gitBin;$env:PATH"
           }
@@ -147,6 +147,8 @@ jobs:
               throw "missing $tool"
             }
           }
+          sh -c true
+          bash -c true
 
       - name: Check POSIX tools
         if: runner.os != 'Windows'
