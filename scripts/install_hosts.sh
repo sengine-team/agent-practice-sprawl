@@ -46,7 +46,7 @@ register_codex() {
 	fi
 	list=$(codex plugin list --json) || die 'codex plugin list failed'
 	printf '%s\n' "$list" | jq -e --arg id "$PLUGIN_ID" --arg n "$PLUGIN" \
-		'(if type == "array" then . elif (.plugins | type) == "array" then .plugins else [] end) | any(.[]; .pluginId == $id or .id == $id or .name == $n)' >/dev/null ||
+		'(if type == "array" then . elif type == "object" then ((.installed | if type == "array" then . else [] end) + (.plugins | if type == "array" then . else [] end)) else [] end) | any(.[]; .pluginId == $id or .id == $id or .name == $n)' >/dev/null ||
 		die "codex plugin list is missing $PLUGIN_ID"
 	echo 'Registered the Codex plugin. Restart Codex sessions to load it.'
 }

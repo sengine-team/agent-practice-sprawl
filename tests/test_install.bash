@@ -62,6 +62,7 @@ EOF
 	cat >"$stubs/codex" <<EOF
 #!/bin/sh
 echo "codex \$*" >>"$dir/log"
+shape=\$(cat "$dir/codex-list-shape" 2>/dev/null || echo installed)
 case "\$*" in
 "plugin marketplace list --json")
 	if [ -s "$dir/codex-path" ]; then
@@ -70,9 +71,15 @@ case "\$*" in
 "plugin marketplace add "*) printf '%s' "\$4" >"$dir/codex-path" ;;
 "plugin marketplace remove "*) : >"$dir/codex-path" ;;
 "plugin list --json")
+	item='{"pluginId":"agent-practice-sprawl@agent-practice-sprawl-local","name":"agent-practice-sprawl"}'
 	if [ -s "$dir/codex-installed" ]; then
-		echo '[{"pluginId":"agent-practice-sprawl@agent-practice-sprawl-local","name":"agent-practice-sprawl"}]'
-	else echo '[]'; fi ;;
+		case "\$shape" in
+		installed) printf '{"installed":[%s],"available":[]}\n' "\$item" ;;
+		plugins) printf '{"plugins":[%s]}\n' "\$item" ;;
+		array) printf '[%s]\n' "\$item" ;;
+		available-only) printf '{"installed":[],"available":[%s]}\n' "\$item" ;;
+		esac
+	else echo '{"installed":[],"available":[]}'; fi ;;
 "plugin add "*) echo 1 >"$dir/codex-installed" ;;
 "plugin remove "*) : >"$dir/codex-installed" ;;
 esac
@@ -162,9 +169,12 @@ for shell in "${shells[@]}"; do
 	plugin="$dir/data/agent-practices/agent-practice-sprawl/current"
 	runner() { run_install "$dir" "$shell" "$@"; }
 
-	# An earlier install registered another path: the first run replaces it.
+	# An earlier install registered another path and legacy Grok hook: the first run replaces them.
 	printf '%s' /old/claude >"$dir/claude-path"
 	printf '%s' /old/codex >"$dir/codex-path"
+	mkdir -p "$dir/grok/hooks"
+	printf '{"hooks":{}}\n' >"$dir/grok/hooks/sprawl-gate.json"
+	printf '{"hooks":{}}\n' >"$dir/grok/hooks/other-hook.json"
 	runner || fail "$shell: first install failed: $(cat "$dir/out")"
 	if grep -q 'update-shell' "$dir/out"; then fail "$shell: PATH warning for a bin folder already on PATH"; fi
 	test -L "$plugin" || fail "$shell: current plugin link missing"
@@ -202,6 +212,8 @@ for shell in "${shells[@]}"; do
 		fail "$shell: uninstall removed another Grok plugin"
 	grep -q "$plugin/claude/plugins/agent-practice-sprawl/hooks/common/stop_hook.py" \
 		"$dir/grok/hooks/agent-practice-sprawl-gate.json" || fail "$shell: Grok hooks do not use the copy"
+	test ! -e "$dir/grok/hooks/sprawl-gate.json" || fail "$shell: legacy sprawl-gate.json kept"
+	test -f "$dir/grok/hooks/other-hook.json" || fail "$shell: install removed another Grok hook"
 	if grep -rq -- "$root" "$dir/grok/hooks"; then fail "$shell: Grok hooks point at the checkout"; fi
 
 	# A rerun keeps the same registration and only refreshes it.
@@ -213,6 +225,20 @@ for shell in "${shells[@]}"; do
 		fail "$shell: rerun re-registered a marketplace"
 	fi
 	test "$(sprawl_plugins "$dir")" = 1 || fail "$shell: rerun duplicated the Grok plugin"
+
+	# codex plugin list --json may return .installed, .plugins or a bare array, never .available alone.
+	for shape in plugins array; do
+		echo "$shape" >"$dir/codex-list-shape"
+		runner --skip-cli --host codex || fail "$shell: codex list shape $shape failed: $(cat "$dir/out")"
+	done
+	echo available-only >"$dir/codex-list-shape"
+	set +e
+	runner --skip-cli --host codex
+	status=$?
+	set -e
+	test "$status" -eq 1 || fail "$shell: available-only codex list exited $status"
+	grep -q 'codex plugin list is missing' "$dir/out" || fail "$shell: no error for available-only codex list"
+	rm -f -- "$dir/codex-list-shape"
 
 	# An older agent-ops without --plugin only warns; a failing trust fails the install.
 	echo old >"$dir/agent-ops-mode"
