@@ -105,3 +105,24 @@ done
 [ -n "$host_mode" ] || host_mode=auto
 
 have() { command -v "$1" >/dev/null 2>&1; }
+
+# path_has_dir DIR: true when physical DIR matches any PATH entry (including symlinks such as /var -> /private/var).
+path_has_dir() {
+	target=$1
+	rest=${PATH:-}:
+	while [ -n "$rest" ]; do
+		entry=${rest%%:*}
+		rest=${rest#*:}
+		[ -n "$entry" ] || entry=.
+		if [ "$entry" = "$target" ]; then
+			return 0
+		fi
+		if [ -d "$entry" ]; then
+			resolved=$(CDPATH='' cd -P -- "$entry" 2>/dev/null && pwd -P) || resolved=
+			if [ "$resolved" = "$target" ]; then
+				return 0
+			fi
+		fi
+	done
+	return 1
+}

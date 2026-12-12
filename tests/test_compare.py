@@ -9,6 +9,7 @@ from datetime import date
 from typing import TYPE_CHECKING
 
 import pytest
+from agent_practice_sprawl import cli
 from agent_practice_sprawl.baseline import (
     BASELINE_PATH,
     Baseline,
@@ -24,11 +25,13 @@ from agent_practice_sprawl.compare import (
     compare,
     config_changes,
     follow_moves,
+    format_findings,
     improve,
 )
 from agent_practice_sprawl.config import Config, Hygiene, Module, Severity
 from agent_practice_sprawl.graph import GRAPH_RULE
 from agent_practice_sprawl.records import Measurement
+from agent_practice_sprawl.report import render_text
 from agent_practice_sprawl.sources import UNPACKAGED_PYTHON
 
 if TYPE_CHECKING:
@@ -500,3 +503,155 @@ def test_config_change_works_from_a_subdirectory(
     assert config_changes(sub) == [
         Finding("config-change", "growth.mode", '"observe" -> "enforce"', "warn"),
     ]
+
+
+def test_render_text_keeps_all_fails_and_summarizes_warns_by_kind() -> None:
+    fails = [
+        Finding("functions", f"f{i}.py::fn", f"cyclomatic {20 + i}", "fail")
+        for i in range(7)
+    ]
+    budgets = [
+        Finding("module-budget", f"m{i}", f"{91 + i} lines of budget 100", "warn")
+        for i in range(7)
+    ]
+    smells = [
+        Finding("smell-narrating-comment", f"s{i}.py::f", f"{i + 1} places", "warn")
+        for i in range(6)
+    ]
+    small = [Finding("scope", "only", "seeded new module only", "warn")]
+    lines = render_text([*fails, *budgets, *smells, *small], "enforce").splitlines()
+    for fail in fails:
+        assert f"FAIL {fail.kind} {fail.identity}: {fail.detail}" in lines
+    assert "WARN module-budget (7 warnings, showing top 5):" in lines
+    budget_idx = lines.index("WARN module-budget (7 warnings, showing top 5):")
+    assert lines[budget_idx + 1 : budget_idx + 6] == [
+        "WARN module-budget m6: 97 lines of budget 100",
+        "WARN module-budget m5: 96 lines of budget 100",
+        "WARN module-budget m4: 95 lines of budget 100",
+        "WARN module-budget m3: 94 lines of budget 100",
+        "WARN module-budget m2: 93 lines of budget 100",
+    ]
+    assert "WARN smell-narrating-comment (6 warnings, showing top 5):" in lines
+    smell_idx = lines.index("WARN smell-narrating-comment (6 warnings, showing top 5):")
+    assert lines[smell_idx + 1 : smell_idx + 6] == [
+        "WARN smell-narrating-comment s5.py::f: 6 places",
+        "WARN smell-narrating-comment s4.py::f: 5 places",
+        "WARN smell-narrating-comment s3.py::f: 4 places",
+        "WARN smell-narrating-comment s2.py::f: 3 places",
+        "WARN smell-narrating-comment s1.py::f: 2 places",
+    ]
+    assert "WARN scope only: seeded new module only" in lines
+    assert (
+        "3 more WARN lines omitted; pass --all-warnings or --verbose to show all"
+        in lines
+    )
+    assert lines[-1] == "7 fail, 14 warn (enforce: blocking)"
+
+
+def test_render_text_singular_footer_and_all_warnings_override() -> None:
+    warns = [
+        Finding("scope", f"mod{i}", f"seeded new module mod{i}", "warn")
+        for i in range(6)
+    ]
+    summary = render_text(warns, "observe").splitlines()
+    assert summary[0] == "WARN scope (6 warnings, showing top 5):"
+    assert summary[1:6] == [
+        f"WARN scope mod{i}: seeded new module mod{i}" for i in range(5)
+    ]
+    assert (
+        summary[6]
+        == "1 more WARN line omitted; pass --all-warnings or --verbose to show all"
+    )
+    assert summary[7] == "0 fail, 6 warn (observe: not blocking)"
+    full = render_text(warns, "observe", all_warnings=True).splitlines()
+    assert full == [
+        *[f"WARN scope mod{i}: seeded new module mod{i}" for i in range(6)],
+        "0 fail, 6 warn (observe: not blocking)",
+    ]
+
+
+def test_check_cli_filters_warns_by_default_and_honors_all_warnings_verbose_json(
+    git_repo: Callable[[dict[str, str]], Path],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    files = {
+        f"m{i}/a.py": "".join(f"x{n} = {n}\n" for n in range(95)) for i in range(7)
+    }
+    modules = "\n".join(
+        f'[[module]]\nname = "m{i}"\npaths = ["m{i}/**"]\nbudget_lines = 100\nreason = "seed"\n'
+        for i in range(7)
+    )
+    files["agent-practice-sprawl.toml"] = f'[growth]\nmode = "observe"\n\n{modules}'
+    root = git_repo(files)
+    save_baseline(root, make_b({}))
+
+    assert cli.main(["check", "--no-update", "--root", str(root)]) == 0
+    default_out = capsys.readouterr().out
+    assert "WARN module-budget (7 warnings, showing top 5):" in default_out
+    assert (
+        "more WARN lines omitted; pass --all-warnings or --verbose to show all"
+        in default_out
+    )
+
+    assert (
+        cli.main(["check", "--no-update", "--all-warnings", "--root", str(root)]) == 0
+    )
+    all_out = capsys.readouterr().out
+    assert "omitted" not in all_out
+    assert "source " not in all_out
+    for i in range(7):
+        assert f"WARN module-budget m{i}: 95 lines of budget 100" in all_out
+
+    assert cli.main(["check", "--no-update", "--verbose", "--root", str(root)]) == 0
+    verbose_out = capsys.readouterr().out
+    assert "omitted" not in verbose_out
+    assert "source " in verbose_out
+
+    assert (
+        cli.main(["check", "--no-update", "--format", "json", "--root", str(root)]) == 0
+    )
+    data = json.loads(capsys.readouterr().out)
+    budget_warns = [f for f in data["findings"] if f["kind"] == "module-budget"]
+    assert len(budget_warns) == 7
+
+
+def test_format_findings_ranks_expiring_and_near_ceiling_and_validates_limit() -> None:
+    expiring = [
+        Finding(
+            "expiring",
+            f"e{i}",
+            f"expires {2026 + (i % 2)}-01-01 ({d} days left); within 30 days",
+            "warn",
+        )
+        for i, d in enumerate((25, 2, 18, 1, 9, 14))
+    ]
+    shown = format_findings(expiring)
+    assert shown[1:6] == [
+        "WARN expiring e3: expires 2027-01-01 (1 days left); within 30 days",
+        "WARN expiring e1: expires 2027-01-01 (2 days left); within 30 days",
+        "WARN expiring e4: expires 2026-01-01 (9 days left); within 30 days",
+        "WARN expiring e5: expires 2027-01-01 (14 days left); within 30 days",
+        "WARN expiring e2: expires 2026-01-01 (18 days left); within 30 days",
+    ]
+    near = [
+        Finding(
+            "near-ceiling",
+            f"m{i}",
+            f"{lines} source lines are {pct}% of hard_max_module_lines 2000; above 90%",
+            "warn",
+        )
+        for i, (lines, pct) in enumerate(
+            ((1900, 95), (1820, 91), (990, 99), (1920, 96), (1840, 92), (970, 97))
+        )
+    ]
+    near_shown = format_findings(near)
+    assert [line.split(":")[0] for line in near_shown[1:6]] == [
+        "WARN near-ceiling m2",
+        "WARN near-ceiling m5",
+        "WARN near-ceiling m3",
+        "WARN near-ceiling m0",
+        "WARN near-ceiling m4",
+    ]
+    for bad in (0, -1):
+        with pytest.raises(ValueError, match="max_warns_per_kind"):
+            format_findings(expiring, max_warns_per_kind=bad)

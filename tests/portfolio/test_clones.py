@@ -215,7 +215,9 @@ def test_file_name_too_long_skips_only_that_file(tmp_path: Path) -> None:
     long_name = add_long_name(repos[0].path)
     repos = find_repos(cfg(tmp_path / "src"), NOW)
     built = build_farm(repos, tmp_path / "farm")
-    assert [(s.repo, s.transient) for s in built.skipped] == [("alpha", False)]
+    assert [(s.repo, s.transient) for s in built.skipped] == [("alpha", False)], (
+        built.skipped
+    )
     assert long_name in built.skipped[0].reason
     assert "too long" in built.skipped[0].reason
     assert ("alpha", "lib/shared.py") in built.index.values()
@@ -281,14 +283,30 @@ def test_name_too_long_recognizes_windows_errors() -> None:
     from agent_practice_sprawl.portfolio.blobstream import _name_too_long
 
     class _WinOSError(OSError):
-        def __init__(self, code: int) -> None:
-            super().__init__(f"winerror {code}")
+        def __init__(self, code: int, err: int | None = None) -> None:
+            super().__init__(err, f"winerror {code}")
             self._code = code
 
         @property
         def winerror(self) -> int:
             return self._code
 
+    long_path = Path("deep") / ("x" * 300 + ".py")
     assert _name_too_long(Path("a.py"), _WinOSError(206))
-    assert _name_too_long(Path("deep") / ("x" * 300 + ".py"), _WinOSError(3))
+    assert _name_too_long(long_path, _WinOSError(3))
     assert not _name_too_long(Path("short.py"), _WinOSError(3))
+    assert not _name_too_long(
+        long_path, _WinOSError(15, errno.ENOENT), platform="win32"
+    )
+    assert not _name_too_long(
+        long_path, _WinOSError(53, errno.EINVAL), platform="win32"
+    )
+    crt_enoent = FileNotFoundError(errno.ENOENT, "No such file or directory")
+    crt_einval = OSError(errno.EINVAL, "Invalid argument")
+    crt_eacces = PermissionError(errno.EACCES, "Permission denied")
+    assert _name_too_long(long_path, crt_enoent, platform="win32")
+    assert _name_too_long(long_path, crt_einval, platform="win32")
+    assert not _name_too_long(long_path, crt_eacces, platform="win32")
+    assert not _name_too_long(Path("short.py"), crt_enoent, platform="win32")
+    assert not _name_too_long(long_path, crt_enoent, platform="linux")
+    assert not _name_too_long(long_path, crt_einval, platform="linux")

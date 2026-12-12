@@ -277,6 +277,23 @@ for shell in "${shells[@]}"; do
 		fail "$shell: --host none touched an agent"
 	fi
 
+	# A symlinked PATH entry (such as macOS /var -> /private/var) matches the physical bin dir;
+	# an absent bin dir still prints the update-shell hint.
+	ln -sfn "$dir/uvbin" "$dir/uvbin-link"
+	read -r -a sh_argv <<<"$shell"
+	HOME="$dir/home" XDG_DATA_HOME="$dir/data" GROK_HOME="$dir/grok" \
+		PATH="$dir/stubs:$dir/uvbin-link:$dir/bins" \
+		"${sh_argv[@]}" "$root/install.sh" --host none >"$dir/out" 2>&1 ||
+		fail "$shell: symlinked PATH install failed: $(cat "$dir/out")"
+	if grep -q 'update-shell' "$dir/out"; then
+		fail "$shell: PATH warning for a symlinked bin folder already on PATH"
+	fi
+	HOME="$dir/home" XDG_DATA_HOME="$dir/data" GROK_HOME="$dir/grok" \
+		PATH="$dir/stubs:$dir/bins" \
+		"${sh_argv[@]}" "$root/install.sh" --host none >"$dir/out" 2>&1 ||
+		fail "$shell: off-PATH install failed: $(cat "$dir/out")"
+	grep -q 'update-shell' "$dir/out" || fail "$shell: missing PATH warning when bin folder is off PATH"
+
 	# --host all fails before uv when a host command is absent.
 	mv "$dir/stubs/agy" "$dir/stubs/agy.off"
 	: >"$dir/log"

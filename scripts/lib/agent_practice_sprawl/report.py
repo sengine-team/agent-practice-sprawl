@@ -7,6 +7,7 @@ from dataclasses import asdict, replace
 from typing import TYPE_CHECKING
 
 from agent_practice_sprawl.arch_history import HISTORY_NOTE_KEY
+from agent_practice_sprawl.compare import format_findings
 from agent_practice_sprawl.diffsize import DIFF_NOTE_KEY
 from agent_practice_sprawl.exceptions import NOTES as EXCEPTION_NOTES
 from agent_practice_sprawl.graph import GRAPH_NOTES
@@ -56,29 +57,28 @@ def info_notes(m: Measurement) -> list[str]:
 
 
 def with_fixes(findings: Sequence[Finding], fixes: Mapping[str, str]) -> list[Finding]:
-    """Append the catalogue's fix sentence to each smell finding's detail.
-
-    ``fixes`` maps a smell id to its fix. A smell finding's kind is its
-    section, ``smell-<id>`` or ``smell-<id>-full``. Other findings, including
-    the ``baseline`` warns that seed a smell section, are returned unchanged.
-    The fix goes into the detail, so the JSON output and the Stop hook show it.
-    """
+    """Append each smell finding's catalogue fix sentence to its detail."""
     result: list[Finding] = []
     for finding in findings:
         smell_id = smell_of(finding.kind)
         fix = None if smell_id is None else fixes.get(smell_id)
-        if fix is None:
-            result.append(finding)
-        else:
-            result.append(replace(finding, detail=f"{finding.detail}. Fix: {fix}"))
+        result.append(
+            finding
+            if fix is None
+            else replace(finding, detail=f"{finding.detail}. Fix: {fix}")
+        )
     return result
 
 
-def render_text(findings: list[Finding], mode: Mode, notes: Sequence[str] = ()) -> str:
-    """One line per finding, one ``INFO`` line per note, then ``N fail, M warn``."""
-    lines = [
-        f"{f.severity.upper()} {f.kind} {f.identity}: {f.detail}" for f in findings
-    ]
+def render_text(
+    findings: list[Finding],
+    mode: Mode,
+    notes: Sequence[str] = (),
+    *,
+    all_warnings: bool = False,
+) -> str:
+    """Render FAILs in full, WARN lines summarized unless ``all_warnings``, ``INFO`` notes, and totals."""
+    lines = format_findings(findings, all_warnings=all_warnings)
     lines += [f"INFO {note}" for note in notes]
     fails = sum(1 for f in findings if f.severity == "fail")
     warns = len(findings) - fails

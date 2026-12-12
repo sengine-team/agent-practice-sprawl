@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import errno
 import subprocess
+import sys
 import threading
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
@@ -70,21 +71,38 @@ class Streamed:
 
 
 _WIN_FILENAME_EXCED_RANGE: Final = 206
-_WIN_PATH_TOO_LONG: Final = frozenset({3, 123, _WIN_FILENAME_EXCED_RANGE})
+_WIN_PATH_TOO_LONG: Final = frozenset({2, 3, 87, 123, _WIN_FILENAME_EXCED_RANGE})
+_WIN_CRT_PATH_ERRNOS: Final = frozenset({errno.ENOENT, errno.EINVAL})
 _WIN_MAX_COMPONENT: Final = 255
 _WIN_MAX_PATH: Final = 260
 
 
-def _name_too_long(target: Path, error: OSError) -> bool:
-    """True when ``error`` is a filename or path-length limit on POSIX or Windows."""
+def _too_long_for_windows(target: Path) -> bool:
+    return len(str(target)) >= _WIN_MAX_PATH or any(
+        len(part) > _WIN_MAX_COMPONENT for part in target.parts
+    )
+
+
+def _name_too_long(
+    target: Path, error: OSError, *, platform: str | None = None
+) -> bool:
+    """True when ``error`` is a filename or path-length limit on POSIX or Windows.
+
+    Python's ``open()`` on Windows calls the C runtime ``_wopen()``, which sets
+    ``errno`` (``ENOENT`` or ``EINVAL``) and leaves ``winerror`` as ``None``.
+    """
     if error.errno == errno.ENAMETOOLONG:
         return True
     winerror: object = getattr(error, "winerror", None)
     if winerror == _WIN_FILENAME_EXCED_RANGE:
         return True
-    return winerror in _WIN_PATH_TOO_LONG and (
-        len(str(target)) >= _WIN_MAX_PATH
-        or any(len(part) > _WIN_MAX_COMPONENT for part in target.parts)
+    if not _too_long_for_windows(target):
+        return False
+    if winerror in _WIN_PATH_TOO_LONG:
+        return True
+    active = sys.platform if platform is None else platform
+    return (
+        winerror is None and active == "win32" and error.errno in _WIN_CRT_PATH_ERRNOS
     )
 
 

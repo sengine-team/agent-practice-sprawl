@@ -119,6 +119,7 @@ from agent_practice_sprawl.unparsed import keep_unparsed_after_moves
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
+    from agent_practice_sprawl.config import Mode
     from agent_practice_sprawl.proposal import Layout, PathScope
     from agent_practice_sprawl.records import Measurement
 
@@ -173,9 +174,11 @@ def _build_parser() -> argparse.ArgumentParser:
         version=f"agent-practice-sprawl {package_version()}",
     )
     sub = parser.add_subparsers(dest="command", required=True, parser_class=_Parser)
-    init = sub.add_parser(
-        "init", parents=[common], help="write agent-practice-sprawl.toml and a baseline"
-    )
+
+    def cmd(name: str, help_text: str) -> argparse.ArgumentParser:
+        return sub.add_parser(name, parents=[common], help=help_text)
+
+    init = cmd("init", "write agent-practice-sprawl.toml and a baseline")
     init.add_argument(
         "--paths",
         nargs="+",
@@ -183,7 +186,7 @@ def _build_parser() -> argparse.ArgumentParser:
         metavar="GLOB",
         help="measure only these folders, such as 'plugins/x/**' (default: all)",
     )
-    check = sub.add_parser("check", parents=[common], help="compare with the baseline")
+    check = cmd("check", "compare with the baseline")
     check.add_argument("--format", choices=("text", "json"), default="text")
     check.add_argument("--no-update", action="store_true")
     check.add_argument("--full", action="store_true", help="also run full sources")
@@ -192,52 +195,39 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="exit 1 when a fast source is unavailable or timed out, in any mode",
     )
+    check.add_argument("--all-warnings", action="store_true", help="show every WARN")
     check.add_argument(
-        "--verbose", action="store_true", help="also print each source's runtime"
+        "--verbose", action="store_true", help="show every WARN and source runtimes"
     )
-    sub.add_parser("update", parents=[common], help="tighten the baseline only")
-    acc = sub.add_parser("accept", parents=[common], help="accept measured regressions")
+    cmd("update", "tighten the baseline only")
+    acc = cmd("accept", "accept measured regressions")
     acc.add_argument("section")
     acc.add_argument(
         "identities", nargs="*", metavar="identity", help="omit for every new exception"
     )
     acc.add_argument("--reason", required=True)
-    lint = sub.add_parser(
-        "plan-lint", parents=[common], help="lint changed plans for a budget"
-    )
+    lint = cmd("plan-lint", "lint changed plans for a budget")
     lint.add_argument(
         "--all", action="store_true", help="lint every plan, not only changed ones"
     )
-    sub.add_parser(
-        "adr-lint", parents=[common], help="lint decision records in docs/adr"
-    )
-    sub.add_parser(
-        "warm", parents=[common], help="download the tree-sitter grammars once"
-    )
-    perf = sub.add_parser(
-        "perf", parents=[common], help="run the [[perf]] budgets and ratchet them"
-    )
+    cmd("adr-lint", "lint decision records in docs/adr")
+    cmd("warm", "download the tree-sitter grammars once")
+    perf = cmd("perf", "run the [[perf]] budgets and ratchet them")
     perf.add_argument("--name", help="run only this budget")
     perf.add_argument("--no-update", action="store_true")
-    exc = sub.add_parser(
-        "exceptions", parents=[common], help="list or propose [[exception]] entries"
-    )
+    exc = cmd("exceptions", "list or propose [[exception]] entries")
     exc.add_argument(
         "--propose", action="store_true", help="print one for each new crossing import"
     )
     exc.add_argument("--reason", default=UNREVIEWED, help="the reason to print")
-    split = sub.add_parser("split-check", parents=[common], help="verify module splits")
+    split = cmd("split-check", "verify module splits")
     add_guardrail_arguments(sub, check, acc, exc, split)
-    meas = sub.add_parser("measure", parents=[common], help="print a measurement")
+    meas = cmd("measure", "print a measurement")
     meas.add_argument("--json", action="store_true", help="the only format")
     portfolio.add_arguments(sub.add_parser("portfolio", help=portfolio.HELP))
     search.add_arguments(sub.add_parser("library-search", help=search.HELP))
-    sh_scan_arguments(sub.add_parser("sh-scan", parents=[common], help=SH_SCAN_HELP))
-    docs = sub.add_parser(
-        "doc-sprawl",
-        parents=[common],
-        help="preview Markdown inventory and cleanup candidates",
-    )
+    sh_scan_arguments(cmd("sh-scan", SH_SCAN_HELP))
+    docs = cmd("doc-sprawl", "preview Markdown inventory and cleanup candidates")
     docs.add_argument(
         "--agent-practice-docs",
         action="store_true",
@@ -379,6 +369,20 @@ def _approval_context(root: Path) -> dict[str, str]:
     return parse_approval_grants(approval_context_for(root))
 
 
+def _emit_check(
+    args: argparse.Namespace, findings: list[Finding], m: Measurement, mode: Mode
+) -> None:
+    if args.format == "json":
+        sys.stdout.write(render_json(findings, m) + "\n")
+        return
+    all_warns = bool(args.all_warnings or args.verbose)
+    sys.stdout.write(
+        render_text(findings, mode, info_notes(m), all_warnings=all_warns) + "\n"
+    )
+    if args.verbose:
+        sys.stdout.write(render_runtimes(m) + "\n")
+
+
 def _check(args: argparse.Namespace) -> int:
     root = _root(args)
     grants = _approval_context(root)
@@ -397,19 +401,18 @@ def _check(args: argparse.Namespace) -> int:
     judged = [*compare(m, prepared, cfg), *seeded, *edge_findings(m)]
     judged += rules.native_rule_findings(m)
     judged.sort(key=sort_key)
-    guard = guardrail_findings(
-        GuardrailContext(
-            root,
-            cfg,
-            loaded,
-            prepared,
-            datetime.date.today(),
-            m,
-            grants,
-            args.approve_weakening,
-            args.expiring_within,
-        )
+    ctx = GuardrailContext(
+        root,
+        cfg,
+        loaded,
+        prepared,
+        datetime.date.today(),
+        m,
+        grants,
+        args.approve_weakening,
+        args.expiring_within,
     )
+    guard = guardrail_findings(ctx)
     changes = [
         *config_changes(root),
         *guard.findings,
@@ -422,12 +425,7 @@ def _check(args: argparse.Namespace) -> int:
     if not args.no_update:
         _save_improved(root, loaded, prepared, m, normalized=normalized)
     effective_mode = "enforce" if guard.force_enforce else cfg.mode
-    if args.format == "json":
-        sys.stdout.write(render_json(findings, m) + "\n")
-    else:
-        sys.stdout.write(render_text(findings, effective_mode, info_notes(m)) + "\n")
-        if args.verbose:
-            sys.stdout.write(render_runtimes(m) + "\n")
+    _emit_check(args, findings, m, effective_mode)
     blocking = effective_mode == "enforce" and any(
         f.severity == "fail" for f in findings
     )
@@ -694,6 +692,18 @@ _COMMANDS: Final = {
 }
 
 
+_CLI_ERRORS: Final = (
+    CliError,
+    PerfError,
+    ConfigError,
+    AcceptError,
+    BaselineError,
+    GuardrailError,
+    subprocess.CalledProcessError,
+    OSError,
+)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run a command. Exit codes: 0 pass, 1 enforced regression, 2 error.
 
@@ -710,16 +720,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return EXIT_ERROR
     try:
         return (_COMMANDS.get(args.command) or args.run)(args)
-    except (
-        CliError,
-        PerfError,
-        ConfigError,
-        AcceptError,
-        BaselineError,
-        GuardrailError,
-        subprocess.CalledProcessError,
-        OSError,
-    ) as error:
+    except _CLI_ERRORS as error:
         sys.stderr.write(
             f"agent-practice-sprawl: error: {' '.join(str(error).split())}\n"
         )

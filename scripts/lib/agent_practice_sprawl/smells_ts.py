@@ -53,7 +53,9 @@ PINS: Final = {
     )
 }
 """Package name to exact version, read from ``ESLINT_DEFAULT`` so the pins live once."""
-TOOL_TIMEOUT: Final = 60.0
+# 180 s leaves room for a cold npx install of the pinned ESLint packages on Windows;
+# run_sources still caps this call with its per-source tool_deadline during check.
+TOOL_TIMEOUT: Final = 180.0
 ESLINT = "eslint"
 TEMPLATE: Final = TOOL_ROOT / "rules" / "smells" / "eslint.config.template.mjs"
 PLACEHOLDER: Final = "__RULES__"

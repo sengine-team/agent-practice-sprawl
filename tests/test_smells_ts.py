@@ -331,6 +331,7 @@ def test_listed_file_that_does_not_exist_fails(
 
 
 @pytest.mark.slow
+@pytest.mark.timeout(240)
 @pytest.mark.skipif(shutil.which("npx") is None, reason="npx is not on PATH")
 def test_no_node_modules_still_runs(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
