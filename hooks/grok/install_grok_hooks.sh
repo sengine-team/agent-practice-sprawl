@@ -14,6 +14,7 @@ plugin_root="$(cd "$here/../.." && pwd)"
 hooks_dir="${GROK_HOME:-$HOME/.grok}/hooks"
 uninstall=0
 name="agent-practice-sprawl-gate.json"
+legacy_name="sprawl-gate.json"
 
 while [[ $# -gt 0 ]]; do
 	case "$1" in
@@ -42,13 +43,14 @@ done
 
 template="$here/agent-practice-sprawl-gate.json"
 target="$hooks_dir/$name"
+legacy_target="$hooks_dir/$legacy_name"
 [[ -f "$template" ]] || {
 	echo "missing $template" >&2
 	exit 1
 }
 
 if [[ "$uninstall" -eq 1 ]]; then
-	rm -f "$target"
+	rm -f -- "$target" "$legacy_target"
 	echo "uninstalled $target"
 	exit 0
 fi
@@ -71,3 +73,7 @@ if command -v cygpath >/dev/null 2>&1; then
 	plugin_root="$(cygpath -m "$plugin_root")"
 fi
 python3 -I "$renderer" "$plugin_root" "$template" "$target"
+if [[ -e "$legacy_target" || -L "$legacy_target" ]]; then
+	rm -f -- "$legacy_target"
+	echo "removed legacy $legacy_target"
+fi

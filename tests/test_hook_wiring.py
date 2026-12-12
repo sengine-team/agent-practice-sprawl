@@ -443,3 +443,32 @@ def test_grok_gate_template_and_installer_render_the_same_hook(
     rendered = render_language_hook("agent-practice-sprawl", PLUGIN)
     assert json.loads(rendered) == json.loads(installed.read_text("utf-8"))
     assert PLUGIN.as_posix() in wiring.command
+
+
+def test_grok_installer_removes_legacy_sprawl_gate_hook(
+    tmp_path: Path, host_env: dict[str, str]
+) -> None:
+    """Installing the current Grok hook removes any stale legacy sprawl-gate.json."""
+    hooks = tmp_path / "hooks"
+    hooks.mkdir()
+    legacy = hooks / "sprawl-gate.json"
+    legacy.write_text('{"hooks": {}}\n', encoding="utf-8")
+    sibling = hooks / "peon-bridge.json"
+    sibling.write_text('{"hooks": {}}\n', encoding="utf-8")
+    done = subprocess.run(
+        [
+            _bash(),
+            str(PLUGIN / "hooks" / "grok" / "install_grok_hooks.sh"),
+            "--hooks-dir",
+            str(hooks),
+        ],
+        env=dict(host_env),
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=60,
+    )
+    assert done.returncode == 0, done.stderr
+    assert (hooks / "agent-practice-sprawl-gate.json").is_file()
+    assert not legacy.exists()
+    assert sibling.is_file()
