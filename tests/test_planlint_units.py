@@ -34,7 +34,7 @@ def test_units_table(tmp_path: Path, extra_columns: str, extra_cells: str) -> No
         f"unit u1 has 5 cells, expected {width}"
     ]
     (problem,) = lint_plan(plan.replace("| check", "| check | other"), tmp_path)
-    assert problem.endswith("with optional trailing columns mode | irreversibility")
+    assert problem.endswith("| irreversibility | config_writes once each")
 
 
 def test_progress_section_needs_execplan_siblings(tmp_path: Path) -> None:

@@ -369,10 +369,14 @@ links an existing report or says `not needed: <reason>`, no `[NEEDS CLARIFICATIO
 valid table whenever it has a `## Units` section, and `Surprises`, `Decision log` and `Outcomes`
 sections whenever it has `## Progress`. The lint code is in `scripts/lib/agent_practice_sprawl/planlint.py`.
 
-A Units table starts with `id | title | modules | depends_on | skeleton | check`. The eight-column
-agent-ops format adds `mode | irreversibility` at the end. Every row must match the header's width.
-The same checks apply to both formats. List a skeleton row when the table contains several units
-and use module names from `agent-practice-sprawl.toml`.
+A Units table starts with `id | title | modules | depends_on | skeleton | check`. The agent-ops
+format may add any of `tier | mode | irreversibility | config_writes` after those, in any order and
+each at most once, as agent-ops `plan_source` accepts them. Every row must match the header's width.
+The same checks apply to every format. List a skeleton row when the table contains several units
+and use module names from `agent-practice-sprawl.toml`. A `config_writes` cell lists the exact
+repo-relative paths of protected configuration the unit may change, separated by commas, or `-`
+for none. `plan-lint` does not check those paths; `agent-ops units init` rejects globs, `..`,
+`.` or `.git` parts and repeats.
 
 Count only modules or packages the plan creates in code. Regrouping existing files into new
 `[[module]]` entries in `agent-practice-sprawl.toml`, such as splitting an oversized module, is

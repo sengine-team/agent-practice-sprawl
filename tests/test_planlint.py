@@ -683,3 +683,16 @@ def test_approval_lines_are_read_under_the_shared_deadline(
     assert main(["plan-lint", "--root", str(root)]) == 1
     assert budgets
     assert all(b is not None and b <= planlint.GIT_SECONDS for b in budgets)
+
+
+def test_units_table_takes_agent_ops_columns_in_any_order(tmp_path: Path) -> None:
+    head = "| id | title | modules | depends_on | skeleton | check | config_writes | tier |"
+    plan = good(
+        f"## Units\n\n{head}\n|{'---|' * 8}\n| u1 | a | b | | yes | t | `j` | T1 |\n"
+    )
+    assert lint_plan(plan, tmp_path) == []
+    for extra in ("other", "tier"):
+        (problem,) = lint_plan(plan.replace("| tier", f"| tier | {extra}"), tmp_path)
+        assert problem.endswith(
+            "then any of tier | mode | irreversibility | config_writes once each"
+        )
