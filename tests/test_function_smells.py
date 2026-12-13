@@ -1,9 +1,16 @@
 from __future__ import annotations
 
+import shutil
 from pathlib import Path
 
+import pytest
 from agent_practice_sprawl.config import parse_config
-from agent_practice_sprawl.functions import FunctionMetric, parse_lizard_csv
+from agent_practice_sprawl.functions import (
+    LIZARD_ENV,
+    FunctionMetric,
+    parse_lizard_csv,
+    run_lizard,
+)
 from agent_practice_sprawl.smells import Smell, load_catalogue
 from agent_practice_sprawl.smells_common import function_smells
 
@@ -85,29 +92,55 @@ def test_self_counts_as_a_parameter() -> None:
     assert result["smell-too-many-parameters"] == {"a.py::m": 1}
 
 
-def test_bash_functions_fire_no_smell_whose_languages_exclude_bash() -> None:
+def test_bash_functions_fire_function_smells() -> None:
     funcs = [
-        fn("read_approval", path="jellyfin-auto-upgrade.sh", ccn=60, params=6),
-        fn("deep", path="jellyfin-auto-upgrade.sh", nesting=9, line=20),
-        fn("deep", path="b.py", nesting=9),
+        fn("read_approval", path="jellyfin-auto-upgrade.sh", ccn=30, params=6),
+        fn("deep", path="jellyfin-auto-upgrade.sh", ccn=21, nesting=9, line=40),
+        fn("flat", path="lib.bash", ccn=10, nesting=5),
     ]
     result = function_smells(funcs, catalogue())
-    assert result["smell-too-many-parameters"] == {}
-    assert result["smell-deep-nesting"] == {"b.py::deep": 1}
-    assert result["smell-file-complexity"] == {}
+    assert result["smell-too-many-parameters"] == {
+        "jellyfin-auto-upgrade.sh::read_approval": 1
+    }
+    assert result["smell-deep-nesting"] == {"jellyfin-auto-upgrade.sh::deep": 1}
+    assert result["smell-file-complexity"] == {"jellyfin-auto-upgrade.sh::<module>": 1}
 
 
-def test_lizard_bash_rows_fire_no_smell() -> None:
-    rows = (
-        '20,30,100,6,25,"read_approval@3-27@up.sh","up.sh","read_approval",'
-        '"read_approval( a )",3,27,7\n'
-        '20,30,100,1,25,"apply@30-55@up.sh","up.sh","apply","apply( )",30,55,1\n'
-    )
-    funcs = parse_lizard_csv(rows)
-    assert [m.path for m in funcs] == ["up.sh", "up.sh"]
+def test_suffix_outside_catalogue_languages_fires_no_smell() -> None:
+    funcs = [fn("f", path="a.go", ccn=60, params=9, nesting=9)]
     result = function_smells(funcs, catalogue())
     assert result == {
         "smell-too-many-parameters": {},
         "smell-deep-nesting": {},
         "smell-file-complexity": {},
     }
+
+
+FIXTURE = Path(__file__).resolve().parent / "fixtures" / "lizard"
+LOW_LIMITS = (
+    "[smells.deep-nesting]\nthreshold = 1\n[smells.file-complexity]\nthreshold = 7\n"
+)
+
+
+def assert_bash_fixture_smells(funcs: list[FunctionMetric]) -> None:
+    assert [(m.name, m.ccn, m.params, m.nesting) for m in funcs] == [
+        ("read_approval", 5, 0, 2),
+        ("apply", 3, 0, 1),
+    ]
+    result = function_smells(funcs, catalogue(LOW_LIMITS))
+    assert result["smell-too-many-parameters"] == {}
+    assert result["smell-deep-nesting"] == {"upgrade.sh::read_approval": 1}
+    assert result["smell-file-complexity"] == {"upgrade.sh::<module>": 1}
+
+
+def test_recorded_lizard_rows_of_bash_fixture_fire() -> None:
+    rows = (FIXTURE / "upgrade.csv").read_text(encoding="utf-8")
+    assert_bash_fixture_smells(parse_lizard_csv(rows))
+
+
+@pytest.mark.skipif(shutil.which("uvx") is None, reason="uvx is not on PATH")
+def test_lizard_measures_bash_fixture(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv(LIZARD_ENV, raising=False)
+    funcs = run_lizard(FIXTURE, ["upgrade.sh"])
+    assert isinstance(funcs, list)
+    assert_bash_fixture_smells(funcs)

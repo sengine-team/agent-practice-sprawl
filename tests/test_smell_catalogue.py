@@ -9,6 +9,7 @@ import pytest
 from agent_practice_sprawl.config import ConfigError, parse_config
 from agent_practice_sprawl.smells import FULL_SUFFIX, load_catalogue, rule_index
 from agent_practice_sprawl.smells_combine import PRODUCER_OF_TOOL
+from agent_practice_sprawl.smells_common import LANGUAGE_SUFFIXES
 
 RULES = Path(__file__).resolve().parent.parent / "rules" / "smells"
 CATALOGUE = RULES / "catalogue.toml"
@@ -188,12 +189,14 @@ def test_ruff_does_not_measure_returns_or_booleans() -> None:
         assert {src.tool for src in catalogue[smell_id].sources} == {"ast-grep"}
 
 
-def test_lizard_smells_exclude_bash() -> None:
+def test_lizard_smells_cover_every_catalogue_language() -> None:
     catalogue = load_catalogue(CATALOGUE, parse_config("[growth]\n"))
     for smell_id in ("too-many-parameters", "deep-nesting", "file-complexity"):
-        for src in catalogue[smell_id].sources:
+        smell = catalogue[smell_id]
+        assert set(smell.languages) == set(LANGUAGE_SUFFIXES)
+        for src in smell.sources:
             if src.tool == "lizard":
-                assert "bash" not in src.languages
+                assert set(src.languages) == set(LANGUAGE_SUFFIXES)
 
 
 def test_two_smells_claiming_one_rule_is_config_error() -> None:

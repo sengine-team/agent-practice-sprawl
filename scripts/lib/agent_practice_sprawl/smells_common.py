@@ -142,9 +142,10 @@ def function_smells(
     A smell that is ``off`` gets no section. A function with no nesting value
     never fires deep-nesting. ``self``, ``cls`` and ``this`` count as
     parameters, as lizard counts them. A smell counts only files whose suffix
-    belongs to one of its catalogue languages, so a Bash function lizard
-    measured never fires a smell that lists no ``bash``. Exempt files are the
-    caller's to drop.
+    belongs to one of its catalogue languages; all three list every catalogue
+    language, Bash included, so a file in a language lizard reads but the
+    catalogue does not, such as Go, fires none. Exempt files are the caller's
+    to drop.
     """
     active = _active_limits(cat)
     sections: dict[str, dict[str, int]] = {
