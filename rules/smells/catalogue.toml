@@ -278,7 +278,7 @@ title = "Too many parameters"
 source = "Qlty function parameters"
 tool = "lizard"
 rule = "parameter_count"
-languages = ["python", "typescript", "javascript", "rust", "cpp"]
+languages = ["python", "typescript", "javascript", "rust", "cpp", "bash"]
 threshold = 5
 severity = "warn"
 suggested = "fail"
@@ -287,7 +287,7 @@ fix = "Group related parameters into one object, or split the function."
 [[smell.sources]]
 tool = "lizard"
 rules = ["parameter_count"]
-languages = ["python", "typescript", "javascript", "rust", "cpp"]
+languages = ["python", "typescript", "javascript", "rust", "cpp", "bash"]
 
 [[smell]]
 id = "too-many-returns"
@@ -314,7 +314,7 @@ title = "Deeply nested control flow"
 source = "Qlty nested control flow"
 tool = "lizard"
 rule = "nesting_depth"
-languages = ["python", "typescript", "javascript", "rust", "cpp"]
+languages = ["python", "typescript", "javascript", "rust", "cpp", "bash"]
 threshold = 5
 severity = "warn"
 suggested = "fail"
@@ -323,7 +323,7 @@ fix = "Use early returns or extract the inner block into a function."
 [[smell.sources]]
 tool = "lizard"
 rules = ["nesting_depth"]
-languages = ["python", "typescript", "javascript", "rust", "cpp"]
+languages = ["python", "typescript", "javascript", "rust", "cpp", "bash"]
 
 [[smell]]
 id = "complex-boolean"
@@ -373,7 +373,7 @@ title = "High file complexity"
 source = "Qlty file complexity"
 tool = "lizard"
 rule = "file-ccn-sum"
-languages = ["python", "typescript", "javascript", "rust", "cpp"]
+languages = ["python", "typescript", "javascript", "rust", "cpp", "bash"]
 threshold = 50
 severity = "warn"
 suggested = "fail"
@@ -382,7 +382,7 @@ fix = "Split the file by responsibility."
 [[smell.sources]]
 tool = "lizard"
 rules = ["file-ccn-sum"]
-languages = ["python", "typescript", "javascript", "rust", "cpp"]
+languages = ["python", "typescript", "javascript", "rust", "cpp", "bash"]
 
 [[smell]]
 id = "perf"
