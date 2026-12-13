@@ -21,6 +21,17 @@ BATCH: Final = 400
 
 Counts = dict[str, dict[str, int]]
 
+LANGUAGE_SUFFIXES: Final[Mapping[str, frozenset[str]]] = {
+    "python": frozenset({".py", ".pyi"}),
+    "typescript": frozenset({".ts", ".tsx", ".mts", ".cts"}),
+    "javascript": frozenset({".js", ".jsx", ".mjs", ".cjs"}),
+    "rust": frozenset({".rs"}),
+    "cpp": frozenset({".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx"}),
+    "bash": frozenset({".sh", ".bash"}),
+}
+"""File suffixes of each catalogue language, for sources such as lizard that
+read more languages than a smell's catalogue entry lists."""
+
 
 def is_int(value: object) -> TypeGuard[int]:
     return isinstance(value, int) and not isinstance(value, bool)
@@ -98,6 +109,26 @@ NESTING: Final = "deep-nesting"
 FILE_COMPLEXITY: Final = "file-complexity"
 
 
+def _in_languages(path: str, smell: Smell) -> bool:
+    """Whether ``path``'s suffix belongs to one of the smell's catalogue languages."""
+    suffix = PurePosixPath(path).suffix.lower()
+    return any(suffix in LANGUAGE_SUFFIXES.get(name, ()) for name in smell.languages)
+
+
+def _active_limits(cat: Mapping[str, Smell]) -> dict[str, tuple[int, Smell]]:
+    """Map each enabled lizard smell id with a threshold to that threshold."""
+    active: dict[str, tuple[int, Smell]] = {}
+    for smell_id in (PARAMETERS, NESTING, FILE_COMPLEXITY):
+        smell = cat.get(smell_id)
+        if (
+            smell is not None
+            and smell.severity != "off"
+            and smell.threshold is not None
+        ):
+            active[smell_id] = (smell.threshold, smell)
+    return active
+
+
 def function_smells(
     funcs: Sequence[FunctionMetric], cat: Mapping[str, Smell]
 ) -> dict[str, dict[str, int]]:
@@ -110,30 +141,28 @@ def function_smells(
     ``<path>::<module>``. Values must be greater than the threshold to fire.
     A smell that is ``off`` gets no section. A function with no nesting value
     never fires deep-nesting. ``self``, ``cls`` and ``this`` count as
-    parameters, as lizard counts them. Exempt files are the caller's to drop.
+    parameters, as lizard counts them. A smell counts only files whose suffix
+    belongs to one of its catalogue languages, so a Bash function lizard
+    measured never fires a smell that lists no ``bash``. Exempt files are the
+    caller's to drop.
     """
-    sections: dict[str, dict[str, int]] = {}
-    for smell_id in (PARAMETERS, NESTING, FILE_COMPLEXITY):
-        smell = cat.get(smell_id)
-        if (
-            smell is not None
-            and smell.severity != "off"
-            and smell.threshold is not None
-        ):
-            sections[SECTION_PREFIX + smell_id] = {}
-    limits = {name: cat[name[len(SECTION_PREFIX) :]].threshold for name in sections}
+    active = _active_limits(cat)
+    sections: dict[str, dict[str, int]] = {
+        SECTION_PREFIX + smell_id: {} for smell_id in active
+    }
     totals: dict[str, int] = defaultdict(int)
     for identity, m in function_ids(funcs):
         totals[m.path] += m.ccn
         for smell_id, value in ((PARAMETERS, m.params), (NESTING, m.nesting)):
-            name = SECTION_PREFIX + smell_id
-            limit = limits.get(name)
-            if limit is not None and value is not None and value > limit:
-                sections[name][identity] = 1
-    name = SECTION_PREFIX + FILE_COMPLEXITY
-    limit = limits.get(name)
-    if limit is not None:
+            if smell_id not in active or value is None:
+                continue
+            limit, smell = active[smell_id]
+            if value > limit and _in_languages(m.path, smell):
+                sections[SECTION_PREFIX + smell_id][identity] = 1
+    if FILE_COMPLEXITY in active:
+        limit, smell = active[FILE_COMPLEXITY]
+        section = sections[SECTION_PREFIX + FILE_COMPLEXITY]
         for path, total in totals.items():
-            if total > limit:
-                sections[name][f"{path}::{MODULE_SCOPE}"] = 1
+            if total > limit and _in_languages(path, smell):
+                section[f"{path}::{MODULE_SCOPE}"] = 1
     return sections
