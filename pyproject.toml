@@ -49,6 +49,7 @@ packages = ["scripts/lib/agent_practice_sprawl"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+tmp_path_retention_policy = "none"
 # 120 s leaves room for cold uv or eslint starts in the real-tool tests.
 timeout = 120
 
