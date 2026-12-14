@@ -102,6 +102,12 @@
       "agent_practice_sprawl.library_search -> agent_practice_sprawl.reuse : scripts/lib/agent_practice_sprawl/reuse/spdx.py": {
         "value": 1
       },
+      "agent_practice_sprawl.plans -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/lines.py": {
+        "accepted": "2026-12-14",
+        "expires": "2027-03-14",
+        "reason": "Plan lint measures module lines for the Module budgets table with the shared line counter",
+        "value": 1
+      },
       "agent_practice_sprawl.rulegen -> agent_practice_sprawl.edgecheck : scripts/lib/agent_practice_sprawl/edgecheck/cargo.py": {
         "value": 1
       },

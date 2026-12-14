@@ -399,7 +399,7 @@ def _check(args: argparse.Namespace) -> int:
     prepared, seeded, normalized = _prepared(app, loaded, m, cfg, state_root=state)
     diff_base = branch_base(app, cfg)
     plan_base = diff_base if state == app else branch_base(state, cfg)
-    plans, plan_note = plan_findings(state, cfg, plan_base, grants)
+    plans, plan_note = plan_findings(state, cfg, plan_base, grants, app)
     if plan_note is not None:
         m.extra[PLAN_NOTE_KEY] = plan_note
     diff_sha = None if diff_base.found is None else diff_base.found[1]
@@ -504,7 +504,7 @@ def _plan_lint(args: argparse.Namespace) -> int:
     app, state = target.app_root, target.state_root
     grants, cfg = _approval_context(app, state), _load(state)
     base = None if args.all else branch_base(state, cfg)
-    findings, note = plan_findings(state, cfg, base, grants)
+    findings, note = plan_findings(state, cfg, base, grants, app)
     if note is not None:
         sys.stderr.write(note + "\n")
     for finding in findings:

@@ -160,6 +160,16 @@ capabilities = []
 consumers = []
 
 [[module]]
+name = "tests.plans.modules"
+paths = []
+tests = ["tests/test_planlint_modules.py"]
+budget_lines = 186
+reason = "Added on 2026-12-14 for the Module budgets and test impact checks (b-20261214-2251-5f62). Set from 161 lines plus 15%, rounded up."
+owns = "Tests the plan Module budgets table and the units' cross-module test and full test module checks."
+capabilities = []
+consumers = []
+
+[[module]]
 name = "tests.adrs"
 paths = []
 tests = ["tests/test_adrlint.py"]
@@ -609,13 +619,15 @@ consumers = ["agent-practice-sprawl", "agent_practice_sprawl.hook", "agent_pract
 name = "agent_practice_sprawl.plans"
 paths = [
     "scripts/lib/agent_practice_sprawl/planbudget.py",
+    "scripts/lib/agent_practice_sprawl/planimpact.py",
     "scripts/lib/agent_practice_sprawl/planlint.py",
     "scripts/lib/agent_practice_sprawl/planmarkdown.py",
+    "scripts/lib/agent_practice_sprawl/planmodules.py",
     "scripts/lib/agent_practice_sprawl/planrules.py",
     "scripts/lib/agent_practice_sprawl/planunits.py",
 ]
-budget_lines = 551
-reason = "Split from the command module on 2026-12-02 along its import clusters. Budget is current size plus 15%, capped at 2000."
+budget_lines = 1087
+reason = "Raised on 2026-12-14 from 551 for the Module budgets table and the units' test impact checks (b-20261214-2251-5f62). Budget is current size plus 15%, capped at 2000."
 owns = "Lints changed plans for a scope budget, a module table and an owner line."
 capabilities = []
 consumers = ["agent-practice-sprawl", "agent_practice_sprawl.budget_guard"]

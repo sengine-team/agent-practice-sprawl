@@ -9,6 +9,7 @@ from agent_practice_sprawl.files import listed_files, matches
 from agent_practice_sprawl.findings import Finding
 from agent_practice_sprawl.gitcalls import GIT_TIMEOUT, Deadline, merge_base, run_git
 from agent_practice_sprawl.planbudget import APPROVAL_LINE
+from agent_practice_sprawl.planimpact import RepoView
 from agent_practice_sprawl.planmarkdown import unfenced
 from agent_practice_sprawl.planrules import lint_plan
 
@@ -120,6 +121,7 @@ def _plan_findings_for(
     path: str,
     base_text: Callable[[str], str],
     overseer: str | None,
+    view: RepoView,
 ) -> list[Finding]:
     """The plan's problems, and a warning for each approval line it
     has that it did not have in its base text."""
@@ -131,7 +133,12 @@ def _plan_findings_for(
     found = [
         Finding("plan", path, p, "fail")
         for p in lint_plan(
-            text, root, plan.parent, new_modules=cfg.plan_new_modules, overseer=overseer
+            text,
+            root,
+            plan.parent,
+            new_modules=cfg.plan_new_modules,
+            overseer=overseer,
+            view=view,
         )
     ]
     added = _approval_lines(text) - _approval_lines(base_text(path))
@@ -165,6 +172,7 @@ def plan_findings(
     cfg: Config,
     base: BranchBase | None,
     grants: Mapping[str, str] | None = None,
+    app_root: Path | None = None,
 ) -> tuple[list[Finding], str | None]:
     """Findings for the changed plans, and a note saying which base was used.
 
@@ -174,7 +182,9 @@ def plan_findings(
     None lints every plan against ``HEAD`` and gives no note. With no base
     branch only plans changed since ``HEAD`` are linted. When git is slow
     none are: a ``plan`` warning and the note say so, so it never reads as
-    a pass. Raises ``OSError`` when git is not installed.
+    a pass. ``app_root``, ``root`` by default, is the checkout the plans'
+    module budgets and test impact are measured in. Raises ``OSError`` when
+    git is not installed.
     """
     if shutil.which("git") is None:
         raise OSError("git is not installed or not on PATH")
@@ -189,11 +199,12 @@ def plan_findings(
         return _text_at(root, since, path, deadline)
 
     scopes = grants or {}
+    view = RepoView(root if app_root is None else app_root, cfg)
     found = [
         f
         for path in paths
         for f in _plan_findings_for(
-            root, cfg, path, base_text, scopes.get(f"plan-budget:{path}")
+            root, cfg, path, base_text, scopes.get(f"plan-budget:{path}"), view
         )
     ]
     if note == OUT_OF_TIME_NOTE:

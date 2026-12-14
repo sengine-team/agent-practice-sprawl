@@ -378,6 +378,26 @@ repo-relative paths of protected configuration the unit may change, separated by
 for none. `plan-lint` does not check those paths; `agent-ops units init` rejects globs, `..`,
 `.` or `.git` parts and repeats.
 
+A plan with a Units table may add a `## Module budgets` table with the columns
+`module | cap | estimates | grant`, one row per module. `estimates` lists each unit's estimated
+added lines in that module as `<unit>: <lines>`, separated by commas, or `-` for none. Caps
+and estimates are plain whole numbers, without thousands separators. Every
+named unit must be in the Units table and list the module in its `modules` cell. The module's
+measured lines, its attached tests included as `check` counts them, plus the sum of the
+estimates must not exceed `cap`. A `cap` above the module's `budget_lines` in
+`agent-practice-sprawl.toml` needs the id of the brief that granted it,
+`b-YYYYMMDD-HHMM-xxxx`, in the `grant` cell. `plan-lint` checks only the id's form, not the brief.
+The table needs `agent-practice-sprawl.toml` and a Units table.
+
+`plan-lint` also checks each unit's test impact, reading Python imports with `ast`. A test file
+that imports a module the unit changes must belong to a test module the unit lists, or the
+unit's `check` cell must name the file's path as a word of its own, optionally with a
+`::<test>` suffix; a whole-suite command such as `just ci` does not count. One problem names each unit and test module with the files. A `tests.*` module a
+unit lists that is already at its `budget_lines` needs a `## Module budgets` row. The code is
+`planmodules.py` and `planimpact.py`. In sidecar mode both checks measure the app checkout,
+not the state checkout that holds the plans. They need git to list the files; when it cannot,
+a `## Module budgets` table fails and test impact is skipped.
+
 Count only modules or packages the plan creates in code. Regrouping existing files into new
 `[[module]]` entries in `agent-practice-sprawl.toml`, such as splitting an oversized module, is
 not a new module for the plan budget, because no new code or responsibility appears.
