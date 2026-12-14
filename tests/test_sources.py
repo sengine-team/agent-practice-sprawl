@@ -182,6 +182,27 @@ def test_slow_source_times_out_alone(tmp_path: Path) -> None:
     assert counts == {"quick": {"b.py::g": 2}}
 
 
+def test_graph_timeout_extends_only_graph_and_its_readers(tmp_path: Path) -> None:
+    def slow(section: str, delay: float) -> Source:
+        def run(_root: Path, _cfg: Config, _shared: SharedInputs) -> SourceResult:
+            time.sleep(delay)
+            return SourceResult(counts={section: {"item": 1}}, extra={})
+
+        return Source(section, "fast", run, (section,))
+
+    registry = [
+        slow("unrelated", 0.6),
+        replace(slow("reader", 0), requires=("graph",)),
+        slow("graph", 0.7),
+    ]
+    cfg = replace(make_cfg(), graph_timeout_seconds=17)
+    result = run_sources(
+        tmp_path, cfg, False, 0.5, registry=registry, shared=empty_shared()
+    )
+    assert result.counts == {"graph": {"item": 1}, "reader": {"item": 1}}
+    assert result.unavailable == {"unrelated": "timeout"}
+
+
 def test_full_sources_skipped_unless_full(
     git_repo: Callable[[dict[str, str]], Path],
 ) -> None:

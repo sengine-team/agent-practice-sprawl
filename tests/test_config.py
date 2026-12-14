@@ -307,6 +307,13 @@ def test_graph_python_roots_default_empty(tmp_path: Path) -> None:
     assert load_config(tmp_path).python_roots == ()
 
 
+@pytest.mark.parametrize("value", ["true", "'30'", "1.5", "0", "-1", "2147484"])
+def test_graph_timeout_rejects_invalid_seconds(tmp_path: Path, value: str) -> None:
+    write(tmp_path, f"[graph]\ntimeout_seconds = {value}\n")
+    with pytest.raises(ConfigError, match=r"\[graph\]: timeout_seconds"):
+        load_config(tmp_path)
+
+
 def test_graph_unknown_key_rejected(tmp_path: Path) -> None:
     write(tmp_path, '[growth]\n[graph]\nroots = ["lib"]\n')
     with pytest.raises(ConfigError, match=r"\[graph\]: unknown key roots"):

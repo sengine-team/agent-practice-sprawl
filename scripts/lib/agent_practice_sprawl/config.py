@@ -48,7 +48,9 @@ LANGUAGE_ALIASES: Final = {
 PLANS_KEYS: Final[frozenset[str]] = frozenset({"globs", "new_modules"})
 DEFAULT_PLAN_GLOBS: Final[tuple[str, ...]] = ("docs/**/plans/*.md",)
 DEFAULT_PLAN_NEW_MODULES: Final = 6
-GRAPH_KEYS: Final[frozenset[str]] = frozenset({"python_roots", "loose"})
+GRAPH_KEYS: Final = frozenset({"python_roots", "loose", "timeout_seconds"})
+# subprocess can convert seconds to signed 32-bit milliseconds for poll().
+MAX_GRAPH_TIMEOUT_SECONDS: Final = (2**31 - 1) // 1000
 ARCHITECTURE_KEYS: Final[frozenset[str]] = frozenset({"seams", "literal_allowlist", "public_packages"})  # fmt: skip
 # The categories rules/capabilities.toml maps imports onto.
 CAPABILITIES: Final[tuple[str, ...]] = (
@@ -234,6 +236,7 @@ class Config:
     layers: tuple[str, ...] = ()
     guardrails: Guardrails = field(default_factory=Guardrails)
     hard_limits: HardLimits = field(default_factory=HardLimits)
+    graph_timeout_seconds: int | None = None
 
 
 Table = dict[str, object]
@@ -500,10 +503,16 @@ def _check_keys(table: Table, allowed: set[str] | frozenset[str], where: str) ->
         raise ConfigError(f"{where}: unknown key {', '.join(unknown)}")
 
 
-def _graph(raw: object) -> Table:
+def _graph(raw: object) -> tuple[Table, int | None]:
     table = _table(raw, "[graph]")
     _check_keys(table, GRAPH_KEYS, "[graph]")
-    return table
+    if "timeout_seconds" not in table:
+        return table, None
+    timeout = _bound_int(table, "timeout_seconds", "[graph]", 0, low=1)
+    limit = MAX_GRAPH_TIMEOUT_SECONDS
+    if timeout > limit:
+        raise ConfigError(f"[graph]: timeout_seconds must be at most {limit}")
+    return table, timeout
 
 
 def _plans(raw: object) -> tuple[tuple[str, ...], int]:
@@ -646,7 +655,7 @@ def parse_config(text: str) -> Config:
     if unknown := sorted(set(data) - TOP_LEVEL_TABLES - REUSE_TABLES):
         raise ConfigError(f"agent-practice-sprawl.toml: unknown table {', '.join(unknown)}")  # fmt: skip
     growth = _table(data.get("growth", {}), "[growth]")
-    graph = _graph(data.get("graph", {}))
+    graph, graph_timeout = _graph(data.get("graph", {}))
     layers = _layers(data.get("layers", {}))
     plan_globs, plan_new_modules = _plans(data.get("plans", {}))
     return Config(
@@ -667,4 +676,5 @@ def parse_config(text: str) -> Config:
         reuse=parse_settings(data, ConfigError), perf=parse_perf(data.get("perf", [])),
         exceptions=_exceptions(data.get("exception", [])), layers=layers,
         guardrails=_guardrails(data.get("guardrails", {})), hard_limits=_hard_limits(data.get("hard_limits", {})),
+        graph_timeout_seconds=graph_timeout,
     )  # fmt: skip

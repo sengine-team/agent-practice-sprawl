@@ -24,6 +24,7 @@ there, because it would replace your limits.
 - [Choose files and modules](#init-can-measure-part-of-a-monorepo)
 - [Define module charters](#module-charters-say-what-each-module-is-for)
 - [Set import rules](#a-charter-can-say-what-a-module-may-import) and [record dated edge exceptions](#a-crossing-import-can-be-a-dated-exception)
+- [Give the import graph more time](#the-graph-table-sets-the-import-tool-timeout)
 - [Set budgets](#module-budgets-and-ceilings), [enforce anti-auto-growth guardrails and hard ceilings](#anti-auto-growth-guardrails-and-hard-ceilings), [set the plan limits](#plans-which-files-are-plans-and-how-many-new-modules-they-may-add), [choose the comparison branch](#choose-the-comparison-branch), and [run performance checks](#performance-budgets)
 - [Maintain the baseline](#the-baseline-only-drops-unless-someone-accepts-a-regression) and [follow moved files](#moved-files-keep-their-findings)
 
@@ -36,6 +37,22 @@ license and reuse settings.
 - **Status:** active
 - **Read when:** setting Agent Practice Sprawl limits, editing module charters, reviewing exceptions, or maintaining a baseline.
 - **Search terms:** agent-practice-sprawl.toml, source globs, monorepo, module budgets, charter, import rules, generated rules, baseline, expiring_within_days, radar
+
+## The `[graph]` table sets the import tool timeout
+
+Set `timeout_seconds` in `agent-practice-sprawl.toml` when grimp or dependency-cruiser needs
+more time to read imports.
+
+```toml
+[graph]
+timeout_seconds = 25
+```
+
+Each tool invocation defaults to 15 seconds. The setting takes a whole number between 1 and
+2,147,483 seconds. Sprawl gives the graph and checks that depend on it extra time equal to
+any increase above 15 seconds. All invocations within the graph source share its deadline.
+If either tool fails or times out, Sprawl marks the graph unavailable and discards partial
+edges. The Stop hook still has its own [30-second limit](agent-plugin.md#how-the-hook-checks-a-repository).
 
 ## The `[growth]` table sets the mode and the basic limits
 

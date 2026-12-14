@@ -33,7 +33,7 @@ GRIMP_DEFAULT: Final = (
     "python",
     str(GRIMP_DUMP),
 )
-GRIMP_TIMEOUT: Final = 15.0
+GRAPH_TIMEOUT: Final = 15
 GRIMP_UNPARSEABLE: Final = "grimp: unparseable output"
 GRAPH_NOTES: Final = "graph-notes"
 """Extra key. Info notes about Python packages left out of the graph: a name
@@ -55,7 +55,6 @@ DEPCRUISE_DEFAULT: Final = (
     "typescript@6",
     "depcruise",
 )
-DEPCRUISE_TIMEOUT: Final = 15.0
 DEPCRUISE_UNPARSEABLE: Final = "dependency-cruiser: unparseable output"
 TS_COMPILER_MISSING: Final = (
     "dependency-cruiser: TypeScript compiler not found (0 modules reported)"
@@ -329,7 +328,8 @@ def python_file_edges(
     args: list[str] = []
     for source_root, name in found.packages:
         args += ["--package", source_root, name]
-    result = run_tool(GRIMP_ENV, GRIMP_DEFAULT, args, root, GRIMP_TIMEOUT)
+    timeout = cfg.graph_timeout_seconds or GRAPH_TIMEOUT
+    result = run_tool(GRIMP_ENV, GRIMP_DEFAULT, args, root, timeout)
     edges = parse_output(result, parse_grimp_edges, GRIMP_UNPARSEABLE)
     if isinstance(edges, ToolResult):
         return edges
@@ -437,7 +437,7 @@ def ts_file_edges(
             DEPCRUISE_DEFAULT,
             scan(folder, tsconfig, group),
             root,
-            DEPCRUISE_TIMEOUT,
+            cfg.graph_timeout_seconds or GRAPH_TIMEOUT,
         )
         parsed = parse_output(result, parse_depcruise, DEPCRUISE_UNPARSEABLE)
         if isinstance(parsed, ToolResult):
