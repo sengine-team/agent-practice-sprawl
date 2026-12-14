@@ -6,7 +6,9 @@ import re
 from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.config import DEFAULT_PLAN_NEW_MODULES
+from agent_practice_sprawl.names import CONFIG
 from agent_practice_sprawl.planbudget import BUDGET_HEADING, MIN_WORDS, budget_problems
+from agent_practice_sprawl.planimpact import RepoView, plan_module_problems
 from agent_practice_sprawl.planmarkdown import (
     Section,
     find_section,
@@ -102,12 +104,16 @@ def lint_plan(
     *,
     new_modules: int = DEFAULT_PLAN_NEW_MODULES,
     overseer: str | None = None,
+    view: RepoView | None = None,
 ) -> list[str]:
     """Return one line per problem in a plan; an empty list means it passes.
 
     ``root`` is the repo root: library-search links and ``agent-practice-sprawl.toml`` module
     names are read from it. A link also resolves from ``plan_dir`` when given.
     ``new_modules`` is the ``[plans] new_modules`` limit on new modules or packages.
+    A ``## Units`` table also gets the module budget and test impact checks of
+    ``planimpact``, which measure ``view``: by default ``root`` read with its
+    own config, but the app checkout in sidecar mode.
     """
     sections = split_sections(text)
     budget = find_section(sections, BUDGET_HEADING)
@@ -123,4 +129,7 @@ def lint_plan(
     units = find_section(sections, "Units")
     if units is not None:
         problems += units_problems(units, module_names(root))
+    if view is None and (root / CONFIG).is_file():
+        view = RepoView(root)
+    problems += plan_module_problems(sections, view)
     return [*problems, *_progress_problems(sections)]
