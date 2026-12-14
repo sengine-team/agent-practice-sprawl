@@ -61,6 +61,7 @@ from agent_practice_sprawl.functions import function_ids, run_lizard
 from agent_practice_sprawl.graph import (
     EDGE_IMPORTERS,
     GRAPH_NOTES,
+    GRAPH_TIMEOUT,
     graph_python_files,
     module_edges,
     python_file_edges,
@@ -623,20 +624,22 @@ class _Finished:
 def _run_in_slice(
     source: Source,
     finished: Mapping[str, _Finished],
-    deadline: float,
+    deadlines: Mapping[str, float],
     args: tuple[Path, Config, SharedInputs],
 ) -> SourceResult | ToolResult:
     """Wait for the producers, then run the source with its tools capped."""
     mine = finished[source.name]
+    deadline = deadlines[source.name]
     try:
         for producer in source.requires:
             done = finished.get(producer)
-            left = max(0.0, deadline - time.monotonic())
+            cutoff = min(deadline, deadlines.get(producer, deadline))
+            left = max(0.0, cutoff - time.monotonic())
             if done is None or not done.event.wait(left) or not done.ok:
                 return failed(f"needs {producer}")
         with tool_deadline(deadline):
             result = source.run(*args)
-        mine.ok = isinstance(result, SourceResult)
+        mine.ok = isinstance(result, SourceResult) and time.monotonic() <= deadline
         return result
     finally:
         mine.ended = time.monotonic()
@@ -684,11 +687,37 @@ def _slice_timeout(outcome: str, ended: float | None, deadline: float) -> str:
     cutoff = "timeout after " in outcome or outcome.endswith(
         "no time left in the source's slice"
     )
-    if ended is None or not cutoff:
-        return outcome
-    if ended + _SLICE_EARLY < deadline:
-        return outcome
-    return "timeout"
+    if cutoff and ended is not None and ended + _SLICE_EARLY >= deadline:
+        return "timeout"
+    return outcome
+
+
+def _run_in_slices(
+    chosen: Sequence[Source],
+    deadlines: Mapping[str, float],
+    finished: Mapping[str, _Finished],
+    args: tuple[Path, Config, SharedInputs],
+) -> dict[str, concurrent.futures.Future[SourceResult | ToolResult]]:
+    pool = concurrent.futures.ThreadPoolExecutor(
+        max_workers=len(chosen), thread_name_prefix="agent-practice-sprawl-source"
+    )
+    try:
+        futures = {
+            s.name: pool.submit(_run_in_slice, s, finished, deadlines, args)
+            for s in chosen
+        }
+        timed_out: set[concurrent.futures.Future[SourceResult | ToolResult]] = set()
+        for cutoff in sorted(set(deadlines.values())):
+            group = [
+                futures[name] for name, limit in deadlines.items() if limit == cutoff
+            ]
+            left = max(0.0, cutoff - time.monotonic())
+            timed_out.update(concurrent.futures.wait(group, timeout=left).not_done)
+        return {
+            name: future for name, future in futures.items() if future not in timed_out
+        }
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
 
 
 def run_sources(
@@ -700,17 +729,11 @@ def run_sources(
     shared: SharedInputs | None = None,
     registry: Sequence[Source] | None = None,
 ) -> SourceRun:
-    """Run the selected sources in parallel and merge what they report.
+    """Run sources in parallel, giving each 80% of the budget including waits.
 
-    Returns ``(counts, extra, unavailable, runtimes, skipped)``. ``runtimes`` maps each
-    source that ran to its wall time in seconds, counted from the start of the
-    run. For a source that was given up on, it is the time until then. Each source gets
-    ``budget_s * 0.8`` seconds, counted from the start, including any wait
-    for producers. A source that overruns is recorded as ``"timeout"`` and is
-    not waited for. Its tool calls are capped at the same deadline, so its
-    thread ends soon after. A source that fails or raises is recorded with
-    its error. The smell catalogue is loaded into ``shared`` first, so a bad
-    ``[smells]`` table raises ``ConfigError`` here rather than failing a source.
+    Add any increase in the graph tool timeout to the graph and its readers.
+    Record wall time up to the deadline for timed-out sources. Load the smell
+    catalogue first so an invalid ``[smells]`` table raises ``ConfigError`` here.
     """
     chosen = selected_sources(REGISTRY if registry is None else registry, full)
     if shared is None:
@@ -727,30 +750,26 @@ def run_sources(
     skipped: dict[str, list[str]] = {}
     if not chosen:
         return SourceRun(counts, extra, unavailable, runtimes, skipped)
-    pool = concurrent.futures.ThreadPoolExecutor(
-        max_workers=len(chosen), thread_name_prefix="agent-practice-sprawl-source"
-    )
-    slice_s = budget_s * SLICE_SHARE
     started = time.monotonic()
-    deadline = started + slice_s
+    deadline = started + budget_s * SLICE_SHARE
+    graph_timeout = cfg.graph_timeout_seconds or GRAPH_TIMEOUT
+    graph_deadline = deadline + max(0, graph_timeout - GRAPH_TIMEOUT)
+    deadlines = {
+        s.name: graph_deadline
+        if s.name == "graph" or "graph" in s.requires
+        else deadline
+        for s in chosen
+    }
     finished = {s.name: _Finished() for s in chosen}
-    args = (root, cfg, shared)
-    try:
-        futures = {
-            s.name: pool.submit(_run_in_slice, s, finished, deadline, args)
-            for s in chosen
-        }
-        concurrent.futures.wait(futures.values(), timeout=slice_s)
-    finally:
-        pool.shutdown(wait=False, cancel_futures=True)
-    gave_up = time.monotonic()
+    completed = _run_in_slices(chosen, deadlines, finished, (root, cfg, shared))
     for source in chosen:
-        future = futures[source.name]
-        ended = finished[source.name].ended
-        runtimes[source.name] = (gave_up if ended is None else ended) - started
-        if not future.done():
+        future = completed.get(source.name)
+        deadline = deadlines[source.name]
+        if future is None:
+            runtimes[source.name] = deadline - started
             unavailable[source.name] = "timeout"
             continue
+        runtimes[source.name] = (finished[source.name].ended or deadline) - started
         outcome = _outcome(future)
         if isinstance(outcome, str):
             unavailable[source.name] = _slice_timeout(

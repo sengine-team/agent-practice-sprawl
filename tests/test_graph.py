@@ -9,10 +9,11 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from agent_practice_sprawl.config import Config, Hygiene, Module
+from agent_practice_sprawl import graph
+from agent_practice_sprawl.config import Config, Hygiene, Module, parse_config
 from agent_practice_sprawl.graph import (
+    GRAPH_TIMEOUT,
     GRIMP_DEFAULT,
-    GRIMP_TIMEOUT,
     FileEdge,
     Package,
     graph_python_files,
@@ -24,7 +25,7 @@ from agent_practice_sprawl.graph import (
 from agent_practice_sprawl.tools import ToolResult
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Sequence
 
 FIXTURES = Path(__file__).parent / "fixtures"
 FAKE_TOOL = f"{sys.executable} {FIXTURES / 'fake_tool.py'}"
@@ -86,6 +87,40 @@ def use_fake(
 def fixture_edges() -> list[FileEdge]:
     data = json.loads((FIXTURES / "grimp-edges.json").read_text(encoding="utf-8"))
     return sorted(FileEdge(importer=a, imported=b) for a, b in data["edges"])
+
+
+@pytest.mark.parametrize(
+    ("config", "expected"),
+    [("", 15), ("[graph]\ntimeout_seconds = 30\n", 30)],
+)
+def test_graph_timeout_reaches_both_tools(
+    git_repo: Callable[[dict[str, str]], Path],
+    monkeypatch: pytest.MonkeyPatch,
+    config: str,
+    expected: int,
+) -> None:
+    root = git_repo({**sample_files(PY_SAMPLE), **sample_files(TS_SAMPLE)})
+    failed = ToolResult(ok=False, stdout="", error="timed out")
+    calls: dict[str, float] = {}
+
+    def run(
+        env: str,
+        _default: tuple[str, ...],
+        _args: Sequence[str],
+        _root: Path,
+        timeout: float,
+    ) -> ToolResult:
+        calls[env] = timeout
+        return failed
+
+    monkeypatch.setattr(graph, "run_tool", run)
+    cfg = parse_config(config)
+    assert python_file_edges(root, cfg) == failed
+    assert ts_file_edges(root, cfg) == failed
+    assert calls == {
+        "AGENT_PRACTICE_SPRAWL_GRIMP": expected,
+        "AGENT_PRACTICE_SPRAWL_DEPCRUISE": expected,
+    }
 
 
 def test_python_fixture_gives_cross_module_edge(
@@ -704,7 +739,7 @@ def test_real_grimp_dump_skips_names_imported_from_elsewhere(
         capture_output=True,
         text=True,
         check=False,
-        timeout=GRIMP_TIMEOUT,
+        timeout=GRAPH_TIMEOUT,
     )
     assert done.returncode == 0, done.stderr
     assert json.loads(done.stdout) == {"edges": [["app/a.py", "app/b.py"]]}
