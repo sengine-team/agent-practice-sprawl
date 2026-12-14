@@ -142,9 +142,9 @@ consumers = []
 [[module]]
 name = "tests.plans"
 paths = []
-tests = ["tests/test_planlint.py"]
-budget_lines = 586
-reason = "Split from tests.command on 2026-12-02 to mirror the command module split. Budget is current size plus 15%, capped at 2000."
+tests = ["tests/test_planlint.py", "tests/test_planlint_modules.py"]
+budget_lines = 857
+reason = "Raised on 2026-12-14 from 586 after folding tests/test_planlint_modules.py into tests.plans. Budget is 745 measured lines plus 15%, rounded up."
 owns = "Tests plan lint rules, plan selection and command reporting."
 capabilities = []
 consumers = []
@@ -156,16 +156,6 @@ tests = ["tests/test_planlint_units.py"]
 budget_lines = 38
 reason = "Set from 33 plan structure test lines plus 15%, rounded up."
 owns = "Tests plan units tables, skeleton rows and execution plan sections."
-capabilities = []
-consumers = []
-
-[[module]]
-name = "tests.plans.modules"
-paths = []
-tests = ["tests/test_planlint_modules.py"]
-budget_lines = 186
-reason = "Added on 2026-12-14 for the Module budgets and test impact checks (b-20261214-2251-5f62). Set from 161 lines plus 15%, rounded up."
-owns = "Tests the plan Module budgets table and the units' cross-module test and full test module checks."
 capabilities = []
 consumers = []
 
