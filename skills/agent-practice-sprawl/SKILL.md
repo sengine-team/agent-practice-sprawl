@@ -229,7 +229,7 @@ Each finding line reads `SEVERITY kind identity: detail`.
 | `edges` | fail | A new import crosses from one module to another. | Route through an existing edge, or move the code. |
 | `exceptions` | fail | An `[[exception]]`, named by its edge, that the baseline does not have yet. A first check never seeds them, and swapping a stale exception for a new edge fails too. | Remove it, or have the accountable overseer accept every new one: `agent-practice-sprawl accept exceptions --reason '...'`. |
 | `exception` | warn | An `[[exception]]` names an import that no longer exists. | Remove that entry from `agent-practice-sprawl.toml`. |
-| `module-budget` | fail over budget, warn at 90% | A module's source lines, plus the test lines it counts, are over, or near, `budget_lines`. | Delete code or move it to the right module. Raise a budget only when the accountable overseer approves. |
+| `module-budget` | fail over budget, warn at 90% | A module's source lines, plus the test lines it counts, are over, or near, `budget_lines`. | Remove unneeded source code or move it to the right module. For tests, [split along source boundaries](#split-files-and-modules-along-existing-boundaries). Raise a budget only when the accountable overseer approves. |
 | `module-ceiling` | fail past 4,000, warn past 2,500 | A module has over 2,500 source lines (tests excluded), which only warns, or over 4,000 with no valid sign-off, which fails. A valid sign-off silences both. | Split the module. With the accountable overseer's approval, add `ceiling_signoff = { date = 2026-11-24, reason = "<5+ words>", expires = 2026-12-24 }` to its `[[module]]` table; the day after `expires` (optional) the sign-off lapses and the module fails again. |
 | `redesign-due` | fail (warn for `history`) | A module's `budget_lines` was raised twice within 30 days (a split whose cuts cover its increases is not a raise, and a raise that a later change, committed or in the working tree, takes back to its old limit or below does not count), only modules in the current config are judged, and no plan holds an authorized redesign approval dated on or after the second raise. A malformed approval line fails on its plan. The `history` warning means git was missing, slow or shallow. | Redesign the module. Record only a verified decision in the approver's words. |
 | `redesign-approval` | warn | A plan has an approval line that is not in the branch base. | Review the approval and its scope. |
@@ -308,6 +308,21 @@ any entry that is not a split crossing, and show the accountable overseer the re
 exception fails as `exceptions <edge>` until the accountable overseer accepts it, a first check included; one
 `agent-practice-sprawl accept exceptions --reason '...'` records every new one. The configuration guide's "A crossing
 import can be a dated exception" section has the details.
+
+### Split files and modules along existing boundaries
+
+When a test file or test module hits a Sprawl line limit or budget, never drop or weaken
+assertions to fit. Move intact test cases into focused files or subpackages that mirror the
+source modules. Keep fixtures local to the tests that use them and share common fixtures
+through the test framework's fixture mechanism or a shared test support module. If the
+module total is over `budget_lines`, split the test module along those source boundaries
+and review the `tests` globs that assign files to each budget.
+
+When splitting source files to stay under `max_lines`, group related code in idiomatic
+subpackages or feature directories. Avoid creating dozens of sibling files in a flat
+directory. Use Python subpackages, Rust's `foo.rs` with `foo/` for its submodules,
+TypeScript or JavaScript feature folders, C++ subdirectories wired through CMake,
+QML modules, or shell libraries grouped under `lib/<domain>/`.
 
 ## Check licenses and look for a library before building
 
