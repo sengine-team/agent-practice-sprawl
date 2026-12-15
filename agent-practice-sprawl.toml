@@ -243,8 +243,8 @@ consumers = []
 name = "tests.edgecheck"
 paths = []
 tests = ["tests/edgecheck/**"]
-budget_lines = 558
-reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
+budget_lines = 586
+reason = "Matches the measured size with charter-declared import coverage, approved in b-20261215-2341-1aaf."
 owns = "Tests the import edge and boundary checks."
 capabilities = []
 consumers = []
@@ -522,8 +522,8 @@ consumers = ["agent-practice-sprawl"]
 [[module]]
 name = "agent_practice_sprawl.guardrails"
 paths = ["scripts/lib/agent_practice_sprawl/guardrails/**"]
-budget_lines = 1849
-reason = "Updated on 2026-12-11 (brief b-20261211-2116-7528) for deterministic net-negative module split verification and split-check diagnostic. Budget is current size (1525) plus 15%."
+budget_lines = 1854
+reason = "Matches the measured size with charter import permission checks, approved in b-20261215-2341-1aaf."
 owns = "Enforces the no-weakening gate against HEAD, deterministic net-negative module split verification, exception and acceptance caps, batch acceptance review, mandatory expiry dates, and un-overridable hard fail ceilings."
 capabilities = []
 consumers = ["agent-practice-sprawl"]
@@ -599,8 +599,8 @@ paths = [
     "scripts/lib/agent_practice_sprawl/sources.py",
     "scripts/lib/agent_practice_sprawl/unparsed.py",
 ]
-budget_lines = 2026
-reason = "Check runner after the 2026-12-01 diff-size split: sources, measure, seeding, compare, repo checks, and the unparsed-file baseline repair moved out of smells_python. Budget is current size plus 15%, capped at 2000 so no source module passes 2000 lines."
+budget_lines = 2035
+reason = "Matches the measured size with charter-declared import handling, approved in b-20261215-2341-1aaf."
 owns = "Runs a check: measures every source, seeds new sections and compares the result with the baseline."
 capabilities = ["subprocess"]
 consumers = ["agent-practice-sprawl", "agent_practice_sprawl.hook", "agent_practice_sprawl.reuse"]
