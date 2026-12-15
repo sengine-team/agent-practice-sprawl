@@ -15,6 +15,7 @@ from agent_practice_sprawl.baseline import (
 from agent_practice_sprawl.config import (
     DEFAULT_MAX_EXPIRY_DAYS,
     ConfigError,
+    is_residual_pair,
     parse_config,
 )
 from agent_practice_sprawl.findings import Finding
@@ -31,7 +32,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
     from pathlib import Path
 
-    from agent_practice_sprawl.baseline import Seen
+    from agent_practice_sprawl.baseline import Entry, Seen
     from agent_practice_sprawl.config import Config, Mode
 
 DIGEST_LEN: Final = 12
@@ -84,6 +85,10 @@ def _first_seen_weakenings(
                 )
 
 
+def _review_new_section_entry(section: str, ident: str, entry: Entry) -> bool:
+    return entry.accepted is not None or is_residual_pair(section, ident)
+
+
 def _baseline_weakenings(root: Path, cur: Baseline, out: list[Weakening]) -> None:
     head_text = _head_text(root, BASELINE_PATH.as_posix())
     if head_text is None:
@@ -101,7 +106,7 @@ def _baseline_weakenings(root: Path, cur: Baseline, out: list[Weakening]) -> Non
         for ident, entry in sorted(ids.items()):
             where = f"baseline:{section}/{ident}"
             if before is None:
-                if entry.accepted is not None:
+                if _review_new_section_entry(section, ident, entry):
                     out.append(Weakening(where, "none", str(entry.value)))
                 continue
             old = before.get(ident)

@@ -14,8 +14,13 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.architecture import PAIR_CALLERS_KEY, VERSION_PAIR
-from agent_practice_sprawl.baseline import ID_SEP, Baseline, Entry, Seen
-from agent_practice_sprawl.config import CHARTERLESS_MODULES
+from agent_practice_sprawl.baseline import (
+    ID_SEP,
+    Baseline,
+    Entry,
+    Seen,
+)
+from agent_practice_sprawl.config import CHARTERLESS_MODULES, is_residual_pair
 from agent_practice_sprawl.duplication import PAIR_SEP
 from agent_practice_sprawl.exceptions import SECTION as EXCEPTION_SECTION
 from agent_practice_sprawl.findings import Finding, judged_sections
@@ -134,7 +139,11 @@ def seed_baseline(
     graph_rule, findings = _graph_upgrade(b, m, sections)
     for section in sorted(judged_sections(m) - set(b.sections)):
         # Exceptions start empty, so each one fails until accepted (decision 53).
-        ids = {} if section == EXCEPTION_SECTION else m.counts.get(section, {})
+        ids = {
+            ident: value
+            for ident, value in m.counts.get(section, {}).items()
+            if section != EXCEPTION_SECTION and not is_residual_pair(section, ident)
+        }
         sections[section] = _entries(ids)
         detail = f"seeded section {section} ({len(ids)} entries)"
         findings.append(Finding("baseline", section, detail, "warn"))

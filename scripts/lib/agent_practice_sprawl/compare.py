@@ -22,7 +22,12 @@ from agent_practice_sprawl.baseline import (
     load_baseline,
     parse_baseline,
 )
-from agent_practice_sprawl.config import MIN_REASON_WORDS, Severity
+from agent_practice_sprawl.config import (
+    BOUNDARY_EDGE_SECTIONS,
+    MIN_REASON_WORDS,
+    Severity,
+    is_residual_pair,
+)
 from agent_practice_sprawl.duplication import PAIR_SEP, pair_id
 from agent_practice_sprawl.exceptions import SECTION
 from agent_practice_sprawl.exceptions import edges as excepted_edges
@@ -41,6 +46,7 @@ from agent_practice_sprawl.smells import smell_of
 from agent_practice_sprawl.smells_combine import PRESENT_KEY
 from agent_practice_sprawl.sources import (
     ALL_IDS_PREFIX,
+    DECLARED_IMPORTS,
     UNPACKAGED_PYTHON,
     section_severity,
 )
@@ -80,6 +86,7 @@ NEW_EXCEPTION: Final = (
     f"or accept every new one with agent-practice-sprawl accept {SECTION} --reason"
 )
 STALE_EXCEPTION: Final = "stale: this import no longer exists; remove its [[exception]] from agent-practice-sprawl.toml"
+DECLARED_EXCEPTION: Final = "both charters declare this public import; remove its [[exception]] from agent-practice-sprawl.toml"
 
 
 class AcceptError(ValueError):
@@ -167,8 +174,14 @@ def _stale_exceptions(m: Measurement, cfg: Config) -> list[Finding]:
     if "edges" not in judged_sections(m):
         return []
     live = m.counts.get("edges", {})
+    declared = set(_strs(m.extra.get(DECLARED_IMPORTS)))
     return [
-        Finding("exception", item.edge, STALE_EXCEPTION, "warn")
+        Finding(
+            "exception",
+            item.edge,
+            DECLARED_EXCEPTION if item.edge in declared else STALE_EXCEPTION,
+            "warn",
+        )
         for item in cfg.exceptions
         if item.edge not in live
     ]
@@ -210,10 +223,16 @@ def ratchet_detail(item: RatchetValue, m: Measurement, cfg: Config) -> str:
 def _ratchet_findings(m: Measurement, b: Baseline, cfg: Config) -> list[Finding]:
     """Return one finding per identity that is new or above its baseline value."""
     findings: list[Finding] = []
-    for section in judged_sections(m):
+    # A partial boundary scan can prove growth but cannot lower any counts.
+    lower_bounds = BOUNDARY_EDGE_SECTIONS & m.counts.keys()
+    judged = judged_sections(m)
+    for section in judged | lower_bounds:
+        awaiting_seed = section not in judged and section not in b.sections
         known = b.sections.get(section, {})
         severity = section_severity(section, cfg)
         for ident, value in m.counts.get(section, {}).items():
+            if awaiting_seed and not is_residual_pair(section, ident):
+                continue
             entry = known.get(ident)
             if entry is None or value > entry.value:
                 base = None if entry is None else entry.value
@@ -267,13 +286,14 @@ def _copy(b: Baseline) -> dict[str, dict[str, Entry]]:
     }
 
 
-def improve(b: Baseline, m: Measurement) -> Baseline:
+def improve(b: Baseline, m: Measurement, *, only: Set[str] | None = None) -> Baseline:
     """Drop identities that are gone and lower raised values. Never raises.
 
     Sections whose source did not run or failed are copied unchanged.
     """
     sections = _copy(b)
-    for section in judged_sections(m) & set(sections):
+    judged = judged_sections(m) & set(sections)
+    for section in judged if only is None else judged & only:
         measured = m.counts.get(section, {})
         sections[section] = {
             ident: replace(entry, value=min(entry.value, measured[ident]))
@@ -305,6 +325,8 @@ def accept(
     measurement, there is no new identity, the reason has fewer than 5
     words, or the reason repeats one already in the baseline.
     """
+    if section in BOUNDARY_EDGE_SECTIONS and section not in judged_sections(m):
+        raise AcceptError(f"{section} was not completely measured")
     measured = m.counts.get(section, {})
     known = b.sections.get(section, {})
     if identity is None:
@@ -460,7 +482,7 @@ def follow_moves(
     judged = judged_sections(m)
     sections: dict[str, dict[str, Entry]] = {}
     for section, ids in _copy(b).items():
-        if section in SCOPE_SECTIONS:
+        if section in SCOPE_SECTIONS or section in BOUNDARY_EDGE_SECTIONS:
             # ``<module>::<name>``: a module name, not a path. Never renamed
             # or carried, or ``svc::network`` would hide a new ``web::network``.
             sections[section] = ids

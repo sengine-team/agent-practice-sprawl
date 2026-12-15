@@ -13,10 +13,17 @@ from typing import TYPE_CHECKING
 import pytest
 from agent_practice_sprawl import cli as cli_module
 from agent_practice_sprawl import measure as measure_module
-from agent_practice_sprawl.baseline import load_baseline
+from agent_practice_sprawl import sources
+from agent_practice_sprawl.baseline import (
+    Baseline,
+    Entry,
+    load_baseline,
+    save_baseline,
+)
 from agent_practice_sprawl.cli import main
 from agent_practice_sprawl.compare import Finding
-from agent_practice_sprawl.config import ConfigError, load_config
+from agent_practice_sprawl.config import ConfigError, load_config, residual_pair_id
+from agent_practice_sprawl.graph import FileEdge, edge_id
 from agent_practice_sprawl.records import Measurement, SourceResult
 from agent_practice_sprawl.report import render_text
 from agent_practice_sprawl.sources import REGISTRY, SharedInputs, Source
@@ -800,3 +807,95 @@ def test_launcher_keeps_backslashes_on_windows(
         "tool",
         '--flag="value"',
     ]
+
+
+@pytest.mark.parametrize("suffix", ["py", "ts"])
+def test_declared_import_cleanup_and_cli_entry_points(
+    git_repo: GitRepo,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    suffix: str,
+) -> None:
+    src, dst = f"src/a/main.{suffix}", f"src/b/api.{suffix}"
+    identity = edge_id("a", "b", dst)
+    config = """[growth]
+mode = "enforce"
+
+[[module]]
+name = "a"
+paths = ["src/a/**"]
+budget_lines = 100
+reason = "r"
+may_import = ["b"]
+
+[[module]]
+name = "b"
+paths = ["src/b/**"]
+budget_lines = 100
+reason = "r"
+consumers = ["a"]
+public = ["src/b/api.*"]
+"""
+    exception = f"""
+[[exception]]
+edge = "{identity}"
+reason = "the old charter used an exception"
+since = 2020-01-01
+expires = 2020-02-01
+"""
+    config_name = "agent-practice-sprawl.toml"
+    root = git_repo({config_name: config + exception, src: "import b.api\n", dst: ""})
+    expired = Entry(1, REASON, "2020-01-01", "2020-02-01")
+    residual = residual_pair_id("a", "b")
+    saved = Baseline(
+        graph_rule=0,
+        sections={
+            "edges": {identity: expired},
+            "exceptions": {identity: expired},
+            "boundary-edges": {"a->b": expired},
+            "boundary-edges-full": {residual: Entry(1)},
+        },
+    )
+    save_baseline(root, saved)
+    subprocess.run(["git", "add", "-A"], cwd=root, check=True)
+    subprocess.run(["git", "commit", "-qm", "legacy baseline"], cwd=root, check=True)
+    tool = "python_file_edges" if suffix == "py" else "ts_file_edges"
+    monkeypatch.setattr(sources, tool, lambda *_, **__: [FileEdge(src, dst)])
+    selected = {"graph", "exceptions", "astgrep", "boundaries"}
+    monkeypatch.setattr(
+        measure_module, "REGISTRY", [s for s in REGISTRY if s.name in selected]
+    )
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_ASTGREP", "true")
+
+    code, out, _ = go(
+        capsys, "check", "--root", str(root), "--no-update", "--format", "json"
+    )
+    assert code == 1
+    findings = json.loads(out)["findings"]
+    assert any("both charters declare" in f["detail"] for f in findings)
+    assert any(f["kind"] == "exception-expiry" for f in findings)
+
+    (root / config_name).write_text(config, encoding="utf-8")
+    code, out, _ = go(
+        capsys, "check", "--root", str(root), "--no-update", "--format", "json"
+    )
+    assert code == 0, out
+    assert load_baseline(root) == saved
+    code, out, _ = go(
+        capsys, "exceptions", "--root", str(root), "--propose", "--reason", REASON
+    )
+    assert code == 0
+    assert identity not in out
+    code, _, err = go(
+        capsys, "accept", "edges", identity, "--root", str(root), "--reason", REASON
+    )
+    assert code == 2
+    assert "not in the current measurement" in err
+    code, _, _ = go(capsys, "update", "--root", str(root))
+    assert code == 0
+    assert load_baseline(root).sections == {
+        "edges": {},
+        "exceptions": {},
+        "boundary-edges": {},
+        "boundary-edges-full": {residual: Entry(1)},
+    }

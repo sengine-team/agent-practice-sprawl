@@ -8,9 +8,13 @@ import subprocess
 from typing import TYPE_CHECKING
 
 import pytest
-from agent_practice_sprawl.baseline import Baseline, Entry, save_baseline
+from agent_practice_sprawl.baseline import (
+    Baseline,
+    Entry,
+    save_baseline,
+)
 from agent_practice_sprawl.cli import main
-from agent_practice_sprawl.config import load_config
+from agent_practice_sprawl.config import load_config, residual_pair_id
 from agent_practice_sprawl.guardrails import (
     GuardrailError,
     detect_weakenings,
@@ -412,6 +416,104 @@ def test_parse_approval_grants_rejects_bad_lines() -> None:
         _ = parse_approval_grants("limit-weakening:abc=lead\nlimit-weakening:abc=lead")
     with pytest.raises(GuardrailError):
         _ = parse_approval_grants("limit-weakening:abc=two words")
+
+
+CALLER = """[[module]]
+name = "caller"
+paths = ["src/caller/**"]
+budget_lines = 100
+reason = "r"
+layer = "app"
+may_import = ["api"]
+"""
+API = """[[module]]
+name = "api"
+paths = ["src/api/**"]
+budget_lines = 100
+reason = "r"
+layer = "core"
+consumers = ["caller"]
+public = ["src/api/*.py"]
+"""
+LAYERS = '[layers]\norder = ["app", "core"]\n'
+PERMISSION = f"charter-import:{residual_pair_id('caller', 'api')}"
+
+
+@pytest.mark.parametrize(
+    ("missing", "inserted"),
+    [
+        ('may_import = ["api"]\n', ""),
+        ('consumers = ["caller"]\n', ""),
+        ('public = ["src/api/*.py"]\n', ""),
+        ('"app", "core"', '"core", "app"'),
+        ('paths = ["src/api/**"]', 'paths = ["src/api/legacy.py"]'),
+        ('paths = ["src/caller/**"]', 'paths = ["src/caller/legacy.py"]'),
+        ('public = ["src/api/*.py"]', 'public = ["src/api/legacy.py"]'),
+    ],
+)
+def test_new_exemptions_need_a_scoped_grant(
+    git_repo: GitRepo, missing: str, inserted: str
+) -> None:
+    after = "[growth]\nmode = 'enforce'\n" + LAYERS + CALLER + API
+    root = _setup_repo(git_repo, after.replace(missing, inserted))
+    (root / "agent-practice-sprawl.toml").write_text(after, encoding="utf-8")
+    report = detect_weakenings(root, load_config(root), Baseline(sections={}))
+    findings, _ = weakening_findings(report, "enforce", {}, None)
+    assert any(f.identity == PERMISSION and f.severity == "fail" for f in findings)
+    grants = {f"limit-weakening:{PERMISSION}": "lead"}
+    findings, _ = weakening_findings(report, "enforce", grants, None)
+    [finding] = [f for f in findings if f.identity == PERMISSION]
+    assert finding.severity == "warn"
+    assert "approved by lead" in finding.detail
+
+
+def test_first_match_ownership_change_can_exempt_a_file(git_repo: GitRepo) -> None:
+    shadow = """[[module]]
+name = "shadow"
+paths = ["src/api/shared.py"]
+budget_lines = 100
+reason = "r"
+"""
+    before = "[growth]\n" + LAYERS + CALLER + shadow + API
+    root = git_repo({"agent-practice-sprawl.toml": before, "src/api/shared.py": ""})
+    path = root / "agent-practice-sprawl.toml"
+    path.write_text("[growth]\n" + LAYERS + CALLER + API + shadow, encoding="utf-8")
+    report = detect_weakenings(root, load_config(root), Baseline(sections={}))
+    [permission] = [item for item in report.items if item.identity == PERMISSION]
+    assert "unshadowed target globs ['src/api/shared.py']" in permission.after
+
+
+def test_added_residual_baseline_section_needs_review(git_repo: GitRepo) -> None:
+    root = _setup_repo(git_repo)
+    pair = residual_pair_id("caller", "api")
+    baseline = Baseline(sections={"boundary-edges": {pair: Entry(1), "a->b": Entry(1)}})
+    report = detect_weakenings(root, load_config(root), baseline)
+    assert [item.identity for item in report.items] == [
+        f"baseline:boundary-edges/{pair}"
+    ]
+
+
+def test_verified_split_still_needs_a_public_import_grant(git_repo: GitRepo) -> None:
+    before = """[growth]
+[[module]]
+name = "parent"
+paths = ["src/**"]
+budget_lines = 200
+reason = "r"
+"""
+    root = git_repo(
+        {
+            "agent-practice-sprawl.toml": before,
+            "src/caller/main.py": "",
+            "src/api/api.py": "",
+        }
+    )
+    (root / "agent-practice-sprawl.toml").write_text(
+        "[growth]\n" + LAYERS + CALLER + API, encoding="utf-8"
+    )
+    report = detect_weakenings(root, load_config(root), Baseline(sections={}))
+    assert [split.parent for split in report.verified_splits] == ["parent"]
+    assert [item.identity for item in report.items] == [PERMISSION]
 
 
 def test_adding_expires_to_legacy_exception_is_not_a_weakening(

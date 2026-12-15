@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime
+import json
 import re
 import tomllib
 from dataclasses import dataclass, field
@@ -58,6 +59,8 @@ CAPABILITIES: Final[tuple[str, ...]] = (
 )  # fmt: skip
 # Charter keys the boundary rules read (plan 12); a module setting none keeps today's behaviour.
 BOUNDARY_KEYS: Final[tuple[str, ...]] = ("may_import", "public", "external", "layer", "exceptions")  # fmt: skip
+BOUNDARY_EDGE_SECTIONS: Final = frozenset({"boundary-edges", "boundary-edges-full"})
+RESIDUAL_PREFIX: Final = "residual:"
 CHARTER_KEYS: Final[tuple[str, ...]] = ("owns", "capabilities", "consumers", "risk", *BOUNDARY_KEYS)  # fmt: skip
 CHARTER_EXCEPTION_KEYS: Final = frozenset({"import", "reason", "expires", "from"})
 LAYERS_KEYS: Final = frozenset({"order"})
@@ -240,6 +243,43 @@ class Config:
 
 
 Table = dict[str, object]
+
+
+def layer_allows(cfg: Config, importer: Module, target: Module) -> bool:
+    """Whether an import stays in the same layer or goes down."""
+    mine, theirs = importer.layer, target.layer
+    return (
+        mine is None
+        or theirs is None
+        or cfg.layers.index(theirs) >= cfg.layers.index(mine)
+    )
+
+
+def declares_public_import(cfg: Config, importer: Module, target: Module) -> bool:
+    """Whether the two charters can exempt a crossing into a public file."""
+    return (
+        importer.name != target.name
+        and importer.name not in CHARTERLESS_MODULES
+        and target.name not in CHARTERLESS_MODULES
+        and target.name in (importer.may_import or ())
+        and importer.name in (target.consumers or ())
+        and bool(target.public)
+        and layer_allows(cfg, importer, target)
+    )
+
+
+def residual_pair_id(source: str, target: str) -> str:
+    """Encode a pair without the arrow every legacy aggregate ID contains."""
+    pair = json.dumps((source, target)).replace(">", r"\u003e")
+    return f"{RESIDUAL_PREFIX}{pair}"
+
+
+def is_residual_pair(section: str, ident: str) -> bool:
+    return (
+        section in BOUNDARY_EDGE_SECTIONS
+        and ident.startswith(RESIDUAL_PREFIX)
+        and "->" not in ident
+    )
 
 
 def _table(value: object, where: str) -> Table:

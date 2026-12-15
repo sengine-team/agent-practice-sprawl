@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
+from agent_practice_sprawl.config import declares_public_import
 from agent_practice_sprawl.files import matches
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
     from pathlib import Path
 
-    from agent_practice_sprawl.config import Config
+    from agent_practice_sprawl.config import Config, Module
 
 UNASSIGNED: Final = "unassigned"
 TESTS_MODULE: Final = "tests"
@@ -37,6 +38,18 @@ def module_of(cfg: Config, path: str) -> str:
         if matches(path, module.paths):
             return module.name
     return UNASSIGNED
+
+
+def is_declared_import(
+    cfg: Config, importer: Module | None, target: Module | None, path: str
+) -> bool:
+    """Whether a resolved crossing can skip the import ratchets."""
+    return (
+        importer is not None
+        and target is not None
+        and declares_public_import(cfg, importer, target)
+        and matches(path, target.public or ())
+    )
 
 
 def module_of_test(cfg: Config, path: str) -> str | None:

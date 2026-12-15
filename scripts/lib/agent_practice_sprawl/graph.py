@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Final, NamedTuple
 
 from agent_practice_sprawl.files import matches, tracked_files
 from agent_practice_sprawl.jsonshape import is_list, is_object
-from agent_practice_sprawl.lines import module_of
+from agent_practice_sprawl.lines import is_declared_import, module_of
 from agent_practice_sprawl.root import TOOL_ROOT
 from agent_practice_sprawl.tools import ToolResult, failed, parse_output, run_tool
 
@@ -454,18 +454,28 @@ def edge_id(source: str, target: str, imported: str) -> str:
     return f"{source}{EDGE_ARROW}{target}{EDGE_SEP}{imported}"
 
 
-def module_edges(edges: Iterable[FileEdge], cfg: Config) -> dict[str, list[str]]:
-    """Map each id of an edge that crosses modules to its sorted importers.
+def module_edges(
+    edges: Iterable[FileEdge], cfg: Config, *, declared: set[str] | None = None
+) -> dict[str, list[str]]:
+    """Map each ratcheted crossing's id to its sorted importers.
 
     ``unassigned`` takes part; see ``edge_id`` for the id.
     """
     result: dict[str, set[str]] = {}
+    modules = {module.name: module for module in cfg.modules}
     for edge in edges:
         source = module_of(cfg, edge.importer)
         target = module_of(cfg, edge.imported)
-        if source != target:
-            ident = edge_id(source, target, edge.imported)
-            result.setdefault(ident, set()).add(edge.importer)
+        if source == target:
+            continue
+        if is_declared_import(
+            cfg, modules.get(source), modules.get(target), edge.imported
+        ):
+            if declared is not None:
+                declared.add(edge_id(source, target, edge.imported))
+            continue
+        ident = edge_id(source, target, edge.imported)
+        result.setdefault(ident, set()).add(edge.importer)
     return {ident: sorted(files) for ident, files in result.items()}
 
 

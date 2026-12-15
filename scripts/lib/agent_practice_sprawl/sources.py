@@ -143,6 +143,7 @@ FAIL_WHEN_NEW: Final = frozenset({DEAD_SHIM, API_BREAK, DEAD_CODE, EXCEPTION_SEC
 """Sections other than the core ones that fail by default: a new entry is a
 leftover to delete, or an import exception not yet accepted. ``[sections.<name>] severity`` overrides it."""
 ALL_IDS_PREFIX: Final = "all_ids:"
+DECLARED_IMPORTS: Final = "declared-imports"
 """Extra key prefix. ``extra["all_ids:<section>"]`` lists every identity the
 source saw, including those under the section's threshold. ``follow_moves``
 uses it so an entry is not carried over while its identity still exists."""
@@ -245,12 +246,15 @@ def graph_source(
         return ts_edges
     edges = [*py_edges, *ts_edges]
     shared.edges = edges
-    importers = module_edges(edges, cfg)
+    declared: set[str] = set()
+    importers = module_edges(edges, cfg, declared=declared)
     ids = dict.fromkeys(sorted(importers), 1)
     shared.unpackaged = found.unpackaged()
     shared.graphed = set(found.held) | ts_read_files(root, shared.files)
     counted = [p for p in shared.unpackaged if not glob_matches(p, cfg.loose_python)]
     extra: dict[str, object] = {EDGE_IMPORTERS: importers} if importers else {}
+    if declared:
+        extra[DECLARED_IMPORTS] = sorted(declared)
     if counted:
         extra[UNPACKAGED_PYTHON] = len(counted)
     if found.notes:
