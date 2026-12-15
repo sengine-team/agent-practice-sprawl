@@ -104,12 +104,14 @@ def boundaries_source(root: Path, cfg: Config, shared: Inputs) -> SourceResult:
     ]
     scanned: set[Lang] = {"python", "ts"}
     scan = scan_shell(root, scripts)
+    complete = False
     if isinstance(scan, ToolResult):
         notes = [Finding("tool-unavailable", "shell", scan.error, "warn")]
     else:
         shell, notes = shell_edges(scan)
         edges += shell
         scanned.add("shell")
+        complete = not notes
     present = module_langs(cfg, files, scripts)
     judged = boundary_findings(
         cfg, edges, datetime.date.today(), scanned=scanned, present=present
@@ -117,6 +119,7 @@ def boundaries_source(root: Path, cfg: Config, shared: Inputs) -> SourceResult:
     return SourceResult(
         counts={EDGE_SECTION: edge_counts(cfg, edges)},
         extra=_rows(EDGE_KEY, [*judged, *notes]),
+        skipped=() if complete else (EDGE_SECTION,),
     )
 
 

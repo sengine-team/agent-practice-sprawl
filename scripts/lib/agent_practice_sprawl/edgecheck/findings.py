@@ -16,10 +16,15 @@ from agent_practice_sprawl.boundaries.charters import (
     exception_applies,
     has_boundary_charter,
 )
-from agent_practice_sprawl.config import CHARTERLESS_MODULES
+from agent_practice_sprawl.config import (
+    CHARTERLESS_MODULES,
+    declares_public_import,
+    residual_pair_id,
+)
 from agent_practice_sprawl.edgecheck.edges import BOUNDARY
 from agent_practice_sprawl.edgecheck.rules import judged, owner_of, owns
 from agent_practice_sprawl.findings import Finding
+from agent_practice_sprawl.lines import is_declared_import
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping, Sequence, Set
@@ -78,22 +83,38 @@ def _target_langs(target: str) -> frozenset[Lang]:
 
 
 def edge_counts(cfg: Config, edges: Iterable[Edge]) -> dict[str, int]:
-    """Map ``<from>-><to>`` to how many file edges join two modules.
+    """Count crossings that still need baseline credit.
 
     A pair counts when either module has a boundary charter, so a design can
     set a target for imports into a module as well as out of it. Pairs of
     modules with none of the new keys keep today's behaviour: no count.
+    A pair that can exempt imports uses a separate identity even when the
+    current graph has zero public imports between those modules.
     """
-    charted = {m.name for m in cfg.modules if has_boundary_charter(m)}
+    modules = {m.name: m for m in cfg.modules if m.name not in CHARTERLESS_MODULES}
+    charted = {m.name for m in modules.values() if has_boundary_charter(m)}
     owner = owner_of(cfg)
     pairs: dict[str, set[tuple[str, str]]] = {}
     for edge in edges:
         if edge.external:
             continue
         src, dst = owner(edge.src_file), owner(edge.dst)
-        if src == dst or {src, dst} & CHARTERLESS_MODULES or not {src, dst} & charted:
+        if (
+            src == dst
+            or src not in modules
+            or dst not in modules
+            or not {src, dst} & charted
+        ):
             continue
-        pairs.setdefault(f"{src}->{dst}", set()).add((edge.src_file, edge.dst))
+        importer, target = modules[src], modules[dst]
+        if is_declared_import(cfg, importer, target, edge.dst):
+            continue
+        pair = (
+            residual_pair_id(src, dst)
+            if declares_public_import(cfg, importer, target)
+            else f"{src}->{dst}"
+        )
+        pairs.setdefault(pair, set()).add((edge.src_file, edge.dst))
     return {pair: len(files) for pair, files in sorted(pairs.items())}
 
 

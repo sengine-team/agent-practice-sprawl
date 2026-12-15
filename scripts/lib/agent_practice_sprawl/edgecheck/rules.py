@@ -8,7 +8,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from agent_practice_sprawl.boundaries.charters import ASK_OVERSEER
-from agent_practice_sprawl.config import CHARTERLESS_MODULES
+from agent_practice_sprawl.config import CHARTERLESS_MODULES, layer_allows
 from agent_practice_sprawl.files import matches
 from agent_practice_sprawl.lines import module_of
 
@@ -48,9 +48,7 @@ def _public(target: Module, edge: Edge) -> list[Reason]:
 
 def _layer(cfg: Config, importer: Module, target: Module) -> list[Reason]:
     mine, theirs = importer.layer, target.layer
-    if mine is None or theirs is None:
-        return []
-    if cfg.layers.index(theirs) >= cfg.layers.index(mine):
+    if layer_allows(cfg, importer, target):
         return []
     hint = f"import from layer {mine} or a layer below it"
     return [(f"layer {mine} imports layer {theirs} above it", hint)]

@@ -9,26 +9,35 @@ from typing import TYPE_CHECKING
 import pytest
 from agent_practice_sprawl.astgrep import Match
 from agent_practice_sprawl.baseline import Baseline, Entry
-from agent_practice_sprawl.compare import compare
-from agent_practice_sprawl.config import parse_config
-from agent_practice_sprawl.edgecheck.check import boundaries_source, edge_findings
+from agent_practice_sprawl.compare import AcceptError, accept, compare, improve
+from agent_practice_sprawl.config import parse_config, residual_pair_id
+from agent_practice_sprawl.edgecheck import check as edgecheck
+from agent_practice_sprawl.edgecheck.check import (
+    boundaries_source,
+    edge_findings,
+    rust_source,
+)
 from agent_practice_sprawl.edgecheck.edges import Edge, external_edges, shell_edges
 from agent_practice_sprawl.edgecheck.findings import (
     EDGE_SECTION,
+    EDGE_SECTION_FULL,
     boundary_findings,
     edge_counts,
     module_langs,
 )
-from agent_practice_sprawl.graph import FileEdge
+from agent_practice_sprawl.graph import FileEdge, edge_id, module_edges
+from agent_practice_sprawl.measure import measure
 from agent_practice_sprawl.records import Measurement
+from agent_practice_sprawl.seeding import seed_baseline
 from agent_practice_sprawl.shscan import ShFile
-from agent_practice_sprawl.sources import SharedInputs
+from agent_practice_sprawl.sources import SharedInputs, Source, SourceResult
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
     from agent_practice_sprawl.config import Config
+    from agent_practice_sprawl.edgecheck.edges import Lang
     from agent_practice_sprawl.findings import Finding
 
 TODAY = date(2026, 11, 25)
@@ -303,6 +312,7 @@ def test_source_rows_become_check_findings(
     )
     result = boundaries_source(root, cfg, shared)
     assert result.counts == {EDGE_SECTION: {"a->b": 1}}
+    assert result.skipped == (EDGE_SECTION,)
     found = edge_findings(replace(_measured({}), extra=result.extra))
     assert ids(found) == [
         ("boundary", "src/a/x.py -> src/b/y.py"),
@@ -344,3 +354,164 @@ def test_scripts_of_every_module_are_scanned_once_a_charter_exists(
     assert ids(found) == [("tool-unavailable", "shell")]
     plain = boundaries_source(root, config(module("a"), module("c")), shared)
     assert (plain.counts, plain.extra) == ({EDGE_SECTION: {}}, {})
+
+
+IMPORTS = 'may_import = ["b"]\n'
+CONSUMERS = 'consumers = ["a"]\n'
+PUBLIC = 'public = ["src/b/api.*"]\n'
+LAYERS = '[layers]\norder = ["high", "low"]\n'
+PAIR = residual_pair_id("a", "b")
+
+
+@pytest.mark.parametrize(
+    ("allowed", "visible", "consumer", "layer", "filename", "kept"),
+    [
+        (IMPORTS, PUBLIC, CONSUMERS, "", "api.py", False),
+        ("", PUBLIC, CONSUMERS, "", "api.py", True),
+        ("may_import = []\n", PUBLIC, CONSUMERS, "", "api.py", True),
+        ('may_import = ["c"]\n', PUBLIC, CONSUMERS, "", "api.py", True),
+        (IMPORTS, "", CONSUMERS, "", "api.py", True),
+        (IMPORTS, "public = []\n", CONSUMERS, "", "api.py", True),
+        (IMPORTS, PUBLIC, "", "", "api.py", True),
+        (IMPORTS, PUBLIC, "consumers = []\n", "", "api.py", True),
+        (IMPORTS, PUBLIC, 'consumers = ["c"]\n', "", "api.py", True),
+        (IMPORTS, PUBLIC, CONSUMERS, 'layer = "low"\n', "api.py", True),
+        (IMPORTS, PUBLIC, CONSUMERS, 'layer = "high"\n', "api.py", False),
+        (IMPORTS, PUBLIC, CONSUMERS, "", "private.py", True),
+    ],
+)
+def test_only_a_declared_public_crossing_skips_the_ratchets(
+    allowed: str, visible: str, consumer: str, layer: str, filename: str, *, kept: bool
+) -> None:
+    cfg = config(
+        module("a", allowed + layer + exception("b.private")),
+        module("b", visible + consumer + 'layer = "high"\n'),
+        module("c"),
+        head=LAYERS,
+    )
+    src, dst = "src/a/caller.py", f"src/b/{filename}"
+    crossing = Edge(src, dst, "python", 0)
+    assert module_edges([FileEdge(src, dst)], cfg) == (
+        {edge_id("a", "b", dst): [src]} if kept else {}
+    )
+    aggregate = PAIR if filename == "private.py" else "a->b"
+    assert edge_counts(cfg, [crossing]) == ({aggregate: 1} if kept else {})
+    if filename == "private.py":
+        assert boundary_findings(cfg, [crossing], TODAY) == []
+
+
+@pytest.mark.parametrize(
+    ("lang", "suffix"),
+    [("python", "py"), ("ts", "ts"), ("shell", "sh"), ("rust", "rs")],
+)
+@pytest.mark.parametrize("section", [EDGE_SECTION, EDGE_SECTION_FULL])
+def test_public_to_private_swap_has_no_legacy_credit(
+    lang: Lang, suffix: str, section: str
+) -> None:
+    cfg = config(module("a", IMPORTS), module("b", PUBLIC + CONSUMERS))
+    src = f"src/a/caller.{suffix}"
+    public = Edge(src, f"src/b/api.{suffix}", lang, 0)
+    private = Edge(src, f"src/b/private.{suffix}", lang, 0)
+    old = Baseline(sections={section: {"a->b": Entry(1)}})
+    measured = replace(
+        _measured({}),
+        counts={section: edge_counts(cfg, [public])},
+        sections_by_source={"boundary-source": [section]},
+    )
+    assert compare(measured, old, cfg) == []
+    assert improve(old, measured).sections[section] == {}
+    swapped = replace(measured, counts={section: edge_counts(cfg, [private])})
+    for base in (old, Baseline(sections={}), Baseline(sections={section: {}})):
+        seeded, _ = seed_baseline(base, swapped, cfg)
+        [found] = compare(swapped, seeded, cfg)
+        assert (found.kind, found.identity) == (section, PAIR)
+    assert edge_counts(cfg, [private, public, private]) == {PAIR: 1}
+
+
+def test_partial_boundary_scans_keep_existing_debt(
+    git_repo: Callable[[dict[str, str]], Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = git_repo({"src/a/run.sh": "echo\n", "src/a/lib.rs": "", "Cargo.toml": ""})
+    cfg = config(module("a", IMPORTS), module("b", PUBLIC + CONSUMERS))
+    old = Baseline(
+        sections={
+            s: {PAIR: Entry(1), "b->a": Entry(1)}
+            for s in (EDGE_SECTION, EDGE_SECTION_FULL)
+        }
+    )
+
+    def graph(_root: Path, _cfg: Config, shared: SharedInputs) -> SourceResult:
+        shared.edges = [
+            FileEdge("src/a/main.ts", "src/b/api.ts"),
+            FileEdge("src/a/main.ts", "src/b/private1.ts"),
+            FileEdge("src/a/main.ts", "src/b/private2.ts"),
+        ]
+        return SourceResult({}, {})
+
+    registry = [
+        Source("graph", "fast", graph),
+        Source("boundaries", "fast", boundaries_source, (EDGE_SECTION,), ("graph",)),
+        Source("boundaries-rust", "full", rust_source, (EDGE_SECTION_FULL,)),
+    ]
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_SHFMT", "false")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_CARGO", "/nonexistent/cargo")
+    for full in (False, True):
+        measured = measure(root, cfg, full=full, registry=registry)
+        assert improve(old, measured) == old
+        aggregate = [f for f in compare(measured, old, cfg) if f.kind == EDGE_SECTION]
+        assert ids(aggregate) == [(EDGE_SECTION, PAIR)]
+        counts = {EDGE_SECTION: {**measured.counts[EDGE_SECTION], "c->b": 1}}
+        first = replace(measured, counts=counts)
+        fresh = Baseline(sections={})
+        seeded, _ = seed_baseline(fresh, first, cfg)
+        assert EDGE_SECTION not in seeded.sections
+        assert ids(
+            [f for f in compare(first, seeded, cfg) if f.kind == EDGE_SECTION]
+        ) == [
+            (EDGE_SECTION, PAIR),
+        ]
+        assert ("tool-unavailable", "shell") in ids(edge_findings(measured))
+        with pytest.raises(AcceptError, match="was not completely measured"):
+            accept(
+                old,
+                measured,
+                EDGE_SECTION,
+                PAIR,
+                "keep this debt until migration",
+                TODAY,
+            )
+        assert ("boundaries-rust" in measured.unavailable) == full
+
+
+def test_shell_and_rust_sources_count_only_residual_edges(
+    git_repo: Callable[[dict[str, str]], Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = git_repo({"src/a/run.sh": "echo\n", "src/a/lib.rs": "", "Cargo.toml": ""})
+    cfg = config(module("a", IMPORTS), module("b", PUBLIC + CONSUMERS))
+    shared = SharedInputs(files=["src/a/run.sh", "src/a/lib.rs"], test_files=[])
+    monkeypatch.setattr(
+        edgecheck,
+        "scan_shell",
+        lambda *_: {
+            "src/a/run.sh": ShFile(
+                "src/a/run.sh", ("src/b/api.sh", "src/b/private.sh"), (), (), ()
+            ),
+        },
+    )
+    monkeypatch.setattr(
+        edgecheck,
+        "rust_edges",
+        lambda *_: [
+            Edge("src/a/lib.rs", "src/b/api.rs", "rust", 0),
+            Edge("src/a/lib.rs", "src/b/private.rs", "rust", 0),
+        ],
+    )
+    fast, full = boundaries_source(root, cfg, shared), rust_source(root, cfg, shared)
+    assert isinstance(full, SourceResult)
+    assert fast.counts == {EDGE_SECTION: {PAIR: 1}}
+    assert full.counts == {EDGE_SECTION_FULL: {PAIR: 1}}
+    found = edge_findings(replace(_measured({}), extra={**fast.extra, **full.extra}))
+    assert ids(found) == [
+        ("boundary", "src/a/run.sh -> src/b/private.sh"),
+        ("boundary", "src/a/lib.rs -> src/b/private.rs"),
+    ]

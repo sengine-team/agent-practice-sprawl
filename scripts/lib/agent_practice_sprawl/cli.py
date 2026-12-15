@@ -36,6 +36,7 @@ from agent_practice_sprawl.compare import (
     improve,
 )
 from agent_practice_sprawl.config import (
+    BOUNDARY_EDGE_SECTIONS,
     Config,
     ConfigError,
     Target,
@@ -409,8 +410,11 @@ def _check(args: argparse.Namespace) -> int:
         m.extra[DIFF_NOTE_KEY] = diff_note
     judged = [*compare(m, prepared, cfg), *seeded, *edge_findings(m), *rules.native_rule_findings(m)]  # fmt: skip
     judged.sort(key=sort_key)
+    live_imports = improve(
+        prepared, m, only=BOUNDARY_EDGE_SECTIONS | {"edges", EXCEPTION_SECTION}
+    )
     ctx = GuardrailContext(
-        app, cfg, loaded, prepared, datetime.date.today(), m, grants,
+        app, cfg, loaded, live_imports, datetime.date.today(), m, grants,
         args.approve_weakening, args.expiring_within, state_root=state,
     )  # fmt: skip
     guard = guardrail_findings(ctx)

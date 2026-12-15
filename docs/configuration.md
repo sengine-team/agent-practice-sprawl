@@ -253,7 +253,11 @@ no generated native rule, but agent-practice-sprawl still checks its other keys 
 
 Charter `exceptions` and the top-level `[[exception]]` table do different jobs. A charter
 exception excuses a `boundary` finding. An `[[exception]]` excuses an `edges` finding, keyed by
-its edge, as before. The two coexist until the accountable overseer decides to merge them.
+its edge. A resolved crossing needs neither an `[[exception]]` nor a baseline acceptance when
+the importer lists the target in `may_import`, the target lists the importer in `consumers`,
+the imported path matches the target's explicit `public` globs, and the layer rule passes.
+Sprawl still checks the import against the charters. Config edits that exempt more imports
+require a `limit-weakening` grant for the reported `charter-import` identity.
 
 ### The findings
 
@@ -275,9 +279,13 @@ counts, as `agent-practice-sprawl init` lays modules out. Any other overlap fail
 
 Each message names the module, quotes its `owns` and ends with a fix hint: change the import,
 or ask the accountable overseer to change the charter. The `boundary-edges` baseline section, and
-`boundary-edges-full` for Rust, holds one count per module pair, keyed `a->b`. The count is the
-number of distinct importing-file and imported-file pairs, not of import statements. It can only
-fall.
+`boundary-edges-full` for Rust, counts distinct pairs of importing and imported files for each
+module pair. If the charters can exempt a crossing, only the remaining imports count, under
+an identity such as `residual:["a", "b"]`. An old `a->b` total gives no credit to that identity.
+Use an expiring acceptance for any remaining debt that the accountable overseer approves.
+Remove redundant top-level `[[exception]]` tables and run `update` to drop their baseline rows
+and edge accepts that are now exempt. A partial scan can report growth it already measured.
+Only a complete scan can tighten an aggregate baseline or accept a new count.
 
 ### The rule files are generated, never written by hand
 
