@@ -2,7 +2,7 @@
 kind: reference
 status: active
 created: 2026-11-28
-last_verified: 2026-12-11
+last_verified: 2026-12-16
 ---
 
 # Agent Practice Sprawl check reference
@@ -13,6 +13,7 @@ its result. See [configuration](configuration.md) for module, import, budget, an
 baseline settings.
 
 - [Measurement tools and overrides](#measuring-tools-are-pinned-by-version)
+- [Scratch files](#where-sprawl-puts-scratch-files)
 - [Code smells](#code-smells-are-ratcheted-per-smell-and-every-one-starts-as-a-warning)
 - Architecture checks for [version pairs and shims](#architecture-leftovers-v2-pairs-and-shims),
   [structure and history](#architecture-smells-from-structure-plus-history),
@@ -71,6 +72,17 @@ jscpd always gets `--min-tokens 50` and `--min-lines <dup_min_lines>` as appende
 also apply under a `AGENT_PRACTICE_SPRAWL_JSCPD` override. The smallest copied block is `dup_min_lines` in
 `[growth]`: `init` proposes 8, and the built-in default for a config without the key is 12.
 
+## Where Sprawl puts scratch files
+
+The branch diff check creates an `agent-practice-sprawl-objects-*` directory for temporary Git
+objects. Sprawl tries a writable `TMPDIR` other than `/tmp` first, then `/mnt/build-scratch`,
+then `/mnt/scratch`. If none is usable, it uses Python's system temporary directory.
+For example, run `TMPDIR=/path/to/writable/scratch agent-practice-sprawl check --no-update`.
+Sprawl removes the temporary object directory when measurement unwinds, including after a
+`SIGTERM` handled by the checkout CLI. A forced kill can interrupt cleanup.
+The [Stop hook](agent-plugin.md#how-the-hook-checks-a-repository) also owns a scratch directory
+for the check it launches.
+
 ## Code smells are ratcheted per smell, and every one starts as a warning
 
 `rules/smells/catalogue.toml` lists 23 smells, such as swallowed exceptions, placeholders, TODOs
@@ -93,6 +105,10 @@ section is judged only when every fast source that feeds it succeeded, so a miss
 a `tool-unavailable` warning and leaves that smell's baseline alone. ESLint's places go in a
 separate section, `smell-<id>-full`, so the fast `smell-<id>` section has the same value with
 or without `--full`.
+
+Lizard applies `too-many-parameters`, `deep-nesting` and `file-complexity` to the languages
+listed for those smells, including Bash. Lizard reports zero Bash parameters and can undercount
+nesting. A shell expansion such as `${var#pattern}` can also prevent it from finding functions.
 
 Linters run with isolated configs and ignore suppression comments, which the `suppression` smell
 counts instead. Generated and vendored files have no smells. Test files have no comment or

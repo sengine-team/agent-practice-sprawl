@@ -14,6 +14,25 @@ last_verified: 2026-12-15
 - **Read when:** checking the redesign approvals for charter-declared imports.
 - **Search terms:** charter-declared imports, redesign-due, b-20261215-2341-1aaf, b-20261215-2343-980a
 
+## Goal
+
+Record the redesign approvals used to adopt charter-declared public imports in Sprawl.
+
+## Architecture
+
+The [charter import rules](../configuration.md#a-charter-can-say-what-a-module-may-import)
+define which crossings qualify. This plan records the approvals for the affected
+implementation and test modules.
+
+## Tech Stack
+
+Sprawl reads module charters and line budgets from TOML and records approval lines in Markdown.
+
+## Global Constraints
+
+Use each grant for the module it names. Keep the existing approval lines and their dates
+for audit.
+
 ## Decision log
 
 - Delegation: `b-20261213-1704-8cf7`.

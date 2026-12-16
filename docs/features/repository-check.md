@@ -38,3 +38,6 @@ grep 'FAIL exceptions client -> core : core/value.py' "$proof/regression.log"
 ## Gotchas
 
 The initial mode is `observe`. A check can print FAIL and still exit 0. Use `--no-update` to preserve the baseline while inspecting a regression. Commit the initial baseline before making the change.
+
+Use `--all-warnings` if the summary groups warnings you need to inspect.
+For large branches, see [where Sprawl puts scratch files](../checks.md#where-sprawl-puts-scratch-files).

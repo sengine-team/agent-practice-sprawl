@@ -1,7 +1,7 @@
 ---
 kind: feature
 status: active
-last_verified: 2026-12-11
+last_verified: 2026-12-16
 actors: [llm]
 surfaces: [hook]
 ---
@@ -39,3 +39,7 @@ jq -e 'select(.host == "claude" and .result == "findings") | .findings[] | selec
 ## Gotchas
 
 Observe mode reports the finding without blocking the turn. The hook refuses a tracked marker. Repeating the event on the same tree can produce no new report.
+
+The hook removes its private check directory on timeout. The timeout still appears in the
+report. For a large fixture, set `TMPDIR` before sending the event to choose a writable parent
+with enough room. See [hook scratch storage](../agent-plugin.md#how-the-hook-checks-a-repository).

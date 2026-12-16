@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: active
-last_verified: 2026-12-11
+last_verified: 2026-12-16
 ---
 
 # Install the optional Agent Practice Sprawl agent plugin
@@ -101,6 +101,12 @@ Without that recipe, the hook calls the bundled `scripts/agent-practice-sprawl` 
 the check lowers the baseline when it finds improvements. The check has a 30-second limit.
 `AGENT_PRACTICE_SPRAWL_HOOK_TIMEOUT` can lower that limit. A timeout or check error is logged
 and lets the stop continue.
+
+The hook creates a private `agent-practice-sprawl-check-*` directory and passes it to the
+check as `TMPDIR`. It uses the same [scratch directory search order](checks.md#where-sprawl-puts-scratch-files)
+as the CLI. On timeout, the hook kills the check's process group and removes the directory
+along with the check's temporary Git objects. The hook also cleans up when it handles
+`SIGTERM` while the check is running.
 
 The hook measures changes since the last passing check. It keeps that check's snapshot in an
 `objects` folder beside its state. The state and `reports.jsonl` are under

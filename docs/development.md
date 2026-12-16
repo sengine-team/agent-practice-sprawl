@@ -23,7 +23,7 @@ and `scripts/agent-practice-sprawl check --no-update --strict`. Run one recipe o
 Tests, the plugin checks and the wheel smoke run under `scripts/with-build-scratch`. When the
 ignored `.env.just` sets `BUILD_SCRATCH_ROOT`, each run gets its own locked directory there as
 `TMPDIR`. `just clean` removes this project's marked runs that no build holds locked; a run still
-in use stays until a later cleanup.
+in use stays until a later cleanup. Pytest retains no `tmp_path` directories from finished tests.
 
 ## Code layout
 
