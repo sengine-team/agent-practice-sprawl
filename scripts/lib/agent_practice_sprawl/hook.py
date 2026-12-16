@@ -309,23 +309,26 @@ def _run(
         )
         if scope := env[APPROVAL_ROOT_ENV]:
             env[APPROVAL_ROOT_ENV] = str(Path(scope).absolute())
-    proc = subprocess.Popen(
-        list(argv), cwd=cwd, env=env, stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-        start_new_session=True,
-    )  # fmt: skip
-    try:
-        out, err = proc.communicate(timeout=timeout)
-    except subprocess.TimeoutExpired:
-        # Kill the whole group: just and the tools it starts would outlive the wait.
-        # The group may already have exited between the timeout and the kill.
-        _stop_group(proc)
-        # A process that left the group may still hold the pipes. The killed
-        # child is gone; leave the pipes rather than wait past the cap.
-        with contextlib.suppress(subprocess.TimeoutExpired):
-            _ = proc.communicate(timeout=REAP_TIMEOUT)
-        return None
-    return _Ran(proc.returncode, out, err)
+    # The hook survives a group kill and can remove the check's scratch files.
+    with tempfile.TemporaryDirectory(prefix="agent-practice-sprawl-check-") as scratch:
+        env["TMPDIR"] = scratch
+        proc = subprocess.Popen(
+            list(argv), cwd=cwd, env=env, stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            start_new_session=True,
+        )  # fmt: skip
+        try:
+            out, err = proc.communicate(timeout=timeout)
+        except BaseException as error:
+            # Kill the whole group: just and the tools it starts would outlive the wait.
+            _stop_group(proc)
+            # Wait for the child without reading pipes an escaped process may hold.
+            with contextlib.suppress(subprocess.TimeoutExpired):
+                _ = proc.wait(timeout=REAP_TIMEOUT)
+            if isinstance(error, subprocess.TimeoutExpired):
+                return None
+            raise
+        return _Ran(proc.returncode, out, err)
 
 
 def _severity(value: object) -> Severity | None:

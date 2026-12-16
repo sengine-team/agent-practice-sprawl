@@ -9,9 +9,12 @@ from __future__ import annotations
 import math
 import os
 import shutil
+import signal
 import subprocess
 import tempfile
+import threading
 import time
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Final
@@ -22,7 +25,8 @@ from agent_practice_sprawl.gitcalls import INHERITED_GIT_VARS
 from agent_practice_sprawl.names import STATE
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Mapping, Sequence
+    from collections.abc import Generator, Iterator, Mapping, Sequence
+    from types import FrameType
 
     from agent_practice_sprawl.config import Config
 
@@ -231,12 +235,34 @@ def diff_between(
     return lines, files
 
 
+def _terminate(signum: int, _frame: FrameType | None) -> None:
+    raise SystemExit(128 + signum)
+
+
+@contextmanager
+def _unwind_on_sigterm() -> Generator[None]:
+    """Let a terminated CLI unwind Git and its temporary directories."""
+    if threading.current_thread() is not threading.main_thread():
+        yield
+        return
+    previous = signal.getsignal(signal.SIGTERM)
+    if previous != signal.SIG_DFL:
+        yield
+        return
+    signal.signal(signal.SIGTERM, _terminate)
+    try:
+        yield
+    finally:
+        signal.signal(signal.SIGTERM, previous)
+
+
 def diff_size(root: Path, cfg: Config, base: str) -> tuple[int, int] | None:
     """Return lines and files changed since the commit ``base``, or None when
     the diff cannot be read."""
-    with tempfile.TemporaryDirectory(
-        prefix="agent-practice-sprawl-objects-"
-    ) as scratch:
+    with (
+        _unwind_on_sigterm(),
+        tempfile.TemporaryDirectory(prefix="agent-practice-sprawl-objects-") as scratch,
+    ):
         objects = Path(scratch)
         tree = snapshot_tree(root, objects=objects)
         if tree is None:
