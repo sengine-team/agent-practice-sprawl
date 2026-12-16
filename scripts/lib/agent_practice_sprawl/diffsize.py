@@ -35,6 +35,7 @@ GIT_TIMEOUT: Final = 30.0
 WARN_LINES: Final = 400
 WARN_FILES: Final = 20
 FAIL_LINES: Final = 1000
+SCRATCH_CANDIDATES: Final = (Path("/mnt/build-scratch"), Path("/mnt/scratch"))
 LOCK_NAMES: Final = frozenset(
     {
         "uv.lock",
@@ -235,12 +236,28 @@ def diff_between(
     return lines, files
 
 
+def _writable_dir(path: Path) -> bool:
+    return path.is_dir() and os.access(path, os.W_OK | os.X_OK)
+
+
+def scratch_dir() -> Path:
+    """Return a writable directory for large temporary Git objects, off /tmp when possible."""
+    candidates: list[Path] = []
+    if (env_tmp := os.environ.get("TMPDIR")) and os.path.normpath(env_tmp) != "/tmp":
+        candidates.append(Path(env_tmp))
+    candidates.extend(SCRATCH_CANDIDATES)
+    for candidate in candidates:
+        if _writable_dir(candidate):
+            return candidate
+    return Path(tempfile.gettempdir())
+
+
 def _terminate(signum: int, _frame: FrameType | None) -> None:
     raise SystemExit(128 + signum)
 
 
 @contextmanager
-def _unwind_on_sigterm() -> Generator[None]:
+def unwind_on_sigterm() -> Generator[None]:
     """Let a terminated CLI unwind Git and its temporary directories."""
     if threading.current_thread() is not threading.main_thread():
         yield
@@ -260,8 +277,10 @@ def diff_size(root: Path, cfg: Config, base: str) -> tuple[int, int] | None:
     """Return lines and files changed since the commit ``base``, or None when
     the diff cannot be read."""
     with (
-        _unwind_on_sigterm(),
-        tempfile.TemporaryDirectory(prefix="agent-practice-sprawl-objects-") as scratch,
+        unwind_on_sigterm(),
+        tempfile.TemporaryDirectory(
+            prefix="agent-practice-sprawl-objects-", dir=scratch_dir()
+        ) as scratch,
     ):
         objects = Path(scratch)
         tree = snapshot_tree(root, objects=objects)

@@ -45,7 +45,16 @@ from agent_practice_sprawl.config import (
     previous_config_message,
     resolve_target,
 )
-from agent_practice_sprawl.diffsize import DIFF_NOTE_KEY, check_diff
+from agent_practice_sprawl.diffsize import (
+    DIFF_NOTE_KEY,
+    check_diff,
+)
+from agent_practice_sprawl.diffsize import (
+    scratch_dir as scratch_dir,
+)
+from agent_practice_sprawl.diffsize import (
+    unwind_on_sigterm as unwind_on_sigterm,
+)
 from agent_practice_sprawl.edgecheck.check import edge_findings
 from agent_practice_sprawl.exceptions import SECTION as EXCEPTION_SECTION
 from agent_practice_sprawl.exceptions import proposed

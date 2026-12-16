@@ -319,7 +319,9 @@ def test_move_out_of_vendor_into_counted_path(tmp_path: Path) -> None:
 
 
 @pytest.mark.skipif(os.name != "posix", reason="uses a POSIX Git shim")
-@pytest.mark.parametrize("outcome", ["ok", "git-error", "timeout", "sigterm"])
+@pytest.mark.parametrize(
+    "outcome", ["ok", "git-error", "timeout", "sigterm", "off-tmp"]
+)
 def test_branch_diff_removes_temporary_objects(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, outcome: str
 ) -> None:
@@ -367,6 +369,10 @@ def test_branch_diff_removes_temporary_objects(
             argv, cwd=root, check=False, capture_output=True, timeout=10
         )
         assert done.returncode == 128 + signal.SIGTERM
+    elif outcome == "off-tmp":
+        monkeypatch.setenv("TMPDIR", "/tmp")
+        monkeypatch.setattr(diffsize, "SCRATCH_CANDIDATES", (scratch,))
+        assert diffsize.diff_size(root, parse_config(""), "HEAD") == (1, 1)
     else:
         ran = hook._run(argv, root, timeout=2)
         if outcome == "timeout":
