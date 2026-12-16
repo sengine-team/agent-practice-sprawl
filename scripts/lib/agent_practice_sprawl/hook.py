@@ -26,7 +26,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Final, Literal
 
-from agent_practice_sprawl.cli import SHIM, approval_context_for
+from agent_practice_sprawl import cli
 from agent_practice_sprawl.compare import Finding
 from agent_practice_sprawl.config import (
     ConfigError,
@@ -123,7 +123,7 @@ def _tracked(root: Path, rel: str) -> bool:
 def tree_hash(root: Path, *, state_root: Path | None = None) -> str:
     """Hash approval context, git status, the diff and untracked, unignored files."""
     digest = hashlib.sha256()
-    digest.update(approval_context_for(root, state_root).encode())
+    digest.update(cli.approval_context_for(root, state_root).encode())
     digest.update(b"\0")
     for args in (("status", "--porcelain=v1", "-z"), ("diff", "--binary", "HEAD")):
         done = _git(root, *args)
@@ -254,7 +254,7 @@ def _command(root: Path) -> tuple[list[str], str]:
     """Return the check argv and the runner name recorded in the report."""
     if (name := _recipe(root)) is not None:
         return ["just", name, "--format", "json"], f"just {name}"
-    return [str(SHIM), "check", "--format", "json", "--root", str(root)], str(SHIM)
+    return [str(cli.SHIM), "check", "--format", "json", "--root", str(root)], str(cli.SHIM)  # fmt: skip
 
 
 def _command_for(root: Path, state_root: Path) -> tuple[list[str], str, Path]:
@@ -264,8 +264,8 @@ def _command_for(root: Path, state_root: Path) -> tuple[list[str], str, Path]:
     if (name := _recipe(state_root)) is not None:
         argv = ["just", name, "--format", "json", "--root", str(root), "--sidecar", str(state_root)]  # fmt: skip
         return argv, f"just {name}", state_root
-    argv = [str(SHIM), "check", "--format", "json", "--root", str(root), "--sidecar", str(state_root)]  # fmt: skip
-    return argv, str(SHIM), root
+    argv = [str(cli.SHIM), "check", "--format", "json", "--root", str(root), "--sidecar", str(state_root)]  # fmt: skip
+    return argv, str(cli.SHIM), root
 
 
 @dataclass(frozen=True)
@@ -304,13 +304,13 @@ def _run(
     """
     env = os.environ.copy()
     if APPROVAL_ROOT_ENV in env:
-        env[APPROVAL_CONTEXT_ENV] = approval_context_for(
+        env[APPROVAL_CONTEXT_ENV] = cli.approval_context_for(
             approval_root or cwd, state_root
         )
         if scope := env[APPROVAL_ROOT_ENV]:
             env[APPROVAL_ROOT_ENV] = str(Path(scope).absolute())
     # The hook survives a group kill and can remove the check's scratch files.
-    with tempfile.TemporaryDirectory(prefix="agent-practice-sprawl-check-") as scratch:
+    with cli.unwind_on_sigterm(), tempfile.TemporaryDirectory(prefix="agent-practice-sprawl-check-", dir=cli.scratch_dir()) as scratch:  # fmt: skip
         env["TMPDIR"] = scratch
         proc = subprocess.Popen(
             list(argv), cwd=cwd, env=env, stdin=subprocess.DEVNULL,
@@ -401,7 +401,7 @@ def _summary(findings: Sequence[Finding], log: Path) -> str:
 
 def _block_reason(findings: Sequence[Finding], log: Path) -> str:
     """List only the FAIL findings; warnings are counted and left in the log."""
-    shim = shlex.quote(str(SHIM))
+    shim = shlex.quote(str(cli.SHIM))
     fails = [f for f in findings if f.severity == "fail"]
     warns = len(findings) - len(fails)
     fail_lines = render_text(fails, "enforce").splitlines()[:-1]
@@ -604,10 +604,8 @@ def main() -> int:
         except OSError:
             sys.stderr.write(text)
             where = "stderr"
-        message = (
-            f"agent-practice-sprawl: hook error ({type(error).__name__}); see {where}"
-        )
-        code, out = EXIT_OK, _json({"systemMessage": message})
+        msg = f"agent-practice-sprawl: hook error ({type(error).__name__}); see {where}"
+        code, out = EXIT_OK, _json({"systemMessage": msg})
     if out:
         sys.stdout.write(out + "\n")
     return code

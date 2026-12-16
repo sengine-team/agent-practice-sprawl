@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from agent_practice_sprawl import hook, since_pass
+from agent_practice_sprawl import diffsize, hook, since_pass
 from agent_practice_sprawl.cli import main as cli_main
 from agent_practice_sprawl.compare import Finding
 from agent_practice_sprawl.hook import handle, state_dir
@@ -886,3 +886,17 @@ def test_stop_hook_sidecar_parity_worktree_and_zero_upstream_writes(
         ).stdout
         == ""
     )
+
+
+def test_scratch_dir_routing_and_fallback(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:  # fmt: skip
+    custom, c1, c2, fb = (tmp_path / n for n in ("custom", "c1", "c2", "fb"))
+    for d in (custom, c2, fb):
+        d.mkdir()
+    monkeypatch.setattr(diffsize, "SCRATCH_CANDIDATES", (c1, c2))
+    monkeypatch.setattr(diffsize.tempfile, "tempdir", str(fb))
+    monkeypatch.setenv("TMPDIR", str(custom))
+    assert diffsize.scratch_dir() == custom
+    monkeypatch.setenv("TMPDIR", "/tmp/")
+    assert diffsize.scratch_dir() == c2
+    monkeypatch.setattr(os, "access", lambda _p, _m: False)
+    assert diffsize.scratch_dir() == fb
