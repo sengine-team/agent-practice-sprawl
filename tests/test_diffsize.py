@@ -1,18 +1,22 @@
 from __future__ import annotations
 
 import os
+import shlex
+import shutil
+import signal
 import subprocess
+import sys
+import tempfile
+from pathlib import Path
 from typing import TYPE_CHECKING
 
-from agent_practice_sprawl import diffsize
+import pytest
+from agent_practice_sprawl import diffsize, hook
 from agent_practice_sprawl.config import Config, parse_config
 from agent_practice_sprawl.diffsize import ObjectStore, diff_between, snapshot_tree
 from agent_practice_sprawl.gitcalls import merge_base
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
-    import pytest
     from agent_practice_sprawl.findings import Finding
 
 
@@ -312,3 +316,66 @@ def test_move_out_of_vendor_into_counted_path(tmp_path: Path) -> None:
     (root / "vendor" / "lib.py").rename(root / "lib.py")
     config = parse_config('[growth]\nvendor = ["vendor/**"]\n')
     assert diff_size(root, config) == (0, 1)
+
+
+@pytest.mark.skipif(os.name != "posix", reason="uses a POSIX Git shim")
+@pytest.mark.parametrize("outcome", ["ok", "git-error", "timeout", "sigterm"])
+def test_branch_diff_removes_temporary_objects(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, outcome: str
+) -> None:
+    real_git = shutil.which("git")
+    assert real_git is not None
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+    objects_record = tmp_path / "objects-path"
+    shim = tmp_path / "git"
+    shim.write_text(
+        "#!/bin/sh\n"
+        'case "$1:${GIT_OBJECT_DIRECTORY##*/}" in\n'
+        "  write-tree:agent-practice-sprawl-objects-*)\n"
+        '    printf "%s" "$GIT_OBJECT_DIRECTORY" > "$OBJECTS_RECORD"\n'
+        '    case "$OUTCOME" in\n'
+        "      git-error) exit 1 ;;\n"
+        "      timeout) exec sleep 30 ;;\n"
+        '      sigterm) kill -TERM "$PPID" ;;\n'
+        "    esac ;;\n"
+        "esac\n"
+        f'exec {shlex.quote(real_git)} "$@"\n',
+        encoding="utf-8",
+    )
+    shim.chmod(0o700)
+    monkeypatch.setenv("PATH", str(tmp_path), prepend=os.pathsep)
+    monkeypatch.setenv("TMPDIR", str(scratch))
+    monkeypatch.setattr(tempfile, "tempdir", str(scratch))
+    monkeypatch.setenv("OBJECTS_RECORD", str(objects_record))
+    monkeypatch.setenv("OUTCOME", outcome)
+    root = tmp_path / "repo"
+    make_repo(root)
+    add_lines(root, "new.txt", 1)
+    monkeypatch.setenv("PYTHONPATH", str(Path(diffsize.__file__).parents[1]))
+    argv = [
+        sys.executable,
+        "-c",
+        "from pathlib import Path; "
+        "from agent_practice_sprawl import diffsize; "
+        "from agent_practice_sprawl.config import parse_config; "
+        "print(diffsize.diff_size(Path.cwd(), parse_config(''), 'HEAD'))",
+    ]
+
+    if outcome == "sigterm":
+        done = subprocess.run(
+            argv, cwd=root, check=False, capture_output=True, timeout=10
+        )
+        assert done.returncode == 128 + signal.SIGTERM
+    else:
+        ran = hook._run(argv, root, timeout=2)
+        if outcome == "timeout":
+            assert ran is None
+        else:
+            assert ran is not None
+            assert ran.returncode == 0
+            assert ran.stdout.strip() == ("(1, 1)" if outcome == "ok" else "None")
+    objects = Path(objects_record.read_text(encoding="utf-8"))
+    assert objects.is_relative_to(scratch)
+    assert not objects.exists()
+    assert list(scratch.iterdir()) == []
