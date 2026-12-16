@@ -45,6 +45,14 @@ git commit -qm fixture
 5. Run `feat.no-weakening-gate`, `feat.caps-and-expiry`, `feat.hard-limits`, `feat.net-negative-split` and `feat.expiring-radar` in [Anti-auto-growth guardrails](../../../docs/features/anti-auto-growth.md).
 6. From `$checkout`, run `feat.install-dry-run` and `feat.install-host-select` in [Unified installer](../../../docs/features/unified-install.md).
 
+To verify scratch routing and cleanup, run the focused tests from `$checkout`.
+They cover custom `TMPDIR`, fallback directories, and cleanup after success, a Git
+error, a timeout, and `SIGTERM`.
+
+```bash
+just test tests/test_diffsize.py tests/test_stop_hook.py -k 'removes_temporary_objects or scratch_dir_routing or timeout_logged'
+```
+
 ## Evidence
 
 Keep stdout, the hook report and the baseline snapshots under `$proof`. Record Pass for each ID whose command returns the expected status and produces the stated evidence. Record Fail with the observed output for a mismatch, or Unrun with the missing prerequisite. Treat a hook timeout or runner error as a failed report check.
@@ -74,5 +82,5 @@ Source paths below are relative to the checkout.
 | docs/features/repository-check.md | scripts/lib/agent_practice_sprawl/cli.py, scripts/lib/agent_practice_sprawl/scaffold.py, scripts/lib/agent_practice_sprawl/compare.py, scripts/lib/agent_practice_sprawl/report.py |
 | docs/features/import-exceptions.md | scripts/lib/agent_practice_sprawl/cli.py, scripts/lib/agent_practice_sprawl/exceptions.py, scripts/lib/agent_practice_sprawl/compare.py, scripts/lib/agent_practice_sprawl/baseline.py |
 | docs/features/anti-auto-growth.md | scripts/lib/agent_practice_sprawl/guardrails/__init__.py, scripts/lib/agent_practice_sprawl/guardrails/weakening.py, scripts/lib/agent_practice_sprawl/guardrails/config_diff.py, scripts/lib/agent_practice_sprawl/guardrails/splits.py, scripts/lib/agent_practice_sprawl/guardrails/limits.py, scripts/lib/agent_practice_sprawl/guardrails/hard_limits.py, scripts/lib/agent_practice_sprawl/guardrails/radar.py, scripts/lib/agent_practice_sprawl/gitcalls.py, scripts/lib/agent_practice_sprawl/config.py |
-| docs/features/stop-report.md | hooks/hooks.json, hooks/common/stop_hook.py, scripts/lib/agent_practice_sprawl/hook.py |
+| docs/features/stop-report.md | hooks/hooks.json, hooks/common/stop_hook.py, scripts/lib/agent_practice_sprawl/hook.py, scripts/lib/agent_practice_sprawl/diffsize.py |
 | docs/features/unified-install.md | install.sh, scripts/install_args.sh, scripts/install_select.sh, scripts/install_plan.sh, scripts/install_cli.sh, scripts/install_stage.sh, scripts/install_hosts.sh |

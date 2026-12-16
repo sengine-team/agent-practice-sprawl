@@ -257,7 +257,9 @@ its edge. A resolved crossing needs neither an `[[exception]]` nor a baseline ac
 the importer lists the target in `may_import`, the target lists the importer in `consumers`,
 the imported path matches the target's explicit `public` globs, and the layer rule passes.
 Sprawl still checks the import against the charters. Config edits that exempt more imports
-require a `limit-weakening` grant for the reported `charter-import` identity.
+require a `limit-weakening` grant for the reported `charter-import` identity. The
+[redesign approval record](plans/2026-12-15-charter-import-redesign-approvals.md)
+lists the grants used for this repository's rollout.
 
 ### The findings
 

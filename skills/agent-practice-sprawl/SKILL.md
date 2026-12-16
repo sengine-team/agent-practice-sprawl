@@ -46,6 +46,9 @@ Two forms. Use the first until the console script is installed. Use the second a
 
 Every command takes `--root PATH` (default: current folder) and `--sidecar DIR` (override sidecar config/state directory).
 
+Use `check --no-update --all-warnings` to expand the text warning summary. `--verbose`
+also prints source runtimes. JSON output always includes every finding.
+
 | Command | What it does |
 | --- | --- |
 | `agent-practice-sprawl init` | Writes `agent-practice-sprawl.toml` in observe mode with `dup_min_lines = 8` (the smallest copied block counted; the built-in default is 12 when the key is absent) and a first baseline, measured with the slow sources too. A slow source that fails or is skipped does not stop init; the first `check --full` seeds its section. Each module's budget is its current size plus 15%, including `unassigned`. Test files get their own shared `tests` module, which comes first; a module's `tests` key can claim its own tests later. Every other module gets a charter with `owns = ""` and the capabilities and consumers init detected. It prints a justfile recipe and a pre-commit hook to add, then the commands to commit `agent-practice-sprawl.toml` and `.agent-practice-sprawl/`. It refuses to overwrite an existing `agent-practice-sprawl.toml`. When a fast source that owns sections, or a smell producer, cannot run, init still writes the config and the baseline of every other source, names that source as not seeded, and exits 0. The first `check` that can run it seeds its sections. A slow source is unchanged: the first `check --full` seeds its section. `--paths GLOB...` measures only those folders: each glob is a folder, a glob of folders such as `plugins/*`, or ends in `/**`, such as `plugins/x/**`, and the written `source` and `tests` globs stay inside them. A glob another one covers is dropped; nested folders, such as `plugins/**` with `plugins/x/**`, are an error. Modules: one per first-level folder (under `--paths`, named `<folder>-<subfolder>`, such as `x-hooks`), plus one each for a Python package, its subpackages (`pkg.sub`) and `hooks/` folders inside it, when they hold 3 or more source files. Smaller ones stay in the module around them, and a folder left with fewer than 3 files of its own goes to its largest inner module. Module order matters: a file counts in the first module whose paths match. `tests` comes first and overlaps the others on purpose; each other module takes `<folder>/**` and comes before the module around it, so a folder added later counts there, not in `unassigned`. |
@@ -72,6 +75,15 @@ Keep `agent-practice-sprawl.toml`, `.agent-practice-sprawl/`, plans, ADRs, and `
 4. Optional fallback to `[sidecars.*]` in `~/.config/agent-ops/config.toml` if present.
 
 Running `status`, `check`, or the Stop hook from either the upstream repo or the sidecar directory produces identical results and leaves `git -C <upstream> status --porcelain` empty.
+
+### Set tool timeouts and scratch storage
+
+Use `[graph] timeout_seconds` to give grimp or dependency-cruiser more time per invocation.
+The default is 15 seconds. The Stop hook still caps the whole check at 30 seconds.
+
+For temporary Git objects, Sprawl tries a writable `TMPDIR` other than `/tmp`, then
+`/mnt/build-scratch`, then `/mnt/scratch`, then Python's system temporary directory.
+The Stop hook gives its check a private `TMPDIR` and removes it after a timeout.
 
 ## Hand budget findings back to the planner
 
@@ -466,14 +478,17 @@ a mechanical rename and a change to a shared interface both count as one joint c
 
 ## Import rules come from the charter
 
-A charter may also set `may_import`, `public`, `external`, `layer` and `exceptions`. The configuration
-guide's "A charter can say what a module may import" section gives the format. The accountable overseer sets them, as with `owns`.
+The accountable overseer sets charter import rules. See "A charter can say what a
+module may import" in the configuration guide for syntax.
 
 - `may_import` names the modules this one may import; every other module is denied. `public`
   lists the files others may import. `external` lists the third-party packages it may use.
   Leaving one of these keys out leaves that rule open. An empty list closes it.
 - A charter `exceptions` entry excuses one `boundary` finding until its `expires` date. The
   top-level `[[exception]]` table still excuses `edges` findings. They are separate.
+- A resolved crossing is exempt from import ratchets when explicit `may_import`, `consumers`
+  and `public` entries and the layer rule allow it. For a charter edit that adds exemptions,
+  obtain a `limit-weakening` grant for the reported `charter-import` identity.
 - The files under `.agent-practice-sprawl/rules/` are generated. Never edit them by hand. In a repo with the
   Stop hook's opt-in marker, a hook denies edit tools, `apply_patch`, redirects and `tee` into
   that folder. In every repo, `rules-stale` in `check --full` catches any other write. Change the charter, then run `agent-practice-sprawl rules generate`.
@@ -482,9 +497,8 @@ guide's "A charter can say what a module may import" section gives the format. T
 
 ## Choose observe or enforce
 
-`[growth] mode` is `observe` by default. Observe reports findings and never fails the check.
-Enforce makes `check` exit 1 for any fail finding. Leave a repo in observe until the accountable overseer has
-read its reports and agreed to enforce.
+`[growth] mode` defaults to `observe`, which reports ordinary findings without blocking.
+In `enforce`, any failure blocks. Switch modes after the overseer reviews and approves.
 
 ## Get approval before accepting a regression
 
@@ -546,20 +560,19 @@ For the script pattern behind a `count` budget, see the performance-budgets skil
 
 ## Turn on the Stop hook in one repo
 
-The Stop hook does nothing until a repo opts in. Opt in with an untracked marker file, and keep
-it out of commits:
+Opt in to the Stop hook with a local marker:
 
 ```bash
 mkdir -p .claude && touch .claude/agent-practice-sprawl-gate.local
 echo .claude/agent-practice-sprawl-gate.local >> .git/info/exclude
 ```
 
-The hook refuses to run if the marker is tracked. It judges diff size on what changed since its last passing check, not on the whole branch, and keeps a snapshot of that pass in its state folder, never in the repo. When the tree changed since its last run, it
-runs the repo's `agent-practice-sprawl` just recipe if there is one, and `<plugin root>/scripts/agent-practice-sprawl
-check` otherwise. It stops after 30 seconds. In observe mode it prints a summary line and the first 10
-`config-change` warnings and the first 10 `plan-approval` warnings. In enforce mode it blocks the stop once per tree state, lists each
-failure and each `plan-approval` warning, and counts the warnings. The next stop on the
-same tree goes through and is logged as unresolved. Reports go to
+The marker must stay untracked. On tree changes, the hook runs the repo's `agent-practice-sprawl`
+just recipe or the bundled check. Its 30-second limit covers the whole check. It measures the
+diff from its last passing snapshot in the state folder. Observe mode shows a summary and
+up to 10 warnings each for `config-change` and `plan-approval`. Enforce mode blocks once
+per tree state with failures, plan-approval warnings and a warning count. A second stop
+on the same tree proceeds and logs the failures as unresolved. Read reports at
 `~/.local/state/agent-practice-sprawl/<repo>-<hash>/reports.jsonl`.
 
 ## Call agent-practice-sprawl from a just recipe

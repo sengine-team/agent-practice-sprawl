@@ -75,15 +75,23 @@ INFO unpushed-commits check skipped: no remote
 | `--full` | Also run the slow sources: history and co-change, ESLint, Rust and native boundaries, API breaks, dead code, dependency licenses and `vendor-or-clean-room`. |
 | `--strict` | Exit 1 when a fast measuring tool is unavailable or times out, in any mode. Use it in CI. |
 | `--format json` | Print the findings and the full measurement as JSON. |
-| `--verbose` | Also print each source's runtime. |
+| `--all-warnings` | Print every warning in text output. JSON already includes every finding. |
+| `--verbose` | Print every warning and each source's runtime in text output. |
 
 | `check` exit code | Meaning |
 | --- | --- |
-| `0` | No `FAIL`, or observe mode. Observe mode exits 0 even with failures. |
-| `1` | Enforce mode found a `FAIL`, or `--strict` found an unavailable fast source. |
+| `0` | The check found no blocking failures. Ordinary findings allow exit 0 in observe mode. |
+| `1` | A failure blocked the check, or `--strict` found an unavailable fast source. The [no-weakening gate](configuration.md#no-weakening-gate) describes cases that block even in observe mode. |
 | `2` | A config or usage error stopped the check, such as a missing config or an old config name. |
 
-Each line of output is `SEVERITY kind identity: detail`. `FAIL` and `WARN` are findings. `INFO` lines are notes. The last line counts the findings and names the mode. The [checks reference](checks.md) explains every kind.
+Finding lines use `SEVERITY kind identity: detail`. Text output shows every `FAIL` and up
+to five `WARN` lines per kind by default. It gives a count when it omits warnings.
+`INFO` lines are notes. The last line counts all findings and names the mode.
+The [checks reference](checks.md) explains every kind.
+
+The branch diff check writes temporary Git objects during measurement. To give a large
+checkout more scratch space, set `TMPDIR` to an existing writable directory with room for
+the snapshot. See [where Sprawl puts scratch files](checks.md#where-sprawl-puts-scratch-files).
 
 ## Handle a FAIL
 
@@ -231,6 +239,10 @@ not needed: the standard library csv module covers this.
 ```
 
 With both sections in place, `plan-lint` prints only its note and exits 0. It exits 1 when any problem remains, in either mode. A row over budget needs a reason of at least five words and a dated approval line from the owner or a [delegated overseer](checks.md#approval-authority-comes-from-the-calling-session). `--all` lints every plan, not only changed ones. The [checks reference](checks.md#plans-are-linted-for-a-complexity-budget-and-a-library-search) lists every rule.
+
+For a plan with a `## Units` table, list each affected Python test module in the unit's
+`modules` cell or name the individual test files in its `check` cell. Include a
+`## Module budgets` row for each listed `tests.*` module already at its line budget.
 
 ## Scan many repositories with portfolio
 

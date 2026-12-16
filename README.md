@@ -2,7 +2,7 @@
 kind: reference
 status: active
 created: 2026-11-23
-last_verified: 2026-12-12
+last_verified: 2026-12-16
 ---
 
 # Agent Practice Sprawl
@@ -48,7 +48,9 @@ You need Git, [uv](https://docs.astral.sh/uv/getting-started/installation/) and 
 
    `INFO` lines are notes, not findings.
 
-   A new repository starts in **observe** mode, so findings never fail the command. Switch to **enforce** mode when the team is ready for a `FAIL` to exit 1.
+   Text output summarizes warnings. Run `agent-practice-sprawl check --no-update --all-warnings` to see every warning.
+
+   A new repository starts in **observe** mode, which normally reports findings without failing the command. Switch to **enforce** mode when the team is ready for a `FAIL` to exit 1.
 
 5. **Fix, accept or record.** Fix a finding first. If the team agrees the code should stay as it is, accept that one value with a reason of at least five words:
 
@@ -66,7 +68,7 @@ You need Git, [uv](https://docs.astral.sh/uv/getting-started/installation/) and 
 
 - [Installation](docs/installation.md): install, upgrade, verify, register the agent plugin, uninstall, and fix common problems.
 - [Usage](docs/usage.md): adopt Sprawl in a repository, run the daily check, handle a `FAIL`, choose a mode, use a [sidecar directory](docs/features/sidecar.md) for unowned repos, and turn on the Stop hook.
-- [Configuration](docs/configuration.md): set budgets, describe what each module is for, and limit imports.
+- [Configuration](docs/configuration.md): set budgets, tune the import graph timeout, and declare which modules may use each public interface.
 - [Checks](docs/checks.md): look up a finding, the tool that produced it, and the options that control it.
 - [Agent plugin](docs/agent-plugin.md): the skills, the Stop hook and where the hook keeps its reports.
 - [Architecture](docs/architecture.md): diagrams of the system, the package and the `check`, hook and install flows.
