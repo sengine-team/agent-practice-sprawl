@@ -27,15 +27,12 @@ if TYPE_CHECKING:
 EXCEPTION_SECTION: Final = "exceptions"
 DEFAULT_FAIL_SECTIONS: Final = frozenset(
     {
-        "functions",
-        "clones",
-        "edges",
-        "arch-dead-shim",
-        "arch-api-break",
-        "arch-dead-code",
-        EXCEPTION_SECTION,
+        "functions", "clones", "edges", EXCEPTION_SECTION,
+        "arch-dead-shim", "arch-api-break", "arch-dead-code",
+        "boundary", "module-capability",
+        "module-budget", "redesign-due", "accepted-cap",
     }
-)
+)  # fmt: skip
 SMELL_RANK: Final[dict[str, int]] = {"off": 0, "warn": 1, "fail": 2}
 SIGNOFF_KEY: Final = "ceiling_signoff"
 ISO_DATE_LEN: Final = len("YYYY-MM-DD")

@@ -82,6 +82,7 @@ from agent_practice_sprawl.repo_checks import (
 from agent_practice_sprawl.reuse.registry import reuse_sources
 from agent_practice_sprawl.rulegen.cli import native_source
 from agent_practice_sprawl.scope_measure import (
+    CAPABILITY_SECTION,
     COCHANGE_NOTE_KEY,
     COCHANGE_SECTION,
     COCHANGE_SKIPPED,
@@ -138,10 +139,9 @@ SLICE_SHARE: Final = 0.8
 # A tool stopped by the slice ends at the deadline. One that times out on its own ends earlier.
 _SLICE_EARLY: Final = 0.05
 BOUNDARY_TIMEOUT: Final = 15.0
-CORE_SECTIONS: Final = frozenset({"functions", "clones", "edges"})
-FAIL_WHEN_NEW: Final = frozenset({DEAD_SHIM, API_BREAK, DEAD_CODE, EXCEPTION_SECTION})
-"""Sections other than the core ones that fail by default: a new entry is a
-leftover to delete, or an import exception not yet accepted. ``[sections.<name>] severity`` overrides it."""
+FAIL_SECTIONS: Final = frozenset(
+    {"functions", "clones", "edges", DEAD_SHIM, API_BREAK, DEAD_CODE, EXCEPTION_SECTION, CAPABILITY_SECTION}
+)  # fmt: skip
 ALL_IDS_PREFIX: Final = "all_ids:"
 DECLARED_IMPORTS: Final = "declared-imports"
 """Extra key prefix. ``extra["all_ids:<section>"]`` lists every identity the
@@ -592,7 +592,7 @@ REGISTRY: Final[list[Source]] = [
 
 
 def section_severity(section: str, cfg: Config) -> Severity:
-    """Return the configured severity, else fail for core and fail-when-new sections, else warn.
+    """Return the configured severity, else the section's default.
 
     A smell section, ``smell-<id>`` or ``smell-<id>-full``, also takes
     ``[smells.<id>] severity`` and ``[sections.smell-<id>] severity``; every
@@ -608,7 +608,7 @@ def section_severity(section: str, cfg: Config) -> Severity:
         if override is not None and override.severity in ("fail", "warn"):
             return override.severity
         return cfg.section_severity.get(SECTION_PREFIX + smell_id, "warn")
-    return "fail" if section in CORE_SECTIONS | FAIL_WHEN_NEW else "warn"
+    return "fail" if section in FAIL_SECTIONS else "warn"
 
 
 def selected_sources(registry: Sequence[Source], full: bool) -> list[Source]:

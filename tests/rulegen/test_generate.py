@@ -212,11 +212,13 @@ def test_rust_cycle_is_boundary_finding(
         "AGENT_PRACTICE_SPRAWL_CARGO_DENY", _fake(tmp_path, "deny", "exit 0")
     )
     cfg = parse_config(
-        '[growth]\n[[module]]\nname = "core"\npaths = ["src/**", "Cargo.toml"]\n'
+        '[growth]\n[sections.redesign-due]\nseverity = "warn"\n'
+        '[[module]]\nname = "core"\npaths = ["src/**", "Cargo.toml"]\n'
         'budget_lines = 9\nreason = "r"\nowns = "The core job."\nmay_import = []\n'
     )
     found = native_findings(tmp_path, cfg, ["Cargo.toml", "src/lib.rs", "src/a.rs"])
     [cycle] = [f for f in found if f.kind == "boundary"]
+    assert cycle.severity == "fail"
     assert "circular dependency between `core::a` and `core::b`" in cycle.identity
     assert "cargo modules dependencies --acyclic" in cycle.identity
     assert 'core (owns "The core job.")' in cycle.detail

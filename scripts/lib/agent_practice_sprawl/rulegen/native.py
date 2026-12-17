@@ -81,7 +81,7 @@ def _judge(
         error = result.error or last_words(result.stdout, f"exit {result.returncode}")
         return [Finding("tool-unavailable", lang, f"{label}: {error}", "warn")]
     names = {m.name: m for m in cfg.modules}
-    severity = cfg.section_severity.get("boundary", "warn")
+    severity = cfg.section_severity.get("boundary", "fail")
     return [
         Finding(
             "boundary", f"{label}: {line}", f"{label} reports {line}; {fix}", severity

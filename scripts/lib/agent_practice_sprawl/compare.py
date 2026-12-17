@@ -95,12 +95,12 @@ class AcceptError(ValueError):
 
 def _budget_findings(m: Measurement, cfg: Config) -> list[Finding]:
     findings: list[Finding] = []
+    severity = cfg.section_severity.get("module-budget", "fail")
     for module in cfg.modules:
-        lines = m.module_lines.get(module.name, 0)
-        budget = module.budget_lines
+        lines, budget = m.module_lines.get(module.name, 0), module.budget_lines
         detail = f"{lines} lines of budget {budget}"
         if lines > budget:
-            findings.append(Finding("module-budget", module.name, detail, "fail"))
+            findings.append(Finding("module-budget", module.name, detail, severity))
         elif lines > 0 and lines * 100 >= budget * BUDGET_WARN_PERCENT:
             findings.append(Finding("module-budget", module.name, detail, "warn"))
     return findings
