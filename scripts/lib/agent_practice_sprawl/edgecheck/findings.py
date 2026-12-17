@@ -2,8 +2,8 @@
 ``layer`` and the dated ``exceptions`` (plan 12).
 
 Edges touching no module, ``unassigned`` or ``tests``, and edges inside one
-module, are skipped. Every finding warns unless ``[sections.<kind>]``
-makes it fail. ``edge_counts`` feeds the ``boundary-edges`` ratchet.
+module, are skipped. Charter breaks fail and exception notices warn by
+default. ``edge_counts`` feeds the ``boundary-edges`` ratchet.
 """
 
 from __future__ import annotations
@@ -203,7 +203,7 @@ def boundary_findings(
     """
     modules = {m.name: m for m in cfg.modules}
     owner = owner_of(cfg)
-    severity = cfg.section_severity.get(BOUNDARY, "warn")
+    severity = cfg.section_severity.get(BOUNDARY, "fail")
     found: dict[tuple[str, str], Finding] = {}
     used: set[tuple[str, Exception_]] = set()
     for edge in sorted(edges):

@@ -127,13 +127,20 @@ def kinds(findings: Sequence[Finding]) -> list[tuple[str, str, str]]:
     return [(f.kind, f.identity, f.severity) for f in findings]
 
 
-def test_new_network_import_in_charterless_module_warns() -> None:
-    cfg = make_cfg(module("svc"), module("unassigned"))
+def test_new_network_import_in_charterless_module_fails() -> None:
+    cfg = replace(
+        make_cfg(module("svc"), module("unassigned")),
+        section_severity={
+            "module-budget": "warn",
+            "redesign-due": "warn",
+            "accepted-cap": "warn",
+        },
+    )
     m = scope_m(cfg, files=["svc/a.py"], matches=[imports("svc/a.py", "requests")])
     assert m.counts["module-capability"] == {"svc::network": 1}
     findings = compare(m, EMPTY_SCOPE, cfg)
     assert kinds(findings) == [
-        ("module-capability", "svc::network", "warn"),
+        ("module-capability", "svc::network", "fail"),
         ("no-charter", "svc", "warn"),
     ]
     assert "network" in findings[0].detail
@@ -661,7 +668,7 @@ def test_follow_moves_never_carries_module_ids() -> None:
     assert moved.sections["module-capability"] == {"svc::network": Entry(1)}
     assert moved.sections[COCHANGE_SECTION] == {"svc/z.py <> web/b.py": Entry(1)}
     found = kinds(compare(m, moved, cfg))
-    assert ("module-capability", "web::network", "warn") in found
+    assert ("module-capability", "web::network", "fail") in found
 
 
 def test_each_signal_kind_scores_once_per_module() -> None:
@@ -903,7 +910,7 @@ def test_new_module_is_seeded_not_refactor_due(
     found.append(imports("prices/d.py", "sqlite3"))
     _, out = run_cli(capsys, "check", "--all-warnings", "--root", str(root))
     assert "seeded new module" not in out
-    assert "WARN module-capability prices::database" in out
+    assert "FAIL module-capability prices::database" in out
 
 
 def test_init_does_not_block_on_a_full_source(

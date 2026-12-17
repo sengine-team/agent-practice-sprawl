@@ -62,6 +62,7 @@ def _plan_findings(
 ) -> tuple[list[tuple[str, date, str | None]], list[Finding]]:
     approvals: list[tuple[str, date, str | None]] = []
     findings: list[Finding] = []
+    severity = cfg.section_severity.get("redesign-due", "fail")
     budget = Deadline(BASE_SECONDS)
     for path in all_plans(root, cfg.plan_globs):
         try:
@@ -74,7 +75,7 @@ def _plan_findings(
         for line in lines:
             if (parsed := _parse(line)) is None:
                 detail = f"malformed approval line {line!r}; the format is {FORMAT}"
-                findings.append(Finding("redesign-due", path, detail, "fail"))
+                findings.append(Finding("redesign-due", path, detail, severity))
                 continue
             approvals.append(parsed)
             if line not in base:
@@ -90,9 +91,10 @@ def redesign_findings(
     today: date,
     grants: Mapping[str, str] | None = None,
 ) -> list[Finding]:
-    """Fail each module raised twice within 30 days that has no later approval."""
+    """Report each module raised twice within 30 days that has no later approval."""
     history = read_raises(root, today)
     findings: list[Finding] = []
+    severity = cfg.section_severity.get("redesign-due", "fail")
     if history.note is not None:
         detail = f"raise history not fully read: {history.note}"
         findings.append(Finding("redesign-due", "history", detail, "warn"))
@@ -111,5 +113,5 @@ def redesign_findings(
         if any(m == module and day >= later.day for m, day in authorized):
             continue
         detail = f"budget_lines raised on {earlier.day} and {later.day}, within 30 days: redesign due; record a dated approval in a plan from the owner or the overseer granted this module by the workflow"
-        findings.append(Finding("redesign-due", module, detail, "fail"))
+        findings.append(Finding("redesign-due", module, detail, severity))
     return findings

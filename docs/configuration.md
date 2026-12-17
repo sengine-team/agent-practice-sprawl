@@ -146,7 +146,8 @@ detected. The accountable overseer sets `owns`; until then the module gets a `no
 signals score a module's new scope: unconnected file clusters, a new capability, a new consumer,
 public surface growth, file-name prefix groups and, with `check --full` only, files in two
 modules that change together in git history. A module scoring 3 or more gets `refactor-due`,
-which fails in enforce mode. Each kind of signal scores once per module. A section or module
+which fails in enforce mode. New `module-capability` findings also fail by default.
+Each kind of signal scores once per module. A section or module
 that has no baseline yet is seeded from its current values on its first check, with one warning.
 For a new module that `scope` warning also lists the scope signals it shows on that first check:
 clusters, capabilities and consumers outside its charter, and prefix groups, with their score and
@@ -263,8 +264,9 @@ lists the grants used for this repository's rollout.
 
 ### The findings
 
-Each kind warns by default, and `[sections.<kind>] severity = "fail"` makes it fail. One case
-always fails: an overlap `charter-mismatch`, which is a config error.
+`boundary` fails by default. The other findings below default to warnings and can be made
+blocking with `severity = "fail"` in their `[sections.<kind>]` tables. An overlap
+`charter-mismatch` always fails because the module paths conflict.
 
 | Finding | When |
 | --- | --- |
@@ -363,6 +365,13 @@ named `history` says the history was not fully read.
 Three anti-auto-growth guardrails plus guaranteed hard fail ceilings stop agents from silently
 growing limits, exceptions or accepted baselines.
 
+### Check severity
+
+Over-budget modules, redesign findings that require action, and accepted totals above
+`max_accepted` fail by default. To report one of these as a warning, set
+`severity = "warn"` in `[sections.module-budget]`, `[sections.redesign-due]`, or
+`[sections.accepted-cap]`. The no-weakening gate checks changes to these settings.
+
 ### No-weakening gate
 
 In `enforce` mode, `check` compares `agent-practice-sprawl.toml` and `.agent-practice-sprawl/baseline.json`
@@ -410,8 +419,8 @@ default_expiry_days = 90     # default lifetime for accept and exceptions --prop
 max_expiry_days = 90         # maximum allowed expiry horizon from today (default and hard limit 90)
 ```
 
-- Exceeding `max_exceptions` or `max_accepted` fails `check` (`exception-cap`, `accepted-cap`) and
-  causes `accept` to exit 2.
+- Exceeding `max_exceptions` or `max_accepted` fails `check` by default (`exception-cap`,
+  `accepted-cap`). `accept` rejects additions that exceed either cap.
 - Omitting identities on `accept exceptions` works only for a single new exception unless
   `--allow-batch <N>` matches the exact count. Accepting more than `max_batch_accept` entries at
   once requires `AGENT_PRACTICE_SPRAWL_APPROVAL_CONTEXT='batch-accept:<section>=<approver-id>'`.

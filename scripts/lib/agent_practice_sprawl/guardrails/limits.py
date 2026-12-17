@@ -101,7 +101,7 @@ def accepted_regression_count(baseline: Baseline) -> int:
 
 
 def cap_findings(cfg: Config, baseline: Baseline) -> list[Finding]:
-    """Fail when configured exception or accepted-regression caps are exceeded."""
+    """Report when configured exception or accepted-regression caps are exceeded."""
     findings: list[Finding] = []
     exc_count, max_exc = len(cfg.exceptions), cfg.guardrails.max_exceptions
     if exc_count > max_exc:
@@ -113,7 +113,8 @@ def cap_findings(cfg: Config, baseline: Baseline) -> list[Finding]:
     )
     if acc_count > max_acc:
         msg = f"{acc_count} accepted regressions exceed max_accepted ({max_acc}); fix regressions or get overseer approval to raise [guardrails] max_accepted"
-        findings.append(Finding("accepted-cap", "baseline", msg, "fail"))
+        severity = cfg.section_severity.get("accepted-cap", "fail")
+        findings.append(Finding("accepted-cap", "baseline", msg, severity))
     return findings
 
 

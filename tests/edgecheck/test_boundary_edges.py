@@ -68,23 +68,19 @@ def ids(findings: list[Finding]) -> list[tuple[str, str]]:
 
 def test_import_outside_may_import_fails_with_owns_and_hint() -> None:
     cfg = config(module("a", 'may_import = ["b"]\n'), module("b"), module("c"))
+    cfg = replace(cfg, section_severity={"module-budget": "warn"})
     edges = [
         Edge("src/a/x.py", "src/b/y.py", "python", 0),
         Edge("src/a/x.py", "src/c/z.py", "python", 4),
     ]
     [found] = boundary_findings(cfg, edges, TODAY)
     assert (found.kind, found.identity) == ("boundary", "src/a/x.py -> src/c/z.py")
-    assert found.severity == "warn"
+    assert found.severity == "fail"
     assert '"The a job."' in found.detail
     assert "import from b" in found.detail
     assert found.detail.endswith(HINT)
-    strict = config(
-        module("a", 'may_import = ["b"]\n'),
-        module("b"),
-        module("c"),
-        head='[sections.boundary]\nseverity = "fail"\n',
-    )
-    assert [f.severity for f in boundary_findings(strict, edges, TODAY)] == ["fail"]
+    advisory = replace(cfg, section_severity={"boundary": "warn"})
+    assert [f.severity for f in boundary_findings(advisory, edges, TODAY)] == ["warn"]
 
 
 def test_import_of_non_public_file_fails() -> None:
@@ -101,6 +97,7 @@ def test_import_of_non_public_file_fails() -> None:
 
 def test_external_package_not_listed_fails() -> None:
     cfg = config(module("a", 'external = ["pypdf", "lodash"]\n'), module("b"))
+    cfg = replace(cfg, section_severity={"accepted-cap": "warn"})
     matches = [
         Match("import-python", "src/a/x.py", 1, {"M": "requests.adapters"}),
         Match("import-python", "src/a/x.py", 2, {"M": "pypdf.pages"}),
@@ -125,6 +122,7 @@ def test_external_package_not_listed_fails() -> None:
         ("boundary", "src/a/x.py -> requests"),
         ("boundary", "src/a/y.ts -> @scope/pkg"),
     ]
+    assert all(f.severity == "fail" for f in found)
     assert "src/a/x.py:1" in found[0].detail
     assert "external package requests" in found[0].detail
     assert found[0].detail.endswith(HINT)
