@@ -6,6 +6,18 @@ tests = ["tests/**", "**/tests/**", "**/test_*.py", "**/*_test.py", "**/*.test.*
 generated = []
 vendor = []
 
+[sections.module-budget]
+severity = "warn"
+
+[sections.redesign-due]
+severity = "warn"
+
+[sections.accepted-cap]
+severity = "warn"
+
+[sections.edges]
+severity = "warn"
+
 [hygiene]
 require_files = ["AGENTS.md"]
 pytest_timeout = true
