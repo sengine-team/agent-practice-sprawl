@@ -272,6 +272,16 @@ capabilities = []
 consumers = []
 
 [[module]]
+name = "tests.cycles"
+paths = []
+tests = ["tests/cycles/**"]
+budget_lines = 460
+reason = "Added by plan 2026-12-18-cycle-scc-private-access unit U3 for the cycles tests; sized for the SCC and module-cycles tests U5 adds."
+owns = "Tests module cycles and C++ include resolution."
+capabilities = []
+consumers = []
+
+[[module]]
 name = "tests.rulegen"
 paths = []
 tests = ["tests/rulegen/**"]

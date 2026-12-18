@@ -46,6 +46,7 @@ RULE_IDS = (
     "import-tsx",
     "import-rust",
     "import-cpp",
+    "import-cpp-local",
     "import-bash",
     "surface-export-python",
     "surface-export-ts",
@@ -67,6 +68,7 @@ FIXTURE_HITS: dict[str, tuple[str, int, dict[str, str]]] = {
     "import-tsx": ("web/view.tsx", 1, {"M": "react"}),
     "import-rust": ("native/cli.rs", 1, {"M": "clap::Subcommand"}),
     "import-cpp": ("native/fetch.cpp", 1, {"M": "curl/curl.h"}),
+    "import-cpp-local": ("native/fetch.cpp", 2, {"M": "fetch.h"}),
     "import-bash": ("tools/run.sh", 2, {"M": "./lib.sh"}),
     "surface-export-python": ("service/api.py", 5, {"NAME": "app"}),
     "surface-export-ts": ("web/client.ts", 3, {"NAME": "fetchHealth"}),
@@ -322,6 +324,7 @@ def test_rule_forms(write_repo: Callable[[dict[str, str]], Path]) -> None:
         ("surface-cli-rust", "rs/lib.rs", 12, caps(NAME="Start")),
         ("surface-cli-rust", "rs/lib.rs", 12, caps(NAME="Stop")),
         ("import-cpp", "cpp/main.cpp", 1, caps(M="sqlite3.h", INCLUDE="<sqlite3.h>")),
+        ("import-cpp-local", "cpp/main.cpp", 2, caps(M="local.h", INCLUDE='"local.h"')),
         ("import-bash", "sh/run.sh", 1, caps(M='"$HOME/env.sh"')),
     }
     assert found == expected
