@@ -37,9 +37,6 @@
         "value": 1
       },
       "agent-practice-sprawl -> agent_practice_sprawl.guardrails : scripts/lib/agent_practice_sprawl/guardrails/__init__.py": {
-        "accepted": "2026-12-11",
-        "expires": "2027-03-01",
-        "reason": "New cohesive guardrails module imports core config baseline findings",
         "value": 1
       },
       "agent-practice-sprawl -> agent_practice_sprawl.library_search : scripts/lib/agent_practice_sprawl/library_search/search_command.py": {
@@ -52,45 +49,24 @@
         "value": 1
       },
       "agent_practice_sprawl.guardrails -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/baseline.py": {
-        "accepted": "2026-12-11",
-        "expires": "2027-03-01",
-        "reason": "New cohesive guardrails module imports core config baseline findings",
         "value": 1
       },
       "agent_practice_sprawl.guardrails -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py": {
-        "accepted": "2026-12-11",
-        "expires": "2027-03-01",
-        "reason": "New cohesive guardrails module imports core config baseline findings",
         "value": 1
       },
       "agent_practice_sprawl.guardrails -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/findings.py": {
-        "accepted": "2026-12-11",
-        "expires": "2027-03-01",
-        "reason": "New cohesive guardrails module imports core config baseline findings",
         "value": 1
       },
       "agent_practice_sprawl.guardrails -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py": {
-        "accepted": "2026-12-11",
-        "expires": "2027-03-01",
-        "reason": "New cohesive guardrails module reads git history and core helpers",
         "value": 1
       },
       "agent_practice_sprawl.guardrails -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/names.py": {
-        "accepted": "2026-12-11",
-        "expires": "2027-03-01",
-        "reason": "New cohesive guardrails module reads git history and core helpers",
         "value": 1
       },
       "agent_practice_sprawl.guardrails -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/records.py": {
-        "accepted": "2026-12-11",
-        "expires": "2027-03-01",
-        "reason": "New cohesive guardrails module reads git history and core helpers",
         "value": 1
       },
       "agent_practice_sprawl.guardrails -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/gitcalls.py": {
-        "accepted": "2026-12-11",
-        "expires": "2027-03-01",
-        "reason": "New cohesive guardrails module reads git history and core helpers",
         "value": 1
       },
       "agent_practice_sprawl.library_search -> agent_practice_sprawl.portfolio : scripts/lib/agent_practice_sprawl/portfolio/command.py": {
