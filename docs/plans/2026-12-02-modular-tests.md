@@ -1,18 +1,20 @@
 ---
 kind: plan
-status: active
+status: retired
 created: 2026-12-02
-last_verified: 2026-12-02
+last_verified: 2026-12-18
 ---
 
 # Modular tests: size warnings and init test modules
 
 Large test files and large modules now warn, and `init` seeds one test module per source module. This plan fixes who owns each part, what it costs and how it is checked.
 
+> Retired 2026-12-18: implemented. Current truth: [architecture](../architecture.md) (module table), [checks](../checks.md) (`large-file`, `large-module`) and [ADR 0001](../adr/0001-size-warnings-and-test-modules.md). Code: `lines.py` (`large_modules`), `compare.py`, `testmodules.py`. Tests: `tests/test_size_warnings.py`, `tests/test_test_modules.py`. Remaining work: none.
+
 ## Agent Index
 
 - **Kind:** plan
-- **Status:** active
+- **Status:** retired
 - **Read when:** changing `large-file`, `large-module`, `[growth] test_warn_lines`, `[growth] module_warn_lines` or the `tests.<module>` modules that init writes.
 - **Search terms:** large-module, test_warn_lines, module_warn_lines, tests.<module>, init test modules, modular tests
 
