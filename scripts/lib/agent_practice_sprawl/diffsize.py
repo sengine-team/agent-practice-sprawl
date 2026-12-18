@@ -36,6 +36,10 @@ WARN_LINES: Final = 400
 WARN_FILES: Final = 20
 FAIL_LINES: Final = 1000
 SCRATCH_CANDIDATES: Final = (Path("/mnt/build-scratch"), Path("/mnt/scratch"))
+OBJECTS_PREFIX: Final = "agent-practice-sprawl-objects-"
+OBJECTS_OWNER_PREFIX: Final = f"{OBJECTS_PREFIX}pid-"
+MAX_ORPHAN_OBJECT_DIRS: Final = 32
+MAX_ORPHAN_OBJECT_SCANS: Final = 1024
 LOCK_NAMES: Final = frozenset(
     {
         "uv.lock",
@@ -252,34 +256,100 @@ def scratch_dir() -> Path:
     return Path(tempfile.gettempdir())
 
 
+def _objects_owner_pid(path: Path) -> int | None:
+    """Return the owner PID recorded in an object folder's name."""
+    if not path.name.startswith(OBJECTS_OWNER_PREFIX):
+        return None
+    suffix = path.name.removeprefix(OBJECTS_OWNER_PREFIX)
+    pid, separator, _random = suffix.partition("-")
+    if not separator or not pid.isdecimal() or len(pid) > 19:
+        return None
+    owner = int(pid)
+    return owner if owner > 0 else None
+
+
+def _pid_is_alive(pid: int) -> bool:
+    """Return whether ``pid`` still identifies a process we must leave alone."""
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except (OverflowError, PermissionError):
+        return True
+    return True
+
+
+def cleanup_orphaned_object_dirs(folder: Path) -> None:
+    """Remove up to a bounded number of dead-process object folders in ``folder``.
+
+    Old-format folders have no PID and are left alone. A live or inaccessible
+    PID is also left alone, which prefers a harmless leak over racing another
+    running check.
+    """
+    removed: int = 0
+    scanned: int = 0
+    try:
+        with os.scandir(folder) as entries:
+            for entry in entries:
+                if (
+                    scanned == MAX_ORPHAN_OBJECT_SCANS
+                    or removed == MAX_ORPHAN_OBJECT_DIRS
+                ):
+                    return
+                scanned += 1
+                if not entry.name.startswith(OBJECTS_PREFIX):
+                    continue
+                candidate = Path(entry.path)
+                pid = _objects_owner_pid(candidate)
+                if candidate.is_symlink() or not candidate.is_dir():
+                    continue
+                if pid is None or _pid_is_alive(pid):
+                    continue
+                try:
+                    shutil.rmtree(candidate)
+                except OSError:
+                    continue
+                removed += 1
+    except OSError:
+        return
+
+
 def _terminate(signum: int, _frame: FrameType | None) -> None:
     raise SystemExit(128 + signum)
 
 
 @contextmanager
 def unwind_on_sigterm() -> Generator[None]:
-    """Let a terminated CLI unwind Git and its temporary directories."""
+    """Let a terminated or interrupted CLI unwind its temporary directories."""
     if threading.current_thread() is not threading.main_thread():
         yield
         return
-    previous = signal.getsignal(signal.SIGTERM)
-    if previous != signal.SIG_DFL:
-        yield
-        return
-    signal.signal(signal.SIGTERM, _terminate)
+    previous = [
+        (signum, signal.getsignal(signum)) for signum in (signal.SIGTERM, signal.SIGINT)
+    ]
+    changed = [
+        (signum, handler)
+        for signum, handler in previous
+        if handler in (signal.SIG_DFL, signal.default_int_handler)
+    ]
+    for signum, _handler in changed:
+        signal.signal(signum, _terminate)
     try:
         yield
     finally:
-        signal.signal(signal.SIGTERM, previous)
+        for signum, handler in changed:
+            signal.signal(signum, handler)
 
 
 def diff_size(root: Path, cfg: Config, base: str) -> tuple[int, int] | None:
     """Return lines and files changed since the commit ``base``, or None when
     the diff cannot be read."""
+    folder = scratch_dir()
+    cleanup_orphaned_object_dirs(folder)
     with (
         unwind_on_sigterm(),
         tempfile.TemporaryDirectory(
-            prefix="agent-practice-sprawl-objects-", dir=scratch_dir()
+            prefix=f"{OBJECTS_OWNER_PREFIX}{os.getpid()}-", dir=folder
         ) as scratch,
     ):
         objects = Path(scratch)

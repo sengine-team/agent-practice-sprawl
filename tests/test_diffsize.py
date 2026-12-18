@@ -320,7 +320,7 @@ def test_move_out_of_vendor_into_counted_path(tmp_path: Path) -> None:
 
 @pytest.mark.skipif(os.name != "posix", reason="uses a POSIX Git shim")
 @pytest.mark.parametrize(
-    "outcome", ["ok", "git-error", "timeout", "sigterm", "off-tmp"]
+    "outcome", ["ok", "git-error", "timeout", "sigterm", "sigint", "off-tmp"]
 )
 def test_branch_diff_removes_temporary_objects(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, outcome: str
@@ -340,6 +340,7 @@ def test_branch_diff_removes_temporary_objects(
         "      git-error) exit 1 ;;\n"
         "      timeout) exec sleep 30 ;;\n"
         '      sigterm) kill -TERM "$PPID" ;;\n'
+        '      sigint) kill -INT "$PPID" ;;\n'
         "    esac ;;\n"
         "esac\n"
         f'exec {shlex.quote(real_git)} "$@"\n',
@@ -364,11 +365,12 @@ def test_branch_diff_removes_temporary_objects(
         "print(diffsize.diff_size(Path.cwd(), parse_config(''), 'HEAD'))",
     ]
 
-    if outcome == "sigterm":
+    if outcome in {"sigterm", "sigint"}:
         done = subprocess.run(
             argv, cwd=root, check=False, capture_output=True, timeout=10
         )
-        assert done.returncode == 128 + signal.SIGTERM
+        signum = signal.SIGTERM if outcome == "sigterm" else signal.SIGINT
+        assert done.returncode == 128 + signum
     elif outcome == "off-tmp":
         monkeypatch.setenv("TMPDIR", "/tmp")
         monkeypatch.setattr(diffsize, "SCRATCH_CANDIDATES", (scratch,))
@@ -385,3 +387,84 @@ def test_branch_diff_removes_temporary_objects(
     assert objects.is_relative_to(scratch)
     assert not objects.exists()
     assert list(scratch.iterdir()) == []
+
+
+def test_diff_size_sweeps_dead_object_folders(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = tmp_path / "repo"
+    make_repo(root)
+    add_lines(root, "new.txt", 1)
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+    orphan = scratch / f"{diffsize.OBJECTS_OWNER_PREFIX}12345-abandoned"
+    orphan.mkdir()
+    monkeypatch.setenv("TMPDIR", str(scratch))
+    monkeypatch.setattr(diffsize, "_pid_is_alive", lambda _pid: False)
+
+    assert diffsize.diff_size(root, parse_config(""), "HEAD") == (1, 1)
+    assert not orphan.exists()
+    assert list(scratch.iterdir()) == []
+
+
+def test_sweep_skips_live_recent_legacy_and_symlinked_object_folders(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+    live = scratch / f"{diffsize.OBJECTS_OWNER_PREFIX}42-current"
+    legacy = scratch / f"{diffsize.OBJECTS_PREFIX}old-format"
+    target = tmp_path / "target"
+    linked = scratch / f"{diffsize.OBJECTS_OWNER_PREFIX}12345-link"
+    for folder in (live, legacy, target):
+        folder.mkdir()
+    linked.symlink_to(target, target_is_directory=True)
+    monkeypatch.setattr(diffsize, "_pid_is_alive", lambda pid: pid == 42)
+
+    diffsize.cleanup_orphaned_object_dirs(scratch)
+
+    assert live.exists()
+    assert legacy.exists()
+    assert linked.is_symlink()
+    assert target.exists()
+
+
+def test_sweep_removes_a_bounded_number_of_dead_object_folders(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+    for index in range(diffsize.MAX_ORPHAN_OBJECT_DIRS + 1):
+        (scratch / f"{diffsize.OBJECTS_OWNER_PREFIX}{index + 1}-dead").mkdir()
+    monkeypatch.setattr(diffsize, "_pid_is_alive", lambda _pid: False)
+
+    diffsize.cleanup_orphaned_object_dirs(scratch)
+
+    assert len(list(scratch.iterdir())) == 1
+
+
+def test_sweep_scans_a_bounded_number_of_folders(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+    for index in range(diffsize.MAX_ORPHAN_OBJECT_SCANS + 1):
+        (scratch / f"{diffsize.OBJECTS_OWNER_PREFIX}{index + 1}-dead").mkdir()
+    monkeypatch.setattr(diffsize, "_pid_is_alive", lambda _pid: False)
+
+    diffsize.cleanup_orphaned_object_dirs(scratch)
+
+    assert len(list(scratch.iterdir())) == (
+        diffsize.MAX_ORPHAN_OBJECT_SCANS - diffsize.MAX_ORPHAN_OBJECT_DIRS + 1
+    )
+
+
+def test_sweep_ignores_an_oversized_pid_field(tmp_path: Path) -> None:
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+    malformed = scratch / f"{diffsize.OBJECTS_OWNER_PREFIX}{'9' * 20}-malformed"
+    malformed.mkdir()
+
+    diffsize.cleanup_orphaned_object_dirs(scratch)
+
+    assert malformed.exists()
