@@ -473,3 +473,116 @@ def test_privacy_bad_keys_rejected(tmp_path: Path, text: str, message: str) -> N
     write(tmp_path, f"[privacy]\n{text}\n")
     with pytest.raises(ConfigError, match=message):
         load_config(tmp_path)
+
+
+def test_owns_writes_and_writes_defaults(tmp_path: Path) -> None:
+    write(
+        tmp_path,
+        "[growth]\n"
+        + CHARTER_MODULE.format(name="core")
+        + 'owns_writes = ["fs:.sprawl/baseline.json", "env:SPRAWL_*", "sql:runs", "fs"]\n'
+        + CHARTER_MODULE.format(name="other"),
+    )
+    cfg = load_config(tmp_path)
+    core, other = cfg.modules
+    assert core.owns_writes == (
+        "fs:.sprawl/baseline.json",
+        "env:SPRAWL_*",
+        "sql:runs",
+        "fs",
+    )
+    assert other.owns_writes == ()
+    assert cfg.writes.sql_calls == (
+        "execute",
+        "executemany",
+        "executescript",
+        "exec",
+        "query",
+        "run",
+    )
+    assert cfg.writes.ignore_targets == ()
+
+
+def test_writes_table_parsed(tmp_path: Path) -> None:
+    write(
+        tmp_path,
+        '[growth]\n[writes]\nsql_calls = ["run_sql"]\nignore_targets = ["fs:.cache/**"]\n',
+    )
+    cfg = load_config(tmp_path)
+    assert cfg.writes.sql_calls == ("run_sql",)
+    assert cfg.writes.ignore_targets == ("fs:.cache/**",)
+
+
+@pytest.mark.parametrize(
+    ("table", "message"),
+    [
+        ('sql_calls = ["x"]\nbogus = 1\n', "unknown key bogus"),
+        ('ignore_targets = ["env:X"]\n', "fs:"),
+        ('ignore_targets = ["fs:"]\n', "fs:"),
+    ],
+)
+def test_writes_table_rejects(tmp_path: Path, table: str, message: str) -> None:
+    write(tmp_path, f"[growth]\n[writes]\n{table}")
+    with pytest.raises(ConfigError, match=message):
+        load_config(tmp_path)
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [
+        "attr",
+        "attr:core",
+        "net:host",
+        "fs:",
+        "env:",
+        "sql:",
+        "sql:a b",
+        "env:A*B",
+        "fs:/abs",
+        "fs:../up",
+    ],
+)
+def test_owns_writes_bad_entry(tmp_path: Path, entry: str) -> None:
+    write(
+        tmp_path,
+        "[growth]\n"
+        + CHARTER_MODULE.format(name="core")
+        + f'owns_writes = ["{entry}"]\n',
+    )
+    with pytest.raises(ConfigError, match="owns_writes"):
+        load_config(tmp_path)
+
+
+def test_owns_writes_duplicate_claim_across_modules(tmp_path: Path) -> None:
+    claim = 'owns_writes = ["fs:data/**"]\n'
+    write(
+        tmp_path,
+        "[growth]\n"
+        + CHARTER_MODULE.format(name="a")
+        + claim
+        + CHARTER_MODULE.format(name="b")
+        + claim,
+    )
+    with pytest.raises(ConfigError, match=r"fs:data/\*\*.*a.*b"):
+        load_config(tmp_path)
+
+
+def test_bare_kind_may_repeat_across_modules(tmp_path: Path) -> None:
+    write(
+        tmp_path,
+        "[growth]\n"
+        + CHARTER_MODULE.format(name="a")
+        + 'owns_writes = ["fs"]\n'
+        + CHARTER_MODULE.format(name="b")
+        + 'owns_writes = ["fs"]\n',
+    )
+    assert [m.owns_writes for m in load_config(tmp_path).modules] == [("fs",), ("fs",)]
+
+
+def test_owns_writes_is_a_charter_key(tmp_path: Path) -> None:
+    write(
+        tmp_path,
+        '[growth]\n[[module]]\nname="tests"\npaths=[]\nbudget_lines=1\nreason="r"\nowns_writes=[]\n',
+    )
+    with pytest.raises(ConfigError, match="no charter"):
+        load_config(tmp_path)
