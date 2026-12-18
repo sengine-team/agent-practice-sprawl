@@ -4,13 +4,21 @@ from datetime import date
 from typing import TYPE_CHECKING
 
 import pytest
-from agent_practice_sprawl.config import ConfigError, load_config
+from agent_practice_sprawl.config import (
+    ConfigError,
+    CycleAllowance,
+    Privacy,
+    load_config,
+)
 from agent_practice_sprawl.files import TEST_GLOBS
 from agent_practice_sprawl.proposal import PathScope, propose
 from agent_practice_sprawl.scaffold import agent_practice_sprawl_toml
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+CYCLE_REASON = "the two parsers share one token table today"
+CYCLE_MODULES = '[[module]]\nname = "a"\npaths = ["a/**"]\nbudget_lines = 10\nreason = "r"\n{extra}\n[[module]]\nname = "b"\npaths = ["b/**"]\nbudget_lines = 10\nreason = "r"\n'
 
 
 def write(root: Path, text: str) -> None:
@@ -361,4 +369,107 @@ def test_plans_new_modules_default_and_override(tmp_path: Path) -> None:
 def test_plans_new_modules_must_be_a_whole_number(tmp_path: Path, value: str) -> None:
     write(tmp_path, f"[plans]\nnew_modules = {value}\n")
     with pytest.raises(ConfigError, match="new_modules must be a whole number"):
+        load_config(tmp_path)
+
+
+def test_cpp_graph_keys_default_empty(tmp_path: Path) -> None:
+    write(tmp_path, "[growth]\n")
+    cfg = load_config(tmp_path)
+    assert cfg.cpp_include_dirs == ()
+    assert cfg.cpp_compile_commands is None
+
+
+def test_cpp_graph_keys_parsed(tmp_path: Path) -> None:
+    write(tmp_path, '[graph]\ncpp_include_dirs = ["include", "src"]\ncpp_compile_commands = "build/compile_commands.json"\n')  # fmt: skip
+    cfg = load_config(tmp_path)
+    assert cfg.cpp_include_dirs == ("include", "src")
+    assert cfg.cpp_compile_commands == "build/compile_commands.json"
+
+
+@pytest.mark.parametrize("text", ["cpp_include_dirs = 3", "cpp_compile_commands = 3"])
+def test_cpp_graph_keys_wrong_type_rejected(tmp_path: Path, text: str) -> None:
+    write(tmp_path, f"[graph]\n{text}\n")
+    with pytest.raises(ConfigError, match="cpp_"):
+        load_config(tmp_path)
+
+
+def test_cycles_allowed_default_empty(tmp_path: Path) -> None:
+    write(tmp_path, CYCLE_MODULES.format(extra=""))
+    assert all(module.cycles_allowed == () for module in load_config(tmp_path).modules)
+
+
+def test_cycles_allowed_parsed(tmp_path: Path) -> None:
+    write(
+        tmp_path,
+        CYCLE_MODULES.format(
+            extra=f'cycles_allowed = [{{ module = "b", reason = "{CYCLE_REASON}" }}]'
+        ),
+    )
+    module = load_config(tmp_path).modules[0]
+    assert module.cycles_allowed == (CycleAllowance("b", CYCLE_REASON),)
+
+
+@pytest.mark.parametrize(
+    ("entry", "message"),
+    [
+        (
+            f'{{ module = "zzz", reason = "{CYCLE_REASON}" }}',
+            "names no other configured module",
+        ),
+        (
+            f'{{ module = "a", reason = "{CYCLE_REASON}" }}',
+            "names no other configured module",
+        ),
+        ('{ module = "b", reason = "short" }', "needs at least 5 words"),
+        ('{ module = "b" }', "missing required key reason"),
+        (
+            f'{{ module = "b", reason = "{CYCLE_REASON}", until = 1 }}',
+            "unknown key until",
+        ),
+    ],
+)
+def test_cycles_allowed_bad_entry_rejected(
+    tmp_path: Path, entry: str, message: str
+) -> None:
+    write(tmp_path, CYCLE_MODULES.format(extra=f"cycles_allowed = [{entry}]"))
+    with pytest.raises(ConfigError, match=message):
+        load_config(tmp_path)
+
+
+def test_cycles_allowed_not_a_list_rejected(tmp_path: Path) -> None:
+    write(tmp_path, CYCLE_MODULES.format(extra='cycles_allowed = "b"'))
+    with pytest.raises(ConfigError, match="cycles_allowed must be a list"):
+        load_config(tmp_path)
+
+
+def test_cycles_allowed_on_charterless_module_rejected(tmp_path: Path) -> None:
+    write(tmp_path, f'[[module]]\nname = "unassigned"\npaths = []\nbudget_lines = 1\nreason = "r"\ncycles_allowed = [{{ module = "b", reason = "{CYCLE_REASON}" }}]\n')  # fmt: skip
+    with pytest.raises(ConfigError, match="takes no charter"):
+        load_config(tmp_path)
+
+
+def test_privacy_defaults(tmp_path: Path) -> None:
+    write(tmp_path, "[growth]\n")
+    assert load_config(tmp_path).privacy == Privacy(("_",), ("detail", "internal"))
+
+
+def test_privacy_keys_parsed(tmp_path: Path) -> None:
+    write(
+        tmp_path,
+        '[privacy]\nprivate_prefixes = ["_", "impl_"]\nprivate_namespaces = ["detail"]\n',
+    )
+    assert load_config(tmp_path).privacy == Privacy(("_", "impl_"), ("detail",))
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        ("private_prefixes = 1", "private_prefixes"),
+        ('private_namespaces = "detail"', "private_namespaces"),
+        ('hidden = ["x"]', r"\[privacy\]: unknown key hidden"),
+    ],
+)
+def test_privacy_bad_keys_rejected(tmp_path: Path, text: str, message: str) -> None:
+    write(tmp_path, f"[privacy]\n{text}\n")
+    with pytest.raises(ConfigError, match=message):
         load_config(tmp_path)
