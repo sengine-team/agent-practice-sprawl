@@ -39,7 +39,7 @@ TOP_LEVEL_TABLES: Final[frozenset[str]] = frozenset(
     {
         "growth", "module", "rejected", "boundary", "hygiene", "sections", "smells",
         "graph", "plans", "architecture", "perf", "exception", "layers",
-        "guardrails", "hard_limits", "privacy",
+        "guardrails", "hard_limits", "privacy", "writes",
     }
 )  # fmt: skip
 LANGUAGE_ALIASES: Final = {
@@ -65,7 +65,13 @@ CAPABILITIES: Final[tuple[str, ...]] = (
 BOUNDARY_KEYS: Final[tuple[str, ...]] = ("may_import", "public", "external", "layer", "exceptions")  # fmt: skip
 BOUNDARY_EDGE_SECTIONS: Final = frozenset({"boundary-edges", "boundary-edges-full"})
 RESIDUAL_PREFIX: Final = "residual:"
-CHARTER_KEYS: Final[tuple[str, ...]] = ("owns", "capabilities", "consumers", "risk", "cycles_allowed", *BOUNDARY_KEYS)  # fmt: skip
+CHARTER_KEYS: Final[tuple[str, ...]] = ("owns", "owns_writes", "capabilities", "consumers", "risk", "cycles_allowed", *BOUNDARY_KEYS)  # fmt: skip
+# Write kinds an owns_writes entry may name; attr is implied, never written.
+WRITE_KINDS: Final[tuple[str, ...]] = ("fs", "env", "sql")
+WRITES_KEYS: Final = frozenset({"sql_calls", "ignore_targets"})
+DEFAULT_SQL_CALLS: Final[tuple[str, ...]] = ("execute", "executemany", "executescript", "exec", "query", "run")  # fmt: skip
+ENV_CLAIM: Final = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\*?|\*")
+SQL_CLAIM: Final = re.compile(r"[A-Za-z_][\w.]*")
 CHARTER_EXCEPTION_KEYS: Final = frozenset({"import", "reason", "expires", "from"})
 LAYERS_KEYS: Final = frozenset({"order"})
 ISO_DATE_LENGTH: Final = len("YYYY-MM-DD")
@@ -125,6 +131,8 @@ class Module:
     budget_lines: int
     reason: str
     owns: str | None = None
+    owns_writes: tuple[str, ...] = ()
+    """``kind:target`` claims or bare kinds; see ``_write_claim``."""
     capabilities: tuple[str, ...] | None = None
     consumers: tuple[str, ...] | None = None
     risk: Risk = "normal"
@@ -228,6 +236,16 @@ class Architecture:
     """Packages whose public API is checked for breaks."""
 
 
+@dataclass(frozen=True)
+class WriteSettings:
+    """The ``[writes]`` table."""
+
+    sql_calls: tuple[str, ...] = DEFAULT_SQL_CALLS
+    """Call names whose first string argument is read as SQL."""
+    ignore_targets: tuple[str, ...] = ()
+    """``fs:`` globs no module owns, never reported by write-ownership."""
+
+
 @dataclass(frozen=True, eq=False)
 class Config:
     """Validated settings. Holds a dict, so it is frozen but not hashable."""
@@ -264,6 +282,7 @@ class Config:
     cpp_include_dirs: tuple[str, ...] = ()
     cpp_compile_commands: str | None = None
     privacy: Privacy = Privacy()
+    writes: WriteSettings = WriteSettings()
 
 
 Table = dict[str, object]
@@ -489,10 +508,13 @@ def _module(name: str, item: Table, layers: Sequence[str]) -> Module:
     for capability in capabilities or ():
         if capability not in CAPABILITIES:
             raise ConfigError(f"{where}: unknown capability {capability!r}; valid names are {', '.join(CAPABILITIES)}")  # fmt: skip
+    owns_writes = _strs(item, "owns_writes", where, ())
+    for entry in owns_writes:
+        _write_claim(entry, f"{where}: owns_writes")
     return Module(
         name=name, paths=_strs(item, "paths", where, None),
         budget_lines=_int(item, "budget_lines", where, 0), reason=_str(item, "reason", where),
-        owns=owns, capabilities=capabilities, consumers=_opt_strs(item, "consumers", where),
+        owns=owns, owns_writes=owns_writes, capabilities=capabilities, consumers=_opt_strs(item, "consumers", where),
         risk=_risk(item, where), tests=_strs(item, "tests", where, ()),
         may_import=_opt_strs(item, "may_import", where), public=_opt_strs(item, "public", where),
         external=_opt_strs(item, "external", where), layer=_layer(item, where, layers),
@@ -500,8 +522,53 @@ def _module(name: str, item: Table, layers: Sequence[str]) -> Module:
     )  # fmt: skip
 
 
+def _write_claim(entry: str, where: str) -> None:
+    """Reject an ``owns_writes`` or ``ignore_targets`` entry that is not a valid claim."""
+    kind, sep, target = entry.partition(":")
+    if kind not in WRITE_KINDS:
+        raise ConfigError(f"{where} entry {entry!r} must start with one of {', '.join(WRITE_KINDS)}")  # fmt: skip
+    if not sep:
+        return
+    path = PurePosixPath(target)
+    valid = {
+        "fs": bool(target.strip())
+        and not path.is_absolute()
+        and ".." not in path.parts,
+        "env": ENV_CLAIM.fullmatch(target) is not None,
+        "sql": SQL_CLAIM.fullmatch(target) is not None,
+    }[kind]
+    if not valid:
+        raise ConfigError(f"{where} entry {entry!r} has no valid {kind} target")
+
+
+def _unique_claims(modules: Sequence[Module]) -> None:
+    owners: dict[str, list[str]] = {}
+    for module in modules:
+        for entry in dict.fromkeys(module.owns_writes):
+            if ":" in entry:
+                owners.setdefault(entry, []).append(module.name)
+    for entry, names in owners.items():
+        if len(names) > 1:
+            raise ConfigError(f"owns_writes entry {entry!r} is claimed by more than one module: {', '.join(names)}")  # fmt: skip
+
+
+def _writes(raw: object) -> WriteSettings:
+    where = "[writes]"
+    table = _table(raw, where)
+    _check_keys(table, WRITES_KEYS, where)
+    ignore = _strs(table, "ignore_targets", where, ())
+    for entry in ignore:
+        if not entry.startswith("fs:"):
+            raise ConfigError(
+                f"{where}: ignore_targets entry {entry!r} must be an fs: glob"
+            )
+        _write_claim(entry, f"{where}: ignore_targets")
+    return WriteSettings(_strs(table, "sql_calls", where, DEFAULT_SQL_CALLS), ignore)
+
+
 def _modules(raw: object, layers: Sequence[str]) -> tuple[Module, ...]:
     modules = [_module(name, item, layers) for name, item in _named(raw, "module")]
+    _unique_claims(modules)
     names = {module.name for module in modules}
     for module in modules:
         for consumer in module.consumers or ():
@@ -780,4 +847,5 @@ def parse_config(text: str) -> Config:
         guardrails=_guardrails(data.get("guardrails", {})), hard_limits=_hard_limits(data.get("hard_limits", {})),
         graph_timeout_seconds=graph_timeout, cpp_include_dirs=_strs(graph, "cpp_include_dirs", "[graph]", ()),
         cpp_compile_commands=_cpp_compile_commands(graph), privacy=_privacy(data.get("privacy", {})),
+        writes=_writes(data.get("writes", {})),
     )  # fmt: skip

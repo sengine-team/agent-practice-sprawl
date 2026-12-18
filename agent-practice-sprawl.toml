@@ -262,6 +262,16 @@ capabilities = []
 consumers = []
 
 [[module]]
+name = "tests.writes"
+paths = []
+tests = ["tests/writes/**"]
+budget_lines = 1095
+reason = "Added by plan 2026-12-18-owns-writes-toctou unit U1: the planned 950 test lines plus 15%."
+owns = "Tests the write-site, write-ownership and check-then-write checks."
+capabilities = []
+consumers = []
+
+[[module]]
 name = "tests.rulegen"
 paths = []
 tests = ["tests/rulegen/**"]
@@ -729,6 +739,15 @@ reason = "Added by plan 2026-12-18-cycle-scc-private-access unit U1: 400 planned
 owns = "Reports one module using another module's private symbols, and deprecated code that lacks its language's attribute or gains callers."
 capabilities = []
 consumers = ["agent_practice_sprawl.checks"]
+
+[[module]]
+name = "agent_practice_sprawl.writes"
+paths = ["scripts/lib/agent_practice_sprawl/writes/**"]
+budget_lines = 575
+reason = "Added by plan 2026-12-18-owns-writes-toctou unit U1: the planned 500 lines plus 15%."
+owns = "Finds write sites in the shared ast-grep scan and reports write-capability, write-ownership and check-then-write findings."
+capabilities = []
+consumers = []
 
 [[module]]
 name = "agent_practice_sprawl.scope"
