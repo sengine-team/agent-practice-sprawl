@@ -1,6 +1,6 @@
 ---
 name: performance-budgets
-description: Use when refactoring for readability, when adding caching, preview or batch work, or when a repo's data folders grow.
+description: Use for performance tests of tools, daemons, collectors and scanners, or when changing caches, request paths, batch work or data folders.
 ---
 
 # Keep request-path work measured by a budget
@@ -14,6 +14,58 @@ Two rules:
 - Do not refactor code that runs on a request path without a `count` or `instructions` budget
   covering it.
 - Do not add a cache without a test that counts the work per cache key.
+
+## Gate deterministic work and memory tests in CI
+
+For every applicable tool, daemon, collector and scanner, inventory input, scan, streaming and
+retained-state paths. Add deterministic performance tests to the project test runner. Run them
+through every CI path, including `just ci` where present. Document each inapplicable metric and
+an applicable substitute. Never silently skip a required measurement. Demonstrate a working pilot
+to the owner before adding enforcement. Record fixture seeds, tool versions, limits, commands and
+evidence in the project verification skill. A missing required tool must fail clearly.
+
+Applicable scanner and collector tests use seeded 250- and 1,000-file fixtures. Assert complete,
+correct results and exact counts. Instrument the boundaries where the application looks up each
+operation. Cover alternate paths, and prove each counter can observe work before trusting zero.
+Count file opens, metadata stats and listings, bytes actually returned by reads, decompressions,
+parses, SQLite queries, subprocess launches and network calls separately where applicable. Use
+relative paths or named operations to distinguish work. Count actual bytes read, not requested
+bytes. A count budget complements these assertions; it cannot replace them.
+
+Assert cold-scan counts and a fixture-based byte bound. After warming the cache, require zero
+content reads, decompressions and parses for an unchanged scan. Change one file with controlled,
+distinct metadata and content. Require exactly one read and parse of that file, with no unrelated
+content or archive work. Test additions, deletion and invalidation separately. Content processing
+and other explicitly measured incremental work must scale with changed inputs. Metadata stats and
+directory listings may still scale with all inputs. Check the results in every scenario. Inject
+rereads, reparses, unrelated archive work, missing instrumentation and reset faults. The
+assertions must fail when the saving disappears.
+
+For SQLite, bound query counts per named operation. Check indexed lookup plans for identified hot
+queries. Pin SQLite or use robust query-specific plan checks because plan text can change between
+releases and some full scans are appropriate. Record page-cache and lookaside counters when
+available. Assert operation-specific subprocess and network counts at injected boundaries.
+
+## Bound allocations and inspect running daemons
+
+For Python, set up fixtures in an isolated process before measurement. Collect garbage, then use
+`tracemalloc` to bound peak traced allocations at both fixture scales. Exclude output consumption
+or bound it explicitly. After warmup and repeated identical and changed ticks, compare the
+retained traced-memory delta from the post-warmup baseline after `gc.collect()`. Also compare
+cache cardinality against documented limits. Calibrate generous limits across supported
+environments. Verify that full-buffer and retained-entry faults fail. `tracemalloc` does not cover
+all native allocations or RSS. For native-heavy Python paths, including C, Rust and zstd
+extensions, use pytest-memray or memray when supported. Verify native allocation coverage and
+platform support. For Rust and C++, use suitable allocation or instruction measurements such as
+DHAT and iai-callgrind or Callgrind. Lock the workload and toolchain, establish stability before
+enforcement, and review dependency support and licensing before adoption.
+
+For Linux daemons, collect controlled `/proc/PID/io` `rchar` deltas after startup and during warm
+and repeated ticks. Also collect smaps RSS and isolated cgroup `memory.stat` file and anon values.
+Record child-process scope, permissions, filesystem and kernel conditions. `rchar` includes cached
+and unrelated reads; it is not disk bytes. These environment-dependent diagnostics do not replace
+deterministic counters. Use controlled runners and calibrated limits, or report them as advisory.
+Use wall-clock timing for optimization with the perf-hillclimb practice, not as a CI gate.
 
 ## Steps for any change to cached or request-path code
 
