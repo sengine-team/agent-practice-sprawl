@@ -713,6 +713,24 @@ consumers = [
 ]
 
 [[module]]
+name = "agent_practice_sprawl.cycles"
+paths = ["scripts/lib/agent_practice_sprawl/cycles/**"]
+budget_lines = 400
+reason = "Added by plan 2026-12-18-cycle-scc-private-access unit U1: 350 planned lines plus 15%."
+owns = "Collapses file import edges of every language into module edges, finds module cycles with an iterative Tarjan SCC, and resolves C++ quoted includes to repo files."
+capabilities = []
+consumers = ["agent_practice_sprawl.checks", "agent_practice_sprawl.edgecheck"]
+
+[[module]]
+name = "agent_practice_sprawl.privacy"
+paths = ["scripts/lib/agent_practice_sprawl/privacy/**"]
+budget_lines = 460
+reason = "Added by plan 2026-12-18-cycle-scc-private-access unit U1: 400 planned lines plus 15%."
+owns = "Reports one module using another module's private symbols, and deprecated code that lacks its language's attribute or gains callers."
+capabilities = []
+consumers = ["agent_practice_sprawl.checks"]
+
+[[module]]
 name = "agent_practice_sprawl.scope"
 paths = [
     "scripts/lib/agent_practice_sprawl/scope.py",
@@ -1001,7 +1019,6 @@ edge = "agent_practice_sprawl.reuse -> agent_practice_sprawl.checks : scripts/li
 reason = "Cycle: reuse/registry.py builds its sources on sources.py, while the check runner imports reuse"
 since = 2026-12-01
 expires = 2027-03-01
-
 
 # Imports that the 2026-11-27 and 2026-12-01 module splits made cross a module boundary.
 [[exception]]
@@ -2269,7 +2286,6 @@ edge = "agent_practice_sprawl.rulegen -> agent_practice_sprawl.shscan : scripts/
 reason = "Crossed no module boundary before the 2026-11-27 and 2026-12-01 module splits; the importer is a declared consumer"
 since = 2026-12-01
 expires = 2027-03-01
-
 
 # Imports that the 2026-12-02 split of the command module made cross a module boundary.
 [[exception]]

@@ -39,7 +39,7 @@ TOP_LEVEL_TABLES: Final[frozenset[str]] = frozenset(
     {
         "growth", "module", "rejected", "boundary", "hygiene", "sections", "smells",
         "graph", "plans", "architecture", "perf", "exception", "layers",
-        "guardrails", "hard_limits",
+        "guardrails", "hard_limits", "privacy",
     }
 )  # fmt: skip
 LANGUAGE_ALIASES: Final = {
@@ -49,7 +49,11 @@ LANGUAGE_ALIASES: Final = {
 PLANS_KEYS: Final[frozenset[str]] = frozenset({"globs", "new_modules"})
 DEFAULT_PLAN_GLOBS: Final[tuple[str, ...]] = ("docs/**/plans/*.md",)
 DEFAULT_PLAN_NEW_MODULES: Final = 6
-GRAPH_KEYS: Final = frozenset({"python_roots", "loose", "timeout_seconds"})
+GRAPH_KEYS: Final = frozenset({"python_roots", "loose", "timeout_seconds", "cpp_include_dirs", "cpp_compile_commands"})  # fmt: skip
+PRIVACY_KEYS: Final = frozenset({"private_prefixes", "private_namespaces"})
+DEFAULT_PRIVATE_PREFIXES: Final[tuple[str, ...]] = ("_",)
+DEFAULT_PRIVATE_NAMESPACES: Final[tuple[str, ...]] = ("detail", "internal")
+CYCLE_ALLOWANCE_KEYS: Final = frozenset({"module", "reason"})
 # subprocess can convert seconds to signed 32-bit milliseconds for poll().
 MAX_GRAPH_TIMEOUT_SECONDS: Final = (2**31 - 1) // 1000
 ARCHITECTURE_KEYS: Final[frozenset[str]] = frozenset({"seams", "literal_allowlist", "public_packages"})  # fmt: skip
@@ -61,7 +65,7 @@ CAPABILITIES: Final[tuple[str, ...]] = (
 BOUNDARY_KEYS: Final[tuple[str, ...]] = ("may_import", "public", "external", "layer", "exceptions")  # fmt: skip
 BOUNDARY_EDGE_SECTIONS: Final = frozenset({"boundary-edges", "boundary-edges-full"})
 RESIDUAL_PREFIX: Final = "residual:"
-CHARTER_KEYS: Final[tuple[str, ...]] = ("owns", "capabilities", "consumers", "risk", *BOUNDARY_KEYS)  # fmt: skip
+CHARTER_KEYS: Final[tuple[str, ...]] = ("owns", "capabilities", "consumers", "risk", "cycles_allowed", *BOUNDARY_KEYS)  # fmt: skip
 CHARTER_EXCEPTION_KEYS: Final = frozenset({"import", "reason", "expires", "from"})
 LAYERS_KEYS: Final = frozenset({"order"})
 ISO_DATE_LENGTH: Final = len("YYYY-MM-DD")
@@ -99,6 +103,22 @@ class Exception_:
 
 
 @dataclass(frozen=True)
+class CycleAllowance:
+    """One charter ``cycles_allowed`` entry: a module this one may share a cycle with."""
+
+    module: str
+    reason: str
+
+
+@dataclass(frozen=True)
+class Privacy:
+    """The ``[privacy]`` markers of a private symbol."""
+
+    private_prefixes: tuple[str, ...] = DEFAULT_PRIVATE_PREFIXES
+    private_namespaces: tuple[str, ...] = DEFAULT_PRIVATE_NAMESPACES
+
+
+@dataclass(frozen=True)
 class Module:
     name: str
     paths: tuple[str, ...]
@@ -114,6 +134,7 @@ class Module:
     external: tuple[str, ...] | None = None
     layer: str | None = None
     exceptions: tuple[Exception_, ...] = ()
+    cycles_allowed: tuple[CycleAllowance, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -240,6 +261,9 @@ class Config:
     guardrails: Guardrails = field(default_factory=Guardrails)
     hard_limits: HardLimits = field(default_factory=HardLimits)
     graph_timeout_seconds: int | None = None
+    cpp_include_dirs: tuple[str, ...] = ()
+    cpp_compile_commands: str | None = None
+    privacy: Privacy = Privacy()
 
 
 Table = dict[str, object]
@@ -437,6 +461,21 @@ def _named(raw: object, kind: str) -> list[tuple[str, Table]]:
 read_str, read_strs, read_int, read_named = _str, _strs, _int, _named
 
 
+def _cycles_allowed(table: Table, where: str) -> tuple[CycleAllowance, ...]:
+    raw = table.get("cycles_allowed", [])
+    if not is_list(raw):
+        raise ConfigError(f"{where}: cycles_allowed must be a list of inline tables")
+    result: list[CycleAllowance] = []
+    for value in raw:
+        item = _table(value, f"{where}: each cycles_allowed entry")
+        _check_keys(item, CYCLE_ALLOWANCE_KEYS, f"{where}: cycles_allowed")
+        other, reason = _str(item, "module", where), _str(item, "reason", where)
+        if len(reason.split()) < MIN_REASON_WORDS:
+            raise ConfigError(f"{where}: the reason for cycles_allowed {other} needs at least {MIN_REASON_WORDS} words")  # fmt: skip
+        result.append(CycleAllowance(other, reason))
+    return tuple(result)
+
+
 def _module(name: str, item: Table, layers: Sequence[str]) -> Module:
     where = f"[[module]] {name}"
     if name in CHARTERLESS_MODULES and any(key in item for key in CHARTER_KEYS):
@@ -457,7 +496,7 @@ def _module(name: str, item: Table, layers: Sequence[str]) -> Module:
         risk=_risk(item, where), tests=_strs(item, "tests", where, ()),
         may_import=_opt_strs(item, "may_import", where), public=_opt_strs(item, "public", where),
         external=_opt_strs(item, "external", where), layer=_layer(item, where, layers),
-        exceptions=_charter_exceptions(item, where),
+        exceptions=_charter_exceptions(item, where), cycles_allowed=_cycles_allowed(item, where),
     )  # fmt: skip
 
 
@@ -468,6 +507,9 @@ def _modules(raw: object, layers: Sequence[str]) -> tuple[Module, ...]:
         for consumer in module.consumers or ():
             if consumer not in names | {APP_CONSUMER}:
                 raise ConfigError(f"[[module]] {module.name}: consumer {consumer!r} names no configured module (or {APP_CONSUMER})")  # fmt: skip
+        for allowance in module.cycles_allowed:
+            if allowance.module not in names or allowance.module == module.name:
+                raise ConfigError(f"[[module]] {module.name}: cycles_allowed module {allowance.module!r} names no other configured module")  # fmt: skip
         for target in module.may_import or ():
             if target not in names:
                 raise ConfigError(f"[[module]] {module.name}: may_import {target!r} names no configured module")  # fmt: skip
@@ -553,6 +595,26 @@ def _graph(raw: object) -> tuple[Table, int | None]:
     if timeout > limit:
         raise ConfigError(f"[graph]: timeout_seconds must be at most {limit}")
     return table, timeout
+
+
+def _cpp_compile_commands(table: Table) -> str | None:
+    value = table.get("cpp_compile_commands")
+    if value is None:
+        return None
+    return _str(table, "cpp_compile_commands", "[graph]")
+
+
+def _privacy(raw: object) -> Privacy:
+    table = _table(raw, "[privacy]")
+    _check_keys(table, PRIVACY_KEYS, "[privacy]")
+    return Privacy(
+        private_prefixes=_strs(
+            table, "private_prefixes", "[privacy]", DEFAULT_PRIVATE_PREFIXES
+        ),
+        private_namespaces=_strs(
+            table, "private_namespaces", "[privacy]", DEFAULT_PRIVATE_NAMESPACES
+        ),
+    )
 
 
 def _plans(raw: object) -> tuple[tuple[str, ...], int]:
@@ -716,5 +778,6 @@ def parse_config(text: str) -> Config:
         reuse=parse_settings(data, ConfigError), perf=parse_perf(data.get("perf", [])),
         exceptions=_exceptions(data.get("exception", [])), layers=layers,
         guardrails=_guardrails(data.get("guardrails", {})), hard_limits=_hard_limits(data.get("hard_limits", {})),
-        graph_timeout_seconds=graph_timeout,
+        graph_timeout_seconds=graph_timeout, cpp_include_dirs=_strs(graph, "cpp_include_dirs", "[graph]", ()),
+        cpp_compile_commands=_cpp_compile_commands(graph), privacy=_privacy(data.get("privacy", {})),
     )  # fmt: skip
