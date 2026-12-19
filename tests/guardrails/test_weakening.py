@@ -619,3 +619,68 @@ def test_removing_a_cycles_allowed_entry_is_not_a_weakening(git_repo: GitRepo) -
     (root / "agent-practice-sprawl.toml").write_text(PAIR, encoding="utf-8")
     report = detect_weakenings(root, load_config(root), Baseline(sections={}))
     assert report.items == ()
+
+
+CONTRACTS = """
+[contracts]
+ts_packages = ["packages/api", "packages/ui"]
+rust_required = ["core-crate", "io-crate"]
+
+[[contracts.cpp_libraries]]
+name = "engine"
+lib = "build/libengine.so"
+headers = ["include/engine.h"]
+
+[[contracts.cpp_libraries]]
+name = "codec"
+lib = "build/libcodec.so"
+headers = ["include/codec.h"]
+
+[adr_trace]
+since = 2026-12-01
+"""
+
+
+def _identities(root: Path) -> dict[str, tuple[str, str]]:
+    report = detect_weakenings(root, load_config(root), Baseline(sections={}))
+    return {i.identity: (i.before, i.after) for i in report.items}
+
+
+def test_removing_contracts_entries_is_a_weakening(git_repo: GitRepo) -> None:
+    root = _setup_repo(git_repo, BASE_TOML + CONTRACTS)
+    after = (
+        (BASE_TOML + CONTRACTS)
+        .replace('"packages/api", ', "")
+        .replace(', "io-crate"', "")
+        .replace(
+            '[[contracts.cpp_libraries]]\nname = "codec"\n'
+            'lib = "build/libcodec.so"\nheaders = ["include/codec.h"]\n',
+            "",
+        )
+    )
+    (root / "agent-practice-sprawl.toml").write_text(after, encoding="utf-8")
+    found = _identities(root)
+    assert found["contracts.ts_packages"] == ("packages/api", "removed")
+    assert found["contracts.rust_required"] == ("io-crate", "removed")
+    assert found["contracts.cpp_libraries"] == ("codec", "removed")
+
+
+def test_moving_adr_trace_since_later_is_a_weakening(git_repo: GitRepo) -> None:
+    root = _setup_repo(git_repo, BASE_TOML + CONTRACTS)
+    after = (BASE_TOML + CONTRACTS).replace("since = 2026-12-01", "since = 2027-01-01")
+    (root / "agent-practice-sprawl.toml").write_text(after, encoding="utf-8")
+    assert _identities(root) == {"adr_trace.since": ("2026-12-01", "2027-01-01")}
+
+
+def test_adding_contracts_or_moving_since_earlier_is_not_a_weakening(
+    git_repo: GitRepo,
+) -> None:
+    root = _setup_repo(git_repo, BASE_TOML + CONTRACTS)
+    after = (
+        (BASE_TOML + CONTRACTS)
+        .replace('"packages/ui"]', '"packages/ui", "packages/cli"]')
+        .replace('"io-crate"]', '"io-crate", "net-crate"]')
+        .replace("since = 2026-12-01", "since = 2026-11-01")
+    )
+    (root / "agent-practice-sprawl.toml").write_text(after, encoding="utf-8")
+    assert _identities(root) == {}

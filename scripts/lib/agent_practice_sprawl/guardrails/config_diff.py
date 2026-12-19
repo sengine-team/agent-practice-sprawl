@@ -438,6 +438,29 @@ def _compare_import_permissions(
                 out.append(Weakening(identity, *change))
 
 
+def _compare_contracts_and_adr_trace(
+    head: Config, cur: Config, out: list[Weakening]
+) -> None:
+    """Removing a contracts entry or moving ``since`` later hides drift a check saw."""
+    h_con, c_con = head.contracts, cur.contracts
+    for key, before, after in (
+        ("contracts.ts_packages", h_con.ts_packages, c_con.ts_packages),
+        (
+            "contracts.cpp_libraries",
+            [lib.name for lib in h_con.cpp_libraries],
+            [lib.name for lib in c_con.cpp_libraries],
+        ),
+        ("contracts.rust_required", h_con.rust_required, c_con.rust_required),
+    ):
+        if removed := sorted(set(before) - set(after)):
+            out.append(Weakening(key, ", ".join(removed), "removed"))
+    h_since, c_since = head.adr_trace.since, cur.adr_trace.since
+    if h_since is not None and c_since is not None and c_since > h_since:
+        out.append(
+            Weakening("adr_trace.since", h_since.isoformat(), c_since.isoformat())
+        )
+
+
 def config_weakenings(
     head: Config,
     cur: Config,
@@ -459,4 +482,5 @@ def config_weakenings(
     _compare_import_permissions(head, cur, out)
     _compare_signoffs(read_signoffs(head_text), read_signoffs(cur_text), out)
     _compare_exceptions_and_rules(head, cur, out)
+    _compare_contracts_and_adr_trace(head, cur, out)
     return out, mode_downgraded, verified, blocked
