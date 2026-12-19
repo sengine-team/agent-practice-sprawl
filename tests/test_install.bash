@@ -15,6 +15,28 @@ fail() {
 	exit 1
 }
 
+# real_bin TOOL: print a TOOL that runs without mise or /usr/bin on PATH.
+# A mise shim only works while mise can fall back to /usr/bin, so ask mise
+# for its binary first, then take the first TOOL outside the shims dir.
+real_bin() {
+	local tool="$1" found dir
+	if found="$(mise which "$tool" 2>/dev/null)" && [[ -x "$found" ]]; then
+		printf '%s\n' "$found"
+		return 0
+	fi
+	local -a dirs
+	IFS=: read -ra dirs <<<"$PATH"
+	for dir in "${dirs[@]}"; do
+		[[ "$dir" == */mise/shims ]] && continue
+		if [[ -x "$dir/$tool" ]]; then
+			printf '%s\n' "$dir/$tool"
+			return 0
+		fi
+	done
+	echo "no $tool outside the mise shims dir" >&2
+	return 1
+}
+
 # make_stubs DIR: write logging stubs for uv, claude, codex, grok, agy and agent-ops into DIR/stubs.
 make_stubs() {
 	local dir="$1" stubs="$1/stubs"
@@ -27,8 +49,8 @@ make_stubs() {
 	done
 	# The mise shim for jq fails when mise itself is off PATH.
 	ln -s /usr/bin/jq "$dir/bins/jq"
-	ln -s "$(command -v python3)" "$dir/bins/python3"
-	ln -s "$(command -v just)" "$dir/bins/just"
+	ln -s "$(real_bin python3)" "$dir/bins/python3"
+	ln -s "$(real_bin just)" "$dir/bins/just"
 	cat >"$stubs/uv" <<EOF
 #!/bin/sh
 echo "uv \$*" >>"$dir/log"
