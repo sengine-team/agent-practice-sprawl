@@ -17,6 +17,7 @@ from agent_practice_sprawl.graph import GRAPH_NOTES
 from agent_practice_sprawl.guardrails import GUARDRAIL_NOTES
 from agent_practice_sprawl.jsonshape import is_list
 from agent_practice_sprawl.measure import LEFT_OUT_NOTES, measurement_to_json
+from agent_practice_sprawl.modshape.fan import NOTES_KEY as MODSHAPE_NOTES
 from agent_practice_sprawl.moves import MOVES_NOTES
 from agent_practice_sprawl.planlint import PLAN_NOTE_KEY
 from agent_practice_sprawl.repo_checks import HYGIENE_NOTE_KEY
@@ -55,6 +56,7 @@ def info_notes(m: Measurement) -> list[str]:
         UNPARSED_NOTES,
         GUARDRAIL_NOTES,
         CYCLE_NOTES,
+        MODSHAPE_NOTES,
         WRITE_NOTES,
     )
     for key in list_keys:

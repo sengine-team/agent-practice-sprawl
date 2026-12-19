@@ -95,6 +95,11 @@ from agent_practice_sprawl.graph import (
 from agent_practice_sprawl.history import cochange_pairs, commit_file_sets
 from agent_practice_sprawl.leftovers import ArchInputs, leftover_counts
 from agent_practice_sprawl.literals import literal_counts
+from agent_practice_sprawl.modshape.cohesion import GROUPS_KEY as COHESION_GROUPS
+from agent_practice_sprawl.modshape.cohesion import SECTION as MODULE_COHESION
+from agent_practice_sprawl.modshape.cohesion import module_cohesion
+from agent_practice_sprawl.modshape.fan import FAN_IN, FAN_OUT, module_fan
+from agent_practice_sprawl.modshape.fan import NOTES_KEY as MODSHAPE_NOTES
 from agent_practice_sprawl.privacy.access import SECTION as PRIVATE_ACCESS
 from agent_practice_sprawl.privacy.access import private_access
 from agent_practice_sprawl.privacy.deprecations import SECTIONS as DEPRECATIONS
@@ -484,6 +489,30 @@ def module_cycles_source(
     return SourceResult(counts={MODULE_CYCLES: found.counts}, extra=extra)
 
 
+def module_fan_source(
+    _root: Path, cfg: Config, shared: SharedInputs
+) -> SourceResult | ToolResult:
+    """Sections ``module-fan-in`` and ``module-fan-out``; see ``modshape.fan``."""
+    found = module_fan(cfg, shared.edges or [], set(shared.test_files))
+    extra: dict[str, object] = (
+        {MODSHAPE_NOTES: list(found.notes)} if found.notes else {}
+    )
+    return SourceResult(
+        counts={FAN_IN: found.fan_in, FAN_OUT: found.fan_out}, extra=extra
+    )
+
+
+def module_cohesion_source(
+    _root: Path, cfg: Config, shared: SharedInputs
+) -> SourceResult | ToolResult:
+    """Section ``module-cohesion``, over graphed files; see ``modshape.cohesion``."""
+    edges = shared.edges or []
+    files = shared.graphed | {e.importer for e in edges} | {e.imported for e in edges}
+    found = module_cohesion(cfg, files, edges, set(shared.test_files))
+    extra: dict[str, object] = {COHESION_GROUPS: found.groups} if found.groups else {}
+    return SourceResult(counts={MODULE_COHESION: found.counts}, extra=extra)
+
+
 def toctou_source(
     _root: Path, _cfg: Config, shared: SharedInputs
 ) -> SourceResult | ToolResult:
@@ -748,6 +777,14 @@ REGISTRY: Final[list[Source]] = [
         ("astgrep",),
     ),
     Source("module-cycles", "fast", module_cycles_source, (MODULE_CYCLES,), ("graph",)),
+    Source("module-fan", "fast", module_fan_source, (FAN_IN, FAN_OUT), ("graph",)),
+    Source(
+        "module-cohesion",
+        "fast",
+        module_cohesion_source,
+        (MODULE_COHESION,),
+        ("graph",),
+    ),
     Source("deprecations", "fast", deprecations_source, DEPRECATIONS, ("astgrep",)),
     Source("toctou", "fast", toctou_source, (TOCTOU,), ("astgrep",)),
     Source("writes", "fast", writes_source, WRITE_SECTIONS, ("astgrep",)),
