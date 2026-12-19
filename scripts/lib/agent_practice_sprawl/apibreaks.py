@@ -11,7 +11,8 @@ name that is neither a package nor a crate is unavailable.
 - Python: each ``[architecture] public_packages`` entry found under a graph
   python root, ``src`` or the repo root runs ``griffe check``.
 - Rust: an entry named by a ``Cargo.toml`` runs ``cargo semver-checks`` only
-  when it is installed, else it is skipped quietly and its stored entries stay.
+  when it is installed, else it is skipped quietly and its stored entries stay,
+  unless ``[contracts] rust_required`` lists the crate: then it is unavailable.
   Its parser follows the documented layout and has not run against the live
   tool here.
 """
@@ -121,6 +122,8 @@ def _package_breaks(
     elif not _is_crate(root, package):
         return failed(f"public package {package}: not a package or a crate")
     elif not installed(SEMVER, "cargo-semver-checks"):
+        if package in cfg.contracts.rust_required:
+            return failed(f"rust crate {package}: cargo-semver-checks is not installed")
         return "absent"
     else:
         args = ["--baseline-rev", base, "-p", package]
