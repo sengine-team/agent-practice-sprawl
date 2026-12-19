@@ -143,7 +143,7 @@ def test_unreadable_record_fails(git_repo: Callable[[dict[str, str]], Path]) -> 
 def test_front_matter_ignores_unknown_keys_and_comments() -> None:
     text = "---\n# note\nstatus: 'accepted'\ntags: [a]\nextra:\n---\nbody"
     assert parse_front_matter(text) == FrontMatter(
-        {"status": "accepted", "tags": "[a]", "extra": ""}, ()
+        {"status": "accepted", "tags": "[a]", "extra": ""}, (), (), {"tags": ("a",)}
     )
     assert parse_front_matter("---\nstatus: x\n") is None
 
@@ -170,7 +170,9 @@ def test_bom_and_trailing_comments(git_repo: Callable[[dict[str, str]], Path]) -
     root = repo(git_repo, {"0001-a.md": text}, TOML + REJECTED)
     assert lint(root) == []
     parsed = parse_front_matter("---\npaths: [a, 'b #c'] # t\nk: \"v # q\" # z\n---\n")
-    assert parsed == FrontMatter({"k": "v # q"}, ("a", "b #c"))
+    assert parsed == FrontMatter(
+        {"k": "v # q"}, ("a", "b #c"), (), {"paths": ("a", "b #c")}
+    )
 
 
 def test_rejected_subset_and_named_entry(
@@ -201,3 +203,38 @@ def test_duplicate_key_fails(git_repo: Callable[[dict[str, str]], Path]) -> None
         },
     )
     assert lint(root) == ['docs/adr/0001-a.md: duplicate key "status"']
+
+
+def test_list_keys_parse_in_both_forms() -> None:
+    text = (
+        "---\nstatus: accepted\napplies_to: [src/a.py, 'tests/**']\n"
+        "enforced_by:\n  - section:size-warnings # s\n  - test:tests/t.py::test_x\n"
+        "date: 2026-12-02\n---\n"
+    )
+    parsed = parse_front_matter(text)
+    assert parsed is not None
+    assert parsed.lists == {
+        "applies_to": ("src/a.py", "tests/**"),
+        "enforced_by": ("section:size-warnings", "test:tests/t.py::test_x"),
+    }
+    assert parsed.fields["date"] == "2026-12-02"
+    assert parsed.paths == ()
+
+
+def test_enforced_by_type_is_checked(
+    git_repo: Callable[[dict[str, str]], Path],
+) -> None:
+    good = (
+        "enforced_by: [section:adr, rule:no-x, test:tests/t.py, "
+        "test:tests/t.py::test_y, lint:ruff:E501, manual:review]\n"
+    )
+    bad = "enforced_by:\n  - check:foo\n  - lint:ruff\n  - section:\n"
+    root = repo(
+        git_repo, {"0001-a.md": record(extra=good), "0002-b.md": record(extra=bad)}
+    )
+    tail = "must be section:, rule:, test:, lint:<tool>:<code> or manual: with a value"
+    assert lint(root) == [
+        f"docs/adr/0002-b.md: enforced_by id 'check:foo' {tail}",
+        f"docs/adr/0002-b.md: enforced_by id 'lint:ruff' {tail}",
+        f"docs/adr/0002-b.md: enforced_by id 'section:' {tail}",
+    ]

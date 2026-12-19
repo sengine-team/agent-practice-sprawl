@@ -12,11 +12,12 @@ FENCE: Final = "---"
 
 
 class FrontMatter(NamedTuple):
-    """Scalar keys and the ``paths:`` list of one record."""
+    """Scalar keys, the ``paths:`` list and every list-valued key of one record."""
 
     fields: dict[str, str]
     paths: tuple[str, ...]
-    duplicates: tuple[str, ...] = ()
+    duplicates: tuple[str, ...]
+    lists: dict[str, tuple[str, ...]]
 
 
 def _uncomment(value: str) -> str:
@@ -56,22 +57,23 @@ def _front_lines(text: str) -> list[str] | None:
 
 
 def parse_front_matter(text: str) -> FrontMatter | None:
-    """Read ``key: value`` lines and one ``paths:`` list from the leading block.
+    """Read ``key: value`` lines and list keys from the leading block.
 
-    The list is ``- item`` lines or ``[a, b]``. Unknown keys are kept as scalars;
-    lines that are neither are skipped. Returns ``None`` without a closed block.
+    A list is ``- item`` lines under an empty key or ``[a, b]``; it lands in
+    ``lists``. Keys other than ``paths`` are also kept as scalars; lines that are
+    neither are skipped. Returns ``None`` without a closed block.
     """
     lines = _front_lines(text)
     if lines is None:
         return None
     fields: dict[str, str] = {}
-    listed: list[str] = []
+    lists: dict[str, list[str]] = {}
     seen: set[str] = set()
     repeated: list[str] = []
-    in_paths = False
+    open_key = ""
     for line in lines:
-        if in_paths and line.startswith("- "):
-            listed.append(_scalar(line[2:]))
+        if open_key and line.startswith("- "):
+            lists.setdefault(open_key, []).append(_scalar(line[2:]))
             continue
         found = KEY.fullmatch(line)
         if found is None:
@@ -80,9 +82,10 @@ def parse_front_matter(text: str) -> FrontMatter | None:
         if key in seen:
             repeated.append(key)
         seen.add(key)
-        in_paths = key == "paths" and not _uncomment(value)
+        open_key = "" if _uncomment(value) else key
         if key != "paths":
             fields[key] = _scalar(value)
-        else:
-            listed += _inline_list(value)
-    return FrontMatter(fields, tuple(listed), tuple(repeated))
+        if key == "paths" or value.startswith("["):
+            lists.setdefault(key, []).extend(_inline_list(value))
+    frozen = {key: tuple(items) for key, items in lists.items()}
+    return FrontMatter(fields, frozen.get("paths", ()), tuple(repeated), frozen)

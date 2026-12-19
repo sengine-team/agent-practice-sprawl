@@ -28,6 +28,7 @@ STATUSES: Final = ("proposed", "accepted", "superseded", "rejected")
 NAME: Final = re.compile(r"(\d{4})-[a-z0-9]+(?:-[a-z0-9]+)*\.md")
 NUMBER: Final = re.compile(r"\d{4}")
 DATE: Final = re.compile(r"\d{4}-\d{2}-\d{2}")
+ENFORCED_ID: Final = re.compile(r"(?:section|rule|test|manual):.+|lint:[^:]+:.+")
 
 
 class Problem(NamedTuple):
@@ -43,6 +44,7 @@ class Record(NamedTuple):
     fields: dict[str, str]
     paths: tuple[str, ...]
     duplicates: tuple[str, ...]
+    lists: dict[str, tuple[str, ...]]
 
 
 def _rejected_problems(record: Record, entries: Sequence[Rejected]) -> list[str]:
@@ -85,6 +87,12 @@ def _record_problems(
         problems += _superseded_problems(record, numbers)
     if status == "rejected":
         problems += _rejected_problems(record, entries)
+    problems += [
+        f"enforced_by id {ident!r} must be section:, rule:, test:, "
+        "lint:<tool>:<code> or manual: with a value"
+        for ident in record.lists.get("enforced_by", ())
+        if not ENFORCED_ID.fullmatch(ident)
+    ]
     return problems
 
 
