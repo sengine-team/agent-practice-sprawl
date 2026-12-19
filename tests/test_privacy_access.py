@@ -9,7 +9,11 @@ from pathlib import Path
 import pytest
 from agent_practice_sprawl.astgrep import ASTGREP_ENV, SGCONFIG, Match, run_astgrep
 from agent_practice_sprawl.config import Config, parse_config
-from agent_practice_sprawl.privacy.access import private_access
+from agent_practice_sprawl.privacy.access import (
+    private_access,
+    python_file,
+    python_index,
+)
 from agent_practice_sprawl.tools import ToolResult
 
 SAMPLE = Path(__file__).parent / "fixtures" / "privacy-sample"
@@ -113,6 +117,20 @@ def test_name_defined_in_two_modules_is_skipped() -> None:
         Match("import-rust", "user/main.rs", 1, {"M": "own::lib::secret"}),
     ]
     assert private_access(found, config(), FILES, []) == {}
+
+
+def test_symbol_owned_by_a_catch_all_module_is_skipped() -> None:
+    found = [py_import("user/use.py", "pkg.loose", "_helper")]
+    files = [*FILES, "fixtures/pkg/loose.py"]
+    assert private_access(found, config(), files, []) == {}
+
+
+def test_python_file_matches_whole_folder_suffixes_only() -> None:
+    index = python_index(["a/pkg/core.py", "b/xpkg/core.py", "c/pkg/sub/__init__.py"])
+    assert python_file("pkg.core", index) == "a/pkg/core.py"
+    assert python_file("pkg.sub", index) == "c/pkg/sub/__init__.py"
+    assert python_file("core", index) is None
+    assert python_file("missing", index) is None
 
 
 @ast_grep_needed
