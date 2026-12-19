@@ -17,6 +17,7 @@ from agent_practice_sprawl.writes.sites import (
     python_repo_module,
     rule_parts,
     rust_absolute,
+    rust_crate,
     rust_module,
     rust_uses,
     sql_table,
@@ -33,6 +34,7 @@ FILES = (
     "src/w.cpp",
     "src/w.sh",
     "src/state.rs",
+    "src/state.cpp",
 )
 REPO_FILES = tuple(
     str(p.relative_to(SAMPLE)) for p in sorted(SAMPLE.rglob("*")) if p.is_file()
@@ -119,10 +121,20 @@ REGRESSION_FILES = (
     "src/state.rs",
     "src/third.py",
     "src/user.rs",
+    "src/state.cpp",
+    "src/ns.ts",
+    "crates/a/src/lib.rs",
+    "crates/a/src/frozen.rs",
+    "crates/b/src/lib.rs",
+    "crates/b/src/state.rs",
 )
 
 # Review b-20261219-0205-b085: one site per case, with the comment naming it.
 REGRESSIONS: tuple[tuple[str, int, str, str], ...] = (
+    # Review b-20261219-0235-a9b6: statics are keyed by Cargo package, so
+    # crates/a's crate::state::LEVEL names nothing (crates/b declares it) and
+    # a plain `static` is never a target (crates/a/src/lib.rs lines 4 and 5).
+    ("crates/b/src/lib.rs", 4, "attr", "crate::state"),
     # Review b-20261219-0212-05a2: a call through an aliased named fs import
     # reads the argument its fs function writes; readFile writes nothing.
     ("src/alias.ts", 4, "fs", "out"),
@@ -131,12 +143,12 @@ REGRESSIONS: tuple[tuple[str, int, str, str], ...] = (
     # Review b-20261219-0225-8cca: a root LEVEL does not hide
     # crate::state::LEVEL.
     ("src/lib.rs", 19, "attr", "crate::state"),
-    # Both declarators of `static int a = 0, b = 0;` are local; m::c is not.
-    ("src/multi.cpp", 8, "attr", "m"),
-    # A namespace variable defined here is local; an extern one or another
-    # namespace's is not.
+    # Both declarators of `static int a = 0, b = 0;` are local. m::c and
+    # other::value name no variable a repo file defines (review
+    # b-20261219-0235-a9b6 sweep).
+    # A namespace variable defined here is local; an extern one that
+    # src/state.cpp defines is not.
     ("src/r.cpp", 8, "attr", "local"),
-    ("src/r.cpp", 9, "attr", "other"),
     # A concatenated open() target is unreadable.
     ("src/r.py", 7, "fs", "?"),
     # Two independent writes on one line count twice.
@@ -156,7 +168,11 @@ REGRESSIONS: tuple[tuple[str, int, str, str], ...] = (
     ("src/r.tsx", 4, "fs", "gone.txt"),
     # Review b-20261219-0225-8cca: a relative import resolves from the
     # importing file; `from . import missing` names no repo file.
-    ("src/rel.py", 7, "attr", ".pkg.state"),
+    # Review b-20261219-0235-a9b6: `from .pkg.missing import gone` reads a
+    # missing module under an existing package and gives no site.
+    ("src/rel.py", 8, "attr", ".pkg.state"),
+    # Review b-20261219-0235-a9b6 sweep: a namespace import of a missing or
+    # out-of-repo TypeScript file gives no site (src/ns.ts).
     # Review b-20261219-0212-05a2: requests and yaml are not repo modules.
     # Review b-20261219-0225-8cca: tests/fixtures/requests.py does not make
     # `import requests` a repo module from src/third.py.
@@ -343,7 +359,11 @@ def test_bash_command_targets(command: str, target: str) -> None:
     ("module", "importer", "roots", "owned"),
     [
         ("pkg.state", "src/a.py", (), True),
-        ("pkg.state.inner", "src/a.py", (), True),
+        ("pkg.state.inner", "src/a.py", (), False),
+        ("pkg.missing", "src/a.py", (), False),
+        (".pkg.missing", "src/a.py", (), False),
+        ("...pkg", "src/a.py", (), False),
+        ("..", "src/pkg/sub/a.py", (), True),
         ("pkg.state", "tools/a.py", (), True),
         ("requests", "src/a.py", (), False),
         ("requests", "tests/fixtures/a.py", (), True),
@@ -360,6 +380,64 @@ def test_python_repo_module(
 ) -> None:
     files = {"src/pkg/__init__.py", "src/pkg/state.py", "tests/fixtures/requests.py"}
     assert python_repo_module(module, importer, files, roots) is owned
+
+
+@pytest.mark.parametrize(
+    ("path", "crate"),
+    [
+        ("crates/a/src/lib.rs", "crates/a"),
+        ("crates/a/src/x/y.rs", "crates/a"),
+        ("crates/b/build.rs", "crates/b"),
+        ("tools/c/src/lib.rs", "tools/c"),
+        ("src/lib.rs", ""),
+    ],
+)
+def test_rust_crate(path: str, crate: str) -> None:
+    files = {"crates/a/Cargo.toml", "crates/b/Cargo.toml"}
+    assert rust_crate(path, files) == crate
+
+
+def test_rust_statics_of_two_crates_stay_apart() -> None:
+    files = ("a/Cargo.toml", "b/Cargo.toml")
+    sites = write_sites(
+        [
+            match("write-static-rust", path="a/src/state.rs", NAME="LEVEL"),
+            match("write-static-rust", path="b/src/state.rs", NAME="LEVEL"),
+            match(
+                "write-attr-rust", path="a/src/lib.rs", OBJ="crate::state", ATTR="LEVEL"
+            ),
+            match(
+                "write-attr-rust", path="c/src/lib.rs", OBJ="crate::state", ATTR="LEVEL"
+            ),
+        ],
+        SQL_CALLS,
+        files,
+    )
+    assert sites == [WriteSite("a/src/lib.rs", 1, "attr", "crate::state")]
+
+
+def test_python_alias_and_missing_sources() -> None:
+    files = ("pkg/__init__.py", "pkg/state.py")
+    sites = write_sites(
+        [
+            match("import-python", M="pkg", NAMES="state, gone"),
+            match("import-python", M="other", NAMES="state as ostate"),
+            match("write-alias-python", M="pkg.state", OBJ="st"),
+            match("write-alias-python", M="pkg.gone", OBJ="gn"),
+            match("write-attr-python", line=2, OBJ="state"),
+            match("write-attr-python", line=3, OBJ="gone"),
+            match("write-attr-python", line=4, OBJ="ostate"),
+            match("write-attr-python", line=5, OBJ="st"),
+            match("write-attr-python", line=6, OBJ="gn"),
+        ],
+        SQL_CALLS,
+        files,
+    )
+    assert [(s.line, s.target) for s in sites] == [
+        (2, "pkg.state"),
+        (3, "pkg.gone"),
+        (5, "pkg.state"),
+    ]
 
 
 def test_rust_uses() -> None:

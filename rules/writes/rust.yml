@@ -93,16 +93,19 @@ rule:
   kind: use_declaration
   has: {field: argument, pattern: $USE}
 ---
-# A static at file level or directly in an inline `mod $MOD`. The reader
-# indexes every static by its qualified path and defining file, so a write
-# counts only when it reaches a static another repo file declares.
+# A `static mut` at file level or directly in an inline `mod $MOD`. Only a
+# `static mut` can be assigned. The reader indexes each by its crate,
+# qualified path and defining file, so a write counts only when it reaches a
+# `static mut` another file of the same crate declares.
 id: write-static-rust
 language: rust
 severity: hint
 message: Rust static $NAME
 rule:
   kind: static_item
-  has: {field: name, pattern: $NAME}
+  all:
+    - has: {field: name, pattern: $NAME}
+    - has: {kind: mutable_specifier}
   any:
     - inside:
         kind: declaration_list
