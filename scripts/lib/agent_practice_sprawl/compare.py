@@ -52,6 +52,7 @@ from agent_practice_sprawl.sources import (
     UNPACKAGED_PYTHON,
     section_severity,
 )
+from agent_practice_sprawl.writes.toctou import toctou_detail
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping, Sequence, Set
@@ -219,6 +220,8 @@ def ratchet_detail(item: RatchetValue, m: Measurement, cfg: Config) -> str:
         detail = scope_detail(section, ident, value, was, m.extra)
     if detail is None:
         detail = cycle_detail(section, ident, value, was, m.extra)
+    if detail is None:
+        detail = toctou_detail(section, ident, value, was)
     if detail is None:
         detail = contract_detail(section, ident)
     if detail is None:

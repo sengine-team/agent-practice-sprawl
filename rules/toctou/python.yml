@@ -1,0 +1,129 @@
+# Check-then-write guards in Python, read by agent_practice_sprawl.writes.toctou.
+# Each guard rule captures the checked path as $P. Rule ids are
+# toctou-<state>-<form>-python: <state> is what the guarded code may assume
+# about the path (absent, present or access), and <form> is branch, where the
+# match is the guarded block, or exit, where the code after the match to the
+# end of the function is guarded. The write side is the write-fs-* matches of
+# rules/writes, so a write call is added only once.
+id: toctou-absent-branch-python
+language: python
+severity: hint
+message: Python path checked absent, then used in the branch
+rule:
+  kind: if_statement
+  has:
+    field: condition
+    any:
+      - pattern: not os.path.exists($P)
+      - pattern: not os.path.lexists($P)
+      - pattern: not os.path.isfile($P)
+      - pattern: not os.path.isdir($P)
+      - pattern: not $P.exists()
+      - pattern: not $P.is_file()
+      - pattern: not $P.is_dir()
+---
+id: toctou-present-branch-python
+language: python
+severity: hint
+message: Python path checked present, then used in the branch
+rule:
+  kind: if_statement
+  has:
+    field: condition
+    any:
+      - pattern: os.path.exists($P)
+      - pattern: os.path.lexists($P)
+      - pattern: os.path.isfile($P)
+      - pattern: os.path.isdir($P)
+      - pattern: $P.exists()
+      - pattern: $P.is_file()
+      - pattern: $P.is_dir()
+  not:
+    has:
+      field: consequence
+      has: {nthChild: 1, any: [{kind: return_statement}, {kind: raise_statement}, {kind: continue_statement}]}
+---
+# `if exists(p): return` guards the rest of the function as absent.
+id: toctou-absent-exit-python
+language: python
+severity: hint
+message: Python path checked present with an early exit, then used
+rule:
+  kind: if_statement
+  all:
+    - has:
+        field: condition
+        any:
+          - pattern: os.path.exists($P)
+          - pattern: os.path.lexists($P)
+          - pattern: os.path.isfile($P)
+          - pattern: os.path.isdir($P)
+          - pattern: $P.exists()
+          - pattern: $P.is_file()
+          - pattern: $P.is_dir()
+    - has:
+        field: consequence
+        has: {nthChild: 1, any: [{kind: return_statement}, {kind: raise_statement}, {kind: continue_statement}]}
+---
+id: toctou-present-exit-python
+language: python
+severity: hint
+message: Python path checked absent with an early exit, then used
+rule:
+  kind: if_statement
+  all:
+    - has:
+        field: condition
+        any:
+          - pattern: not os.path.exists($P)
+          - pattern: not os.path.isfile($P)
+          - pattern: not $P.exists()
+          - pattern: not $P.is_file()
+    - has:
+        field: consequence
+        has: {nthChild: 1, any: [{kind: return_statement}, {kind: raise_statement}, {kind: continue_statement}]}
+---
+id: toctou-access-branch-python
+language: python
+severity: hint
+message: Python path checked with os.access, then used in the branch
+rule:
+  kind: if_statement
+  has: {field: condition, pattern: 'os.access($P, $$$)'}
+---
+id: toctou-access-exit-python
+language: python
+severity: hint
+message: Python path failed os.access with an early exit, then used
+rule:
+  kind: if_statement
+  all:
+    - has: {field: condition, pattern: 'not os.access($P, $$$)'}
+    - has:
+        field: consequence
+        has: {nthChild: 1, any: [{kind: return_statement}, {kind: raise_statement}, {kind: continue_statement}]}
+---
+# Helper: each function and its name, so a finding is keyed by function.
+id: toctou-func-python
+language: python
+severity: hint
+message: Python function
+rule:
+  kind: function_definition
+  has: {field: name, pattern: $NAME}
+---
+# Helper: a variable bound to a fresh temporary folder in this function.
+id: toctou-tmp-python
+language: python
+severity: hint
+message: Python temporary folder
+rule:
+  any:
+    - kind: assignment
+      all:
+        - has: {field: left, kind: identifier, pattern: $V}
+        - has: {field: right, regex: 'mkdtemp|TemporaryDirectory|mkstemp'}
+    - kind: as_pattern
+      all:
+        - regex: 'TemporaryDirectory|mkdtemp'
+        - has: {field: alias, pattern: $V}

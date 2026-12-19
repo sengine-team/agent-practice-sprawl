@@ -136,6 +136,8 @@ from agent_practice_sprawl.unparsed import (
     UNPARSED_PATHS,
     restore_unparsed,
 )
+from agent_practice_sprawl.writes.toctou import SECTION as TOCTOU
+from agent_practice_sprawl.writes.toctou import toctou_counts
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
@@ -464,6 +466,14 @@ def module_cycles_source(
     return SourceResult(counts={MODULE_CYCLES: found.counts}, extra=extra)
 
 
+def toctou_source(
+    _root: Path, _cfg: Config, shared: SharedInputs
+) -> SourceResult | ToolResult:
+    """Section ``toctou``, from the ast-grep scan of source files; see ``writes.toctou``."""
+    counts = toctou_counts(shared.matches or [], set(shared.test_files))
+    return SourceResult(counts={TOCTOU: counts}, extra={})
+
+
 def deprecations_source(
     _root: Path, cfg: Config, shared: SharedInputs
 ) -> SourceResult | ToolResult:
@@ -665,6 +675,7 @@ REGISTRY: Final[list[Source]] = [
     ),
     Source("module-cycles", "fast", module_cycles_source, (MODULE_CYCLES,), ("graph",)),
     Source("deprecations", "fast", deprecations_source, DEPRECATIONS, ("astgrep",)),
+    Source("toctou", "fast", toctou_source, (TOCTOU,), ("astgrep",)),
     *reuse_sources(Source, SourceResult),
     Source("charters", "fast", charters_source),
     Source(

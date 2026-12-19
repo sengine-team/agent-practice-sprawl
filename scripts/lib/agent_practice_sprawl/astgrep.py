@@ -62,7 +62,8 @@ class Match:
     metavariable names, without ``$``, to their text. A ``$$$`` capture holds
     the captured nodes joined with ``,``, with commas, parentheses and
     comments dropped. ``capture_lines`` maps each single-node capture to its
-    1-based start line.
+    1-based start line. ``end_line`` is the match's 1-based last line, 0 when
+    unknown.
     """
 
     rule: str
@@ -70,6 +71,7 @@ class Match:
     line: int
     captures: dict[str, str]
     capture_lines: dict[str, int] = field(default_factory=dict[str, int])
+    end_line: int = 0
 
 
 class OutputError(ValueError):
@@ -156,10 +158,12 @@ def _match(data: object, root: Path, paths: dict[str, str]) -> Match:
     rule, file = entry.get("ruleId"), entry.get("file")
     if not isinstance(rule, str) or not isinstance(file, str):
         raise OutputError("match has no rule id or file")
-    start = _object(_object(entry.get("range"), "range").get("start"), "start")
-    line = start.get("line")
+    span = _object(entry.get("range"), "range")
+    line = _object(span.get("start"), "start").get("line")
     if not isinstance(line, int) or isinstance(line, bool):
         raise OutputError("match has no line")
+    end = span.get("end")
+    last = end.get("line") if is_object(end) else None
     path = paths.get(file)
     if path is None:
         path = paths[file] = relative_posix(file, root)
@@ -169,6 +173,9 @@ def _match(data: object, root: Path, paths: dict[str, str]) -> Match:
         line=line + 1,
         captures=_captures(entry.get("metaVariables")),
         capture_lines=_capture_lines(entry.get("metaVariables")),
+        end_line=last + 1
+        if isinstance(last, int) and not isinstance(last, bool)
+        else 0,
     )
 
 
