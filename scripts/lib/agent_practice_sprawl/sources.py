@@ -78,6 +78,8 @@ from agent_practice_sprawl.leftovers import ArchInputs, leftover_counts
 from agent_practice_sprawl.literals import literal_counts
 from agent_practice_sprawl.privacy.access import SECTION as PRIVATE_ACCESS
 from agent_practice_sprawl.privacy.access import private_access
+from agent_practice_sprawl.privacy.deprecations import SECTIONS as DEPRECATIONS
+from agent_practice_sprawl.privacy.deprecations import deprecation_counts
 from agent_practice_sprawl.records import SourceResult, SourceRun
 from agent_practice_sprawl.repo_checks import (
     HYGIENE_NOTE_KEY,
@@ -446,6 +448,15 @@ def module_cycles_source(
     return SourceResult(counts={MODULE_CYCLES: found.counts}, extra=extra)
 
 
+def deprecations_source(
+    _root: Path, cfg: Config, shared: SharedInputs
+) -> SourceResult | ToolResult:
+    """``deprecated-callers`` and ``shim-without-deprecation``; see ``privacy.deprecations``."""
+    files = _not_exempt(shared.files, cfg)
+    counts = deprecation_counts(shared.matches or [], cfg, files, shared.test_files)
+    return SourceResult(counts=counts, extra={})
+
+
 def _gate_result(
     found: GateOutput | ToolResult, shared: SharedInputs
 ) -> SourceResult | ToolResult:
@@ -610,6 +621,7 @@ REGISTRY: Final[list[Source]] = [
         "private-access", "fast", private_access_source, (PRIVATE_ACCESS,), ("astgrep",)
     ),
     Source("module-cycles", "fast", module_cycles_source, (MODULE_CYCLES,), ("graph",)),
+    Source("deprecations", "fast", deprecations_source, DEPRECATIONS, ("astgrep",)),
     *reuse_sources(Source, SourceResult),
     Source("charters", "fast", charters_source),
     Source(

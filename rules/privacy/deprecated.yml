@@ -1,0 +1,92 @@
+# A Python function or class decorated `@deprecated`, `@warnings.deprecated`
+# or `@typing_extensions.deprecated`; captures its name as $NAME.
+id: privacy-deprecated-python
+language: python
+severity: hint
+message: Marks $NAME deprecated
+rule:
+  kind: decorated_definition
+  has:
+    kind: decorator
+    regex: '^@(\w+\.)?deprecated\b'
+  all:
+    - has: {field: definition, has: {field: name, pattern: $NAME}}
+---
+# An exported TypeScript declaration whose JSDoc carries `@deprecated`;
+# captures its name as $NAME.
+id: privacy-deprecated-ts
+language: typescript
+severity: hint
+message: Marks $NAME deprecated
+rule:
+  kind: export_statement
+  follows:
+    kind: comment
+    regex: '^/\*\*[\s\S]*@deprecated\b'
+    stopBy: neighbor
+  has:
+    field: declaration
+    any:
+      - has: {field: name, pattern: $NAME}
+      - has: {kind: variable_declarator, has: {field: name, pattern: $NAME}}
+---
+# A Rust item marked `#[deprecated]` or `#[deprecated(...)]`; captures its
+# name as $NAME.
+id: privacy-deprecated-rust
+language: rust
+severity: hint
+message: Marks $NAME deprecated
+rule:
+  any:
+    - kind: function_item
+    - kind: struct_item
+    - kind: enum_item
+    - kind: trait_item
+    - kind: const_item
+    - kind: static_item
+    - kind: type_item
+    - kind: mod_item
+  all:
+    - has: {field: name, pattern: $NAME}
+    - follows:
+        kind: attribute_item
+        regex: '^#\[deprecated\b'
+        stopBy:
+          not: {kind: attribute_item}
+---
+# A C++ function, variable or class marked `[[deprecated]]`; captures its
+# name as $NAME.
+id: privacy-deprecated-cpp
+language: cpp
+severity: hint
+message: Marks $NAME deprecated
+rule:
+  any:
+    - kind: identifier
+      pattern: $NAME
+      inside:
+        any: [{kind: function_declarator}, {kind: init_declarator}]
+        field: declarator
+        inside:
+          any: [{kind: declaration}, {kind: function_definition}]
+          has: {kind: attribute_declaration, regex: '\bdeprecated\b'}
+    - kind: type_identifier
+      pattern: $NAME
+      inside:
+        any: [{kind: class_specifier}, {kind: struct_specifier}]
+        field: name
+        has: {kind: attribute_declaration, regex: '\bdeprecated\b'}
+---
+# A C++ call by plain or qualified name, as $NAME. `privacy.deprecations`
+# keeps only calls to names `privacy-deprecated-cpp` found.
+id: privacy-cpp-call
+language: cpp
+severity: hint
+message: Calls $NAME
+rule:
+  kind: call_expression
+  has:
+    field: function
+    any:
+      - {kind: identifier, pattern: $NAME}
+      - {kind: qualified_identifier, has: {field: name, kind: identifier, pattern: $NAME}}

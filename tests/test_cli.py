@@ -42,6 +42,7 @@ FAST_SOURCES = {
     "astgrep",
     "boundaries",
     "charters",
+    "deprecations",
     "exceptions",
     "graph",
     "jscpd",
@@ -527,6 +528,7 @@ def test_check_verbose_prints_each_sources_runtime(
         "source astgrep",
         "source boundaries",
         "source charters",
+        "source deprecations",
         "source exceptions",
         "source graph",
         "source jscpd",
@@ -545,9 +547,9 @@ def test_check_verbose_prints_each_sources_runtime(
     ]
     # The smell producers need lizard for the enclosing function of each place.
     assert lines[-1].endswith("(unavailable: needs lizard)")
-    assert re.fullmatch(r"source jscpd: \d+\.\d\d s \(ok\)", lines[6])
-    assert re.fullmatch(r"source graph: \d+\.\d\d s \(ok\)", lines[5])
-    assert re.fullmatch(r"source lizard: \d+\.\d\d s \(unavailable: .+\)", lines[9])
+    assert re.fullmatch(r"source jscpd: \d+\.\d\d s \(ok\)", lines[7])
+    assert re.fullmatch(r"source graph: \d+\.\d\d s \(ok\)", lines[6])
+    assert re.fullmatch(r"source lizard: \d+\.\d\d s \(unavailable: .+\)", lines[10])
     assert out.index("fail, ") < out.index("source architecture")
 
 
