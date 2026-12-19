@@ -192,6 +192,16 @@ capabilities = []
 consumers = []
 
 [[module]]
+name = "tests.modshape"
+paths = []
+tests = ["tests/modshape/**"]
+budget_lines = 520
+reason = "New on 2026-12-19 for U1 of plan 2026-12-18-cpp-parity-fanin-cohesion, mirroring agent_practice_sprawl.modshape. Budget is about 450 test lines plus 15%."
+owns = "Tests the modshape configuration and the module-shallow, module-fan-in, module-fan-out and module-cohesion findings."
+capabilities = []
+consumers = []
+
+[[module]]
 name = "tests.adrtrace"
 paths = []
 tests = ["tests/adrtrace/**"]
@@ -712,6 +722,15 @@ paths = ["scripts/lib/agent_practice_sprawl/adrtrace.py", "scripts/lib/agent_pra
 budget_lines = 300
 reason = "New on 2026-12-18 for plan 2026-12-18-contract-drift-adr-trace. Budget is the planned 300 lines."
 owns = "Joins accepted decision records to the files, sections and rules they name, and reports adr-trace and adr-unenforced-edit."
+capabilities = []
+consumers = ["agent_practice_sprawl.checks"]
+
+[[module]]
+name = "agent_practice_sprawl.modshape"
+paths = ["scripts/lib/agent_practice_sprawl/modshape/**"]
+budget_lines = 520
+reason = "New on 2026-12-19 for U1 of plan 2026-12-18-cpp-parity-fanin-cohesion, expert review b-20261219-0418-2a01. Budget is the planned 450 lines plus 15%."
+owns = "Reports shallow modules, static module fan-in and fan-out, and module cohesion from the shared scan and import graph."
 capabilities = []
 consumers = ["agent_practice_sprawl.checks"]
 
