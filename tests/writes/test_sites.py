@@ -14,7 +14,11 @@ from agent_practice_sprawl.writes.sites import (
     WriteSite,
     path_value,
     python_bindings,
+    python_modules,
     rule_parts,
+    rust_absolute,
+    rust_module,
+    rust_uses,
     sql_table,
     string_literal,
     write_sites,
@@ -22,6 +26,9 @@ from agent_practice_sprawl.writes.sites import (
 
 SAMPLE = Path(__file__).parent.parent / "fixtures" / "writes-sample"
 FILES = ("src/w.py", "src/w.ts", "src/w.tsx", "src/w.rs", "src/w.cpp", "src/w.sh")
+REPO_FILES = tuple(
+    str(p.relative_to(SAMPLE)) for p in sorted(SAMPLE.rglob("*")) if p.is_file()
+)
 
 ast_grep_needed = pytest.mark.skipif(
     shutil.which("uvx") is None and not os.environ.get(ASTGREP_ENV),
@@ -89,10 +96,30 @@ EXPECTED: tuple[tuple[str, int, str, str], ...] = (
     ("src/w.tsx", 6, "env", "SPRAWL_TSX"),
 )
 
-REGRESSION_FILES = ("src/r.py", "src/r.ts", "src/r.tsx", "src/r.rs", "src/r.cpp")
+REGRESSION_FILES = (
+    "src/r.py",
+    "src/r.ts",
+    "src/r.tsx",
+    "src/r.rs",
+    "src/r.cpp",
+    "src/alias.ts",
+    "src/alias.tsx",
+    "src/lib.rs",
+    "src/multi.cpp",
+    "src/state.rs",
+    "src/third.py",
+    "src/user.rs",
+)
 
 # Review b-20261219-0205-b085: one site per case, with the comment naming it.
 REGRESSIONS: tuple[tuple[str, int, str, str], ...] = (
+    # Review b-20261219-0212-05a2: a call through an aliased named fs import
+    # reads the argument its fs function writes; readFile writes nothing.
+    ("src/alias.ts", 4, "fs", "out"),
+    ("src/alias.ts", 5, "fs", "y"),
+    ("src/alias.tsx", 3, "fs", "gone.txt"),
+    # Both declarators of `static int a = 0, b = 0;` are local; m::c is not.
+    ("src/multi.cpp", 8, "attr", "m"),
     # A namespace variable defined here is local; an extern one or another
     # namespace's is not.
     ("src/r.cpp", 8, "attr", "local"),
@@ -112,6 +139,15 @@ REGRESSIONS: tuple[tuple[str, int, str, str], ...] = (
     ("src/r.ts", 5, "fs", "b"),
     ("src/r.ts", 6, "fs", "gone.txt"),
     ("src/r.tsx", 4, "fs", "gone.txt"),
+    # Review b-20261219-0212-05a2: requests and yaml are not repo modules.
+    ("src/third.py", 9, "attr", "pkg.state"),
+    # Writes through use, a use alias, a use list, crate:: and super:: reach
+    # statics in other files; lib.rs and state.rs write only their own.
+    ("src/user.rs", 7, "attr", "crate::state"),
+    ("src/user.rs", 8, "attr", "crate::state"),
+    ("src/user.rs", 9, "attr", "crate::state"),
+    ("src/user.rs", 10, "attr", "crate"),
+    ("src/user.rs", 11, "attr", "crate::state"),
 )
 
 SQL_CALLS = ("execute", "executemany", "executescript", "exec", "query", "run")
@@ -126,7 +162,7 @@ def sample_matches() -> list[Match]:
 
 @ast_grep_needed
 def test_fixture_sites(sample_matches: list[Match]) -> None:
-    sites = write_sites(sample_matches, SQL_CALLS)
+    sites = write_sites(sample_matches, SQL_CALLS, REPO_FILES)
     assert [(s.path, s.line, s.kind, s.target) for s in sites] == list(EXPECTED)
 
 
@@ -134,13 +170,13 @@ def test_fixture_sites(sample_matches: list[Match]) -> None:
 def test_review_regressions() -> None:
     found = run_astgrep(SAMPLE, list(REGRESSION_FILES), SGCONFIG)
     assert not isinstance(found, ToolResult), found
-    sites = write_sites(found, SQL_CALLS)
+    sites = write_sites(found, SQL_CALLS, REPO_FILES)
     assert [(s.path, s.line, s.kind, s.target) for s in sites] == list(REGRESSIONS)
 
 
 @ast_grep_needed
 def test_sql_calls_limit_the_callees(sample_matches: list[Match]) -> None:
-    sites = write_sites(sample_matches, ("run",))
+    sites = write_sites(sample_matches, ("run",), REPO_FILES)
     sql = {(s.path, s.line) for s in sites if s.kind == "sql"}
     assert sql == {("src/w.ts", 16), ("src/w.sh", 11)}
 
@@ -236,6 +272,7 @@ def test_attr_write_on_unbound_name_is_no_site() -> None:
             match("write-attr-ts", path="ui/a.ts", line=5, OBJ="local"),
         ],
         SQL_CALLS,
+        ("pkg/state.py",),
     )
     assert sites == [
         WriteSite("a.py", 2, "attr", "pkg.state"),
@@ -253,6 +290,7 @@ def test_constants_are_per_file() -> None:
             match("write-fs-python", path="b.py", line=4, T="OUT"),
         ],
         SQL_CALLS,
+        ("pkg/state.py",),
     )
     assert [(s.path, s.target) for s in sites] == [
         ("a.py", "out.txt"),
@@ -276,6 +314,53 @@ def test_constants_are_per_file() -> None:
 def test_bash_command_targets(command: str, target: str) -> None:
     name = command.split()[0]
     sites = write_sites(
-        [match("write-fs-bash", path="a.sh", F=name, CMD=command)], SQL_CALLS
+        [match("write-fs-bash", path="a.sh", F=name, CMD=command)], SQL_CALLS, ()
     )
     assert [s.target for s in sites] == [target]
+
+
+def test_python_modules() -> None:
+    assert python_modules(["lib/pkg/state.py", "pkg/__init__.py", "x.ts"]) == {
+        "state",
+        "pkg.state",
+        "lib.pkg.state",
+        "pkg",
+    }
+
+
+def test_rust_uses() -> None:
+    assert rust_uses("crate::{state::{self, LEVEL as L}, x::*, y::_z as _}") == {
+        "state": ["crate", "state"],
+        "L": ["crate", "state", "LEVEL"],
+    }
+    assert rust_uses("super::a::B") == {"B": ["super", "a", "B"]}
+
+
+@pytest.mark.parametrize(
+    ("path", "module"),
+    [
+        ("src/lib.rs", ["crate"]),
+        ("src/main.rs", ["crate"]),
+        ("crates/x/src/a/mod.rs", ["crate", "a"]),
+        ("src/a/b.rs", ["crate", "a", "b"]),
+        ("b.rs", ["crate", "b"]),
+    ],
+)
+def test_rust_module(path: str, module: list[str]) -> None:
+    assert rust_module(path) == module
+
+
+@pytest.mark.parametrize(
+    ("segments", "here", "resolved"),
+    [
+        (["self", "X"], ["crate", "a"], ["crate", "a", "X"]),
+        (["super", "b"], ["crate", "a"], ["crate", "b"]),
+        (["super", "super", "b"], ["crate", "a", "c"], ["crate", "b"]),
+        (["super", "b"], ["crate"], ["crate", "b"]),
+        (["crate", "b"], ["crate", "a"], ["crate", "b"]),
+    ],
+)
+def testrust_absolute(
+    segments: list[str], here: list[str], resolved: list[str]
+) -> None:
+    assert rust_absolute(segments, here) == resolved

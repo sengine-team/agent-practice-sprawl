@@ -4,9 +4,11 @@
 TypeScript, Rust, C++ and Bash. Each rule id is ``write-<kind>-<language>``.
 Helper rules give no site: ``write-const-*`` records a module constant bound
 to a literal, ``write-nsimport-*`` a TypeScript namespace import,
-``write-fsimport-*`` a TypeScript named import from ``fs``, ``write-alias-*``
-a Python ``import a as b``, and ``write-nsvar-*`` a C++ namespace variable
-this file defines. A target is read only from literals, never by data flow:
+``write-fsimport-*`` a TypeScript named import from ``fs``, ``write-call-*``
+a TypeScript call through a bare name, ``write-alias-*`` a Python
+``import a as b``, ``write-nsvar-*`` a C++ namespace variable this file
+defines, ``write-use-*`` a Rust ``use`` and ``write-static-*`` a Rust static
+this file declares. A target is read only from literals, never by data flow:
 
 - ``fs``: a string literal, a ``Path`` built from literals, or a module
   constant holding one, relative to the repo root.
@@ -14,12 +16,15 @@ this file defines. A target is read only from literals, never by data flow:
 - ``sql``: the table the statement writes, lowercased. Only callees whose last
   name is in ``[writes] sql_calls`` count.
 - ``attr``: the module that defines the attribute, as imported. An attribute
-  write on a name no import binds is a local object and gives no site, and so
-  is one on a standard-library module, a Rust ``self::`` path or a C++
-  namespace variable defined in the same file.
+  write on a name no import binds is a local object and gives no site. So is
+  a Python write to a module that is not a repo file, a Rust write to this
+  file's own module and a C++ write to a namespace variable this file defines.
+  Rust paths are resolved through ``use``, ``self`` and ``super`` to a
+  ``crate::`` path when they start in this crate.
 
-A TypeScript file write through a bare callee, such as ``rename(a, b)``, is a
-site only when a named ``fs`` import binds that name.
+A TypeScript file write through a bare callee, such as ``removePath("out")``,
+is a site only when a named ``fs`` import binds that name to a function that
+writes, under its own name or an alias.
 
 A target that cannot be read is ``?``.
 """
@@ -29,7 +34,6 @@ from __future__ import annotations
 import posixpath
 import re
 import shlex
-import sys
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
@@ -46,6 +50,9 @@ NSIMPORT: Final = "nsimport"
 FSIMPORT: Final = "fsimport"
 ALIAS: Final = "alias"
 NSVAR: Final = "nsvar"
+CALL: Final = "call"
+USE: Final = "use"
+STATIC: Final = "static"
 IMPORT_PYTHON: Final = "import-python"
 
 _TARGET: Final = "T"
@@ -72,6 +79,22 @@ _SQL_TABLE: Final = re.compile(
     re.I | re.S,
 )
 _CALLEE_SPLIT: Final = re.compile(r"\.|::|->")
+_SECOND: Final = "U"
+_FS_FIRST: Final = frozenset(
+    {
+        "writeFile",
+        "appendFile",
+        "mkdir",
+        "mkdtemp",
+        "rm",
+        "rmdir",
+        "unlink",
+        "createWriteStream",
+        "truncate",
+    }
+)
+_FS_SECOND: Final = frozenset({"rename", "copyFile", "cp", "symlink", "link"})
+_RUST_ROOTS: Final = frozenset({"lib", "main", "mod"})
 
 
 @dataclass(frozen=True, order=True)
@@ -234,7 +257,25 @@ def python_bindings(imports: Iterable[Match]) -> dict[str, str]:
     return bound
 
 
-def _python_owner(obj: str, bindings: Mapping[str, str]) -> str | None:
+def python_modules(paths: Iterable[str]) -> frozenset[str]:
+    """Every dotted name a repo Python file can be imported by.
+
+    ``scripts/lib/pkg/state.py`` gives ``state``, ``pkg.state``,
+    ``lib.pkg.state`` and ``scripts.lib.pkg.state``; ``pkg/__init__.py``
+    gives ``pkg``. The import root is not known, so every suffix counts.
+    """
+    names: set[str] = set()
+    for path in paths:
+        if not path.endswith(".py"):
+            continue
+        parts = path.removesuffix(".py").removesuffix("/__init__").split("/")
+        names.update(".".join(parts[n:]) for n in range(len(parts)))
+    return frozenset(names)
+
+
+def _python_owner(
+    obj: str, bindings: Mapping[str, str], modules: Collection[str]
+) -> str | None:
     if obj in bindings:
         owner = bindings[obj]
     else:
@@ -242,35 +283,114 @@ def _python_owner(obj: str, bindings: Mapping[str, str]) -> str | None:
         if head not in bindings or not rest:
             return None
         owner = f"{bindings[head]}.{rest}"
-    if owner.partition(".")[0] in sys.stdlib_module_names:
+    if owner.startswith("."):
+        return owner
+    parts = owner.split(".")
+    if not any(".".join(parts[:n]) in modules for n in range(1, len(parts) + 1)):
         return None
     return owner
 
 
-def attr_target(
-    match: Match,
-    language: str,
-    bindings: Mapping[str, str],
-    local_vars: Collection[str] = (),
-) -> str | None:
+def _split_top(text: str) -> list[str]:
+    """Split on the commas outside braces."""
+    items: list[str] = []
+    depth, start = 0, 0
+    for index, char in enumerate(text):
+        depth += {"{": 1, "}": -1}.get(char, 0)
+        if char == "," and depth == 0:
+            items.append(text[start:index])
+            start = index + 1
+    items.append(text[start:])
+    return items
+
+
+def rust_uses(argument: str) -> dict[str, list[str]]:
+    """Map each name a Rust ``use`` argument binds to the path it names.
+
+    ``crate::state::{self, LEVEL as L}`` binds ``state`` to
+    ``crate::state`` and ``L`` to ``crate::state::LEVEL``. A glob binds
+    nothing.
+    """
+    bound: dict[str, list[str]] = {}
+
+    def walk(prefix: list[str], tree: str) -> None:
+        tree = tree.strip()
+        if tree.endswith("}"):
+            head, _, body = tree.partition("{")
+            base = prefix + [p for p in head.split("::") if p.strip()]
+            for item in _split_top(body[:-1]):
+                walk(base, item)
+            return
+        path, _, alias = tree.partition(" as ")
+        segments = prefix + [p.strip() for p in path.split("::") if p.strip()]
+        if segments and segments[-1] == "self":
+            segments = segments[:-1]
+        if not segments or segments[-1] == "*":
+            return
+        name = alias.strip() or segments[-1]
+        if name != "_":
+            bound[name] = segments
+
+    walk([], " ".join(argument.split()))
+    return bound
+
+
+def rust_module(path: str) -> list[str]:
+    """The module a Rust file is, from its path under the last ``src``."""
+    parts = path.removesuffix(".rs").split("/")
+    if "src" in parts:
+        parts = parts[len(parts) - parts[::-1].index("src") :]
+    if parts and parts[-1] in _RUST_ROOTS:
+        parts = parts[:-1]
+    return ["crate", *parts]
+
+
+def rust_absolute(segments: list[str], here: list[str]) -> list[str]:
+    """Resolve a leading ``self`` or ``super`` against this file's module."""
+    if segments[:1] == ["self"]:
+        return here + segments[1:]
+    if segments[:1] != ["super"]:
+        return segments
+    base = here
+    while segments[:1] == ["super"]:
+        base, segments = base[:-1] or base, segments[1:]
+    return base + segments
+
+
+def _rust_owner(obj: str, name: str, context: _FileContext) -> str | None:
+    uses, here = context.uses, context.module
+    if obj:
+        segments = obj.split("::")
+    elif name in uses:
+        segments = uses[name][:-1]
+    else:
+        return None
+    if segments and segments[0] in uses:
+        segments = uses[segments[0]] + segments[1:]
+    segments = rust_absolute(segments, here)
+    if segments == here or (segments[: len(here)] == here and name in context.statics):
+        return None
+    return "::".join(segments) or None
+
+
+def attr_target(match: Match, language: str, context: _FileContext) -> str | None:
     """The module an attribute write changes, or ``None`` for a local object.
 
     Python and TypeScript need an import binding; Rust and C++ name the
-    module or namespace in the path itself. ``local_vars`` holds the C++
-    ``namespace::variable`` names this file defines.
+    module or namespace in the path itself.
     """
     obj = match.captures.get(_OBJECT, "")
+    attribute = match.captures.get(_ATTRIBUTE, "")
     if language == "python":
-        return _python_owner(obj, bindings)
+        return _python_owner(obj, context.bindings, context.python_modules)
     if language in {"ts", "tsx"}:
-        source = bindings.get(obj)
+        source = context.bindings.get(obj)
         if source is None:
             return None
         return posixpath.normpath(posixpath.join(posixpath.dirname(match.path), source))
-    if (
-        language == "cpp"
-        and f"{obj}::{match.captures.get(_ATTRIBUTE, '')}" in local_vars
-    ):
+    if language == "rust":
+        return _rust_owner(obj, attribute, context)
+    if language == "cpp" and f"{obj}::{attribute}" in context.local_vars:
         return None
     return obj or None
 
@@ -279,14 +399,35 @@ def attr_target(
 class _FileContext:
     constants: dict[str, str]
     bindings: dict[str, str]
-    fs_names: frozenset[str]
+    fs_names: dict[str, str]
     local_vars: frozenset[str]
+    uses: dict[str, list[str]]
+    statics: frozenset[str]
+    module: list[str]
+    python_modules: frozenset[str]
 
 
-def _context(path_matches: Sequence[Match]) -> _FileContext:
+def _rust_context(
+    path: str, path_matches: Sequence[Match]
+) -> tuple[dict[str, list[str]], frozenset[str], list[str]]:
+    """A Rust file's ``use`` bindings, static names and module path."""
+    uses: dict[str, list[str]] = {}
+    statics: set[str] = set()
+    for match in path_matches:
+        kind = (rule_parts(match.rule) or ("", ""))[0]
+        if kind == USE:
+            uses.update(rust_uses(match.captures.get("USE", "")))
+        elif kind == STATIC:
+            statics.add(match.captures.get("NAME", ""))
+    return uses, frozenset(statics), rust_module(path) if path.endswith(".rs") else []
+
+
+def _context(
+    path: str, path_matches: Sequence[Match], modules: frozenset[str]
+) -> _FileContext:
     raw: dict[str, str] = {}
     bindings = python_bindings(m for m in path_matches if m.rule == IMPORT_PYTHON)
-    fs_names: set[str] = set()
+    fs_names: dict[str, str] = {}
     local_vars: set[str] = set()
     for match in path_matches:
         parts = rule_parts(match.rule)
@@ -298,7 +439,7 @@ def _context(path_matches: Sequence[Match]) -> _FileContext:
         elif parts[0] in {NSIMPORT, ALIAS}:
             bindings[obj] = match.captures.get("M", "")
         elif parts[0] == FSIMPORT:
-            fs_names.add(obj)
+            fs_names[obj] = match.captures.get("NAME", obj)
         elif parts[0] == NSVAR:
             local_vars.add(f"{obj}::{match.captures.get(_ATTRIBUTE, '')}")
     literals = {n: string_literal(v) for n, v in raw.items()}
@@ -307,9 +448,24 @@ def _context(path_matches: Sequence[Match]) -> _FileContext:
     return _FileContext(
         {n: v for n, v in constants.items() if v is not None},
         bindings,
-        frozenset(fs_names),
+        fs_names,
         frozenset(local_vars),
+        *_rust_context(path, path_matches),
+        modules,
     )
+
+
+def _call_target(match: Match, context: _FileContext) -> str | None:
+    """The path a call through a named ``fs`` import writes, or ``None``."""
+    original = context.fs_names.get(match.captures.get(_CALLEE, ""), "")
+    original = original.removesuffix("Sync")
+    if original in _FS_FIRST:
+        text = match.captures.get(_TARGET, "")
+    elif original in _FS_SECOND:
+        text = match.captures.get(_SECOND, "")
+    else:
+        return None
+    return _repo_path(path_value(text, context.constants))
 
 
 def _target(
@@ -320,14 +476,9 @@ def _target(
     sql_calls: Collection[str],
 ) -> str | None:
     """A site's target, ``?`` when unreadable, ``None`` when the match is no site."""
+    if kind == CALL:
+        return _call_target(match, context)
     if kind == "fs":
-        callee = match.captures.get(_CALLEE, "")
-        if (
-            language in {"ts", "tsx"}
-            and _IDENTIFIER.match(callee)
-            and callee not in context.fs_names
-        ):
-            return None
         return fs_target(match, language, context.constants)
     if kind == "env":
         return env_target(match, context.constants)
@@ -335,28 +486,32 @@ def _target(
         if not is_sql_call(match.captures.get(_CALLEE, ""), sql_calls, language):
             return None
         return sql_table(match.captures.get(_TARGET, ""))
-    return attr_target(match, language, context.bindings, context.local_vars)
+    return attr_target(match, language, context)
 
 
 def write_sites(
-    matches: Sequence[Match], sql_calls: Collection[str]
+    matches: Sequence[Match], sql_calls: Collection[str], repo_files: Iterable[str]
 ) -> list[WriteSite]:
     """Every write site in ``matches``, sorted by path and line.
 
-    Each match is its own site, so two writes on one line count twice.
+    ``repo_files`` lists the repo's files, so a Python attribute write counts
+    only on a repo module. Each match is its own site, so two writes on one
+    line count twice.
     """
+    modules = python_modules(repo_files)
     by_path: dict[str, list[Match]] = {}
     for match in matches:
         if match.rule.startswith(WRITE_PREFIX) or match.rule == IMPORT_PYTHON:
             by_path.setdefault(match.path, []).append(match)
     sites: list[WriteSite] = []
     for path, path_matches in by_path.items():
-        context = _context(path_matches)
+        context = _context(path, path_matches, modules)
         for match in path_matches:
             parts = rule_parts(match.rule)
-            if parts is None or parts[0] not in KINDS:
+            if parts is None or parts[0] not in {*KINDS, CALL}:
                 continue
             target = _target(match, parts[0], parts[1], context, sql_calls)
             if target is not None:
-                sites.append(WriteSite(path, match.line, parts[0], target))
+                kind = "fs" if parts[0] == CALL else parts[0]
+                sites.append(WriteSite(path, match.line, kind, target))
     return sorted(sites)

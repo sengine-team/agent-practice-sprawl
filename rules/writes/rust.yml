@@ -52,10 +52,13 @@ rule:
           pattern: $T
           regex: '^r?#*"\s*(?i:insert|update|delete|replace|create|drop|alter)\b'
 ---
-# An assignment to a static reached through another module's path, such as
-# `crate::state::COUNTER = 1` or `config::level = 2`. Only a static can be
-# assigned through a path, so the name's case does not matter. `self::` names
-# this module and gives no site. $OBJ is the path to the module.
+# An assignment to a static. $OBJ is the path before the name, such as
+# `crate::state` in `crate::state::COUNTER = 1`, and $ATTR the name. Only a
+# static can be assigned through a path, so the name's case does not matter.
+# A bare name, such as `COUNTER` after `use crate::state::COUNTER`, matches
+# only inside unsafe code, where a static mut can be written; it has no $OBJ.
+# The reader resolves `use` aliases, `self` and `super`, and drops writes to
+# this file's own module.
 id: write-attr-rust
 language: rust
 severity: hint
@@ -66,10 +69,38 @@ rule:
     - kind: compound_assignment_expr
   has:
     field: left
-    kind: scoped_identifier
-    all:
-      - has: {field: path, pattern: $OBJ, not: {regex: '^self$'}}
-      - has: {field: name, kind: identifier}
+    any:
+      - kind: scoped_identifier
+        all:
+          - has: {field: path, pattern: $OBJ}
+          - has: {field: name, kind: identifier, pattern: $ATTR}
+      - kind: identifier
+        pattern: $ATTR
+        inside:
+          stopBy: end
+          any:
+            - kind: unsafe_block
+            - kind: function_item
+              has: {kind: function_modifiers, regex: '\bunsafe\b'}
+---
+# A `use` declaration: $USE is its argument, such as
+# `crate::state::{COUNTER, LEVEL as L}`.
+id: write-use-rust
+language: rust
+severity: hint
+message: Rust use $USE
+rule:
+  kind: use_declaration
+  has: {field: argument, pattern: $USE}
+---
+# A static this file declares, so a write to it through `crate::` is local.
+id: write-static-rust
+language: rust
+severity: hint
+message: Rust static $NAME
+rule:
+  kind: static_item
+  has: {field: name, pattern: $NAME}
 ---
 # A const or static bound to a string literal.
 id: write-const-rust

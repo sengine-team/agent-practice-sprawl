@@ -1,6 +1,6 @@
 # Write sites in TSX: the rules of ts.yml for .tsx files.
-# File writes through node:fs, fs/promises or a named import of one of them.
-# The reader keeps a bare callee only when write-fsimport binds it.
+# File writes through a node:fs or fs/promises namespace. A bare callee, such
+# as a named import, is matched by write-call instead.
 id: write-fs-tsx
 language: tsx
 severity: hint
@@ -12,13 +12,13 @@ rule:
         - has:
             field: function
             pattern: $F
-            regex: '^((fs|fsp|fsPromises|promises)\.|fs\.promises\.)?(writeFile|appendFile|mkdir|mkdtemp|rm|rmdir|unlink|createWriteStream|truncate)(Sync)?$'
+            regex: '^((fs|fsp|fsPromises|promises)\.|fs\.promises\.)(writeFile|appendFile|mkdir|mkdtemp|rm|rmdir|unlink|createWriteStream|truncate)(Sync)?$'
         - has: {field: arguments, has: {nthChild: 1, pattern: $T}}
     - all:
         - has:
             field: function
             pattern: $F
-            regex: '^((fs|fsp|fsPromises|promises)\.|fs\.promises\.)?(rename|copyFile|cp|symlink|link)(Sync)?$'
+            regex: '^((fs|fsp|fsPromises|promises)\.|fs\.promises\.)(rename|copyFile|cp|symlink|link)(Sync)?$'
         - has: {field: arguments, has: {nthChild: 2, pattern: $T}}
 ---
 # Environment writes: assignment to, or deletion of, a process.env entry.
@@ -95,7 +95,7 @@ rule:
       any: [{kind: program}, {kind: export_statement, inside: {kind: program}}]
 ---
 # `import { rename } from "node:fs/promises"`: binds the local name $OBJ to
-# node:fs. An aliased import binds its alias.
+# the fs function $NAME. An aliased import binds its alias.
 id: write-fsimport-tsx
 language: tsx
 severity: hint
@@ -106,8 +106,34 @@ rule:
     kind: import_statement
     stopBy: end
     has: {field: source, has: {kind: string_fragment, regex: '^(node:)?fs(/promises)?$'}}
+  has: {field: name, pattern: $NAME}
   any:
     - has: {field: alias, pattern: $OBJ}
     - all:
         - not: {has: {field: alias, kind: identifier}}
         - has: {field: name, pattern: $OBJ}
+---
+# A call through a bare name in a file that imports from node:fs or
+# fs/promises, such as `removePath("out")` after
+# `import { rm as removePath } from "fs"`. $T is the first argument and $U
+# the second, when there is one. The reader keeps the call only when
+# write-fsimport binds $F to an fs function that writes, and reads the target
+# from the argument that function writes.
+id: write-call-tsx
+language: tsx
+severity: hint
+message: TSX call through a named fs import
+rule:
+  kind: call_expression
+  all:
+    - has: {field: function, kind: identifier, pattern: $F}
+    - has: {field: arguments, has: {nthChild: 1, pattern: $T}}
+    - any:
+        - has: {field: arguments, has: {nthChild: 2, pattern: $U}}
+        - not: {has: {field: arguments, has: {nthChild: 2}}}
+  inside:
+    kind: program
+    stopBy: end
+    has:
+      kind: import_statement
+      has: {field: source, has: {kind: string_fragment, regex: '^(node:)?fs(/promises)?$'}}

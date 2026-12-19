@@ -76,18 +76,27 @@ rule:
       - has: {field: name, kind: identifier, pattern: $ATTR}
 ---
 # A variable declared in a named namespace in this file: $OBJ is the
-# namespace, $ATTR the variable. An `extern` declaration defines nothing.
+# namespace, $ATTR the variable. Each declarator of a declaration matches, so
+# `static int a = 0, b = 0;` gives a and b. Tree-sitter finds only the first
+# child of a repeated field, so the declarators are matched by their parent.
+# An `extern` declaration defines nothing.
 id: write-nsvar-cpp
 language: cpp
 severity: hint
 message: C++ namespace variable $OBJ::$ATTR
+utils:
+  namespace-declaration:
+    kind: declaration
+    not: {has: {kind: storage_class_specifier, regex: '^extern$'}}
+    inside:
+      kind: declaration_list
+      inside: {kind: namespace_definition, has: {field: name, pattern: $OBJ}}
 rule:
-  kind: declaration
-  not: {has: {kind: storage_class_specifier, regex: '^extern$'}}
-  has:
-    any:
-      - {kind: identifier, pattern: $ATTR}
-      - {kind: init_declarator, has: {field: declarator, kind: identifier, pattern: $ATTR}}
-  inside:
-    kind: declaration_list
-    inside: {kind: namespace_definition, has: {field: name, pattern: $OBJ}}
+  kind: identifier
+  pattern: $ATTR
+  any:
+    - inside: {matches: namespace-declaration}
+    - inside:
+        field: declarator
+        kind: init_declarator
+        inside: {matches: namespace-declaration}
