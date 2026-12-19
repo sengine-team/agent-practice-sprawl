@@ -773,3 +773,84 @@ def test_changing_an_owns_writes_entry_is_a_weakening(git_repo: GitRepo) -> None
         "fs:out/**",
         "fs:out/a/**",
     )
+
+
+FAN = 'owns = "Core logic"\n'
+MODSHAPE = """
+[modshape]
+max_fan_in = 12
+max_fan_out = 8
+min_depth = 15
+max_forwarding = 0.5
+min_lines = 80
+min_cohesion = 0.5
+"""
+
+
+def test_raising_module_fan_limits_or_setting_entry_is_a_weakening(
+    git_repo: GitRepo,
+) -> None:
+    before = BASE_TOML.replace(FAN, FAN + "max_fan_in = 6\n", 1)
+    root = _setup_repo(git_repo, before)
+    after = BASE_TOML.replace(
+        FAN, FAN + "max_fan_in = 7\nmax_fan_out = 9\nentry = true\n", 1
+    )
+    (root / "agent-practice-sprawl.toml").write_text(after, encoding="utf-8")
+    assert _identities(root) == {
+        "module.core.max_fan_in": ("6", "7"),
+        "module.core.max_fan_out": ("8", "9"),
+        "module.core.entry": ("false", "true"),
+    }
+
+
+def test_dropping_a_module_fan_limit_above_its_default_is_a_weakening(
+    git_repo: GitRepo,
+) -> None:
+    root = _setup_repo(git_repo, BASE_TOML.replace(FAN, FAN + "max_fan_in = 4\n", 1))
+    (root / "agent-practice-sprawl.toml").write_text(BASE_TOML, encoding="utf-8")
+    assert _identities(root) == {"module.core.max_fan_in": ("4", "12")}
+
+
+def test_lowering_fan_limits_or_clearing_entry_is_not_a_weakening(
+    git_repo: GitRepo,
+) -> None:
+    root = _setup_repo(git_repo, BASE_TOML.replace(FAN, FAN + "entry = true\n", 1))
+    after = BASE_TOML.replace(FAN, FAN + "max_fan_in = 3\nmax_fan_out = 6\n", 1)
+    after = after.replace("[hygiene]", "[modshape]\nmax_fan_out = 20\n\n[hygiene]")
+    (root / "agent-practice-sprawl.toml").write_text(after, encoding="utf-8")
+    assert _identities(root) == {"modshape.max_fan_out": ("8", "20")}
+
+
+def test_loosening_modshape_thresholds_is_a_weakening(git_repo: GitRepo) -> None:
+    root = _setup_repo(git_repo, BASE_TOML + MODSHAPE)
+    after = (
+        (BASE_TOML + MODSHAPE)
+        .replace("max_fan_in = 12", "max_fan_in = 13")
+        .replace("max_fan_out = 8", "max_fan_out = 9")
+        .replace("min_depth = 15", "min_depth = 10")
+        .replace("max_forwarding = 0.5", "max_forwarding = 0.75")
+        .replace("min_lines = 80", "min_lines = 40")
+        .replace("min_cohesion = 0.5", "min_cohesion = 0.25")
+    )
+    (root / "agent-practice-sprawl.toml").write_text(after, encoding="utf-8")
+    assert _identities(root) == {
+        "modshape.max_fan_in": ("12", "13"),
+        "modshape.max_fan_out": ("8", "9"),
+        "modshape.min_depth": ("15", "10"),
+        "modshape.max_forwarding": ("0.5", "0.75"),
+        "modshape.min_lines": ("80", "40"),
+        "modshape.min_cohesion": ("0.5", "0.25"),
+    }
+
+
+def test_tightening_modshape_thresholds_is_not_a_weakening(git_repo: GitRepo) -> None:
+    root = _setup_repo(git_repo, BASE_TOML + MODSHAPE)
+    after = (
+        (BASE_TOML + MODSHAPE)
+        .replace("max_fan_in = 12", "max_fan_in = 10")
+        .replace("min_depth = 15", "min_depth = 20")
+        .replace("max_forwarding = 0.5", "max_forwarding = 0.4")
+        .replace("min_cohesion = 0.5", "min_cohesion = 0.6")
+    )
+    (root / "agent-practice-sprawl.toml").write_text(after, encoding="utf-8")
+    assert _identities(root) == {}
