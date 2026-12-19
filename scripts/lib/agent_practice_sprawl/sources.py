@@ -483,8 +483,12 @@ def contract_drift_source(
 ) -> SourceResult | ToolResult:
     """Section ``contract-drift``; see ``contracts.check``."""
     contracts = cfg.contracts
-    base = merge_base(root) if contracts.ts_packages else None
-    found = contract_drift(root, contracts.ts_packages, contracts.cpp_libraries, base)
+    wants_base = contracts.ts_packages or any(gen.inputs for gen in contracts.generated)
+    base = merge_base(root) if wants_base else None
+    found = contract_drift(
+        root, contracts.ts_packages, contracts.cpp_libraries, base,
+        contracts.generated, contracts.generated_timeout,
+    )  # fmt: skip
     if isinstance(found, ToolResult):
         return found
     gate = GateOutput({CONTRACT_DRIFT: found.counts}, found.notes, found.carry)
