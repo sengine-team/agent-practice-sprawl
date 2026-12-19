@@ -21,6 +21,7 @@ import concurrent.futures
 import datetime
 import threading
 import time
+from collections import Counter
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final, Literal
 
@@ -52,6 +53,7 @@ from agent_practice_sprawl.architecture import (
 from agent_practice_sprawl.architecture import SECTIONS as ARCH_SECTIONS
 from agent_practice_sprawl.astgrep import (
     SGCONFIG,
+    SURFACE_PREFIX,
     CapabilityTableError,
     load_capabilities,
     run_astgrep,
@@ -100,6 +102,10 @@ from agent_practice_sprawl.modshape.cohesion import SECTION as MODULE_COHESION
 from agent_practice_sprawl.modshape.cohesion import module_cohesion
 from agent_practice_sprawl.modshape.fan import FAN_IN, FAN_OUT, module_fan
 from agent_practice_sprawl.modshape.fan import NOTES_KEY as MODSHAPE_NOTES
+from agent_practice_sprawl.modshape.shallow import REASONS_KEY as SHALLOW_REASONS
+from agent_practice_sprawl.modshape.shallow import SECTION as MODULE_SHALLOW
+from agent_practice_sprawl.modshape.shallow import Scan, module_shallow
+from agent_practice_sprawl.passthroughs import passthroughs
 from agent_practice_sprawl.privacy.access import SECTION as PRIVATE_ACCESS
 from agent_practice_sprawl.privacy.access import private_access
 from agent_practice_sprawl.privacy.deprecations import SECTIONS as DEPRECATIONS
@@ -513,6 +519,19 @@ def module_cohesion_source(
     return SourceResult(counts={MODULE_COHESION: found.counts}, extra=extra)
 
 
+def module_shallow_source(
+    _root: Path, cfg: Config, shared: SharedInputs
+) -> SourceResult | ToolResult:
+    """Section ``module-shallow``; see ``modshape.shallow``."""
+    matches, funcs = shared.matches or [], shared.functions or []
+    own = [m for m in matches if m.path in set(shared.files)]
+    public = Counter(m.path for m in own if m.rule.startswith(SURFACE_PREFIX))
+    scan = Scan(funcs, public, passthroughs(own, funcs))
+    found = module_shallow(cfg, scan, shared.edges or [], set(shared.test_files))
+    extra: dict[str, object] = {SHALLOW_REASONS: found.reasons} if found.reasons else {}
+    return SourceResult(counts={MODULE_SHALLOW: found.counts}, extra=extra)
+
+
 def toctou_source(
     _root: Path, _cfg: Config, shared: SharedInputs
 ) -> SourceResult | ToolResult:
@@ -784,6 +803,13 @@ REGISTRY: Final[list[Source]] = [
         module_cohesion_source,
         (MODULE_COHESION,),
         ("graph",),
+    ),
+    Source(
+        "module-shallow",
+        "fast",
+        module_shallow_source,
+        (MODULE_SHALLOW,),
+        ("astgrep", "lizard", "graph"),
     ),
     Source("deprecations", "fast", deprecations_source, DEPRECATIONS, ("astgrep",)),
     Source("toctou", "fast", toctou_source, (TOCTOU,), ("astgrep",)),
