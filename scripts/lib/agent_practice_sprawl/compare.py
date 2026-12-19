@@ -40,6 +40,8 @@ from agent_practice_sprawl.graph import EDGE_ARROW, EDGE_SEP
 from agent_practice_sprawl.jsonshape import is_list, is_object
 from agent_practice_sprawl.leftovers import arch_detail, first_seen_changes
 from agent_practice_sprawl.lines import large_modules
+from agent_practice_sprawl.modshape.cohesion import cohesion_detail
+from agent_practice_sprawl.modshape.fan import fan_detail
 from agent_practice_sprawl.names import CONFIG
 from agent_practice_sprawl.reuse.licenses import license_rows
 from agent_practice_sprawl.reuse.registry import reuse_detail
@@ -227,6 +229,10 @@ def ratchet_detail(item: RatchetValue, m: Measurement, cfg: Config) -> str:
         detail = scope_detail(section, ident, value, was, m.extra)
     if detail is None:
         detail = cycle_detail(section, ident, value, was, m.extra)
+    if detail is None:
+        detail = fan_detail(section, ident, value, was, cfg)
+    if detail is None:
+        detail = cohesion_detail(section, ident, value, was, m.extra)
     if detail is None:
         detail = toctou_detail(section, ident, value, was)
     if detail is None:
