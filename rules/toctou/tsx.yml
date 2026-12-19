@@ -1,0 +1,125 @@
+# Check-then-write guards in TSX: the rules of ts.yml for the tsx grammar.
+id: toctou-absent-branch-tsx
+language: tsx
+severity: hint
+message: TypeScript path checked absent, then used in the branch
+rule:
+  kind: if_statement
+  has:
+    field: condition
+    has:
+      any:
+        - pattern: '!$M.existsSync($P)'
+        - pattern: '!existsSync($P)'
+---
+id: toctou-present-branch-tsx
+language: tsx
+severity: hint
+message: TypeScript path checked present, then used in the branch
+rule:
+  kind: if_statement
+  all:
+    - has:
+        field: condition
+        has:
+          any:
+            - pattern: '$M.existsSync($P)'
+            - pattern: 'existsSync($P)'
+    - not:
+        has:
+          field: consequence
+          any:
+            - kind: return_statement
+            - kind: throw_statement
+            - kind: continue_statement
+            - has: {nthChild: 1, any: [{kind: return_statement}, {kind: throw_statement}, {kind: continue_statement}]}
+---
+id: toctou-absent-exit-tsx
+language: tsx
+severity: hint
+message: TypeScript path checked present with an early exit, then used
+rule:
+  kind: if_statement
+  all:
+    - has:
+        field: condition
+        has:
+          any:
+            - pattern: '$M.existsSync($P)'
+            - pattern: 'existsSync($P)'
+    - has:
+        field: consequence
+        any:
+          - kind: return_statement
+          - kind: throw_statement
+          - kind: continue_statement
+          - has: {nthChild: 1, any: [{kind: return_statement}, {kind: throw_statement}, {kind: continue_statement}]}
+---
+id: toctou-present-exit-tsx
+language: tsx
+severity: hint
+message: TypeScript path checked absent with an early exit, then used
+rule:
+  kind: if_statement
+  all:
+    - has:
+        field: condition
+        has:
+          any:
+            - pattern: '!$M.existsSync($P)'
+            - pattern: '!existsSync($P)'
+    - has:
+        field: consequence
+        any:
+          - kind: return_statement
+          - kind: throw_statement
+          - kind: continue_statement
+          - has: {nthChild: 1, any: [{kind: return_statement}, {kind: throw_statement}, {kind: continue_statement}]}
+---
+# fs.access throws when the path is not usable, so the try block is guarded.
+id: toctou-access-branch-tsx
+language: tsx
+severity: hint
+message: TypeScript path checked with fs.access, then used in the try block
+rule:
+  kind: try_statement
+  has:
+    field: body
+    has:
+      stopBy: end
+      kind: call_expression
+      any:
+        - pattern: '$M.accessSync($P, $$$)'
+        - pattern: '$M.accessSync($P)'
+        - pattern: 'accessSync($P, $$$)'
+        - pattern: 'accessSync($P)'
+        - pattern: '$M.access($P, $$$)'
+        - pattern: '$M.access($P)'
+        - pattern: 'access($P, $$$)'
+        - pattern: 'access($P)'
+---
+# Helper: each named function, method or function-valued const.
+id: toctou-func-tsx
+language: tsx
+severity: hint
+message: TypeScript function
+rule:
+  any:
+    - kind: function_declaration
+      has: {field: name, pattern: $NAME}
+    - kind: method_definition
+      has: {field: name, pattern: $NAME}
+    - kind: variable_declarator
+      all:
+        - has: {field: name, pattern: $NAME}
+        - has: {field: value, any: [{kind: arrow_function}, {kind: function_expression}]}
+---
+id: toctou-tmp-tsx
+language: tsx
+severity: hint
+message: TypeScript temporary folder
+rule:
+  kind: variable_declarator
+  all:
+    - has: {field: name, kind: identifier, pattern: $V}
+    - has: {field: value, regex: 'mkdtemp'}

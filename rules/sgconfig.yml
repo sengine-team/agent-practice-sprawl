@@ -13,3 +13,4 @@ ruleDirs:
   - privacy
   - schemas
   - writes
+  - toctou

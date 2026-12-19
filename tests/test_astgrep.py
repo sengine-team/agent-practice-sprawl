@@ -38,6 +38,7 @@ LINKS_DIR = RULES_DIR / "links"
 PRIVACY_DIR = RULES_DIR / "privacy"
 SCHEMAS_DIR = RULES_DIR / "schemas"
 WRITES_DIR = RULES_DIR / "writes"
+TOCTOU_DIR = RULES_DIR / "toctou"
 SMELL_PREFIX = "smell-"
 ARCH_PREFIX = "arch-"
 SAMPLE = FIXTURES / "scope-sample"
@@ -154,7 +155,8 @@ def plan3_rule_files() -> list[Path]:
 
     The smell pack has its own tests; the architecture pack's are in
     test_arch_leftovers.py, the purpose pack's in portfolio/test_helpers.py, the links pack's in
-    portfolio/test_placement.py, and the writes pack's in writes/test_sites.py.
+    portfolio/test_placement.py, the writes pack's in writes/test_sites.py, and the toctou pack's in
+    writes/test_toctou.py.
     """
     return [
         f
@@ -168,6 +170,7 @@ def plan3_rule_files() -> list[Path]:
         and PRIVACY_DIR not in f.parents
         and SCHEMAS_DIR not in f.parents
         and WRITES_DIR not in f.parents
+        and TOCTOU_DIR not in f.parents
     ]
 
 
@@ -203,7 +206,7 @@ def test_fixture_has_no_other_rules(sample_matches: list[Match]) -> None:
         m.rule
         for m in sample_matches
         if not m.rule.startswith(
-            (SMELL_PREFIX, ARCH_PREFIX, "internals-", "privacy-", "write-")
+            (SMELL_PREFIX, ARCH_PREFIX, "internals-", "privacy-", "write-", "toctou-")
         )
     }
     assert rules == set(RULE_IDS)
@@ -280,7 +283,7 @@ def test_rule_forms(write_repo: Callable[[dict[str, str]], Path]) -> None:
         (m.rule, m.path, m.line, tuple(sorted(m.captures.items())))
         for m in scan(root)
         if not m.rule.startswith(
-            (SMELL_PREFIX, ARCH_PREFIX, "internals-", "privacy-", "write-")
+            (SMELL_PREFIX, ARCH_PREFIX, "internals-", "privacy-", "write-", "toctou-")
         )
     }
 

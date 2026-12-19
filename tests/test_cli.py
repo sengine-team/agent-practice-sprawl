@@ -59,6 +59,7 @@ FAST_SOURCES = {
     "smells-python",
     "smells-astgrep",
     "smells-functions",
+    "toctou",
     "structure",
 }
 type GitRepo = Callable[[dict[str, str]], Path]
@@ -548,9 +549,10 @@ def test_check_verbose_prints_each_sources_runtime(
         "source smells-functions",
         "source smells-python",
         "source structure",
+        "source toctou",
     ]
     # The smell producers need lizard for the enclosing function of each place.
-    assert lines[-1].endswith("(unavailable: needs lizard)")
+    assert lines[-2].endswith("(unavailable: needs lizard)")
     assert re.fullmatch(r"source jscpd: \d+\.\d\d s \(ok\)", lines[8])
     assert re.fullmatch(r"source graph: \d+\.\d\d s \(ok\)", lines[7])
     assert re.fullmatch(r"source lizard: \d+\.\d\d s \(unavailable: .+\)", lines[11])
