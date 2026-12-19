@@ -150,6 +150,10 @@ from agent_practice_sprawl.unparsed import (
     UNPARSED_PATHS,
     restore_unparsed,
 )
+from agent_practice_sprawl.writes.check import NOTES_KEY as WRITE_NOTES
+from agent_practice_sprawl.writes.check import SECTIONS as WRITE_SECTIONS
+from agent_practice_sprawl.writes.check import write_findings
+from agent_practice_sprawl.writes.sites import write_sites
 from agent_practice_sprawl.writes.toctou import SECTION as TOCTOU
 from agent_practice_sprawl.writes.toctou import toctou_counts
 
@@ -488,6 +492,19 @@ def toctou_source(
     return SourceResult(counts={TOCTOU: counts}, extra={})
 
 
+def writes_source(
+    _root: Path, cfg: Config, shared: SharedInputs
+) -> SourceResult | ToolResult:
+    """``write-capability`` and ``write-ownership``; see ``writes.check``."""
+    repo = [*shared.files, *shared.test_files]
+    sites = write_sites(
+        shared.matches or [], cfg.writes.sql_calls, repo, cfg.python_roots
+    )
+    found = write_findings(cfg, sites, repo, set(shared.test_files))
+    extra: dict[str, object] = {WRITE_NOTES: list(found.notes)} if found.notes else {}
+    return SourceResult(counts=found.counts, extra=extra)
+
+
 def deprecations_source(
     _root: Path, cfg: Config, shared: SharedInputs
 ) -> SourceResult | ToolResult:
@@ -733,6 +750,7 @@ REGISTRY: Final[list[Source]] = [
     Source("module-cycles", "fast", module_cycles_source, (MODULE_CYCLES,), ("graph",)),
     Source("deprecations", "fast", deprecations_source, DEPRECATIONS, ("astgrep",)),
     Source("toctou", "fast", toctou_source, (TOCTOU,), ("astgrep",)),
+    Source("writes", "fast", writes_source, WRITE_SECTIONS, ("astgrep",)),
     *reuse_sources(Source, SourceResult),
     Source("charters", "fast", charters_source),
     Source(

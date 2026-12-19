@@ -741,3 +741,35 @@ def test_safe_generated_changes_are_not_weakenings(git_repo: GitRepo) -> None:
     )
     (root / "agent-practice-sprawl.toml").write_text(after, encoding="utf-8")
     assert _identities(root) == {}
+
+
+def test_adding_an_owns_writes_entry_is_a_weakening(git_repo: GitRepo) -> None:
+    root = _setup_repo(git_repo)
+    after = BASE_TOML.replace(
+        "capabilities = []", 'owns_writes = ["fs:out/**"]\ncapabilities = []'
+    )
+    (root / "agent-practice-sprawl.toml").write_text(after, encoding="utf-8")
+    assert _identities(root)["module.core.owns_writes"] == ("none", "added fs:out/**")
+
+
+def test_removing_an_owns_writes_entry_is_a_weakening(git_repo: GitRepo) -> None:
+    before = BASE_TOML.replace(
+        "capabilities = []", 'owns_writes = ["fs:out/**", "env"]\ncapabilities = []'
+    )
+    root = _setup_repo(git_repo, before)
+    after = before.replace('"fs:out/**", "env"', '"env"')
+    (root / "agent-practice-sprawl.toml").write_text(after, encoding="utf-8")
+    assert _identities(root)["module.core.owns_writes"] == ("fs:out/**", "removed")
+
+
+def test_changing_an_owns_writes_entry_is_a_weakening(git_repo: GitRepo) -> None:
+    before = BASE_TOML.replace(
+        "capabilities = []", 'owns_writes = ["fs:out/**"]\ncapabilities = []'
+    )
+    root = _setup_repo(git_repo, before)
+    after = before.replace("fs:out/**", "fs:out/a/**")
+    (root / "agent-practice-sprawl.toml").write_text(after, encoding="utf-8")
+    assert _identities(root)["module.core.owns_writes"] == (
+        "fs:out/**",
+        "fs:out/a/**",
+    )
