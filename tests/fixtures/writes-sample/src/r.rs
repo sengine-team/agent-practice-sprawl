@@ -4,3 +4,7 @@ fn regressions() {
         self::LOCAL = 3;
     }
 }
+
+unsafe fn missing() {
+    dependency::LEVEL = 7;
+}

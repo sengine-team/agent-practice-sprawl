@@ -14,7 +14,7 @@ from agent_practice_sprawl.writes.sites import (
     WriteSite,
     path_value,
     python_bindings,
-    python_modules,
+    python_repo_module,
     rule_parts,
     rust_absolute,
     rust_module,
@@ -25,7 +25,15 @@ from agent_practice_sprawl.writes.sites import (
 )
 
 SAMPLE = Path(__file__).parent.parent / "fixtures" / "writes-sample"
-FILES = ("src/w.py", "src/w.ts", "src/w.tsx", "src/w.rs", "src/w.cpp", "src/w.sh")
+FILES = (
+    "src/w.py",
+    "src/w.ts",
+    "src/w.tsx",
+    "src/w.rs",
+    "src/w.cpp",
+    "src/w.sh",
+    "src/state.rs",
+)
 REPO_FILES = tuple(
     str(p.relative_to(SAMPLE)) for p in sorted(SAMPLE.rglob("*")) if p.is_file()
 )
@@ -98,12 +106,14 @@ EXPECTED: tuple[tuple[str, int, str, str], ...] = (
 
 REGRESSION_FILES = (
     "src/r.py",
+    "src/rel.py",
     "src/r.ts",
     "src/r.tsx",
     "src/r.rs",
     "src/r.cpp",
     "src/alias.ts",
     "src/alias.tsx",
+    "src/config.rs",
     "src/lib.rs",
     "src/multi.cpp",
     "src/state.rs",
@@ -118,6 +128,9 @@ REGRESSIONS: tuple[tuple[str, int, str, str], ...] = (
     ("src/alias.ts", 4, "fs", "out"),
     ("src/alias.ts", 5, "fs", "y"),
     ("src/alias.tsx", 3, "fs", "gone.txt"),
+    # Review b-20261219-0225-8cca: a root LEVEL does not hide
+    # crate::state::LEVEL.
+    ("src/lib.rs", 19, "attr", "crate::state"),
     # Both declarators of `static int a = 0, b = 0;` are local; m::c is not.
     ("src/multi.cpp", 8, "attr", "m"),
     # A namespace variable defined here is local; an extern one or another
@@ -135,11 +148,18 @@ REGRESSIONS: tuple[tuple[str, int, str, str], ...] = (
     ("src/r.py", 10, "attr", "pkg.state"),
     # A lowercase static through a path; self:: is this module.
     ("src/r.rs", 3, "attr", "crate::config"),
+    # Review b-20261219-0225-8cca: dependency::LEVEL has no repo declaration
+    # and gives no site (r.rs line 9).
     # Named fs/promises rename and aliased unlink; a local writeFile is not fs.
     ("src/r.ts", 5, "fs", "b"),
     ("src/r.ts", 6, "fs", "gone.txt"),
     ("src/r.tsx", 4, "fs", "gone.txt"),
+    # Review b-20261219-0225-8cca: a relative import resolves from the
+    # importing file; `from . import missing` names no repo file.
+    ("src/rel.py", 7, "attr", ".pkg.state"),
     # Review b-20261219-0212-05a2: requests and yaml are not repo modules.
+    # Review b-20261219-0225-8cca: tests/fixtures/requests.py does not make
+    # `import requests` a repo module from src/third.py.
     ("src/third.py", 9, "attr", "pkg.state"),
     # Writes through use, a use alias, a use list, crate:: and super:: reach
     # statics in other files; lib.rs and state.rs write only their own.
@@ -319,13 +339,27 @@ def test_bash_command_targets(command: str, target: str) -> None:
     assert [s.target for s in sites] == [target]
 
 
-def test_python_modules() -> None:
-    assert python_modules(["lib/pkg/state.py", "pkg/__init__.py", "x.ts"]) == {
-        "state",
-        "pkg.state",
-        "lib.pkg.state",
-        "pkg",
-    }
+@pytest.mark.parametrize(
+    ("module", "importer", "roots", "owned"),
+    [
+        ("pkg.state", "src/a.py", (), True),
+        ("pkg.state.inner", "src/a.py", (), True),
+        ("pkg.state", "tools/a.py", (), True),
+        ("requests", "src/a.py", (), False),
+        ("requests", "tests/fixtures/a.py", (), True),
+        ("fixtures.requests", "lib/a.py", ("tests",), True),
+        (".pkg.state", "src/a.py", (), True),
+        (".missing", "src/a.py", (), False),
+        ("..state", "src/a/b.py", (), False),
+        ("..state", "src/pkg/a/b.py", (), True),
+        (".", "src/pkg/a.py", (), True),
+    ],
+)
+def test_python_repo_module(
+    module: str, importer: str, roots: tuple[str, ...], owned: bool
+) -> None:
+    files = {"src/pkg/__init__.py", "src/pkg/state.py", "tests/fixtures/requests.py"}
+    assert python_repo_module(module, importer, files, roots) is owned
 
 
 def test_rust_uses() -> None:

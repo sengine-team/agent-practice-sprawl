@@ -57,8 +57,8 @@ rule:
 # static can be assigned through a path, so the name's case does not matter.
 # A bare name, such as `COUNTER` after `use crate::state::COUNTER`, matches
 # only inside unsafe code, where a static mut can be written; it has no $OBJ.
-# The reader resolves `use` aliases, `self` and `super`, and drops writes to
-# this file's own module.
+# The reader resolves `use` aliases, `self` and `super`, and keeps only
+# writes to a static another repo file declares.
 id: write-attr-rust
 language: rust
 severity: hint
@@ -93,7 +93,9 @@ rule:
   kind: use_declaration
   has: {field: argument, pattern: $USE}
 ---
-# A static this file declares, so a write to it through `crate::` is local.
+# A static at file level or directly in an inline `mod $MOD`. The reader
+# indexes every static by its qualified path and defining file, so a write
+# counts only when it reaches a static another repo file declares.
 id: write-static-rust
 language: rust
 severity: hint
@@ -101,6 +103,11 @@ message: Rust static $NAME
 rule:
   kind: static_item
   has: {field: name, pattern: $NAME}
+  any:
+    - inside:
+        kind: declaration_list
+        inside: {kind: mod_item, has: {field: name, pattern: $MOD}}
+    - not: {inside: {kind: mod_item, stopBy: end}}
 ---
 # A const or static bound to a string literal.
 id: write-const-rust

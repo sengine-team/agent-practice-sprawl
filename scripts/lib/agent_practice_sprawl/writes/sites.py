@@ -17,10 +17,13 @@ this file declares. A target is read only from literals, never by data flow:
   name is in ``[writes] sql_calls`` count.
 - ``attr``: the module that defines the attribute, as imported. An attribute
   write on a name no import binds is a local object and gives no site. So is
-  a Python write to a module that is not a repo file, a Rust write to this
-  file's own module and a C++ write to a namespace variable this file defines.
-  Rust paths are resolved through ``use``, ``self`` and ``super`` to a
-  ``crate::`` path when they start in this crate.
+  a Python write to a module that is not a repo file, a Rust write that
+  reaches no static another repo file declares and a C++ write to a
+  namespace variable this file defines. Rust paths are resolved through
+  ``use``, ``self`` and ``super`` before they are looked up by qualified path.
+  A Python module is a repo file when it lies under the importing file's
+  folder, ``src``, the repo root or a ``[graph] python_roots`` entry; a
+  relative import is resolved from the importing file.
 
 A TypeScript file write through a bare callee, such as ``removePath("out")``,
 is a site only when a named ``fs`` import binds that name to a function that
@@ -257,25 +260,37 @@ def python_bindings(imports: Iterable[Match]) -> dict[str, str]:
     return bound
 
 
-def python_modules(paths: Iterable[str]) -> frozenset[str]:
-    """Every dotted name a repo Python file can be imported by.
+def python_repo_module(
+    module: str, importer: str, files: Collection[str], roots: Iterable[str] = ()
+) -> bool:
+    """True when ``module``, or a package that contains it, is a repo file.
 
-    ``scripts/lib/pkg/state.py`` gives ``state``, ``pkg.state``,
-    ``lib.pkg.state`` and ``scripts.lib.pkg.state``; ``pkg/__init__.py``
-    gives ``pkg``. The import root is not known, so every suffix counts.
+    An absolute name is looked up under the importer's folder, each of
+    ``roots``, ``src`` and the repo root. A relative name such as ``..pkg.x``
+    is looked up from the importer's folder only.
     """
-    names: set[str] = set()
-    for path in paths:
-        if not path.endswith(".py"):
-            continue
-        parts = path.removesuffix(".py").removesuffix("/__init__").split("/")
-        names.update(".".join(parts[n:]) for n in range(len(parts)))
-    return frozenset(names)
+    folder = posixpath.dirname(importer)
+    name = module.lstrip(".")
+    dots = len(module) - len(name)
+    if dots:
+        for _ in range(dots - 1):
+            folder = posixpath.dirname(folder)
+        bases = [folder]
+    else:
+        bases = [folder, *roots, "src", ""]
+    parts = [p for p in name.split(".") if p]
+    for base in dict.fromkeys(bases):
+        if not parts and posixpath.join(base, "__init__.py") in files:
+            return True
+        for n in range(1, len(parts) + 1):
+            stem = posixpath.join(base, *parts[:n])
+            if f"{stem}.py" in files or f"{stem}/__init__.py" in files:
+                return True
+    return False
 
 
-def _python_owner(
-    obj: str, bindings: Mapping[str, str], modules: Collection[str]
-) -> str | None:
+def _python_owner(obj: str, path: str, context: _FileContext) -> str | None:
+    bindings = context.bindings
     if obj in bindings:
         owner = bindings[obj]
     else:
@@ -283,10 +298,7 @@ def _python_owner(
         if head not in bindings or not rest:
             return None
         owner = f"{bindings[head]}.{rest}"
-    if owner.startswith("."):
-        return owner
-    parts = owner.split(".")
-    if not any(".".join(parts[:n]) in modules for n in range(1, len(parts) + 1)):
+    if not python_repo_module(owner, path, context.repo_files, context.python_roots):
         return None
     return owner
 
@@ -358,19 +370,20 @@ def rust_absolute(segments: list[str], here: list[str]) -> list[str]:
 
 
 def _rust_owner(obj: str, name: str, context: _FileContext) -> str | None:
-    uses, here = context.uses, context.module
+    uses = context.uses
     if obj:
-        segments = obj.split("::")
+        segments = [*obj.split("::"), name]
     elif name in uses:
-        segments = uses[name][:-1]
+        segments = list(uses[name])
     else:
         return None
-    if segments and segments[0] in uses:
+    if segments[0] in uses and len(segments) > 1:
         segments = uses[segments[0]] + segments[1:]
-    segments = rust_absolute(segments, here)
-    if segments == here or (segments[: len(here)] == here and name in context.statics):
+    segments = rust_absolute(segments, context.module)
+    declared = context.rust_statics.get("::".join(segments))
+    if declared is None or declared == context.path:
         return None
-    return "::".join(segments) or None
+    return "::".join(segments[:-1]) or None
 
 
 def attr_target(match: Match, language: str, context: _FileContext) -> str | None:
@@ -382,7 +395,7 @@ def attr_target(match: Match, language: str, context: _FileContext) -> str | Non
     obj = match.captures.get(_OBJECT, "")
     attribute = match.captures.get(_ATTRIBUTE, "")
     if language == "python":
-        return _python_owner(obj, context.bindings, context.python_modules)
+        return _python_owner(obj, match.path, context)
     if language in {"ts", "tsx"}:
         source = context.bindings.get(obj)
         if source is None:
@@ -402,29 +415,51 @@ class _FileContext:
     fs_names: dict[str, str]
     local_vars: frozenset[str]
     uses: dict[str, list[str]]
-    statics: frozenset[str]
     module: list[str]
-    python_modules: frozenset[str]
+    path: str
+    repo_files: frozenset[str]
+    python_roots: tuple[str, ...]
+    rust_statics: Mapping[str, str]
 
 
-def _rust_context(
-    path: str, path_matches: Sequence[Match]
-) -> tuple[dict[str, list[str]], frozenset[str], list[str]]:
-    """A Rust file's ``use`` bindings, static names and module path."""
+def _rust_uses(path_matches: Sequence[Match]) -> dict[str, list[str]]:
+    """A Rust file's ``use`` bindings."""
     uses: dict[str, list[str]] = {}
-    statics: set[str] = set()
     for match in path_matches:
-        kind = (rule_parts(match.rule) or ("", ""))[0]
-        if kind == USE:
+        if (rule_parts(match.rule) or ("", ""))[0] == USE:
             uses.update(rust_uses(match.captures.get("USE", "")))
-        elif kind == STATIC:
-            statics.add(match.captures.get("NAME", ""))
-    return uses, frozenset(statics), rust_module(path) if path.endswith(".rs") else []
+    return uses
 
 
-def _context(
-    path: str, path_matches: Sequence[Match], modules: frozenset[str]
-) -> _FileContext:
+def rust_statics(matches: Iterable[Match]) -> dict[str, str]:
+    """Map each Rust static's qualified path to the file that declares it."""
+    declared: dict[str, str] = {}
+    for match in matches:
+        if (rule_parts(match.rule) or ("", ""))[0] != STATIC:
+            continue
+        module = rust_module(match.path)
+        inline = match.captures.get("MOD", "")
+        name = match.captures.get("NAME", "")
+        declared["::".join([*module, *([inline] if inline else []), name])] = match.path
+    return declared
+
+
+@dataclass(frozen=True)
+class _Repo:
+    files: frozenset[str]
+    python_roots: tuple[str, ...]
+    rust_statics: Mapping[str, str]
+
+
+def _constants(raw: Mapping[str, str]) -> dict[str, str]:
+    """The path each module constant names, through other literal constants."""
+    literals = {n: string_literal(v) for n, v in raw.items()}
+    plain = {n: v for n, v in literals.items() if v is not None}
+    constants = {n: path_value(v, plain) for n, v in raw.items()}
+    return {n: v for n, v in constants.items() if v is not None}
+
+
+def _context(path: str, path_matches: Sequence[Match], repo: _Repo) -> _FileContext:
     raw: dict[str, str] = {}
     bindings = python_bindings(m for m in path_matches if m.rule == IMPORT_PYTHON)
     fs_names: dict[str, str] = {}
@@ -442,16 +477,17 @@ def _context(
             fs_names[obj] = match.captures.get("NAME", obj)
         elif parts[0] == NSVAR:
             local_vars.add(f"{obj}::{match.captures.get(_ATTRIBUTE, '')}")
-    literals = {n: string_literal(v) for n, v in raw.items()}
-    plain = {n: v for n, v in literals.items() if v is not None}
-    constants = {n: path_value(v, plain) for n, v in raw.items()}
     return _FileContext(
-        {n: v for n, v in constants.items() if v is not None},
+        _constants(raw),
         bindings,
         fs_names,
         frozenset(local_vars),
-        *_rust_context(path, path_matches),
-        modules,
+        _rust_uses(path_matches),
+        rust_module(path) if path.endswith(".rs") else [],
+        path,
+        repo.files,
+        repo.python_roots,
+        repo.rust_statics,
     )
 
 
@@ -490,22 +526,26 @@ def _target(
 
 
 def write_sites(
-    matches: Sequence[Match], sql_calls: Collection[str], repo_files: Iterable[str]
+    matches: Sequence[Match],
+    sql_calls: Collection[str],
+    repo_files: Iterable[str],
+    python_roots: Iterable[str] = (),
 ) -> list[WriteSite]:
     """Every write site in ``matches``, sorted by path and line.
 
     ``repo_files`` lists the repo's files, so a Python attribute write counts
-    only on a repo module. Each match is its own site, so two writes on one
+    only on a repo module; ``python_roots`` are the ``[graph]`` import roots.
+    Each match is its own site, so two writes on one
     line count twice.
     """
-    modules = python_modules(repo_files)
+    repo = _Repo(frozenset(repo_files), tuple(python_roots), rust_statics(matches))
     by_path: dict[str, list[Match]] = {}
     for match in matches:
         if match.rule.startswith(WRITE_PREFIX) or match.rule == IMPORT_PYTHON:
             by_path.setdefault(match.path, []).append(match)
     sites: list[WriteSite] = []
     for path, path_matches in by_path.items():
-        context = _context(path, path_matches, modules)
+        context = _context(path, path_matches, repo)
         for match in path_matches:
             parts = rule_parts(match.rule)
             if parts is None or parts[0] not in {*KINDS, CALL}:

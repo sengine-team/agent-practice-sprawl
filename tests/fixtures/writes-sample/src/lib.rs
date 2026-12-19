@@ -12,3 +12,9 @@ fn same_file() {
         self::COUNTER = 3;
     }
 }
+
+static mut LEVEL: i32 = 0;
+
+unsafe fn same_name() {
+    crate::state::LEVEL = 4;
+}
