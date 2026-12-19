@@ -28,8 +28,18 @@ from agent_practice_sprawl.compare import (
     format_findings,
     improve,
 )
-from agent_practice_sprawl.config import Config, Hygiene, Module, Severity
-from agent_practice_sprawl.graph import GRAPH_RULE
+from agent_practice_sprawl.config import (
+    Config,
+    CycleAllowance,
+    Hygiene,
+    Module,
+    Severity,
+)
+from agent_practice_sprawl.cycles.check import NOTES_KEY as CYCLE_NOTES
+from agent_practice_sprawl.cycles.check import PATHS_KEY as CYCLE_PATHS
+from agent_practice_sprawl.cycles.check import SECTION as MODULE_CYCLES
+from agent_practice_sprawl.cycles.check import module_cycles
+from agent_practice_sprawl.graph import GRAPH_RULE, FileEdge
 from agent_practice_sprawl.records import Measurement
 from agent_practice_sprawl.report import render_text
 from agent_practice_sprawl.sources import UNPACKAGED_PYTHON
@@ -655,3 +665,89 @@ def test_format_findings_ranks_expiring_and_near_ceiling_and_validates_limit() -
     for bad in (0, -1):
         with pytest.raises(ValueError, match="max_warns_per_kind"):
             format_findings(expiring, max_warns_per_kind=bad)
+
+
+# Section module-cycles (plan 2026-12-18-cycle-scc-private-access unit U5).
+
+
+def _cycle_module(name: str, *allowed: str) -> Module:
+    return Module(
+        name=name,
+        paths=(f"{name}/**",),
+        budget_lines=100,
+        reason="test",
+        cycles_allowed=tuple(CycleAllowance(a, "test") for a in allowed),
+    )
+
+
+def _cycle_cfg(*modules: Module) -> Config:
+    return make_cfg(modules=modules)
+
+
+CYCLE_EDGES = [FileEdge("a/x.py", "b/y.py"), FileEdge("b/y.py", "a/z.py")]
+
+
+def _cycle_findings(
+    cfg: Config, edges: list[FileEdge], base: dict[str, int]
+) -> list[Finding]:
+    found = module_cycles(cfg, edges)
+    extra: dict[str, object] = {
+        CYCLE_PATHS: found.paths,
+        CYCLE_NOTES: list(found.notes),
+    }
+    m = make_m({MODULE_CYCLES: found.counts}, extra=extra)
+    return [
+        f
+        for f in compare(m, make_b({MODULE_CYCLES: base}), cfg)
+        if f.kind == MODULE_CYCLES
+    ]
+
+
+def test_cycle_is_keyed_by_sorted_modules_and_valued_by_edges() -> None:
+    found = module_cycles(
+        _cycle_cfg(_cycle_module("a"), _cycle_module("b")), CYCLE_EDGES
+    )
+    assert found.counts == {"a+b": 2}
+    assert found.paths == {
+        "a+b": "a -> b (a/x.py -> b/y.py); b -> a (b/y.py -> a/z.py)"
+    }
+    assert found.notes == ()
+
+
+def test_tests_and_unassigned_are_left_out() -> None:
+    edges = [FileEdge("a/x.py", "elsewhere/q.py"), FileEdge("elsewhere/q.py", "a/x.py")]
+    assert module_cycles(_cycle_cfg(_cycle_module("a")), edges).counts == {}
+
+
+def test_new_cycle_warns_with_the_hops() -> None:
+    cfg = _cycle_cfg(_cycle_module("a"), _cycle_module("b"))
+    findings = _cycle_findings(cfg, CYCLE_EDGES, base={})
+    assert len(findings) == 1
+    assert findings[0].identity == "a+b"
+    assert findings[0].severity == "warn"
+    assert "a/x.py -> b/y.py" in findings[0].detail
+
+
+def test_larger_cycle_is_reported() -> None:
+    cfg = _cycle_cfg(_cycle_module("a"), _cycle_module("b"))
+    assert [f.identity for f in _cycle_findings(cfg, CYCLE_EDGES, base={"a+b": 1})] == [
+        "a+b"
+    ]
+
+
+def test_smaller_or_equal_cycle_passes() -> None:
+    cfg = _cycle_cfg(_cycle_module("a"), _cycle_module("b"))
+    assert _cycle_findings(cfg, CYCLE_EDGES, base={"a+b": 3}) == []
+    assert _cycle_findings(cfg, CYCLE_EDGES, base={"a+b": 2}) == []
+
+
+def test_cycles_allowed_by_every_member_turns_into_a_note() -> None:
+    cfg = _cycle_cfg(_cycle_module("a", "b"), _cycle_module("b", "a"))
+    found = module_cycles(cfg, CYCLE_EDGES)
+    assert found.counts == {}
+    assert found.notes == ("module cycle a+b allowed by cycles_allowed: a -> b (a/x.py -> b/y.py); b -> a (b/y.py -> a/z.py)",)  # fmt: skip
+
+
+def test_cycles_allowed_by_one_member_only_still_counts() -> None:
+    cfg = _cycle_cfg(_cycle_module("a", "b"), _cycle_module("b"))
+    assert module_cycles(cfg, CYCLE_EDGES).counts == {"a+b": 2}

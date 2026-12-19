@@ -28,6 +28,7 @@ from agent_practice_sprawl.config import (
     Severity,
     is_residual_pair,
 )
+from agent_practice_sprawl.cycles.check import cycle_detail
 from agent_practice_sprawl.duplication import PAIR_SEP, pair_id
 from agent_practice_sprawl.exceptions import SECTION
 from agent_practice_sprawl.exceptions import edges as excepted_edges
@@ -215,6 +216,8 @@ def ratchet_detail(item: RatchetValue, m: Measurement, cfg: Config) -> str:
         detail = arch_detail(section, ident, value, was, m.extra)
     if detail is None:
         detail = scope_detail(section, ident, value, was, m.extra)
+    if detail is None:
+        detail = cycle_detail(section, ident, value, was, m.extra)
     if detail is None:
         detail = reuse_detail(section, ident, value, m.extra, cfg)
     return f"{value} (baseline {was})" if detail is None else detail
