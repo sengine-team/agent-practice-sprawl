@@ -1,0 +1,46 @@
+# One public C++ symbol in a header, at namespace scope. A function
+# declaration, class, struct, enum, using alias or constexpr variable.
+# Definitions and class members do not count. `detail` and `internal` are
+# the default [privacy] private_namespaces; a namespace whose name contains
+# either is left out. The scan cannot read that table, so the rule names
+# the defaults.
+id: surface-export-cpp
+language: cpp
+files:
+  - "**/*.{h,hh,hpp,hxx,h++,cuh}"
+severity: hint
+message: public $NAME
+rule:
+  all:
+    - any:
+        - kind: declaration
+          has:
+            kind: function_declarator
+            has: {field: declarator, pattern: $NAME}
+        - kind: declaration
+          regex: '(?s)\bconstexpr\b'
+          has:
+            kind: init_declarator
+            has: {kind: identifier, pattern: $NAME}
+        - kind: class_specifier
+          has: {field: name, pattern: $NAME}
+        - kind: struct_specifier
+          has: {field: name, pattern: $NAME}
+        - kind: enum_specifier
+          has: {field: name, pattern: $NAME}
+        - kind: alias_declaration
+          has: {field: name, pattern: $NAME}
+    - not:
+        inside:
+          stopBy: end
+          any:
+            - {kind: function_definition}
+            - {kind: compound_statement}
+            - {kind: class_specifier}
+            - {kind: struct_specifier}
+            - {kind: enum_specifier}
+    - not:
+        inside:
+          kind: namespace_definition
+          has: {field: name, regex: '(^|::)(detail|internal)(::|$)'}
+          stopBy: end

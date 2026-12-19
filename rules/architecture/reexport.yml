@@ -63,3 +63,41 @@ rule:
   kind: use_declaration
   has: {kind: visibility_modifier, regex: '^pub$'}
   not: {inside: {not: {kind: source_file}}}
+---
+# A forwarding header: every top-level item is an include, `#pragma`, an
+# include guard or a macro. One match per such item. A declaration, type or
+# namespace anywhere in the header matches nothing.
+id: arch-reexport-cpp
+language: cpp
+severity: hint
+message: re-export
+files:
+  - "**/*.{h,hh,hpp,hxx,h++,cuh}"
+rule:
+  any:
+    - kind: preproc_include
+    - kind: preproc_def
+    - kind: preproc_function_def
+    - kind: preproc_call
+    - kind: preproc_ifdef
+    - kind: preproc_if
+  inside:
+    kind: translation_unit
+    stopBy: end
+    not:
+      has:
+        stopBy: end
+        any:
+          - kind: declaration
+          - kind: function_definition
+          - kind: class_specifier
+          - kind: struct_specifier
+          - kind: enum_specifier
+          - kind: union_specifier
+          - kind: namespace_definition
+          - kind: alias_declaration
+          - kind: expression_statement
+          - kind: template_declaration
+          - kind: linkage_specification
+          - kind: using_declaration
+          - kind: type_definition

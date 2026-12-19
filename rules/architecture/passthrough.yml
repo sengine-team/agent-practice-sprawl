@@ -257,3 +257,83 @@ rule:
     kind: impl_item
     has: {field: type, pattern: $CLS}
     stopBy: {not: {kind: declaration_list}}
+---
+id: arch-passthrough-cpp
+language: cpp
+severity: hint
+message: forwards its arguments
+utils:
+  callish:
+    kind: call_expression
+    all:
+      - has: {field: function, pattern: $CALLEE}
+      - has: {field: arguments, pattern: $ARGS}
+  forwards:
+    any:
+      - kind: return_statement
+        has: {matches: callish}
+      - kind: expression_statement
+        has: {matches: callish}
+rule:
+  kind: function_definition
+  all:
+    - has: {field: type, pattern: $RET}
+    - not: {regex: '(?s)\b(virtual|override)\b'}
+    - has:
+        field: declarator
+        all:
+          - pattern: $DECL
+          - not: {regex: '(?s)(~|\boperator\b)'}
+          - has: {kind: parameter_list, pattern: $PARAMS}
+    - has:
+        field: body
+        kind: compound_statement
+        all:
+          - has: {nthChild: {position: 1, ofRule: {not: {kind: comment}}}, matches: forwards}
+          - not: {has: {nthChild: {position: 2, ofRule: {not: {kind: comment}}}}}
+---
+# Methods in a class or struct body. Constructors have no type, and
+# destructors, operators and virtual or override functions are left out.
+id: arch-method-cpp
+language: cpp
+severity: hint
+message: method of $CLS
+rule:
+  kind: function_definition
+  all:
+    - has: {field: type, pattern: $RET}
+    - not: {regex: '(?s)\b(virtual|override)\b'}
+    - has:
+        field: declarator
+        pattern: $DECL
+        not: {regex: '(?s)(~|\boperator\b)'}
+    - inside:
+        any: [{kind: class_specifier}, {kind: struct_specifier}]
+        has: {field: name, pattern: $CLS}
+        stopBy: {not: {kind: field_declaration_list}}
+---
+# Out-of-line `Class::method` definitions. The id differs from the in-class
+# rule because a project scan rejects a repeated id. Both start with
+# `arch-method-`. The grammar does not mark a class, so the qualifier before
+# the function name must start with a capital letter. $CLS is that qualifier
+# with the function name removed.
+id: arch-method-cpp-qualified
+language: cpp
+severity: hint
+message: method of $CLS
+rule:
+  kind: function_definition
+  all:
+    - has: {field: type, pattern: $RET}
+    - not: {regex: '(?s)\b(virtual|override)\b'}
+    - has:
+        field: declarator
+        pattern: $DECL
+        regex: '(?:^|::)[A-Z][A-Za-z0-9_]*::'
+        not: {regex: '(?s)(~|\boperator\b)'}
+transform:
+  CLS:
+    replace:
+      source: $DECL
+      replace: '::[A-Za-z_][A-Za-z0-9_]*\(.*$'
+      by: ''
