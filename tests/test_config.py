@@ -5,7 +5,10 @@ from typing import TYPE_CHECKING
 
 import pytest
 from agent_practice_sprawl.config import (
+    AdrTrace,
     ConfigError,
+    Contracts,
+    CppLibrary,
     CycleAllowance,
     Privacy,
     load_config,
@@ -585,4 +588,60 @@ def test_owns_writes_is_a_charter_key(tmp_path: Path) -> None:
         '[growth]\n[[module]]\nname="tests"\npaths=[]\nbudget_lines=1\nreason="r"\nowns_writes=[]\n',
     )
     with pytest.raises(ConfigError, match="no charter"):
+        load_config(tmp_path)
+
+
+def test_contracts_and_adr_trace_defaults(tmp_path: Path) -> None:
+    write(tmp_path, "[growth]\n")
+    cfg = load_config(tmp_path)
+    assert cfg.contracts == Contracts()
+    assert cfg.contracts.ts_packages == ()
+    assert cfg.contracts.cpp_libraries == ()
+    assert cfg.contracts.rust_required == ()
+    assert cfg.adr_trace == AdrTrace(None, ("rules",))
+
+
+def test_contracts_and_adr_trace_parsed(tmp_path: Path) -> None:
+    write(
+        tmp_path,
+        '[contracts]\nts_packages = ["packages/api"]\nrust_required = ["core"]\n'
+        '[[contracts.cpp_libraries]]\nname = "codec"\nlib = "build/libcodec.so"\n'
+        'headers = ["include/codec"]\n'
+        '[adr_trace]\nsince = 2026-12-18\nrule_dirs = ["rules", "lint"]\n',
+    )
+    cfg = load_config(tmp_path)
+    assert cfg.contracts == Contracts(
+        ("packages/api",),
+        (CppLibrary("codec", "build/libcodec.so", ("include/codec",)),),
+        ("core",),
+    )
+    assert cfg.adr_trace == AdrTrace(date(2026, 12, 18), ("rules", "lint"))
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        (
+            '[[contracts.cpp_libraries]]\nname = "c"\nlib = "l.so"\n',
+            "missing required key headers",
+        ),
+        (
+            '[[contracts.cpp_libraries]]\nname = "c"\nheaders = []\n',
+            "missing required key lib",
+        ),
+        (
+            '[[contracts.cpp_libraries]]\nlib = "l.so"\nheaders = []\n',
+            "missing required key name",
+        ),
+        ('[contracts]\nts_packages = "x"\n', "ts_packages must be a list"),
+        ("[contracts]\nbogus = 1\n", r"\[contracts\]: unknown key bogus"),
+        ('[adr_trace]\nsince = "2026-12-18"\n', "since must be a date"),
+        ("[adr_trace]\nbogus = 1\n", r"\[adr_trace\]: unknown key bogus"),
+    ],
+)
+def test_contracts_and_adr_trace_rejects(
+    tmp_path: Path, text: str, message: str
+) -> None:
+    write(tmp_path, text)
+    with pytest.raises(ConfigError, match=message):
         load_config(tmp_path)
