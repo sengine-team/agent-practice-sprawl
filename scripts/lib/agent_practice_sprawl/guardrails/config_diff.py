@@ -491,6 +491,42 @@ def _compare_generators_and_schemas(
             )
 
 
+def _compare_modshape(head: Config, cur: Config, out: list[Weakening]) -> None:
+    """Raised fan limits, ``entry = true`` or looser shape thresholds hide findings."""
+    h_ms, c_ms = head.modshape, cur.modshape
+    for name, higher_is_looser in (
+        ("max_fan_in", True),
+        ("max_fan_out", True),
+        ("min_depth", False),
+        ("max_forwarding", True),
+        ("min_lines", False),
+        ("min_cohesion", False),
+    ):
+        before, after = getattr(h_ms, name), getattr(c_ms, name)
+        if (after > before) if higher_is_looser else (after < before):
+            out.append(Weakening(f"modshape.{name}", str(before), str(after)))
+    _compare_module_shape_keys(head, cur, out)
+
+
+def _compare_module_shape_keys(head: Config, cur: Config, out: list[Weakening]) -> None:
+    """A module's own fan limit compares by its effective value, default included."""
+    h_ms, c_ms = head.modshape, cur.modshape
+    previous = {m.name: m for m in head.modules}
+    for mod in cur.modules:
+        old = previous.get(mod.name)
+        pfx = f"module.{mod.name}"
+        for name in ("max_fan_in", "max_fan_out"):
+            own_before = None if old is None else getattr(old, name)
+            own_after = getattr(mod, name)
+            before = getattr(h_ms, name) if own_before is None else own_before
+            after = getattr(c_ms, name) if own_after is None else own_after
+            explicit = own_after is not None or own_before is not None
+            if explicit and after > before:
+                out.append(Weakening(f"{pfx}.{name}", str(before), str(after)))
+        if mod.entry and (old is None or not old.entry):
+            out.append(Weakening(f"{pfx}.entry", "false", "true"))
+
+
 def config_weakenings(
     head: Config,
     cur: Config,
@@ -514,4 +550,5 @@ def config_weakenings(
     _compare_exceptions_and_rules(head, cur, out)
     _compare_contracts_and_adr_trace(head, cur, out)
     _compare_generators_and_schemas(head, cur, out)
+    _compare_modshape(head, cur, out)
     return out, mode_downgraded, verified, blocked
