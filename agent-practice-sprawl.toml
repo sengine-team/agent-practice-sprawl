@@ -182,6 +182,26 @@ capabilities = []
 consumers = []
 
 [[module]]
+name = "tests.contracts"
+paths = []
+tests = ["tests/contracts/**"]
+budget_lines = 500
+reason = "New on 2026-12-18 for plan 2026-12-18-contract-drift-adr-trace, mirroring agent_practice_sprawl.contracts."
+owns = "Tests the TypeScript declaration and C++ ABI drift gates."
+capabilities = []
+consumers = []
+
+[[module]]
+name = "tests.adrtrace"
+paths = []
+tests = ["tests/adrtrace/**"]
+budget_lines = 300
+reason = "New on 2026-12-18 for plan 2026-12-18-contract-drift-adr-trace, mirroring agent_practice_sprawl.adrtrace."
+owns = "Tests the adr-trace and adr-unenforced-edit findings."
+capabilities = []
+consumers = []
+
+[[module]]
 name = "tests.moves"
 paths = []
 tests = ["tests/test_moved_consumers.py", "tests/test_moves.py"]
@@ -636,6 +656,24 @@ reason = "Matches the measured size with charter-declared import handling, appro
 owns = "Runs a check: measures every source, seeds new sections and compares the result with the baseline."
 capabilities = ["subprocess"]
 consumers = ["agent-practice-sprawl", "agent_practice_sprawl.hook", "agent_practice_sprawl.reuse"]
+
+[[module]]
+name = "agent_practice_sprawl.contracts"
+paths = ["scripts/lib/agent_practice_sprawl/contracts/**"]
+budget_lines = 480
+reason = "New on 2026-12-18 for plan 2026-12-18-contract-drift-adr-trace. Budget is the planned 480 lines."
+owns = "Diffs public TypeScript declarations and C++ shared-library ABIs between the merge-base and HEAD, and reports contract-drift."
+capabilities = ["subprocess"]
+consumers = ["agent_practice_sprawl.checks"]
+
+[[module]]
+name = "agent_practice_sprawl.adrtrace"
+paths = ["scripts/lib/agent_practice_sprawl/adrtrace.py", "scripts/lib/agent_practice_sprawl/adrtrace_ids.py"]
+budget_lines = 300
+reason = "New on 2026-12-18 for plan 2026-12-18-contract-drift-adr-trace. Budget is the planned 300 lines."
+owns = "Joins accepted decision records to the files, sections and rules they name, and reports adr-trace and adr-unenforced-edit."
+capabilities = []
+consumers = ["agent_practice_sprawl.checks"]
 
 [[module]]
 name = "agent_practice_sprawl.plans"

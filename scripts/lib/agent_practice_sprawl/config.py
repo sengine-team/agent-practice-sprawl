@@ -39,7 +39,7 @@ TOP_LEVEL_TABLES: Final[frozenset[str]] = frozenset(
     {
         "growth", "module", "rejected", "boundary", "hygiene", "sections", "smells",
         "graph", "plans", "architecture", "perf", "exception", "layers",
-        "guardrails", "hard_limits", "privacy", "writes",
+        "guardrails", "hard_limits", "privacy", "writes", "contracts", "adr_trace",
     }
 )  # fmt: skip
 LANGUAGE_ALIASES: Final = {
@@ -69,6 +69,10 @@ CHARTER_KEYS: Final[tuple[str, ...]] = ("owns", "owns_writes", "capabilities", "
 # Write kinds an owns_writes entry may name; attr is implied, never written.
 WRITE_KINDS: Final[tuple[str, ...]] = ("fs", "env", "sql")
 WRITES_KEYS: Final = frozenset({"sql_calls", "ignore_targets"})
+CONTRACTS_KEYS: Final = frozenset({"ts_packages", "cpp_libraries", "rust_required"})
+CPP_LIBRARY_KEYS: Final = frozenset({"name", "lib", "headers"})
+ADR_TRACE_KEYS: Final = frozenset({"since", "rule_dirs"})
+DEFAULT_RULE_DIRS: Final[tuple[str, ...]] = ("rules",)
 DEFAULT_SQL_CALLS: Final[tuple[str, ...]] = ("execute", "executemany", "executescript", "exec", "query", "run")  # fmt: skip
 ENV_CLAIM: Final = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\*?|\*")
 SQL_CLAIM: Final = re.compile(r"[A-Za-z_][\w.]*")
@@ -246,6 +250,32 @@ class WriteSettings:
     """``fs:`` globs no module owns, never reported by write-ownership."""
 
 
+@dataclass(frozen=True)
+class CppLibrary:
+    """One ``[[contracts.cpp_libraries]]`` entry: a built shared library and its headers."""
+
+    name: str
+    lib: str
+    headers: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Contracts:
+    """The ``[contracts]`` table: public interfaces whose drift is checked."""
+
+    ts_packages: tuple[str, ...] = ()
+    cpp_libraries: tuple[CppLibrary, ...] = ()
+    rust_required: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class AdrTrace:
+    """The ``[adr_trace]`` table. ``since=None`` means no date was recorded."""
+
+    since: datetime.date | None = None
+    rule_dirs: tuple[str, ...] = DEFAULT_RULE_DIRS
+
+
 @dataclass(frozen=True, eq=False)
 class Config:
     """Validated settings. Holds a dict, so it is frozen but not hashable."""
@@ -283,6 +313,8 @@ class Config:
     cpp_compile_commands: str | None = None
     privacy: Privacy = Privacy()
     writes: WriteSettings = WriteSettings()
+    contracts: Contracts = Contracts()
+    adr_trace: AdrTrace = AdrTrace()
 
 
 Table = dict[str, object]
@@ -566,6 +598,29 @@ def _writes(raw: object) -> WriteSettings:
     return WriteSettings(_strs(table, "sql_calls", where, DEFAULT_SQL_CALLS), ignore)
 
 
+def _contracts(raw: object) -> Contracts:
+    where = "[contracts]"
+    table = _table(raw, where)
+    _check_keys(table, CONTRACTS_KEYS, where)
+    libraries: list[CppLibrary] = []
+    for item in _table_list(table.get("cpp_libraries", []), "contracts.cpp_libraries"):
+        sub = f"{where} cpp_libraries"
+        _check_keys(item, CPP_LIBRARY_KEYS, sub)
+        name = _str(item, "name", sub)
+        libraries.append(CppLibrary(name, _str(item, "lib", f"{sub} {name}"), _strs(item, "headers", f"{sub} {name}", None)))  # fmt: skip
+    return Contracts(_strs(table, "ts_packages", where, ()), tuple(libraries), _strs(table, "rust_required", where, ()))  # fmt: skip
+
+
+def _adr_trace(raw: object) -> AdrTrace:
+    where = "[adr_trace]"
+    table = _table(raw, where)
+    _check_keys(table, ADR_TRACE_KEYS, where)
+    since = table.get("since")
+    if since is not None and (not isinstance(since, datetime.date) or isinstance(since, datetime.datetime)):  # fmt: skip
+        raise ConfigError(f"{where}: since must be a date, such as 2026-12-18")
+    return AdrTrace(since, _strs(table, "rule_dirs", where, DEFAULT_RULE_DIRS))
+
+
 def _modules(raw: object, layers: Sequence[str]) -> tuple[Module, ...]:
     modules = [_module(name, item, layers) for name, item in _named(raw, "module")]
     _unique_claims(modules)
@@ -847,5 +902,6 @@ def parse_config(text: str) -> Config:
         guardrails=_guardrails(data.get("guardrails", {})), hard_limits=_hard_limits(data.get("hard_limits", {})),
         graph_timeout_seconds=graph_timeout, cpp_include_dirs=_strs(graph, "cpp_include_dirs", "[graph]", ()),
         cpp_compile_commands=_cpp_compile_commands(graph), privacy=_privacy(data.get("privacy", {})),
-        writes=_writes(data.get("writes", {})),
+        writes=_writes(data.get("writes", {})), contracts=_contracts(data.get("contracts", {})),
+        adr_trace=_adr_trace(data.get("adr_trace", {})),
     )  # fmt: skip
