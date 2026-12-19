@@ -20,7 +20,8 @@ if TYPE_CHECKING:
 
 REUSE_TABLES: Final = frozenset({"reuse", "licenses"})
 """The top-level tables this module reads."""
-REUSE_KEYS: Final = ("utilities", "own_copyright", "frameworks")
+REUSE_KEYS: Final = ("utilities", "own_copyright", "frameworks", "timeout_seconds")
+MAX_REUSE_TIMEOUT_SECONDS: Final = (2**31 - 1) // 1000
 
 
 @dataclass(frozen=True)
@@ -33,6 +34,8 @@ class ReuseSettings:
     """``[reuse] own_copyright``: holders whose copyright lines are not third-party."""
     frameworks: tuple[str, ...] = ()
     """``[reuse] frameworks``: more large frameworks never proposed for vendoring."""
+    timeout_seconds: int | None = None
+    """``[reuse] timeout_seconds``: the reuse source's whole deadline; ``None`` keeps the shared one."""
     licenses: LicensePolicy | None = None
     """The ``[licenses]`` table; ``None`` when absent, so no license check runs.
 
@@ -46,6 +49,21 @@ def _strs(table: Mapping[str, object], key: str) -> tuple[str, ...]:
     return tuple(str(item) for item in value)
 
 
+def _timeout(table: Mapping[str, object]) -> int | None:
+    value = table.get("timeout_seconds")
+    if value is None:
+        return None
+    if (
+        not isinstance(value, int)
+        or isinstance(value, bool)
+        or not 1 <= value <= MAX_REUSE_TIMEOUT_SECONDS
+    ):
+        raise ValueError(
+            f"[reuse]: timeout_seconds must be a whole number from 1 to {MAX_REUSE_TIMEOUT_SECONDS}"
+        )
+    return value
+
+
 def _settings(data: Mapping[str, object]) -> ReuseSettings:
     reuse = data.get("reuse", {})
     if not is_object(reuse):
@@ -56,6 +74,7 @@ def _settings(data: Mapping[str, object]) -> ReuseSettings:
         utilities=_strs(reuse, "utilities"),
         own_copyright=_strs(reuse, "own_copyright"),
         frameworks=_strs(reuse, "frameworks"),
+        timeout_seconds=_timeout(reuse),
         licenses=parse_policy(data.get("licenses")),
     )
 

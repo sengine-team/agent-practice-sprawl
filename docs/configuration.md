@@ -54,6 +54,17 @@ any increase above 15 seconds. All invocations within the graph source share its
 If either tool fails or times out, Sprawl marks the graph unavailable and discards partial
 edges. The Stop hook still has its own [30-second limit](agent-plugin.md#how-the-hook-checks-a-repository).
 
+The reuse check shares the default source deadline. On a large repository, set
+`[reuse] timeout_seconds` to give it a longer deadline of its own:
+
+```toml
+[reuse]
+timeout_seconds = 60
+```
+
+It takes a whole number between 1 and 2,147,483 seconds. A value shorter than the default
+deadline changes nothing. Other sources keep their deadlines.
+
 ## The `[growth]` table sets the mode and the basic limits
 
 Every key is optional. `init` writes `mode`, `source`, `tests`, `generated`, `vendor` and `dup_min_lines`.

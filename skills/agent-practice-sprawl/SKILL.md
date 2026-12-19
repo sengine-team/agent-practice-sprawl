@@ -79,7 +79,8 @@ Running `status`, `check`, or the Stop hook from either the upstream repo or the
 ### Set tool timeouts and scratch storage
 
 Use `[graph] timeout_seconds` to give grimp or dependency-cruiser more time per invocation.
-The default is 15 seconds. The Stop hook still caps the whole check at 30 seconds.
+The default is 15 seconds. Use `[reuse] timeout_seconds` to give the reuse check a longer deadline.
+The Stop hook still caps the whole check at 30 seconds.
 
 For temporary Git objects, Sprawl tries a writable `TMPDIR` other than `/tmp`, then
 `/mnt/build-scratch`, then `/mnt/scratch`, then Python's system temporary directory.
