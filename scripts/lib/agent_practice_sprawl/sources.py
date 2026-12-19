@@ -48,6 +48,8 @@ from agent_practice_sprawl.baseline import ID_SEP
 from agent_practice_sprawl.contracts.check import NOTE_KEY as CONTRACT_NOTE_KEY
 from agent_practice_sprawl.contracts.check import SECTION as CONTRACT_DRIFT
 from agent_practice_sprawl.contracts.check import contract_drift
+from agent_practice_sprawl.contracts.schemas import SECTION as SCHEMA_COEXISTENCE
+from agent_practice_sprawl.contracts.schemas import coexistence, shapes
 from agent_practice_sprawl.cycles.check import NOTES_KEY as CYCLE_NOTES
 from agent_practice_sprawl.cycles.check import PATHS_KEY as CYCLE_PATHS
 from agent_practice_sprawl.cycles.check import SECTION as MODULE_CYCLES
@@ -442,6 +444,15 @@ def private_access_source(
     return SourceResult(counts={PRIVATE_ACCESS: counts}, extra={})
 
 
+def schema_coexistence_source(
+    _root: Path, cfg: Config, shared: SharedInputs
+) -> SourceResult | ToolResult:
+    """Section ``schema-coexistence``, from the ast-grep scan; see ``contracts.schemas``."""
+    found = shapes(shared.matches or [], set(shared.test_files))
+    counts = coexistence(found, cfg.contracts.schema_sources)
+    return SourceResult(counts={SCHEMA_COEXISTENCE: counts}, extra={})
+
+
 def module_cycles_source(
     _root: Path, cfg: Config, shared: SharedInputs
 ) -> SourceResult | ToolResult:
@@ -640,6 +651,13 @@ REGISTRY: Final[list[Source]] = [
     Source("literals", "fast", literals_source, LITERAL_SECTIONS, ("astgrep",)),
     Source(
         "private-access", "fast", private_access_source, (PRIVATE_ACCESS,), ("astgrep",)
+    ),
+    Source(
+        "schema-coexistence",
+        "fast",
+        schema_coexistence_source,
+        (SCHEMA_COEXISTENCE,),
+        ("astgrep",),
     ),
     Source("module-cycles", "fast", module_cycles_source, (MODULE_CYCLES,), ("graph",)),
     Source("deprecations", "fast", deprecations_source, DEPRECATIONS, ("astgrep",)),
