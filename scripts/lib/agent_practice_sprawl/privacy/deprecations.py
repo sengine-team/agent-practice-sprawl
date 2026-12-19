@@ -11,7 +11,8 @@ the number of import or call sites in other modules. The sites are Python
 named imports, each segment of a Rust ``use`` path, and C++ calls by plain or
 qualified name (``privacy-cpp-call``). A name matched without a resolved file
 counts only when one module defines it. A test file in its own module is
-exempt, as in ``privacy.access``.
+exempt, and a symbol owned by a catch-all module is skipped, as in
+``privacy.access``.
 
 The shim section is keyed by the shim file, valued 1. A shim here is a file
 whose header carries a compat marker (``arch-compat-marker-*`` before the
@@ -26,11 +27,13 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import TYPE_CHECKING, Final
 
+from agent_practice_sprawl.config import CHARTERLESS_MODULES
 from agent_practice_sprawl.lines import module_of
 from agent_practice_sprawl.privacy.access import (
     defined_names,
     named_uses,
     python_file,
+    python_index,
     split_alias,
     ts_uses,
     user_module,
@@ -40,7 +43,7 @@ if TYPE_CHECKING:
     from collections.abc import Collection, Sequence
 
     from agent_practice_sprawl.config import Config
-    from agent_practice_sprawl.privacy.access import Match, Use
+    from agent_practice_sprawl.privacy.access import Match, PythonIndex, Use
 
 CALLERS: Final = "deprecated-callers"
 SHIMS: Final = "shim-without-deprecation"
@@ -49,7 +52,7 @@ _PREFIX: Final = "privacy-deprecated-"
 
 
 def _python_uses(
-    matches: Sequence[Match], cfg: Config, files: Collection[str]
+    matches: Sequence[Match], cfg: Config, files: PythonIndex
 ) -> list[Use]:
     defined = defined_names(matches, _PREFIX + "python", cfg)
     uses: list[Use] = []
@@ -74,7 +77,7 @@ def deprecated_callers(
     """Count import and call sites of deprecated symbols from other modules."""
     every = {*files, *tests}
     uses = [
-        *_python_uses(matches, cfg, every),
+        *_python_uses(matches, cfg, python_index(every)),
         *ts_uses(matches, cfg, every, _PREFIX + "ts"),
         *named_uses(
             matches, cfg, (_PREFIX + "rust", _PREFIX + "cpp", "privacy-cpp-call")
@@ -83,7 +86,7 @@ def deprecated_callers(
     counts: dict[str, int] = defaultdict(int)
     for path, owner_file, symbol in uses:
         owner = module_of(cfg, owner_file)
-        if user_module(cfg, path, tests) != owner:
+        if owner not in CHARTERLESS_MODULES and user_module(cfg, path, tests) != owner:
             counts[f"{owner}: {symbol}"] += 1
     return dict(sorted(counts.items()))
 
@@ -92,11 +95,12 @@ def shims_without_deprecation(
     matches: Sequence[Match], files: Collection[str]
 ) -> dict[str, int]:
     """Each file with a compat marker in its header and no deprecation attribute."""
+    wanted = set(files)
     first: dict[str, int] = {}
     markers: dict[str, list[int]] = defaultdict(list)
     attributed: set[str] = set()
     for match in matches:
-        if match.path not in files:
+        if match.path not in wanted:
             continue
         if match.rule.startswith("arch-statement-"):
             first[match.path] = min(first.get(match.path, match.line), match.line)

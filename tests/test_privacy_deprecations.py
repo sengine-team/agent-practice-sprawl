@@ -57,6 +57,15 @@ def test_same_module_and_own_test_callers_are_ignored() -> None:
     assert deprecated_callers(found, config(), [*FILES, "own/other.py"], tests) == {}
 
 
+def test_symbol_owned_by_a_catch_all_module_is_skipped() -> None:
+    found = [
+        Match("privacy-deprecated-python", "fixtures/pkg/core.py", 5, {"NAME": "old"}),
+        Match("import-python", "user/use.py", 1, {"M": "pkg.core", "NAMES": "old"}),
+    ]
+    files = ["fixtures/pkg/core.py", "user/use.py"]
+    assert deprecated_callers(found, config(), files, []) == {}
+
+
 def test_ts_rust_and_cpp_callers_count_across_modules() -> None:
     found = [
         Match("privacy-deprecated-ts", "own/lib.ts", 2, {"NAME": "stale"}),

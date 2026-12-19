@@ -21,7 +21,9 @@ symbols the language or a naming rule marks as internal:
 
 A symbol matched by name counts only when one module defines it. A use counts
 only when the using file is in a different module from the defining file. A
-test file in the module it tests is exempt. Charter ``exceptions`` do not
+test file in the module it tests is exempt. A symbol owned by the
+``unassigned`` or ``tests`` catch-all is skipped: those hold no design
+boundary, as in ``cycles.check``, and rule fixtures land there. Charter ``exceptions`` do not
 apply: the boundary check would report such an entry as matching no import.
 The baseline ratchet keeps existing uses until they are fixed.
 
@@ -36,10 +38,11 @@ import re
 from collections import defaultdict
 from typing import TYPE_CHECKING, Final, Protocol
 
+from agent_practice_sprawl.config import CHARTERLESS_MODULES
 from agent_practice_sprawl.lines import module_of, module_of_test
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Iterable, Sequence
+    from collections.abc import Collection, Iterable, Mapping, Sequence
 
     from agent_practice_sprawl.config import Config
 
@@ -71,22 +74,33 @@ def split_alias(name: str) -> tuple[str, str]:
     return base.strip(), (alias or base).strip()
 
 
-def python_file(module: str, files: Collection[str]) -> str | None:
+type PythonIndex = Mapping[str, Sequence[str]]
+"""Each path suffix that starts at a folder boundary, mapped to its files."""
+
+
+def python_index(files: Iterable[str]) -> PythonIndex:
+    """Index ``files`` by every suffix ``python_file`` can look up."""
+    index: dict[str, list[str]] = defaultdict(list)
+    for path in files:
+        parts = path.split("/")
+        for start in range(len(parts)):
+            index["/".join(parts[start:])].append(path)
+    return index
+
+
+def python_file(module: str, index: PythonIndex) -> str | None:
     """The one repo file ending in the dotted module's path, else None."""
     stem = module.replace(".", "/")
-    found = [
+    found = {
         path
-        for path in files
-        if any(
-            path == want or path.endswith("/" + want)
-            for want in (f"{stem}.py", f"{stem}/__init__.py")
-        )
-    ]
-    return found[0] if len(found) == 1 else None
+        for want in (f"{stem}.py", f"{stem}/__init__.py")
+        for path in index.get(want, ())
+    }
+    return found.pop() if len(found) == 1 else None
 
 
 def _python_imports(
-    matches: Sequence[Match], cfg: Config, files: Collection[str]
+    matches: Sequence[Match], cfg: Config, files: PythonIndex
 ) -> tuple[dict[str, dict[str, str]], list[Use]]:
     """Each file's bound module names, and its ``from m import _x`` uses."""
     bound: dict[str, dict[str, str]] = defaultdict(dict)
@@ -109,7 +123,7 @@ def _python_imports(
 
 
 def _python_uses(
-    matches: Sequence[Match], cfg: Config, files: Collection[str]
+    matches: Sequence[Match], cfg: Config, files: PythonIndex
 ) -> list[Use]:
     bound, uses = _python_imports(matches, cfg, files)
     for match in matches:
@@ -218,7 +232,7 @@ def private_access(
     """Count private-symbol use sites per ``user -> owner: symbol``."""
     every = {*files, *tests}
     uses = [
-        *_python_uses(matches, cfg, every),
+        *_python_uses(matches, cfg, python_index(every)),
         *ts_uses(matches, cfg, every),
         *named_uses(
             matches,
@@ -230,6 +244,6 @@ def private_access(
     for path, owner_file, symbol in uses:
         user, owner = user_module(cfg, path, tests), module_of(cfg, owner_file)
         key = f"{owner}: {symbol}"
-        if user != owner:
+        if user != owner and owner not in CHARTERLESS_MODULES:
             counts[f"{user} -> {key}"] += 1
     return dict(sorted(counts.items()))
