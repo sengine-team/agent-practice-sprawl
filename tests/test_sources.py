@@ -103,6 +103,7 @@ def test_registry_has_plan_one_scope_and_smell_sources() -> None:
         ("boundaries-native", "full"),
         ("api-break", "full"),
         ("dead-code", "full"),
+        ("contract-drift", "full"),
     ]
     assert {s.name: s.sections for s in REGISTRY} == {
         "lizard": ("functions",),
@@ -146,6 +147,7 @@ def test_registry_has_plan_one_scope_and_smell_sources() -> None:
         "boundaries": ("boundary-edges",),
         "boundaries-rust": ("boundary-edges-full",),
         "boundaries-native": (),
+        "contract-drift": ("contract-drift",),
     }
     assert section_severity("boundary-edges", make_cfg()) == "warn"
 

@@ -45,6 +45,9 @@ from agent_practice_sprawl.astgrep import (
     run_astgrep,
 )
 from agent_practice_sprawl.baseline import ID_SEP
+from agent_practice_sprawl.contracts.check import NOTE_KEY as CONTRACT_NOTE_KEY
+from agent_practice_sprawl.contracts.check import SECTION as CONTRACT_DRIFT
+from agent_practice_sprawl.contracts.check import contract_drift
 from agent_practice_sprawl.cycles.check import NOTES_KEY as CYCLE_NOTES
 from agent_practice_sprawl.cycles.check import PATHS_KEY as CYCLE_PATHS
 from agent_practice_sprawl.cycles.check import SECTION as MODULE_CYCLES
@@ -118,9 +121,12 @@ from agent_practice_sprawl.smells_ts import ts_smells
 from agent_practice_sprawl.structure import structure_counts
 from agent_practice_sprawl.toolgates import (
     API_BREAK,
+    API_NOTE_KEY,
     DEAD_CODE,
     DEAD_SECTIONS,
+    GateOutput,
     gate_parts,
+    merge_base,
 )
 from agent_practice_sprawl.tools import ToolResult, failed, tool_deadline
 from agent_practice_sprawl.unparsed import (
@@ -139,7 +145,6 @@ if TYPE_CHECKING:
     from agent_practice_sprawl.functions import FunctionMetric
     from agent_practice_sprawl.graph import FileEdge
     from agent_practice_sprawl.smells import Smell
-    from agent_practice_sprawl.toolgates import GateOutput
 
 Cost = Literal["fast", "full"]
 
@@ -473,6 +478,22 @@ def api_break_source(
     return _gate_result(api_breaks(root, cfg), shared)
 
 
+def contract_drift_source(
+    root: Path, cfg: Config, shared: SharedInputs
+) -> SourceResult | ToolResult:
+    """Section ``contract-drift``; see ``contracts.check``."""
+    contracts = cfg.contracts
+    base = merge_base(root) if contracts.ts_packages else None
+    found = contract_drift(root, contracts.ts_packages, contracts.cpp_libraries, base)
+    if isinstance(found, ToolResult):
+        return found
+    gate = GateOutput({CONTRACT_DRIFT: found.counts}, found.notes, found.carry)
+    counts, extra, _ = gate_parts(gate, shared.baseline)
+    if (note := extra.pop(API_NOTE_KEY, None)) is not None:
+        extra[CONTRACT_NOTE_KEY] = note
+    return SourceResult(counts=counts, extra=extra)
+
+
 def dead_code_source(
     root: Path, cfg: Config, shared: SharedInputs
 ) -> SourceResult | ToolResult:
@@ -631,6 +652,7 @@ REGISTRY: Final[list[Source]] = [
     Source("boundaries-native", "full", native_source),
     Source("api-break", "full", api_break_source, (API_BREAK,)),
     Source("dead-code", "full", dead_code_source, DEAD_SECTIONS),
+    Source("contract-drift", "full", contract_drift_source, (CONTRACT_DRIFT,)),
 ]
 
 
