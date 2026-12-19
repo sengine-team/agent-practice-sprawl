@@ -1,7 +1,7 @@
 """The three measurement sources of the boundary check, and their findings for ``check``.
 
 ``charters`` judges the charters themselves and needs no tool. ``boundaries``
-(fast) judges Python, TypeScript and shell edges and owns ``boundary-edges``.
+(fast) judges Python, TypeScript, C++ and shell edges and owns ``boundary-edges``.
 ``boundaries-rust`` (full) judges Rust edges and owns ``boundary-edges-full``.
 Each stores its findings in ``Measurement.extra`` as rows, which
 ``edge_findings`` turns back into findings.
@@ -19,6 +19,7 @@ from agent_practice_sprawl.boundaries.charters import (
 )
 from agent_practice_sprawl.config import CHARTERLESS_MODULES
 from agent_practice_sprawl.edgecheck.edges import (
+    cpp_edges,
     external_edges,
     file_edges,
     local_names,
@@ -80,7 +81,7 @@ def charters_source(_root: Path, cfg: Config, shared: Inputs) -> SourceResult:
 
 
 def boundaries_source(root: Path, cfg: Config, shared: Inputs) -> SourceResult:
-    """Python, TypeScript and shell edges against the charters.
+    """Python, TypeScript, C++ and shell edges against the charters.
 
     With no boundary charter anywhere it returns at once, empty. Otherwise
     every shell script in a module is scanned, since a charted module's
@@ -101,8 +102,9 @@ def boundaries_source(root: Path, cfg: Config, shared: Inputs) -> SourceResult:
     edges = [
         *file_edges(shared.edges or []),
         *external_edges(found, local_names(files)),
+        *cpp_edges(root, cfg, found),
     ]
-    scanned: set[Lang] = {"python", "ts"}
+    scanned: set[Lang] = {"python", "ts", "cpp"}
     scan = scan_shell(root, scripts)
     complete = False
     if isinstance(scan, ToolResult):

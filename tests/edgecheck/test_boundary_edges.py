@@ -17,7 +17,12 @@ from agent_practice_sprawl.edgecheck.check import (
     edge_findings,
     rust_source,
 )
-from agent_practice_sprawl.edgecheck.edges import Edge, external_edges, shell_edges
+from agent_practice_sprawl.edgecheck.edges import (
+    Edge,
+    cpp_edges,
+    external_edges,
+    shell_edges,
+)
 from agent_practice_sprawl.edgecheck.findings import (
     EDGE_SECTION,
     EDGE_SECTION_FULL,
@@ -513,3 +518,26 @@ def test_shell_and_rust_sources_count_only_residual_edges(
         ("boundary", "src/a/run.sh -> src/b/private.sh"),
         ("boundary", "src/a/lib.rs -> src/b/private.rs"),
     ]
+
+
+def test_cpp_quoted_includes_are_judged_against_public(tmp_path: Path) -> None:
+    for name in ("src/a/x.cpp", "src/b/api.h", "src/b/detail.h"):
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text("")
+    cfg = config(module("a"), module("b", 'public = ["src/b/api.h"]\n'))
+    matches = [
+        Match("import-cpp-local", "src/a/x.cpp", line, {"M": header})
+        for line, header in ((1, "../b/api.h"), (2, "../b/detail.h"), (3, "gen.h"))
+    ]
+    edges = cpp_edges(
+        tmp_path,
+        cfg,
+        [*matches, Match("import-cpp", "src/a/x.cpp", 4, {"M": "vector"})],
+    )
+    assert edges == [
+        Edge("src/a/x.cpp", "src/b/api.h", "cpp", 1),
+        Edge("src/a/x.cpp", "src/b/detail.h", "cpp", 2),
+    ]
+    [found] = boundary_findings(cfg, edges, TODAY)
+    assert found.identity == "src/a/x.cpp -> src/b/detail.h"
+    assert "use a public file of b (src/b/api.h)" in found.detail
