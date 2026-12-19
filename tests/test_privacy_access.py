@@ -10,6 +10,7 @@ import pytest
 from agent_practice_sprawl.astgrep import ASTGREP_ENV, SGCONFIG, Match, run_astgrep
 from agent_practice_sprawl.config import Config, parse_config
 from agent_practice_sprawl.privacy.access import (
+    exempt,
     private_access,
     python_file,
     python_index,
@@ -77,6 +78,52 @@ def test_same_module_use_is_ignored() -> None:
 def test_test_file_of_owner_module_is_exempt() -> None:
     found = [py_import("tests/own/test_core.py", "pkg.core", "_helper")]
     assert private_access(found, config(), FILES, ["tests/own/test_core.py"]) == {}
+
+
+@pytest.mark.parametrize(
+    ("user", "owner"),
+    [
+        ("pkg.hook", "pkg.hook"),
+        ("tests", "pkg.hook"),
+        ("tests.hook", "pkg.hook"),
+        ("tests.pkg.hook", "pkg.hook"),
+        ("tests.checks.sources", "pkg.checks"),
+    ],
+)
+def test_owner_and_its_named_test_module_are_exempt(user: str, owner: str) -> None:
+    assert exempt(user, owner)
+
+
+@pytest.mark.parametrize(
+    ("user", "owner"),
+    [
+        ("tests.diffsize", "pkg.hook"),
+        ("tests.portfolio_reuse", "pkg.portfolio_tools"),
+        ("tests.cli", "pkg.readers"),
+        ("testsx.hook", "pkg.hook"),
+        ("other.hook", "pkg.hook"),
+    ],
+)
+def test_other_modules_reaching_private_symbols_count(user: str, owner: str) -> None:
+    assert not exempt(user, owner)
+
+
+def test_named_test_module_reaching_another_module_still_counts() -> None:
+    tests_module = (
+        '[[module]]\nname = "tests.user"\npaths = ["tests/user/**"]\n'
+        'budget_lines = 100\nreason = "r"\nowns = "Tests user."\n'
+    )
+    cfg = parse_config(
+        "[growth]\n"
+        + tests_module
+        + '[[module]]\nname = "own"\npaths = ["own/**"]\nbudget_lines = 100\n'
+        + 'reason = "r"\nowns = "The own job."\n'
+    )
+    path = "tests/user/test_use.py"
+    found = [py_import(path, "pkg.core", "_helper")]
+    assert private_access(found, cfg, FILES, [path]) == {
+        "tests.user -> own: pkg.core._helper": 1
+    }
 
 
 def test_ts_rust_and_cpp_uses_count_across_modules() -> None:
