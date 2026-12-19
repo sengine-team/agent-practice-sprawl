@@ -327,6 +327,20 @@ def test_graph_timeout_rejects_invalid_seconds(tmp_path: Path, value: str) -> No
         load_config(tmp_path)
 
 
+def test_reuse_timeout_parses(tmp_path: Path) -> None:
+    write(tmp_path, "[reuse]\ntimeout_seconds = 60\n")
+    assert load_config(tmp_path).reuse.timeout_seconds == 60
+    write(tmp_path, "[growth]\n")
+    assert load_config(tmp_path).reuse.timeout_seconds is None
+
+
+@pytest.mark.parametrize("value", ["0", "-1", "true", '"60"', "1.5", "2147484"])
+def test_reuse_timeout_rejects_invalid_seconds(tmp_path: Path, value: str) -> None:
+    write(tmp_path, f"[reuse]\ntimeout_seconds = {value}\n")
+    with pytest.raises(ConfigError, match=r"\[reuse\]: timeout_seconds"):
+        load_config(tmp_path)
+
+
 def test_graph_unknown_key_rejected(tmp_path: Path) -> None:
     write(tmp_path, '[growth]\n[graph]\nroots = ["lib"]\n')
     with pytest.raises(ConfigError, match=r"\[graph\]: unknown key roots"):

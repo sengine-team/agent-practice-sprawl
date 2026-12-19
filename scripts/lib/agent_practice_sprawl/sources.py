@@ -898,6 +898,23 @@ def _run_in_slices(
         pool.shutdown(wait=False, cancel_futures=True)
 
 
+def _deadlines(
+    chosen: Sequence[Source], cfg: Config, started: float, deadline: float
+) -> dict[str, float]:
+    """Give graph and its readers, and reuse, any longer deadline the config sets."""
+    graph_timeout = cfg.graph_timeout_seconds or GRAPH_TIMEOUT
+    graph_deadline = deadline + max(0, graph_timeout - GRAPH_TIMEOUT)
+    deadlines = {
+        s.name: graph_deadline
+        if s.name == "graph" or "graph" in s.requires
+        else deadline
+        for s in chosen
+    }
+    if "reuse" in deadlines and cfg.reuse.timeout_seconds is not None:
+        deadlines["reuse"] = max(deadline, started + cfg.reuse.timeout_seconds)
+    return deadlines
+
+
 def run_sources(
     root: Path,
     cfg: Config,
@@ -930,14 +947,7 @@ def run_sources(
         return SourceRun(counts, extra, unavailable, runtimes, skipped)
     started = time.monotonic()
     deadline = started + budget_s * SLICE_SHARE
-    graph_timeout = cfg.graph_timeout_seconds or GRAPH_TIMEOUT
-    graph_deadline = deadline + max(0, graph_timeout - GRAPH_TIMEOUT)
-    deadlines = {
-        s.name: graph_deadline
-        if s.name == "graph" or "graph" in s.requires
-        else deadline
-        for s in chosen
-    }
+    deadlines = _deadlines(chosen, cfg, started, deadline)
     finished = {s.name: _Finished() for s in chosen}
     completed = _run_in_slices(chosen, deadlines, finished, (root, cfg, shared))
     for source in chosen:

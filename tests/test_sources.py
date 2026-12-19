@@ -219,6 +219,28 @@ def test_graph_timeout_extends_only_graph_and_its_readers(tmp_path: Path) -> Non
     assert result.unavailable == {"unrelated": "timeout"}
 
 
+def test_reuse_timeout_extends_only_reuse(tmp_path: Path) -> None:
+    def slow(section: str, delay: float) -> Source:
+        def run(_root: Path, _cfg: Config, _shared: SharedInputs) -> SourceResult:
+            time.sleep(delay)
+            return SourceResult(counts={section: {"item": 1}}, extra={})
+
+        return Source(section, "fast", run, (section,))
+
+    registry = [slow("unrelated", 0.6), slow("reuse", 0.6)]
+    base = make_cfg()
+    cfg = replace(base, reuse=replace(base.reuse, timeout_seconds=5))
+    result = run_sources(
+        tmp_path, cfg, False, 0.5, registry=registry, shared=empty_shared()
+    )
+    assert result.counts == {"reuse": {"item": 1}}
+    assert result.unavailable == {"unrelated": "timeout"}
+    plain = run_sources(
+        tmp_path, base, False, 0.5, registry=registry, shared=empty_shared()
+    )
+    assert plain.unavailable == {"unrelated": "timeout", "reuse": "timeout"}
+
+
 def test_full_sources_skipped_unless_full(
     git_repo: Callable[[dict[str, str]], Path],
 ) -> None:
