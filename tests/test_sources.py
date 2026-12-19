@@ -609,3 +609,27 @@ def test_measure_records_runtimes_and_line_counting(
     assert all(seconds >= 0 for seconds in m.runtimes.values())
     data = measurement_to_json(m)
     assert data["runtimes"] == {k: round(v, 3) for k, v in m.runtimes.items()}
+
+
+def test_graph_source_skips_a_package_with_an_overdeep_relative_import(
+    git_repo: Callable[[dict[str, str]], Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    files = {
+        "src/pkg/__init__.py": "",
+        "src/pkg/a.py": "from pkg import b\n",
+        "src/pkg/b.py": "VALUE = 1\n",
+        "src/pkg/gap/inner/__init__.py": "",
+        "src/pkg/gap/inner/sub/__init__.py": "",
+        "src/pkg/gap/inner/sub/m.py": "from .... import x\n",
+    }
+    root = git_repo(files)
+    monkeypatch.delenv("AGENT_PRACTICE_SPRAWL_GRIMP", raising=False)
+    modules = (Module(name="a", paths=("src/pkg/a.py",), budget_lines=0, reason="t"),)
+    shared = SharedInputs(files=sorted(files), test_files=[])
+    result = sources.graph_source(root, make_cfg(modules=modules), shared)
+    assert isinstance(result, SourceResult)
+    assert result.counts == {"edges": {"a -> unassigned : src/pkg/b.py": 1}}
+    assert result.extra[GRAPH_NOTES] == [
+        "Python package inner has a relative import above its top in "
+        "src/pkg/gap/inner/sub/m.py; its imports are not read"
+    ]

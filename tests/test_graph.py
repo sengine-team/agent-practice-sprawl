@@ -764,3 +764,38 @@ def test_ts_default_path_scans_src_alone(
     )
     ts_file_edges(root, make_cfg())
     assert json.loads(argv_file.read_text(encoding="utf-8"))[5:] == ["src"]
+
+
+OVERDEEP = {
+    "src/pkg/__init__.py": "",
+    "src/pkg/a.py": "from pkg import b\n",
+    "src/pkg/b.py": "VALUE = 1\n",
+    "src/pkg/gap/inner/__init__.py": "",
+    "src/pkg/gap/inner/sub/__init__.py": "",
+    "src/pkg/gap/inner/sub/m.py": "from .... import x\n",
+}
+OVERDEEP_NOTE = (
+    "Python package inner has a relative import above its top in "
+    "src/pkg/gap/inner/sub/m.py; its imports are not read"
+)
+
+
+def test_package_with_relative_import_above_its_top_is_skipped(
+    git_repo: Callable[[dict[str, str]], Path],
+) -> None:
+    root = git_repo(OVERDEEP)
+    found = python_packages(root, OVERDEEP)
+    assert found.packages == (Package("src", "pkg"),)
+    assert found.notes == (OVERDEEP_NOTE,)
+
+
+@pytest.mark.slow
+@pytest.mark.skipif(shutil.which("uv") is None, reason="uv is not on PATH")
+def test_real_grimp_survives_relative_import_above_a_package(
+    git_repo: Callable[[dict[str, str]], Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("AGENT_PRACTICE_SPRAWL_GRIMP", raising=False)
+    root = git_repo(OVERDEEP)
+    assert python_file_edges(root, make_cfg()) == [
+        FileEdge("src/pkg/a.py", "src/pkg/b.py")
+    ]

@@ -209,6 +209,48 @@ def _skipped_names(
     return skipped, notes
 
 
+def _relative_level(path: Path) -> int:
+    """Return the deepest relative import level in a Python file, 0 if unreadable."""
+    try:
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+    except (OSError, SyntaxError, UnicodeDecodeError, ValueError):
+        return 0
+    return max(
+        (node.level for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)),
+        default=0,
+    )
+
+
+def _overdeep_names(
+    root: Path, owners: Mapping[str, Sequence[Package]], skipped: Collection[str]
+) -> tuple[set[str], list[str]]:
+    """Return packages with a relative import that climbs above them, and notes.
+
+    grimp 3.20 panics on such an import instead of reporting it, so the
+    package is left out. A file ``n`` folders below the import root may use
+    at most ``n`` dots.
+    """
+    levels: dict[str, int] = {}
+    bad: dict[str, str] = {}
+    for path, found in owners.items():
+        for package in found:
+            if package.name in skipped or package.name in bad:
+                continue
+            if path not in levels:
+                levels[path] = _relative_level(root / path)
+            depth = len(PurePosixPath(path).parent.parts) - len(
+                PurePosixPath(package.source_root).parts
+            )
+            if levels[path] > depth:
+                bad[package.name] = path
+    notes = [
+        f"Python package {name} has a relative import above its top in "
+        f"{bad[name]}; its imports are not read"
+        for name in sorted(bad)
+    ]
+    return set(bad), notes
+
+
 def _owners(
     root: Path, python: Iterable[str], configured: Sequence[str]
 ) -> tuple[dict[str, list[Package]], set[str]]:
@@ -262,7 +304,8 @@ def python_packages(
     Some packages are left out with a note: a name under more than one
     import root, since one interpreter imports only one of them, and a name
     the standard library uses, since the interpreter imports that module
-    instead. A ``python_roots`` entry that holds no package gets a note too.
+    instead, and a package with a relative import that climbs above it,
+    since grimp panics on one. A ``python_roots`` entry that holds no package gets a note too.
     """
     configured = list(dict.fromkeys(python_roots))
     python = frozenset(path for path in files if path.endswith(".py"))
@@ -272,6 +315,9 @@ def python_packages(
     for package in every:
         roots_by_name.setdefault(package.name, set()).add(package.source_root)
     skipped, notes = _skipped_names(every, roots_by_name)
+    overdeep, overdeep_notes = _overdeep_names(root, owners, skipped)
+    skipped |= overdeep
+    notes += overdeep_notes
     notes += [
         f"[graph] python_roots entry {name} holds no Python package"
         for name in configured
