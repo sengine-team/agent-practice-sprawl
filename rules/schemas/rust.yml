@@ -1,0 +1,71 @@
+# A struct or enum whose attributes derive serde's Serialize or Deserialize.
+# The attributes are siblings before the item, so the rule walks back over
+# attributes and comments only.
+id: schema-rust-type
+language: rust
+severity: hint
+message: serde shape $NAME
+rule:
+  any: [{kind: struct_item}, {kind: enum_item}]
+  has: {field: name, pattern: $NAME}
+  follows:
+    kind: attribute_item
+    regex: '\bderive\b[^\]]*\b(Serialize|Deserialize)\b'
+    stopBy:
+      not: {any: [{kind: attribute_item}, {kind: line_comment}, {kind: block_comment}]}
+---
+# Each field and enum variant of a struct or enum, with its owner's name.
+id: schema-rust-field
+language: rust
+severity: hint
+message: field $FIELD of $NAME
+utils:
+  serde:
+    follows:
+      kind: attribute_item
+      regex: '\bderive\b[^\]]*\b(Serialize|Deserialize)\b'
+      stopBy:
+        not: {any: [{kind: attribute_item}, {kind: line_comment}, {kind: block_comment}]}
+rule:
+  any:
+    - kind: field_declaration
+      has: {field: name, pattern: $FIELD}
+      inside:
+        kind: field_declaration_list
+        inside: {kind: struct_item, has: {field: name, pattern: $NAME}, matches: serde}
+    - kind: enum_variant
+      has: {field: name, pattern: $FIELD}
+      inside:
+        kind: enum_variant_list
+        inside: {kind: enum_item, has: {field: name, pattern: $NAME}, matches: serde}
+---
+# A field or variant renamed with #[serde(rename = "...")]; ATTR is the attribute.
+id: schema-rust-rename
+language: rust
+severity: hint
+message: field $FIELD of $NAME is renamed
+utils:
+  serde:
+    follows:
+      kind: attribute_item
+      regex: '\bderive\b[^\]]*\b(Serialize|Deserialize)\b'
+      stopBy:
+        not: {any: [{kind: attribute_item}, {kind: line_comment}, {kind: block_comment}]}
+rule:
+  any:
+    - kind: field_declaration
+      has: {field: name, pattern: $FIELD}
+      inside:
+        kind: field_declaration_list
+        inside: {kind: struct_item, has: {field: name, pattern: $NAME}, matches: serde}
+    - kind: enum_variant
+      has: {field: name, pattern: $FIELD}
+      inside:
+        kind: enum_variant_list
+        inside: {kind: enum_item, has: {field: name, pattern: $NAME}, matches: serde}
+  follows:
+    kind: attribute_item
+    pattern: $ATTR
+    regex: '^#\[serde\([^\]]*\brename\s*='
+    stopBy:
+      not: {any: [{kind: attribute_item}, {kind: line_comment}, {kind: block_comment}]}

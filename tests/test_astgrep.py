@@ -36,6 +36,7 @@ INTERNALS_DIR = RULES_DIR / "internals"
 PURPOSE_DIR = RULES_DIR / "purpose"
 LINKS_DIR = RULES_DIR / "links"
 PRIVACY_DIR = RULES_DIR / "privacy"
+SCHEMAS_DIR = RULES_DIR / "schemas"
 SMELL_PREFIX = "smell-"
 ARCH_PREFIX = "arch-"
 SAMPLE = FIXTURES / "scope-sample"
@@ -164,6 +165,7 @@ def plan3_rule_files() -> list[Path]:
         and INTERNALS_DIR not in f.parents
         and LINKS_DIR not in f.parents
         and PRIVACY_DIR not in f.parents
+        and SCHEMAS_DIR not in f.parents
     ]
 
 

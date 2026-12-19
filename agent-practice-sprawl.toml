@@ -660,9 +660,9 @@ consumers = ["agent-practice-sprawl", "agent_practice_sprawl.hook", "agent_pract
 [[module]]
 name = "agent_practice_sprawl.contracts"
 paths = ["scripts/lib/agent_practice_sprawl/contracts/**"]
-budget_lines = 480
-reason = "New on 2026-12-18 for plan 2026-12-18-contract-drift-adr-trace. Budget is the planned 480 lines."
-owns = "Diffs public TypeScript declarations and C++ shared-library ABIs between the merge-base and HEAD, and reports contract-drift."
+budget_lines = 900
+reason = "New on 2026-12-18 for plan 2026-12-18-contract-drift-adr-trace at 480 lines; raised to 900 for plan 2026-12-18-public-contract-drift, approved in b-20261219-0148-44df."
+owns = "Diffs public TypeScript declarations and C++ shared-library ABIs between the merge-base and HEAD, reports contract-drift, and reports serde, Pydantic and Zod shapes defined in more than one language as schema-coexistence."
 capabilities = ["subprocess"]
 consumers = ["agent_practice_sprawl.checks"]
 
