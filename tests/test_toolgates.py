@@ -12,7 +12,7 @@ import pytest
 from agent_practice_sprawl.apibreaks import griffe_breaks, semver_breaks
 from agent_practice_sprawl.baseline import Baseline, Entry
 from agent_practice_sprawl.compare import compare
-from agent_practice_sprawl.config import Architecture, Config, parse_config
+from agent_practice_sprawl.config import Architecture, Config, Contracts, parse_config
 from agent_practice_sprawl.deadcode import knip_unused, machete_unused
 from agent_practice_sprawl.deadpython import (
     ARG_LIMIT,
@@ -152,6 +152,22 @@ def test_rust_break_only_with_the_tool(
     assert found.counts == {
         API_BREAK: {"crate_x::function_missing: function crate_x::run": 1}
     }
+
+
+def test_required_crate_without_semver_checks_is_unavailable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = repo(tmp_path)
+    commit(root, {"c/Cargo.toml": '[package]\nname = "crate_x"\n'}, "crate")
+    monkeypatch.setattr(
+        "agent_practice_sprawl.toolgates.shutil.which", lambda _name: None
+    )
+    monkeypatch.delenv("AGENT_PRACTICE_SPRAWL_SEMVER_CHECKS", raising=False)
+    cfg = replace(cfg_with("crate_x"), contracts=Contracts(rust_required=("crate_x",)))
+    found = api_break_source(root, cfg, shared([]))
+    assert isinstance(found, ToolResult)
+    assert "crate_x" in found.error
+    assert "cargo-semver-checks" in found.error
 
 
 def test_knip_counts_ratchet(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
