@@ -45,6 +45,10 @@ from agent_practice_sprawl.astgrep import (
     run_astgrep,
 )
 from agent_practice_sprawl.baseline import ID_SEP
+from agent_practice_sprawl.cycles.check import NOTES_KEY as CYCLE_NOTES
+from agent_practice_sprawl.cycles.check import PATHS_KEY as CYCLE_PATHS
+from agent_practice_sprawl.cycles.check import SECTION as MODULE_CYCLES
+from agent_practice_sprawl.cycles.check import module_cycles
 from agent_practice_sprawl.deadcode import dead_code
 from agent_practice_sprawl.duplication import run_jscpd
 from agent_practice_sprawl.edgecheck.check import (
@@ -431,6 +435,17 @@ def private_access_source(
     return SourceResult(counts={PRIVATE_ACCESS: counts}, extra={})
 
 
+def module_cycles_source(
+    _root: Path, cfg: Config, shared: SharedInputs
+) -> SourceResult | ToolResult:
+    """Section ``module-cycles``, from the shared import graph; see ``cycles.check``."""
+    found = module_cycles(cfg, shared.edges or [])
+    extra: dict[str, object] = {CYCLE_PATHS: found.paths} if found.paths else {}
+    if found.notes:
+        extra[CYCLE_NOTES] = list(found.notes)
+    return SourceResult(counts={MODULE_CYCLES: found.counts}, extra=extra)
+
+
 def _gate_result(
     found: GateOutput | ToolResult, shared: SharedInputs
 ) -> SourceResult | ToolResult:
@@ -594,6 +609,7 @@ REGISTRY: Final[list[Source]] = [
     Source(
         "private-access", "fast", private_access_source, (PRIVATE_ACCESS,), ("astgrep",)
     ),
+    Source("module-cycles", "fast", module_cycles_source, (MODULE_CYCLES,), ("graph",)),
     *reuse_sources(Source, SourceResult),
     Source("charters", "fast", charters_source),
     Source(

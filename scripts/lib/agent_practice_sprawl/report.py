@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 
 from agent_practice_sprawl.arch_history import HISTORY_NOTE_KEY
 from agent_practice_sprawl.compare import format_findings
+from agent_practice_sprawl.cycles.check import NOTES_KEY as CYCLE_NOTES
 from agent_practice_sprawl.diffsize import DIFF_NOTE_KEY
 from agent_practice_sprawl.exceptions import NOTES as EXCEPTION_NOTES
 from agent_practice_sprawl.graph import GRAPH_NOTES
@@ -48,6 +49,7 @@ def info_notes(m: Measurement) -> list[str]:
         EXCEPTION_NOTES,
         UNPARSED_NOTES,
         GUARDRAIL_NOTES,
+        CYCLE_NOTES,
     )
     for key in list_keys:
         listed = m.extra.get(key)

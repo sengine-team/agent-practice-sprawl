@@ -852,9 +852,7 @@ def test_plan_one_baseline_is_seeded_once(
     assert run_cli(capsys, "init", "--root", str(root))[0] == 0
     base = load_baseline(root)
     old = Baseline(
-        sections={
-            s: ids for s, ids in base.sections.items() if not s.startswith("module-")
-        }
+        sections={s: ids for s, ids in base.sections.items() if s not in SCOPE_SECTIONS}
     )
     save_baseline(root, old)
     git(root, "add", "-A")
