@@ -1,0 +1,31 @@
+# An exported function, class, const, type or interface whose JSDoc carries
+# `@internal`; captures its name as $NAME.
+id: privacy-ts-internal-export
+language: typescript
+severity: hint
+message: Exports $NAME marked @internal
+rule:
+  kind: export_statement
+  follows:
+    kind: comment
+    regex: '^/\*\*[\s\S]*@internal\b'
+    stopBy: neighbor
+  has:
+    field: declaration
+    any:
+      - has: {field: name, pattern: $NAME}
+      - has: {kind: variable_declarator, has: {field: name, pattern: $NAME}}
+---
+# Each name a TypeScript `import { a, b as c }` takes, as $NAME, with the
+# source as $M.
+id: privacy-ts-import
+language: typescript
+severity: hint
+message: Imports $NAME from $M
+rule:
+  kind: import_specifier
+  has: {field: name, pattern: $NAME}
+  inside:
+    kind: import_statement
+    stopBy: end
+    has: {field: source, has: {kind: string_fragment, pattern: $M}}

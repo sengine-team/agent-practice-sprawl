@@ -10,3 +10,4 @@ ruleDirs:
   - architecture
   - purpose/rules
   - internals
+  - privacy
