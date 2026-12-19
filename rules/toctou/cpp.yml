@@ -1,0 +1,96 @@
+# Check-then-write guards in C++, read by agent_practice_sprawl.writes.toctou.
+# Ids and captures follow rules/toctou/python.yml. The check is
+# std::filesystem::exists under any namespace alias, or POSIX access().
+id: toctou-absent-branch-cpp
+language: cpp
+severity: hint
+message: C++ path checked absent, then used in the branch
+rule:
+  kind: if_statement
+  has:
+    field: condition
+    has:
+      kind: unary_expression
+      regex: '^!'
+      has:
+        field: argument
+        kind: call_expression
+        all:
+          - has: {field: function, regex: '(^|::)(exists|is_regular_file|is_directory)$'}
+          - has: {field: arguments, has: {nthChild: 1, pattern: $P}}
+---
+id: toctou-present-branch-cpp
+language: cpp
+severity: hint
+message: C++ path checked present, then used in the branch
+rule:
+  kind: if_statement
+  all:
+    - has:
+        field: condition
+        has:
+          kind: call_expression
+          all:
+            - has: {field: function, regex: '(^|::)(exists|is_regular_file|is_directory)$'}
+            - has: {field: arguments, has: {nthChild: 1, pattern: $P}}
+    - not:
+        has:
+          field: consequence
+          any:
+            - kind: return_statement
+            - has: {nthChild: 1, any: [{kind: return_statement}, {kind: continue_statement}]}
+---
+id: toctou-absent-exit-cpp
+language: cpp
+severity: hint
+message: C++ path checked present with an early exit, then used
+rule:
+  kind: if_statement
+  all:
+    - has:
+        field: condition
+        has:
+          kind: call_expression
+          all:
+            - has: {field: function, regex: '(^|::)(exists|is_regular_file|is_directory)$'}
+            - has: {field: arguments, has: {nthChild: 1, pattern: $P}}
+    - has:
+        field: consequence
+        any:
+          - kind: return_statement
+          - has: {nthChild: 1, any: [{kind: return_statement}, {kind: continue_statement}]}
+---
+id: toctou-access-branch-cpp
+language: cpp
+severity: hint
+message: C++ path checked with access(), then used in the branch
+rule:
+  kind: if_statement
+  has:
+    field: condition
+    has:
+      stopBy: end
+      kind: call_expression
+      all:
+        - has: {field: function, regex: '^(::)?access$'}
+        - has: {field: arguments, has: {nthChild: 1, pattern: $P}}
+---
+id: toctou-func-cpp
+language: cpp
+severity: hint
+message: C++ function
+rule:
+  kind: function_definition
+  has:
+    field: declarator
+    has: {field: declarator, pattern: $NAME}
+---
+id: toctou-tmp-cpp
+language: cpp
+severity: hint
+message: C++ temporary folder
+rule:
+  kind: declaration
+  all:
+    - regex: 'temp_directory_path|mkdtemp'
+    - has: {field: declarator, has: {field: declarator, pattern: $V}}

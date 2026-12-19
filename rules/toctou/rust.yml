@@ -1,0 +1,86 @@
+# Check-then-write guards in Rust, read by agent_practice_sprawl.writes.toctou.
+# Ids and captures follow rules/toctou/python.yml. std has no access(), so
+# Rust has no access rules.
+id: toctou-absent-branch-rust
+language: rust
+severity: hint
+message: Rust path checked absent, then used in the branch
+rule:
+  kind: if_expression
+  has:
+    field: condition
+    any:
+      - pattern: '!$P.exists()'
+      - pattern: '!$P.is_file()'
+      - pattern: '!$P.is_dir()'
+      - pattern: '!$P.try_exists()?'
+---
+id: toctou-present-branch-rust
+language: rust
+severity: hint
+message: Rust path checked present, then used in the branch
+rule:
+  kind: if_expression
+  all:
+    - has:
+        field: condition
+        any:
+          - pattern: '$P.exists()'
+          - pattern: '$P.is_file()'
+          - pattern: '$P.is_dir()'
+          - pattern: '$P.try_exists()?'
+    - not:
+        has:
+          field: consequence
+          has: {nthChild: 1, any: [{kind: return_expression}, {has: {kind: return_expression}}, {kind: continue_expression}, {has: {kind: continue_expression}}]}
+---
+id: toctou-absent-exit-rust
+language: rust
+severity: hint
+message: Rust path checked present with an early exit, then used
+rule:
+  kind: if_expression
+  all:
+    - has:
+        field: condition
+        any:
+          - pattern: '$P.exists()'
+          - pattern: '$P.is_file()'
+          - pattern: '$P.is_dir()'
+    - has:
+        field: consequence
+        has: {nthChild: 1, any: [{kind: return_expression}, {has: {kind: return_expression}}, {kind: continue_expression}, {has: {kind: continue_expression}}]}
+---
+id: toctou-present-exit-rust
+language: rust
+severity: hint
+message: Rust path checked absent with an early exit, then used
+rule:
+  kind: if_expression
+  all:
+    - has:
+        field: condition
+        any:
+          - pattern: '!$P.exists()'
+          - pattern: '!$P.is_file()'
+    - has:
+        field: consequence
+        has: {nthChild: 1, any: [{kind: return_expression}, {has: {kind: return_expression}}, {kind: continue_expression}, {has: {kind: continue_expression}}]}
+---
+id: toctou-func-rust
+language: rust
+severity: hint
+message: Rust function
+rule:
+  kind: function_item
+  has: {field: name, pattern: $NAME}
+---
+id: toctou-tmp-rust
+language: rust
+severity: hint
+message: Rust temporary folder
+rule:
+  kind: let_declaration
+  all:
+    - has: {field: pattern, kind: identifier, pattern: $V}
+    - has: {field: value, regex: 'tempdir|TempDir|temp_dir'}

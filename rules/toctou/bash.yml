@@ -1,0 +1,122 @@
+# Check-then-write guards in Bash, read by agent_practice_sprawl.writes.toctou.
+# Ids and captures follow rules/toctou/python.yml. An if statement guards its
+# body; `[ test ] && cmd` and `[ test ] || cmd` guard the command after the
+# test. Each rule defines `pos`, a test `[ -e p ]`, and `neg`, a test
+# `[ ! -e p ]`, for its operators: -e -f -d -s -L -h for existence, -r -w -x
+# for access.
+id: toctou-absent-branch-bash
+language: bash
+severity: hint
+message: Bash path tested absent, then used
+utils:
+  pos:
+    kind: test_command
+    has:
+      kind: unary_expression
+      all:
+        - has: {field: operator, kind: test_operator, regex: '^-[efdsLh]$'}
+        - has: {nthChild: 2, pattern: $P}
+  neg:
+    kind: test_command
+    has:
+      kind: unary_expression
+      regex: '^!'
+      has:
+        kind: unary_expression
+        all:
+          - has: {field: operator, kind: test_operator, regex: '^-[efdsLh]$'}
+          - has: {nthChild: 2, pattern: $P}
+rule:
+  any:
+    - kind: if_statement
+      has: {field: condition, matches: neg}
+    - kind: list
+      regex: '^[^&|]*&&'
+      has: {nthChild: 1, matches: neg}
+    - kind: list
+      regex: '^[^&|]*\|\|'
+      has: {nthChild: 1, matches: pos}
+---
+id: toctou-present-branch-bash
+language: bash
+severity: hint
+message: Bash path tested present, then used
+utils:
+  pos:
+    kind: test_command
+    has:
+      kind: unary_expression
+      all:
+        - has: {field: operator, kind: test_operator, regex: '^-[efdsLh]$'}
+        - has: {nthChild: 2, pattern: $P}
+  neg:
+    kind: test_command
+    has:
+      kind: unary_expression
+      regex: '^!'
+      has:
+        kind: unary_expression
+        all:
+          - has: {field: operator, kind: test_operator, regex: '^-[efdsLh]$'}
+          - has: {nthChild: 2, pattern: $P}
+rule:
+  any:
+    - kind: if_statement
+      has: {field: condition, matches: pos}
+    - kind: list
+      regex: '^[^&|]*&&'
+      has: {nthChild: 1, matches: pos}
+    - kind: list
+      regex: '^[^&|]*\|\|'
+      has: {nthChild: 1, matches: neg}
+---
+id: toctou-access-branch-bash
+language: bash
+severity: hint
+message: Bash path tested for access, then used
+utils:
+  pos:
+    kind: test_command
+    has:
+      kind: unary_expression
+      all:
+        - has: {field: operator, kind: test_operator, regex: '^-[rwx]$'}
+        - has: {nthChild: 2, pattern: $P}
+  neg:
+    kind: test_command
+    has:
+      kind: unary_expression
+      regex: '^!'
+      has:
+        kind: unary_expression
+        all:
+          - has: {field: operator, kind: test_operator, regex: '^-[rwx]$'}
+          - has: {nthChild: 2, pattern: $P}
+rule:
+  any:
+    - kind: if_statement
+      has: {field: condition, matches: pos}
+    - kind: list
+      regex: '^[^&|]*&&'
+      has: {nthChild: 1, matches: pos}
+    - kind: list
+      regex: '^[^&|]*\|\|'
+      has: {nthChild: 1, matches: neg}
+---
+id: toctou-func-bash
+language: bash
+severity: hint
+message: Bash function
+rule:
+  kind: function_definition
+  has: {field: name, pattern: $NAME}
+---
+id: toctou-tmp-bash
+language: bash
+severity: hint
+message: Bash temporary folder
+rule:
+  kind: variable_assignment
+  all:
+    - regex: 'mktemp'
+    - has: {field: name, pattern: $V}
