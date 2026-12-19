@@ -52,6 +52,8 @@ class Match(Protocol):
     @property
     def path(self) -> str: ...
     @property
+    def line(self) -> int: ...
+    @property
     def captures(self) -> dict[str, str]: ...
 
 
@@ -63,13 +65,13 @@ type Use = tuple[str, str, str]
 """The using file, the defining file and the symbol's name."""
 
 
-def _base(name: str) -> tuple[str, str]:
+def split_alias(name: str) -> tuple[str, str]:
     """The imported name and the local name of ``x`` or ``x as y``."""
     base, _sep, alias = name.partition(" as ")
     return base.strip(), (alias or base).strip()
 
 
-def _python_file(module: str, files: Collection[str]) -> str | None:
+def python_file(module: str, files: Collection[str]) -> str | None:
     """The one repo file ending in the dotted module's path, else None."""
     stem = module.replace(".", "/")
     found = [
@@ -97,9 +99,9 @@ def _python_imports(
         if names is None:
             bound[match.path][module] = module
             continue
-        owner = _python_file(module, files)
+        owner = python_file(module, files)
         for item in names.split(","):
-            name, local = _base(item)
+            name, local = split_alias(item)
             bound[match.path][local] = f"{module}.{name}"
             if name.startswith(cfg.privacy.private_prefixes) and owner is not None:
                 uses.append((match.path, owner, f"{module}.{name}"))
@@ -115,13 +117,15 @@ def _python_uses(
             continue
         attr, obj = match.captures.get("ATTR", ""), match.captures.get("OBJ", "")
         module = bound[match.path].get(obj)
-        owner = None if module is None else _python_file(module, files)
+        owner = None if module is None else python_file(module, files)
         if attr.startswith(cfg.privacy.private_prefixes) and owner and module:
             uses.append((match.path, owner, f"{module}.{attr}"))
     return uses
 
 
-def _defined(matches: Sequence[Match], rule: str, cfg: Config) -> dict[str, set[str]]:
+def defined_names(
+    matches: Sequence[Match], rule: str, cfg: Config
+) -> dict[str, set[str]]:
     """Each private name the ``rule`` declares, mapped to its files."""
     namespaces = cfg.privacy.private_namespaces
     found: dict[str, set[str]] = defaultdict(set)
@@ -137,17 +141,21 @@ def _defined(matches: Sequence[Match], rule: str, cfg: Config) -> dict[str, set[
     return found
 
 
-def _unique_owner(paths: Iterable[str], cfg: Config) -> str | None:
+def unique_owner(paths: Iterable[str], cfg: Config) -> str | None:
     """The one defining file to charge, when one module defines the name."""
     ordered = sorted(paths)
     modules = {module_of(cfg, path) for path in ordered}
     return ordered[0] if len(modules) == 1 and ordered else None
 
 
-def _ts_uses(
-    matches: Sequence[Match], cfg: Config, files: Collection[str]
+def ts_uses(
+    matches: Sequence[Match],
+    cfg: Config,
+    files: Collection[str],
+    rule: str = "privacy-ts-internal-export",
 ) -> list[Use]:
-    defined = _defined(matches, "privacy-ts-internal-export", cfg)
+    """Imports of the names ``rule`` exports, with their defining files."""
+    defined = defined_names(matches, rule, cfg)
     uses: list[Use] = []
     for match in matches:
         name, source = match.captures.get("NAME", ""), match.captures.get("M", "")
@@ -161,33 +169,41 @@ def _ts_uses(
             hits = [base + suffix for suffix in _TS_SUFFIXES if base + suffix in files]
             owner = next((hit for hit in hits if hit in defined[name]), None)
         else:
-            owner = _unique_owner(defined[name], cfg)
+            owner = unique_owner(defined[name], cfg)
         if owner is not None:
             uses.append((match.path, owner, name))
     return uses
 
 
-def _named_uses(matches: Sequence[Match], cfg: Config) -> list[Use]:
-    """Rust ``#[doc(hidden)]`` items and C++ private-namespace names, by name."""
-    rust = _defined(matches, "privacy-rust-hidden", cfg)
-    cpp = _defined(matches, "privacy-cpp-namespace", cfg)
+def named_uses(
+    matches: Sequence[Match],
+    cfg: Config,
+    rules: tuple[str, str, str],
+) -> list[Use]:
+    """Uses by name of what two rules define: ``rules`` names the Rust and
+    C++ defining rules and the C++ use rule. Rust uses are the segments of
+    each ``use`` path. A C++ use with an ``NS`` capture counts only for a
+    ``[privacy] private_namespaces`` entry."""
+    rust_rule, cpp_rule, cpp_use = rules
+    rust = defined_names(matches, rust_rule, cfg)
+    cpp = defined_names(matches, cpp_rule, cfg)
     uses: list[Use] = []
     for match in matches:
+        namespace = match.captures.get("NS")
         if match.rule == "import-rust":
-            names = _WORD.findall(match.captures.get("M", ""))
-            table = rust
-        elif match.rule == "privacy-cpp-detail" and match.captures.get("NS") in cfg.privacy.private_namespaces:  # fmt: skip
+            names, table = _WORD.findall(match.captures.get("M", "")), rust
+        elif match.rule == cpp_use and (namespace is None or namespace in cfg.privacy.private_namespaces):  # fmt: skip
             names, table = [match.captures.get("NAME", "")], cpp
         else:
             continue
         for name in names:
-            owner = _unique_owner(table.get(name, ()), cfg)
+            owner = unique_owner(table.get(name, ()), cfg)
             if owner is not None:
                 uses.append((match.path, owner, name))
     return uses
 
 
-def _user_module(cfg: Config, path: str, tests: Collection[str]) -> str:
+def user_module(cfg: Config, path: str, tests: Collection[str]) -> str:
     if path in tests:
         return module_of_test(cfg, path) or module_of(cfg, path)
     return module_of(cfg, path)
@@ -203,12 +219,16 @@ def private_access(
     every = {*files, *tests}
     uses = [
         *_python_uses(matches, cfg, every),
-        *_ts_uses(matches, cfg, every),
-        *_named_uses(matches, cfg),
+        *ts_uses(matches, cfg, every),
+        *named_uses(
+            matches,
+            cfg,
+            ("privacy-rust-hidden", "privacy-cpp-namespace", "privacy-cpp-detail"),
+        ),
     ]
     counts: dict[str, int] = defaultdict(int)
     for path, owner_file, symbol in uses:
-        user, owner = _user_module(cfg, path, tests), module_of(cfg, owner_file)
+        user, owner = user_module(cfg, path, tests), module_of(cfg, owner_file)
         key = f"{owner}: {symbol}"
         if user != owner:
             counts[f"{user} -> {key}"] += 1
