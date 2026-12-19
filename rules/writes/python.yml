@@ -1,0 +1,123 @@
+# Write sites in Python, read by agent_practice_sprawl.writes.sites.
+# Each write rule captures the callee as $F and its target expression as $T.
+# File writes: open() with a write mode, Path methods, os and shutil calls.
+# $T is the first argument, or the second for a call that writes its second.
+id: write-fs-python
+language: python
+severity: hint
+message: Python file write
+rule:
+  kind: call
+  any:
+    - all:
+        - has: {field: function, regex: '^open$', pattern: $F}
+        - has: {field: arguments, has: {nthChild: 1, pattern: $T}}
+        - has:
+            field: arguments
+            any:
+              - has: {nthChild: 2, kind: string, regex: '^[rbf]*[''"][^''"]*[wax+]'}
+              - has: {kind: keyword_argument, regex: '^mode\s*=\s*[rbf]*[''"][^''"]*[wax+]'}
+    - has:
+        field: function
+        kind: attribute
+        pattern: $F
+        regex: '\.(write_text|write_bytes|touch|mkdir|unlink|rmdir|symlink_to|hardlink_to|rename)$'
+        not: {regex: '^(os|shutil)\.'}
+        has: {field: object, pattern: $T}
+    # str.replace takes two arguments, Path.replace one, so a second
+    # positional argument rules the call out.
+    - all:
+        - has:
+            field: function
+            kind: attribute
+            pattern: $F
+            regex: '\.replace$'
+            not: {regex: '^(os|shutil)\.'}
+            has: {field: object, pattern: $T}
+        - not:
+            has: {field: arguments, has: {nthChild: 2, not: {kind: keyword_argument}}}
+    - all:
+        - has: {field: function, regex: '^(os\.(remove|unlink|rmdir|mkdir|makedirs|removedirs|truncate)|shutil\.rmtree)$', pattern: $F}
+        - has: {field: arguments, has: {nthChild: 1, pattern: $T}}
+    - all:
+        - has: {field: function, regex: '^(os\.(rename|renames|replace|symlink|link)|shutil\.(copy|copy2|copyfile|copytree|move))$', pattern: $F}
+        - has: {field: arguments, has: {nthChild: 2, pattern: $T}}
+---
+# Environment writes. $T is the variable name; update() and clear() have none.
+id: write-env-python
+language: python
+severity: hint
+message: Python environment write
+rule:
+  any:
+    - pattern: os.environ[$T] = $V
+    - pattern: del os.environ[$T]
+    - kind: call
+      all:
+        - has: {field: function, regex: '^os\.(environ\.(pop|setdefault)|putenv|unsetenv)$', pattern: $F}
+        - has: {field: arguments, has: {nthChild: 1, pattern: $T}}
+    - kind: call
+      has: {field: function, regex: '^os\.environ\.(update|clear)$', pattern: $F}
+---
+# A call whose first argument is a SQL write statement. $F is the callee; the
+# reader keeps only callees whose last name is in [writes] sql_calls.
+id: write-sql-python
+language: python
+severity: hint
+message: Python SQL write
+rule:
+  kind: call
+  has: {field: function, pattern: $F}
+  all:
+    - has:
+        field: arguments
+        has:
+          nthChild: 1
+          kind: string
+          pattern: $T
+          regex: '^[rbuRBU]*(''''''|"""|''|")\s*(?i:insert|update|delete|replace|create|drop|alter)\b'
+---
+# An assignment to, or deletion of, an attribute of a plain or dotted name.
+# The reader keeps it only when $OBJ is bound by an import in the same file.
+id: write-attr-python
+language: python
+severity: hint
+message: Python attribute write
+rule:
+  any:
+    - pattern: $OBJ.$ATTR = $V
+    - pattern: $OBJ.$ATTR += $V
+    - pattern: $OBJ.$ATTR -= $V
+    - pattern: del $OBJ.$ATTR
+constraints:
+  OBJ: {regex: '^[A-Za-z_][\w.]*$', not: {regex: '^(self|cls)$'}}
+---
+# A module-level constant bound to a string or a Path of literals, so a write
+# whose target is the constant's name can read its value.
+id: write-const-python
+language: python
+severity: hint
+message: Python module constant $NAME
+rule:
+  any:
+    - pattern: $NAME = $VAL
+    - pattern: '$NAME: $TYPE = $VAL'
+  inside:
+    kind: expression_statement
+    inside: {kind: module}
+constraints:
+  NAME: {regex: '^[A-Z][A-Z0-9_]*$'}
+  VAL: {regex: '^([rbu]*[''"]|(pathlib\.)?(Pure)?Path\()'}
+---
+# `import a.b as c`: binds $OBJ to the module $M. import-python captures the
+# module but not the alias.
+id: write-alias-python
+language: python
+severity: hint
+message: Python import of $M as $OBJ
+rule:
+  kind: aliased_import
+  inside: {kind: import_statement}
+  all:
+    - has: {field: name, pattern: $M}
+    - has: {field: alias, pattern: $OBJ}

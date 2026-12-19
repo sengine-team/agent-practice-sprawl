@@ -1,0 +1,124 @@
+# Write sites in Rust, read by agent_practice_sprawl.writes.sites.
+# Each write rule captures the callee as $F and its target expression as $T.
+# File writes: std::fs functions, File::create and OpenOptions that write.
+id: write-fs-rust
+language: rust
+severity: hint
+message: Rust file write
+rule:
+  kind: call_expression
+  any:
+    - all:
+        - has:
+            field: function
+            pattern: $F
+            regex: '^((std::)?fs::(write|create_dir|create_dir_all|remove_file|remove_dir|remove_dir_all)|(std::fs::)?File::create(_new)?)$'
+        - has: {field: arguments, has: {nthChild: 1, pattern: $T}}
+    - all:
+        - has: {field: function, pattern: $F, regex: '^(std::)?fs::(rename|copy|hard_link)$'}
+        - has: {field: arguments, has: {nthChild: 2, pattern: $T}}
+    - all:
+        - has:
+            field: function
+            pattern: $F
+            regex: '\.(write|append|create|create_new|truncate)\(\s*true\s*\)[\s\S]*\.open$'
+        - has: {field: arguments, has: {nthChild: 1, pattern: $T}}
+---
+# Environment writes through std::env.
+id: write-env-rust
+language: rust
+severity: hint
+message: Rust environment write
+rule:
+  kind: call_expression
+  all:
+    - has: {field: function, pattern: $F, regex: '^((std::)?env::)?(set_var|remove_var)$'}
+    - has: {field: arguments, has: {nthChild: 1, pattern: $T}}
+---
+# A call whose first argument is a SQL write statement.
+id: write-sql-rust
+language: rust
+severity: hint
+message: Rust SQL write
+rule:
+  kind: call_expression
+  all:
+    - has: {field: function, pattern: $F}
+    - has:
+        field: arguments
+        has:
+          nthChild: 1
+          any: [{kind: string_literal}, {kind: raw_string_literal}]
+          pattern: $T
+          regex: '^r?#*"\s*(?i:insert|update|delete|replace|create|drop|alter)\b'
+---
+# An assignment to a static. $OBJ is the path before the name, such as
+# `crate::state` in `crate::state::COUNTER = 1`, and $ATTR the name. Only a
+# static can be assigned through a path, so the name's case does not matter.
+# A bare name, such as `COUNTER` after `use crate::state::COUNTER`, matches
+# only inside unsafe code, where a static mut can be written; it has no $OBJ.
+# The reader resolves `use` aliases, `self` and `super`, and keeps only
+# writes to a static another repo file declares.
+id: write-attr-rust
+language: rust
+severity: hint
+message: Rust static write
+rule:
+  any:
+    - kind: assignment_expression
+    - kind: compound_assignment_expr
+  has:
+    field: left
+    any:
+      - kind: scoped_identifier
+        all:
+          - has: {field: path, pattern: $OBJ}
+          - has: {field: name, kind: identifier, pattern: $ATTR}
+      - kind: identifier
+        pattern: $ATTR
+        inside:
+          stopBy: end
+          any:
+            - kind: unsafe_block
+            - kind: function_item
+              has: {kind: function_modifiers, regex: '\bunsafe\b'}
+---
+# A `use` declaration: $USE is its argument, such as
+# `crate::state::{COUNTER, LEVEL as L}`.
+id: write-use-rust
+language: rust
+severity: hint
+message: Rust use $USE
+rule:
+  kind: use_declaration
+  has: {field: argument, pattern: $USE}
+---
+# A `static mut` at file level or directly in an inline `mod $MOD`. Only a
+# `static mut` can be assigned. The reader indexes each by its Cargo target,
+# qualified path and defining file, so a write counts only when it reaches a
+# `static mut` another file of the same target declares.
+id: write-static-rust
+language: rust
+severity: hint
+message: Rust static $NAME
+rule:
+  kind: static_item
+  all:
+    - has: {field: name, pattern: $NAME}
+    - has: {kind: mutable_specifier}
+  any:
+    - inside:
+        kind: declaration_list
+        inside: {kind: mod_item, has: {field: name, pattern: $MOD}}
+    - not: {inside: {kind: mod_item, stopBy: end}}
+---
+# A const or static bound to a string literal.
+id: write-const-rust
+language: rust
+severity: hint
+message: Rust constant $NAME
+rule:
+  any: [{kind: const_item}, {kind: static_item}]
+  all:
+    - has: {field: name, pattern: $NAME}
+    - has: {field: value, kind: string_literal, pattern: $VAL}

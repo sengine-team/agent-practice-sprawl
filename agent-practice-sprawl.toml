@@ -918,6 +918,7 @@ consumers = [
     "agent_practice_sprawl.scope",
     "agent_practice_sprawl.shscan",
     "agent_practice_sprawl.smells",
+    "agent_practice_sprawl.writes",
 ]
 
 [[module]]
