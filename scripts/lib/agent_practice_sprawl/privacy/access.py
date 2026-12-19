@@ -21,7 +21,9 @@ symbols the language or a naming rule marks as internal:
 
 A symbol matched by name counts only when one module defines it. A use counts
 only when the using file is in a different module from the defining file. A
-test file in the module it tests is exempt. A symbol owned by the
+test file is exempt when its module is the owner, the ``tests`` catch-all, or
+``tests.<x>`` where ``x`` or its first dotted segment equals the owner or the
+owner's last dotted segment. Any other test reaching into a module counts. A symbol owned by the
 ``unassigned`` or ``tests`` catch-all is skipped: those hold no design
 boundary, as in ``cycles.check``, and rule fixtures land there. Charter ``exceptions`` do not
 apply: the boundary check would report such an entry as matching no import.
@@ -223,6 +225,17 @@ def user_module(cfg: Config, path: str, tests: Collection[str]) -> str:
     return module_of(cfg, path)
 
 
+def exempt(user: str, owner: str) -> bool:
+    """Whether ``user`` is the owner or a test module named after it."""
+    if user in {owner, "tests"}:
+        return True
+    prefix, _dot, rest = user.partition(".")
+    if prefix != "tests" or not rest:
+        return False
+    names = {owner, owner.rpartition(".")[2]}
+    return rest in names or rest.partition(".")[0] in names
+
+
 def private_access(
     matches: Sequence[Match],
     cfg: Config,
@@ -244,6 +257,6 @@ def private_access(
     for path, owner_file, symbol in uses:
         user, owner = user_module(cfg, path, tests), module_of(cfg, owner_file)
         key = f"{owner}: {symbol}"
-        if user != owner and owner not in CHARTERLESS_MODULES:
+        if not exempt(user, owner) and owner not in CHARTERLESS_MODULES:
             counts[f"{user} -> {key}"] += 1
     return dict(sorted(counts.items()))
