@@ -584,18 +584,56 @@ consumers = ["agent-practice-sprawl"]
 name = "agent_practice_sprawl.core"
 paths = [
     "scripts/lib/agent_practice_sprawl/baseline.py",
-    "scripts/lib/agent_practice_sprawl/config.py",
-    "scripts/lib/agent_practice_sprawl/files.py",
-    "scripts/lib/agent_practice_sprawl/findings.py",
     "scripts/lib/agent_practice_sprawl/jsonshape.py",
-    "scripts/lib/agent_practice_sprawl/lines.py",
     "scripts/lib/agent_practice_sprawl/records.py",
     "scripts/lib/agent_practice_sprawl/names.py",
     "scripts/lib/agent_practice_sprawl/root.py",
 ]
-budget_lines = 1300
-reason = "Split from the original catch-all module on 2026-11-27 along the bottom import-linter layer, plus renamed and root. Budget is current size plus 15%."
-owns = "Holds the config, baseline, records and file helpers that every other module reads."
+budget_lines = 560
+reason = "Split from the original catch-all module on 2026-11-27 along the bottom import-linter layer, plus renamed and root. Config, lines, files and findings moved to agent_practice_sprawl.config on 2026-12-19 (decision b-20261219-0303-3b3c)."
+owns = "Holds the names, JSON shape checks, target root, baseline and records that every other module reads."
+capabilities = ["subprocess"]
+consumers = [
+    "agent-practice-sprawl",
+    "agent_practice_sprawl.budget_guard",
+    "agent_practice_sprawl.checks",
+    "agent_practice_sprawl.config",
+    "agent_practice_sprawl.contracts",
+    "agent_practice_sprawl.deadcode",
+    "agent_practice_sprawl.diffsize",
+    "agent_practice_sprawl.edgecheck",
+    "agent_practice_sprawl.guardrails",
+    "agent_practice_sprawl.hook",
+    "agent_practice_sprawl.init",
+    "agent_practice_sprawl.inspect",
+    "agent_practice_sprawl.library_search",
+    "agent_practice_sprawl.moves",
+    "agent_practice_sprawl.perf",
+    "agent_practice_sprawl.plans",
+    "agent_practice_sprawl.portfolio",
+    "agent_practice_sprawl.portfolio_deps",
+    "agent_practice_sprawl.portfolio_reuse",
+    "agent_practice_sprawl.portfolio_tools",
+    "agent_practice_sprawl.readers",
+    "agent_practice_sprawl.reuse",
+    "agent_practice_sprawl.rulegen",
+    "agent_practice_sprawl.rulesguard",
+    "agent_practice_sprawl.scope",
+    "agent_practice_sprawl.shscan",
+    "agent_practice_sprawl.smells",
+]
+
+[[module]]
+name = "agent_practice_sprawl.config"
+paths = [
+    "scripts/lib/agent_practice_sprawl/config.py",
+    "scripts/lib/agent_practice_sprawl/files.py",
+    "scripts/lib/agent_practice_sprawl/findings.py",
+    "scripts/lib/agent_practice_sprawl/lines.py",
+]
+budget_lines = 1250
+reason = "Split from agent_practice_sprawl.core on 2026-12-19 along a new import-linter layer, per expert brief b-20261219-0300-623b and decision b-20261219-0303-3b3c."
+owns = "Holds the config loader, line counting, file helpers and finding types that every check reads."
 capabilities = ["subprocess"]
 consumers = [
     "agent-practice-sprawl",
@@ -621,7 +659,6 @@ consumers = [
     "agent_practice_sprawl.readers",
     "agent_practice_sprawl.reuse",
     "agent_practice_sprawl.rulegen",
-    "agent_practice_sprawl.rulesguard",
     "agent_practice_sprawl.scope",
     "agent_practice_sprawl.shscan",
     "agent_practice_sprawl.smells",
