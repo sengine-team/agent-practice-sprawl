@@ -60,7 +60,8 @@ rule:
           regex: '^(R"[^(]*\()?"?\s*(?i:insert|update|delete|replace|create|drop|alter)\b'
 ---
 # An assignment to a variable reached through another namespace, such as
-# `state::counter = 2`. $OBJ is the namespace.
+# `state::counter = 2`. $OBJ is the namespace and $ATTR the variable. The
+# reader drops it when this file defines the variable in that namespace.
 id: write-attr-cpp
 language: cpp
 severity: hint
@@ -72,4 +73,21 @@ rule:
     kind: qualified_identifier
     all:
       - has: {field: scope, pattern: $OBJ, not: {regex: '^std$'}}
-      - has: {field: name, kind: identifier}
+      - has: {field: name, kind: identifier, pattern: $ATTR}
+---
+# A variable declared in a named namespace in this file: $OBJ is the
+# namespace, $ATTR the variable. An `extern` declaration defines nothing.
+id: write-nsvar-cpp
+language: cpp
+severity: hint
+message: C++ namespace variable $OBJ::$ATTR
+rule:
+  kind: declaration
+  not: {has: {kind: storage_class_specifier, regex: '^extern$'}}
+  has:
+    any:
+      - {kind: identifier, pattern: $ATTR}
+      - {kind: init_declarator, has: {field: declarator, kind: identifier, pattern: $ATTR}}
+  inside:
+    kind: declaration_list
+    inside: {kind: namespace_definition, has: {field: name, pattern: $OBJ}}

@@ -17,6 +17,13 @@ rule:
             any:
               - has: {nthChild: 2, kind: string, regex: '^[rbf]*[''"][^''"]*[wax+]'}
               - has: {kind: keyword_argument, regex: '^mode\s*=\s*[rbf]*[''"][^''"]*[wax+]'}
+    - has:
+        field: function
+        kind: attribute
+        pattern: $F
+        regex: '\.(write_text|write_bytes|touch|mkdir|unlink|rmdir|symlink_to|hardlink_to|rename)$'
+        not: {regex: '^(os|shutil)\.'}
+        has: {field: object, pattern: $T}
     # str.replace takes two arguments, Path.replace one, so a second
     # positional argument rules the call out.
     - all:
@@ -24,7 +31,7 @@ rule:
             field: function
             kind: attribute
             pattern: $F
-            regex: '\.(write_text|write_bytes|touch|mkdir|unlink|rmdir|symlink_to|hardlink_to|rename|replace)$'
+            regex: '\.replace$'
             not: {regex: '^(os|shutil)\.'}
             has: {field: object, pattern: $T}
         - not:
@@ -101,3 +108,16 @@ rule:
 constraints:
   NAME: {regex: '^[A-Z][A-Z0-9_]*$'}
   VAL: {regex: '^([rbu]*[''"]|(pathlib\.)?(Pure)?Path\()'}
+---
+# `import a.b as c`: binds $OBJ to the module $M. import-python captures the
+# module but not the alias.
+id: write-alias-python
+language: python
+severity: hint
+message: Python import of $M as $OBJ
+rule:
+  kind: aliased_import
+  inside: {kind: import_statement}
+  all:
+    - has: {field: name, pattern: $M}
+    - has: {field: alias, pattern: $OBJ}

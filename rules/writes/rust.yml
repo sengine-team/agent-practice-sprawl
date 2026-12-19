@@ -52,8 +52,10 @@ rule:
           pattern: $T
           regex: '^r?#*"\s*(?i:insert|update|delete|replace|create|drop|alter)\b'
 ---
-# An assignment to an upper-case static reached through another module's path,
-# such as `crate::state::COUNTER = 1`. $OBJ is the path to the module.
+# An assignment to a static reached through another module's path, such as
+# `crate::state::COUNTER = 1` or `config::level = 2`. Only a static can be
+# assigned through a path, so the name's case does not matter. `self::` names
+# this module and gives no site. $OBJ is the path to the module.
 id: write-attr-rust
 language: rust
 severity: hint
@@ -66,8 +68,8 @@ rule:
     field: left
     kind: scoped_identifier
     all:
-      - has: {field: path, pattern: $OBJ}
-      - has: {field: name, regex: '^[A-Z][A-Z0-9_]*$'}
+      - has: {field: path, pattern: $OBJ, not: {regex: '^self$'}}
+      - has: {field: name, kind: identifier}
 ---
 # A const or static bound to a string literal.
 id: write-const-rust

@@ -2,6 +2,7 @@
 # tsx.yml holds the same rules for .tsx files. Each write rule captures the
 # callee as $F and its target expression as $T.
 # File writes through node:fs, fs/promises or a named import of one of them.
+# The reader keeps a bare callee only when write-fsimport binds it.
 id: write-fs-ts
 language: typescript
 severity: hint
@@ -14,14 +15,12 @@ rule:
             field: function
             pattern: $F
             regex: '^((fs|fsp|fsPromises|promises)\.|fs\.promises\.)?(writeFile|appendFile|mkdir|mkdtemp|rm|rmdir|unlink|createWriteStream|truncate)(Sync)?$'
-            not: {regex: '^(mkdir|rm|rmdir|unlink|truncate|mkdtemp)$'}
         - has: {field: arguments, has: {nthChild: 1, pattern: $T}}
     - all:
         - has:
             field: function
             pattern: $F
             regex: '^((fs|fsp|fsPromises|promises)\.|fs\.promises\.)?(rename|copyFile|cp|symlink|link)(Sync)?$'
-            not: {regex: '^(rename|copyFile|cp|symlink|link)$'}
         - has: {field: arguments, has: {nthChild: 2, pattern: $T}}
 ---
 # Environment writes: assignment to, or deletion of, a process.env entry.
@@ -96,3 +95,21 @@ rule:
     regex: '^const\b'
     inside:
       any: [{kind: program}, {kind: export_statement, inside: {kind: program}}]
+---
+# `import { rename } from "node:fs/promises"`: binds the local name $OBJ to
+# node:fs. An aliased import binds its alias.
+id: write-fsimport-ts
+language: typescript
+severity: hint
+message: TypeScript named fs import $OBJ
+rule:
+  kind: import_specifier
+  inside:
+    kind: import_statement
+    stopBy: end
+    has: {field: source, has: {kind: string_fragment, regex: '^(node:)?fs(/promises)?$'}}
+  any:
+    - has: {field: alias, pattern: $OBJ}
+    - all:
+        - not: {has: {field: alias, kind: identifier}}
+        - has: {field: name, pattern: $OBJ}

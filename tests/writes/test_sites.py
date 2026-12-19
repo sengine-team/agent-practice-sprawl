@@ -89,6 +89,31 @@ EXPECTED: tuple[tuple[str, int, str, str], ...] = (
     ("src/w.tsx", 6, "env", "SPRAWL_TSX"),
 )
 
+REGRESSION_FILES = ("src/r.py", "src/r.ts", "src/r.tsx", "src/r.rs", "src/r.cpp")
+
+# Review b-20261219-0205-b085: one site per case, with the comment naming it.
+REGRESSIONS: tuple[tuple[str, int, str, str], ...] = (
+    # A namespace variable defined here is local; an extern one or another
+    # namespace's is not.
+    ("src/r.cpp", 8, "attr", "local"),
+    ("src/r.cpp", 9, "attr", "other"),
+    # A concatenated open() target is unreadable.
+    ("src/r.py", 7, "fs", "?"),
+    # Two independent writes on one line count twice.
+    ("src/r.py", 8, "fs", "a.txt"),
+    ("src/r.py", 8, "fs", "a.txt"),
+    # Path.mkdir with positional mode and parents.
+    ("src/r.py", 9, "fs", "x"),
+    # `import pkg.state as st` binds st; `os.sep = ...` is a stdlib module.
+    ("src/r.py", 10, "attr", "pkg.state"),
+    # A lowercase static through a path; self:: is this module.
+    ("src/r.rs", 3, "attr", "crate::config"),
+    # Named fs/promises rename and aliased unlink; a local writeFile is not fs.
+    ("src/r.ts", 5, "fs", "b"),
+    ("src/r.ts", 6, "fs", "gone.txt"),
+    ("src/r.tsx", 4, "fs", "gone.txt"),
+)
+
 SQL_CALLS = ("execute", "executemany", "executescript", "exec", "query", "run")
 
 
@@ -103,6 +128,14 @@ def sample_matches() -> list[Match]:
 def test_fixture_sites(sample_matches: list[Match]) -> None:
     sites = write_sites(sample_matches, SQL_CALLS)
     assert [(s.path, s.line, s.kind, s.target) for s in sites] == list(EXPECTED)
+
+
+@ast_grep_needed
+def test_review_regressions() -> None:
+    found = run_astgrep(SAMPLE, list(REGRESSION_FILES), SGCONFIG)
+    assert not isinstance(found, ToolResult), found
+    sites = write_sites(found, SQL_CALLS)
+    assert [(s.path, s.line, s.kind, s.target) for s in sites] == list(REGRESSIONS)
 
 
 @ast_grep_needed
@@ -134,6 +167,7 @@ def test_rule_parts() -> None:
         ("`a.txt`", "a.txt"),
         ('r#"a"#', "a"),
         ('f"{x}.txt"', None),
+        ('"out/" + name + ".txt"', None),
         ("`${x}.txt`", None),
         ("name", None),
         ("", None),
