@@ -192,6 +192,16 @@ capabilities = []
 consumers = []
 
 [[module]]
+name = "tests.modshape"
+paths = []
+tests = ["tests/modshape/**"]
+budget_lines = 520
+reason = "New on 2026-12-19 for U1 of plan 2026-12-18-cpp-parity-fanin-cohesion, mirroring agent_practice_sprawl.modshape. Budget is about 450 test lines plus 15%."
+owns = "Tests the modshape configuration and the module-shallow, module-fan-in, module-fan-out and module-cohesion findings."
+capabilities = []
+consumers = []
+
+[[module]]
 name = "tests.adrtrace"
 paths = []
 tests = ["tests/adrtrace/**"]
@@ -716,6 +726,15 @@ capabilities = []
 consumers = ["agent_practice_sprawl.checks"]
 
 [[module]]
+name = "agent_practice_sprawl.modshape"
+paths = ["scripts/lib/agent_practice_sprawl/modshape/**"]
+budget_lines = 520
+reason = "New on 2026-12-19 for U1 of plan 2026-12-18-cpp-parity-fanin-cohesion, expert review b-20261219-0418-2a01. Budget is the planned 450 lines plus 15%."
+owns = "Reports shallow modules, static module fan-in and fan-out, and module cohesion from the shared scan and import graph."
+capabilities = []
+consumers = ["agent_practice_sprawl.checks"]
+
+[[module]]
 name = "agent_practice_sprawl.plans"
 paths = [
     "scripts/lib/agent_practice_sprawl/planbudget.py",
@@ -836,9 +855,18 @@ paths = [
 ]
 budget_lines = 755
 reason = "Added by plan 2026-12-18-owns-writes-toctou unit U1 with 575 lines. sites.py alone came to 655 non-blank lines, over the plan's 500 for the whole module, so check-then-write moved to its own charter and this budget is the 656 lines left plus 15% (b-20261219-0356-9b4d, review b-20261219-0356-198e)."
-owns = "Finds write sites in the shared ast-grep scan and reports write-capability and write-ownership findings."
+owns = "Finds write sites in the shared ast-grep scan."
 capabilities = []
 consumers = []
+
+[[module]]
+name = "agent_practice_sprawl.writes_check"
+paths = ["scripts/lib/agent_practice_sprawl/writes/check.py"]
+budget_lines = 209
+reason = "Split from the agent-practice-sprawl catch-all by owns-writes U3 (b-20261219-1102-d61d, review d-20261219-1107-aadb): 181 non-blank lines plus 15%, rounded up."
+owns = "Judges write sites against each charter's owns_writes and reports write-capability and write-ownership findings."
+capabilities = []
+consumers = ["agent_practice_sprawl.checks", "agent-practice-sprawl"]
 
 [[module]]
 name = "agent_practice_sprawl.writes_toctou"

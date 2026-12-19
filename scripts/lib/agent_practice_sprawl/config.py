@@ -39,7 +39,7 @@ TOP_LEVEL_TABLES: Final[frozenset[str]] = frozenset(
     {
         "growth", "module", "rejected", "boundary", "hygiene", "sections", "smells",
         "graph", "plans", "architecture", "perf", "exception", "layers",
-        "guardrails", "hard_limits", "privacy", "writes", "contracts", "adr_trace",
+        "guardrails", "hard_limits", "privacy", "writes", "contracts", "adr_trace", "modshape",
     }
 )  # fmt: skip
 LANGUAGE_ALIASES: Final = {
@@ -65,7 +65,7 @@ CAPABILITIES: Final[tuple[str, ...]] = (
 BOUNDARY_KEYS: Final[tuple[str, ...]] = ("may_import", "public", "external", "layer", "exceptions")  # fmt: skip
 BOUNDARY_EDGE_SECTIONS: Final = frozenset({"boundary-edges", "boundary-edges-full"})
 RESIDUAL_PREFIX: Final = "residual:"
-CHARTER_KEYS: Final[tuple[str, ...]] = ("owns", "owns_writes", "capabilities", "consumers", "risk", "cycles_allowed", *BOUNDARY_KEYS)  # fmt: skip
+CHARTER_KEYS: Final[tuple[str, ...]] = ("owns", "owns_writes", "capabilities", "consumers", "risk", "cycles_allowed", "max_fan_in", "max_fan_out", "entry", *BOUNDARY_KEYS)  # fmt: skip
 # Write kinds an owns_writes entry may name; attr is implied, never written.
 WRITE_KINDS: Final[tuple[str, ...]] = ("fs", "env", "sql")
 WRITES_KEYS: Final = frozenset({"sql_calls", "ignore_targets"})
@@ -76,6 +76,7 @@ SCHEMA_SOURCE_KEYS: Final = frozenset({"shape", "source", "generated", "hand_kep
 GENERATOR_TIERS: Final = ("fast", "full")
 SCHEMA_LANGUAGES: Final = ("rust", "python", "ts")
 DEFAULT_GENERATED_TIMEOUT: Final = 120
+MODSHAPE_KEYS: Final = frozenset({"max_fan_in", "max_fan_out", "min_depth", "max_forwarding", "min_lines", "min_cohesion"})  # fmt: skip
 ADR_TRACE_KEYS: Final = frozenset({"since", "rule_dirs"})
 DEFAULT_RULE_DIRS: Final[tuple[str, ...]] = ("rules",)
 DEFAULT_SQL_CALLS: Final[tuple[str, ...]] = ("execute", "executemany", "executescript", "exec", "query", "run")  # fmt: skip
@@ -152,6 +153,9 @@ class Module:
     layer: str | None = None
     exceptions: tuple[Exception_, ...] = ()
     cycles_allowed: tuple[CycleAllowance, ...] = ()
+    max_fan_in: int | None = None
+    max_fan_out: int | None = None
+    entry: bool = False
 
 
 @dataclass(frozen=True)
@@ -305,6 +309,18 @@ class AdrTrace:
     rule_dirs: tuple[str, ...] = DEFAULT_RULE_DIRS
 
 
+@dataclass(frozen=True)
+class Modshape:
+    """The ``[modshape]`` table: default limits for module shape checks."""
+
+    max_fan_in: int = 12
+    max_fan_out: int = 8
+    min_depth: int = 15
+    max_forwarding: float = 0.5
+    min_lines: int = 80
+    min_cohesion: float = 0.5
+
+
 @dataclass(frozen=True, eq=False)
 class Config:
     """Validated settings. Holds a dict, so it is frozen but not hashable."""
@@ -344,6 +360,7 @@ class Config:
     writes: WriteSettings = WriteSettings()
     contracts: Contracts = Contracts()
     adr_trace: AdrTrace = AdrTrace()
+    modshape: Modshape = Modshape()
 
 
 Table = dict[str, object]
@@ -580,6 +597,8 @@ def _module(name: str, item: Table, layers: Sequence[str]) -> Module:
         may_import=_opt_strs(item, "may_import", where), public=_opt_strs(item, "public", where),
         external=_opt_strs(item, "external", where), layer=_layer(item, where, layers),
         exceptions=_charter_exceptions(item, where), cycles_allowed=_cycles_allowed(item, where),
+        max_fan_in=_opt_limit(item, "max_fan_in", where), max_fan_out=_opt_limit(item, "max_fan_out", where),
+        entry=_bool(item, "entry", where),
     )  # fmt: skip
 
 
@@ -693,6 +712,50 @@ def _adr_trace(raw: object) -> AdrTrace:
     if since is not None and (not isinstance(since, datetime.date) or isinstance(since, datetime.datetime)):  # fmt: skip
         raise ConfigError(f"{where}: since must be a date, such as 2026-12-18")
     return AdrTrace(since, _strs(table, "rule_dirs", where, DEFAULT_RULE_DIRS))
+
+
+def _opt_limit(table: Table, key: str, where: str) -> int | None:
+    if key not in table:
+        return None
+    value = _int(table, key, where, 0)
+    if value < 0:
+        raise ConfigError(f"{where}: {key} must not be negative")
+    return value
+
+
+def _bool(table: Table, key: str, where: str) -> bool:
+    value = table.get(key, False)
+    if not isinstance(value, bool):
+        raise ConfigError(f"{where}: {key} must be true or false")
+    return value
+
+
+def _share(table: Table, key: str, where: str, default: float) -> float:
+    value = table.get(key, default)
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, int | float)
+        or not 0 <= value <= 1
+    ):
+        raise ConfigError(f"{where}: {key} must be a number from 0 to 1")
+    return float(value)
+
+
+def _modshape(raw: object) -> Modshape:
+    where, d = "[modshape]", Modshape()
+    table = _table(raw, where)
+    _check_keys(table, MODSHAPE_KEYS, where)
+    ints = {key: _opt_limit(table, key, where) for key in ("max_fan_in", "max_fan_out", "min_depth", "min_lines")}  # fmt: skip
+    return Modshape(
+        max_fan_in=d.max_fan_in if ints["max_fan_in"] is None else ints["max_fan_in"],
+        max_fan_out=d.max_fan_out
+        if ints["max_fan_out"] is None
+        else ints["max_fan_out"],
+        min_depth=d.min_depth if ints["min_depth"] is None else ints["min_depth"],
+        max_forwarding=_share(table, "max_forwarding", where, d.max_forwarding),
+        min_lines=d.min_lines if ints["min_lines"] is None else ints["min_lines"],
+        min_cohesion=_share(table, "min_cohesion", where, d.min_cohesion),
+    )
 
 
 def _modules(raw: object, layers: Sequence[str]) -> tuple[Module, ...]:
@@ -977,5 +1040,5 @@ def parse_config(text: str) -> Config:
         graph_timeout_seconds=graph_timeout, cpp_include_dirs=_strs(graph, "cpp_include_dirs", "[graph]", ()),
         cpp_compile_commands=_cpp_compile_commands(graph), privacy=_privacy(data.get("privacy", {})),
         writes=_writes(data.get("writes", {})), contracts=_contracts(data.get("contracts", {})),
-        adr_trace=_adr_trace(data.get("adr_trace", {})),
+        adr_trace=_adr_trace(data.get("adr_trace", {})), modshape=_modshape(data.get("modshape", {})),
     )  # fmt: skip

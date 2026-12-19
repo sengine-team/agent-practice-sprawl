@@ -175,6 +175,22 @@ def module_covered_by(child: Module, parent: Module) -> bool:
     )
 
 
+def _compare_owns_writes(
+    pfx: str, before: Sequence[str], after: Sequence[str], out: list[Weakening]
+) -> None:
+    """Any ``owns_writes`` change: an added claim lets more writes pass, a removed one hides others'."""
+    added = sorted(set(after) - set(before))
+    removed = sorted(set(before) - set(after))
+    if added and removed:
+        out.append(
+            Weakening(f"{pfx}.owns_writes", ", ".join(removed), ", ".join(added))
+        )
+    elif added:
+        out.append(Weakening(f"{pfx}.owns_writes", "none", f"added {', '.join(added)}"))
+    elif removed:
+        out.append(Weakening(f"{pfx}.owns_writes", ", ".join(removed), "removed"))
+
+
 def compare_module_charter(
     before: Module,
     after: Module,
@@ -209,6 +225,7 @@ def compare_module_charter(
         out.append(
             Weakening(f"{pfx}.cycles_allowed", "none", f"added {', '.join(new_cycles)}")
         )
+    _compare_owns_writes(pfx, before.owns_writes, after.owns_writes, out)
     old_ex = {(e.import_, e.from_): e.expires for e in before.exceptions}
     for exc in after.exceptions:
         key = (exc.import_, exc.from_)

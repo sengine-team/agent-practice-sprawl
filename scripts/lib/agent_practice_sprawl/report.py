@@ -24,6 +24,7 @@ from agent_practice_sprawl.scope_measure import COCHANGE_NOTE_KEY
 from agent_practice_sprawl.smells import smell_of
 from agent_practice_sprawl.toolgates import API_NOTE_KEY
 from agent_practice_sprawl.unparsed import UNPARSED_NOTES
+from agent_practice_sprawl.writes.check import NOTES_KEY as WRITE_NOTES
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -54,6 +55,7 @@ def info_notes(m: Measurement) -> list[str]:
         UNPARSED_NOTES,
         GUARDRAIL_NOTES,
         CYCLE_NOTES,
+        WRITE_NOTES,
     )
     for key in list_keys:
         listed = m.extra.get(key)
