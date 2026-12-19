@@ -1,0 +1,24 @@
+# A `pub` item marked `#[doc(hidden)]`; captures its name as $NAME. Uses come
+# from the `import-rust` rule.
+id: privacy-rust-hidden
+language: rust
+severity: hint
+message: Hides pub item $NAME from the docs
+rule:
+  any:
+    - kind: function_item
+    - kind: struct_item
+    - kind: enum_item
+    - kind: trait_item
+    - kind: const_item
+    - kind: static_item
+    - kind: type_item
+    - kind: mod_item
+  has: {kind: visibility_modifier, regex: '^pub$'}
+  all:
+    - has: {field: name, pattern: $NAME}
+    - follows:
+        kind: attribute_item
+        regex: '^#\[doc\(hidden\)\]$'
+        stopBy:
+          not: {kind: attribute_item}

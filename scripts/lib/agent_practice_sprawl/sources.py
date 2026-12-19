@@ -72,6 +72,8 @@ from agent_practice_sprawl.graph import (
 from agent_practice_sprawl.history import cochange_pairs, commit_file_sets
 from agent_practice_sprawl.leftovers import ArchInputs, leftover_counts
 from agent_practice_sprawl.literals import literal_counts
+from agent_practice_sprawl.privacy.access import SECTION as PRIVATE_ACCESS
+from agent_practice_sprawl.privacy.access import private_access
 from agent_practice_sprawl.records import SourceResult, SourceRun
 from agent_practice_sprawl.repo_checks import (
     HYGIENE_NOTE_KEY,
@@ -419,6 +421,16 @@ def literals_source(
     )
 
 
+def private_access_source(
+    _root: Path, cfg: Config, shared: SharedInputs
+) -> SourceResult | ToolResult:
+    """Section ``private-access``, from the ast-grep scan; see ``privacy.access``."""
+    counts = private_access(
+        shared.matches or [], cfg, _not_exempt(shared.files, cfg), shared.test_files
+    )  # fmt: skip
+    return SourceResult(counts={PRIVATE_ACCESS: counts}, extra={})
+
+
 def _gate_result(
     found: GateOutput | ToolResult, shared: SharedInputs
 ) -> SourceResult | ToolResult:
@@ -579,6 +591,9 @@ REGISTRY: Final[list[Source]] = [
         "structure", "fast", structure_source, STRUCTURE_SECTIONS, ("astgrep", "lizard")
     ),
     Source("literals", "fast", literals_source, LITERAL_SECTIONS, ("astgrep",)),
+    Source(
+        "private-access", "fast", private_access_source, (PRIVATE_ACCESS,), ("astgrep",)
+    ),
     *reuse_sources(Source, SourceResult),
     Source("charters", "fast", charters_source),
     Source(

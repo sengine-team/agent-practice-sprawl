@@ -35,6 +35,7 @@ ARCH_DIR = RULES_DIR / "architecture"
 INTERNALS_DIR = RULES_DIR / "internals"
 PURPOSE_DIR = RULES_DIR / "purpose"
 LINKS_DIR = RULES_DIR / "links"
+PRIVACY_DIR = RULES_DIR / "privacy"
 SMELL_PREFIX = "smell-"
 ARCH_PREFIX = "arch-"
 SAMPLE = FIXTURES / "scope-sample"
@@ -160,6 +161,7 @@ def plan3_rule_files() -> list[Path]:
         and PURPOSE_DIR not in f.parents
         and INTERNALS_DIR not in f.parents
         and LINKS_DIR not in f.parents
+        and PRIVACY_DIR not in f.parents
     ]
 
 
@@ -194,7 +196,7 @@ def test_fixture_has_no_other_rules(sample_matches: list[Match]) -> None:
     rules = {
         m.rule
         for m in sample_matches
-        if not m.rule.startswith((SMELL_PREFIX, ARCH_PREFIX, "internals-"))
+        if not m.rule.startswith((SMELL_PREFIX, ARCH_PREFIX, "internals-", "privacy-"))
     }
     assert rules == set(RULE_IDS)
 
@@ -269,7 +271,7 @@ def test_rule_forms(write_repo: Callable[[dict[str, str]], Path]) -> None:
     found = {
         (m.rule, m.path, m.line, tuple(sorted(m.captures.items())))
         for m in scan(root)
-        if not m.rule.startswith((SMELL_PREFIX, ARCH_PREFIX, "internals-"))
+        if not m.rule.startswith((SMELL_PREFIX, ARCH_PREFIX, "internals-", "privacy-"))
     }
 
     def caps(**kw: str) -> tuple[tuple[str, str], ...]:
