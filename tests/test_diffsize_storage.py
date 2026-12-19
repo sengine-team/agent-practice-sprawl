@@ -33,22 +33,37 @@ def scratch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return folder
 
 
-def _object_files(root: Path) -> int:
-    return sum(1 for p in (root / ".git" / "objects").rglob("*") if p.is_file())
+def _object_files(root: Path) -> dict[str, int]:
+    folder = root / ".git" / "objects"
+    return {str(p): p.stat().st_size for p in folder.rglob("*") if p.is_file()}
 
 
 def _sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def test_large_untracked_file_writes_no_objects(tmp_path: Path, scratch: Path) -> None:
+def test_large_untracked_file_writes_no_objects(
+    tmp_path: Path, scratch: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     root = tmp_path / "repo"
     make_repo(root)
     with (root / "big.bin").open("wb") as handle:
         handle.truncate(50 * 1024 * 1024)
     add_lines(root, "a.txt", 3)
     objects, index = _object_files(root), _sha(root / ".git" / "index")
+    made: list[str] = []
+    real_mkdtemp = diffsize.tempfile.mkdtemp
+
+    def spy(*args: str | None, **kwargs: str | None) -> str:
+        made.append(real_mkdtemp(*args, **kwargs))  # pyright: ignore[reportArgumentType, reportCallIssue]
+        return made[-1]
+
+    monkeypatch.setattr(diffsize.tempfile, "mkdtemp", spy)
     assert diffsize.diff_size(root, cfg(), "main") == (3, 2)
+    assert len(made) == 1
+    assert list(scratch.iterdir()) == []
+    assert _object_files(root) == objects
+    assert _oracle(root, cfg(), "main", tmp_path / "oracle") == (3, 2)
     assert list(scratch.iterdir()) == []
     assert _object_files(root) == objects
     assert _sha(root / ".git" / "index") == index
@@ -137,6 +152,10 @@ def _submodule(root: Path) -> None:
     git(root / "sub", "pull", "-q", str(sub), "feature")
 
 
+def _nested_repo(root: Path) -> None:
+    make_repo(root / "inner")
+
+
 FIXTURES: dict[str, Callable[[Path], None]] = {
     "modified": _modified,
     "deleted": _deleted,
@@ -150,6 +169,7 @@ FIXTURES: dict[str, Callable[[Path], None]] = {
     "symlink": _symlink,
     "exec-bit": _exec_bit,
     "submodule": _submodule,
+    "nested-repo": _nested_repo,
 }
 
 

@@ -10,6 +10,7 @@ import math
 import os
 import shutil
 import signal
+import stat
 import subprocess
 import sys
 import tempfile
@@ -365,6 +366,17 @@ def unwind_on_sigterm() -> Generator[None]:
             signal.signal(signum, handler)
 
 
+EMPTY_BLOB: Final = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+
+
+def untracked_paths(root: Path, deadline: float = math.inf) -> list[str] | None:
+    """Return untracked, not ignored paths, or None when git fails."""
+    out = git_output(
+        root, "ls-files", "-o", "--exclude-standard", "-z", deadline=deadline
+    )
+    return None if out is None else [name for name in out.split("\0") if name]
+
+
 def untracked_bytes(
     root: Path, limit: int = UNTRACKED_CAP, deadline: float = math.inf
 ) -> int | None:
@@ -373,15 +385,11 @@ def untracked_bytes(
     Counting stops once the total passes ``limit``. Symlinks count their own
     size, not their target's.
     """
-    out = git_output(
-        root, "ls-files", "-o", "--exclude-standard", "-z", deadline=deadline
-    )
-    if out is None:
+    names = untracked_paths(root, deadline)
+    if names is None:
         return None
     total = 0
-    for name in out.split("\0"):
-        if not name:
-            continue
+    for name in names:
         try:
             total += (root / name).lstat().st_size
         except OSError:
@@ -402,6 +410,24 @@ def untracked_note(root: Path, deadline: float = math.inf) -> str | None:
     )
 
 
+def _index_line(root: Path, name: str, deadline: float) -> str | None:
+    """Return an ``update-index --index-info`` record naming the empty blob.
+
+    The stat data stays empty, so git rehashes the working-tree file in memory
+    when it diffs. An untracked nested repository becomes a gitlink at its HEAD.
+    """
+    path = root / name
+    if name.endswith("/"):
+        head = git_output(path, "rev-parse", "--verify", "-q", "HEAD", deadline=deadline)  # fmt: skip
+        return None if head is None else f"160000 {head.strip()}\t{name.rstrip('/')}"
+    try:
+        mode = path.lstat().st_mode
+    except OSError:
+        return None
+    kind = "120000" if stat.S_ISLNK(mode) else "100755" if mode & 0o111 else "100644"
+    return f"{kind} {EMPTY_BLOB}\t{name}"
+
+
 def _numstat_size(out: str, cfg: Config) -> tuple[int, int]:
     lines = files = 0
     for added, deleted, path in _numstat_entries(out):
@@ -419,24 +445,27 @@ def diff_size(
     """Return lines and files changed since the commit ``base``, or None when
     the diff cannot be read.
 
-    Untracked files enter a temporary index as intent-to-add entries, so git
-    hashes the working tree in memory. The only object written is the empty
-    blob, into the temporary folder; the real index and object store are left
-    alone.
+    A temporary index lists each untracked path as the empty blob, so git
+    hashes working-tree files in memory and writes no object at all. The real
+    index and object store are left alone; only the temporary index is written.
     """
     spawn_orphan_cleanup()
+    names = untracked_paths(root, deadline)
+    if names is None:
+        return None
     with tempfile.TemporaryDirectory(
         prefix=f"{INDEX_OWNER_PREFIX}{os.getpid()}-", dir=scratch_dir()
     ) as tmp:
         index = Path(tmp) / "index"
-        # Intent-to-add records the empty blob; keep even that out of the repo.
-        objects = object_env(root, Path(tmp) / "objects", deadline=deadline)
-        if objects is None:
-            return None
-        env = {**objects, "GIT_INDEX_FILE": str(index), "GIT_OPTIONAL_LOCKS": "0"}
+        env = {"GIT_INDEX_FILE": str(index), "GIT_OPTIONAL_LOCKS": "0"}
         if not _seed_index(root, index, env, deadline):
             return None
-        if git_output(root, "add", "-A", "-N", extra_env=env, deadline=deadline) is None:  # fmt: skip
+        records = [r for n in names if (r := _index_line(root, n, deadline))]
+        info = git_output(
+            root, "update-index", "--add", "-z", "--index-info",
+            extra_env=env, deadline=deadline, stdin="".join(f"{r}\0" for r in records),
+        )  # fmt: skip
+        if info is None:
             return None
         out = git_output(
             root, "diff", "--numstat", "-M", "-z", base, extra_env=env, deadline=deadline

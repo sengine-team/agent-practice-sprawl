@@ -96,3 +96,7 @@ build-plugin:
 # Remove this project's marked runs that no build holds locked.
 clean:
     @scripts/clean-build-scratch agent-practice-sprawl
+
+# Opt-in: benchmark old vs storage-free diff_size on a seeded 2.6 GiB fixture. Pass a folder on /mnt/scratch.
+bench-diffsize target:
+    uv run python scripts/bench_diffsize.py "$1"
