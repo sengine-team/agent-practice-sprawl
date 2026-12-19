@@ -69,8 +69,13 @@ CHARTER_KEYS: Final[tuple[str, ...]] = ("owns", "owns_writes", "capabilities", "
 # Write kinds an owns_writes entry may name; attr is implied, never written.
 WRITE_KINDS: Final[tuple[str, ...]] = ("fs", "env", "sql")
 WRITES_KEYS: Final = frozenset({"sql_calls", "ignore_targets"})
-CONTRACTS_KEYS: Final = frozenset({"ts_packages", "cpp_libraries", "rust_required"})
+CONTRACTS_KEYS: Final = frozenset({"ts_packages", "cpp_libraries", "rust_required", "generated", "generated_timeout", "schema_sources"})  # fmt: skip
 CPP_LIBRARY_KEYS: Final = frozenset({"name", "lib", "headers"})
+GENERATOR_KEYS: Final = frozenset({"name", "command", "outputs", "inputs", "tier"})
+SCHEMA_SOURCE_KEYS: Final = frozenset({"shape", "source", "generated", "hand_kept"})
+GENERATOR_TIERS: Final = ("fast", "full")
+SCHEMA_LANGUAGES: Final = ("rust", "python", "ts")
+DEFAULT_GENERATED_TIMEOUT: Final = 120
 ADR_TRACE_KEYS: Final = frozenset({"since", "rule_dirs"})
 DEFAULT_RULE_DIRS: Final[tuple[str, ...]] = ("rules",)
 DEFAULT_SQL_CALLS: Final[tuple[str, ...]] = ("execute", "executemany", "executescript", "exec", "query", "run")  # fmt: skip
@@ -260,12 +265,36 @@ class CppLibrary:
 
 
 @dataclass(frozen=True)
+class Generator:
+    """One ``[contracts] generated`` entry: a command and the files it writes."""
+
+    name: str
+    command: tuple[str, ...]
+    outputs: tuple[str, ...]
+    inputs: tuple[str, ...] = ()
+    tier: str = "fast"
+
+
+@dataclass(frozen=True)
+class SchemaSource:
+    """One ``[contracts] schema_sources`` entry: which language owns a shape."""
+
+    shape: str
+    source: str
+    generated: tuple[str, ...] = ()
+    hand_kept: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
 class Contracts:
     """The ``[contracts]`` table: public interfaces whose drift is checked."""
 
     ts_packages: tuple[str, ...] = ()
     cpp_libraries: tuple[CppLibrary, ...] = ()
     rust_required: tuple[str, ...] = ()
+    generated: tuple[Generator, ...] = ()
+    generated_timeout: int = DEFAULT_GENERATED_TIMEOUT
+    schema_sources: tuple[SchemaSource, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -608,7 +637,52 @@ def _contracts(raw: object) -> Contracts:
         _check_keys(item, CPP_LIBRARY_KEYS, sub)
         name = _str(item, "name", sub)
         libraries.append(CppLibrary(name, _str(item, "lib", f"{sub} {name}"), _strs(item, "headers", f"{sub} {name}", None)))  # fmt: skip
-    return Contracts(_strs(table, "ts_packages", where, ()), tuple(libraries), _strs(table, "rust_required", where, ()))  # fmt: skip
+    timeout = _int(table, "generated_timeout", where, DEFAULT_GENERATED_TIMEOUT)
+    if timeout <= 0:
+        raise ConfigError(f"{where}: generated_timeout must be a positive integer")
+    return Contracts(
+        _strs(table, "ts_packages", where, ()), tuple(libraries), _strs(table, "rust_required", where, ()),
+        _generators(table.get("generated", [])), timeout, _schema_sources(table.get("schema_sources", [])),
+    )  # fmt: skip
+
+
+def _nonempty(table: Table, key: str, where: str) -> tuple[str, ...]:
+    values = _strs(table, key, where, None)
+    if not values:
+        raise ConfigError(f"{where}: {key} must not be empty")
+    return values
+
+
+def _generators(raw: object) -> tuple[Generator, ...]:
+    generators: dict[str, Generator] = {}
+    for item in _table_list(raw, "contracts.generated"):
+        _check_keys(item, GENERATOR_KEYS, "[contracts] generated")
+        name = _str(item, "name", "[contracts] generated")
+        where = f"[contracts] generated {name}"
+        if name in generators:
+            raise ConfigError(f"[contracts] generated: duplicate generator {name}")
+        tier = _pick(item.get("tier", "fast"), GENERATOR_TIERS, f"{where}: tier must be one of {', '.join(GENERATOR_TIERS)}")  # fmt: skip
+        generators[name] = Generator(name, _nonempty(item, "command", where), _nonempty(item, "outputs", where), _strs(item, "inputs", where, ()), tier)  # fmt: skip
+    return tuple(generators.values())
+
+
+def _schema_sources(raw: object) -> tuple[SchemaSource, ...]:
+    sources: dict[str, SchemaSource] = {}
+    for item in _table_list(raw, "contracts.schema_sources"):
+        _check_keys(item, SCHEMA_SOURCE_KEYS, "[contracts] schema_sources")
+        shape = _str(item, "shape", "[contracts] schema_sources")
+        where = f"[contracts] schema_sources {shape}"
+        if shape in sources:
+            raise ConfigError(f"[contracts] schema_sources: duplicate shape {shape}")
+        source = _pick(item.get("source"), SCHEMA_LANGUAGES, f"{where}: source must be one of {', '.join(SCHEMA_LANGUAGES)}")  # fmt: skip
+        hand_kept = _strs(item, "hand_kept", where, ())
+        others = tuple(language for language in SCHEMA_LANGUAGES if language != source)
+        for language in hand_kept:
+            _pick(language, others, f"{where}: hand_kept must name languages other than the source, from {', '.join(others)}")  # fmt: skip
+        sources[shape] = SchemaSource(
+            shape, source, _strs(item, "generated", where, ()), hand_kept
+        )
+    return tuple(sources.values())
 
 
 def _adr_trace(raw: object) -> AdrTrace:

@@ -10,7 +10,9 @@ from agent_practice_sprawl.config import (
     Contracts,
     CppLibrary,
     CycleAllowance,
+    Generator,
     Privacy,
+    SchemaSource,
     load_config,
 )
 from agent_practice_sprawl.files import TEST_GLOBS
@@ -598,6 +600,9 @@ def test_contracts_and_adr_trace_defaults(tmp_path: Path) -> None:
     assert cfg.contracts.ts_packages == ()
     assert cfg.contracts.cpp_libraries == ()
     assert cfg.contracts.rust_required == ()
+    assert cfg.contracts.generated == ()
+    assert cfg.contracts.generated_timeout == 120
+    assert cfg.contracts.schema_sources == ()
     assert cfg.adr_trace == AdrTrace(None, ("rules",))
 
 
@@ -616,6 +621,99 @@ def test_contracts_and_adr_trace_parsed(tmp_path: Path) -> None:
         ("core",),
     )
     assert cfg.adr_trace == AdrTrace(date(2026, 12, 18), ("rules", "lint"))
+
+
+def test_contracts_generated_and_schema_sources_parsed(tmp_path: Path) -> None:
+    write(
+        tmp_path,
+        "[contracts]\ngenerated_timeout = 30\ngenerated = [\n"
+        '  { name = "client", command = ["just", "gen"], outputs = ["web/api/**"] },\n'
+        '  { name = "proto", command = ["buf", "generate"], outputs = ["gen/**"],'
+        ' inputs = ["proto/**"], tier = "full" },\n]\nschema_sources = [\n'
+        '  { shape = "order", source = "rust", generated = ["web/api/**"] },\n'
+        '  { shape = "user", source = "python", hand_kept = ["ts"] },\n]\n',
+    )
+    contracts = load_config(tmp_path).contracts
+    assert contracts.generated == (
+        Generator("client", ("just", "gen"), ("web/api/**",)),
+        Generator("proto", ("buf", "generate"), ("gen/**",), ("proto/**",), "full"),
+    )
+    assert contracts.generated[0].inputs == ()
+    assert contracts.generated[0].tier == "fast"
+    assert contracts.generated_timeout == 30
+    assert contracts.schema_sources == (
+        SchemaSource("order", "rust", ("web/api/**",)),
+        SchemaSource("user", "python", (), ("ts",)),
+    )
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        (
+            '[[contracts.generated]]\nname = "g"\noutputs = ["o"]\n',
+            "missing required key command",
+        ),
+        (
+            '[[contracts.generated]]\nname = "g"\ncommand = []\noutputs = ["o"]\n',
+            "command must not be empty",
+        ),
+        (
+            '[[contracts.generated]]\nname = "g"\ncommand = ["x"]\n',
+            "missing required key outputs",
+        ),
+        (
+            '[[contracts.generated]]\nname = "g"\ncommand = ["x"]\noutputs = []\n',
+            "outputs must not be empty",
+        ),
+        (
+            '[[contracts.generated]]\nname = "g"\ncommand = ["x"]\noutputs = ["o"]\n'
+            'tier = "slow"\n',
+            "tier must be",
+        ),
+        (
+            '[[contracts.generated]]\nname = "g"\ncommand = ["x"]\noutputs = ["o"]\n'
+            "bogus = 1\n",
+            "unknown key bogus",
+        ),
+        (
+            '[[contracts.generated]]\nname = "g"\ncommand = ["x"]\noutputs = ["o"]\n'
+            '[[contracts.generated]]\nname = "g"\ncommand = ["y"]\noutputs = ["p"]\n',
+            "duplicate generator g",
+        ),
+        ("[contracts]\ngenerated_timeout = 0\n", "generated_timeout must be"),
+        ('[contracts]\ngenerated_timeout = "9"\n', "generated_timeout must be"),
+        (
+            '[[contracts.schema_sources]]\nshape = "s"\nsource = "go"\n',
+            "source must be",
+        ),
+        (
+            '[[contracts.schema_sources]]\nshape = "s"\nsource = "rust"\n'
+            'hand_kept = ["java"]\n',
+            "hand_kept",
+        ),
+        (
+            '[[contracts.schema_sources]]\nshape = "s"\nsource = "rust"\n'
+            'hand_kept = ["rust"]\n',
+            "hand_kept",
+        ),
+        (
+            '[[contracts.schema_sources]]\nsource = "rust"\n',
+            "missing required key shape",
+        ),
+        (
+            '[[contracts.schema_sources]]\nshape = "s"\nsource = "rust"\n'
+            '[[contracts.schema_sources]]\nshape = "s"\nsource = "ts"\n',
+            "duplicate shape s",
+        ),
+    ],
+)
+def test_contracts_generated_and_schema_sources_rejects(
+    tmp_path: Path, text: str, message: str
+) -> None:
+    write(tmp_path, text)
+    with pytest.raises(ConfigError, match=message):
+        load_config(tmp_path)
 
 
 @pytest.mark.parametrize(
