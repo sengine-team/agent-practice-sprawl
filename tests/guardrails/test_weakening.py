@@ -684,3 +684,60 @@ def test_adding_contracts_or_moving_since_earlier_is_not_a_weakening(
     )
     (root / "agent-practice-sprawl.toml").write_text(after, encoding="utf-8")
     assert _identities(root) == {}
+
+
+GENERATED = """
+[contracts]
+generated_timeout = 100
+generated = [
+  { name = "client", command = ["just", "gen"], outputs = ["web/api/**", "docs/api.md"] },
+  { name = "proto", command = ["buf", "generate"], outputs = ["gen/**"] },
+]
+schema_sources = [
+  { shape = "order", source = "rust", generated = ["web/api/**"] },
+]
+"""
+
+
+def test_generated_and_schema_source_changes_are_weakenings(
+    git_repo: GitRepo,
+) -> None:
+    root = _setup_repo(git_repo, BASE_TOML + GENERATED)
+    after = (
+        (BASE_TOML + GENERATED)
+        .replace(
+            '  { name = "proto", command = ["buf", "generate"], outputs = ["gen/**"] },\n',
+            "",
+        )
+        .replace('"web/api/**", "docs/api.md"]', '"web/api/**"]')
+        .replace("generated_timeout = 100", "generated_timeout = 201")
+        .replace('source = "rust"', 'source = "python"')
+    )
+    after = after.replace(
+        '{ shape = "order", source = "python", generated = ["web/api/**"] },\n',
+        '{ shape = "order", source = "python", generated = ["web/api/**"] },\n'
+        '  { shape = "user", source = "python", hand_kept = ["ts"] },\n',
+    )
+    (root / "agent-practice-sprawl.toml").write_text(after, encoding="utf-8")
+    assert _identities(root) == {
+        "contracts.generated": ("proto", "removed"),
+        "contracts.generated.client.outputs": ("docs/api.md", "narrowed"),
+        "contracts.generated_timeout": ("100", "201"),
+        "contracts.schema_sources.order": ("rust", "python"),
+        "contracts.schema_sources.user": ("none", "python"),
+    }
+
+
+def test_safe_generated_changes_are_not_weakenings(git_repo: GitRepo) -> None:
+    root = _setup_repo(git_repo, BASE_TOML + GENERATED)
+    after = (
+        (BASE_TOML + GENERATED)
+        .replace('outputs = ["gen/**"]', 'outputs = ["gen/**", "more/**"]')
+        .replace('"docs/api.md"]', '"docs/**"]')
+        .replace("generated_timeout = 100", "generated_timeout = 200")
+        .replace(
+            '  { shape = "order", source = "rust", generated = ["web/api/**"] },\n', ""
+        )
+    )
+    (root / "agent-practice-sprawl.toml").write_text(after, encoding="utf-8")
+    assert _identities(root) == {}
