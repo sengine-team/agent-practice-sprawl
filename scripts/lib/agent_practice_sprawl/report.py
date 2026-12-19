@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 
 from agent_practice_sprawl.arch_history import HISTORY_NOTE_KEY
 from agent_practice_sprawl.compare import format_findings
+from agent_practice_sprawl.contracts.check import NOTE_KEY as CONTRACT_NOTE_KEY
 from agent_practice_sprawl.cycles.check import NOTES_KEY as CYCLE_NOTES
 from agent_practice_sprawl.diffsize import DIFF_NOTE_KEY
 from agent_practice_sprawl.exceptions import NOTES as EXCEPTION_NOTES
@@ -39,6 +40,7 @@ def info_notes(m: Measurement) -> list[str]:
         DIFF_NOTE_KEY,
         PLAN_NOTE_KEY,
         API_NOTE_KEY,
+        CONTRACT_NOTE_KEY,
         HYGIENE_NOTE_KEY,
     )
     notes = [v for key in single_keys if isinstance(v := m.extra.get(key), str)]

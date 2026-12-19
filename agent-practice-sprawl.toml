@@ -899,6 +899,7 @@ consumers = [
     "agent-practice-sprawl",
     "agent_practice_sprawl.budget_guard",
     "agent_practice_sprawl.checks",
+    "agent_practice_sprawl.contracts",
     "agent_practice_sprawl.deadcode",
     "agent_practice_sprawl.diffsize",
     "agent_practice_sprawl.edgecheck",

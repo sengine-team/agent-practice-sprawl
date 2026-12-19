@@ -12,7 +12,14 @@ import pytest
 from agent_practice_sprawl.apibreaks import griffe_breaks, semver_breaks
 from agent_practice_sprawl.baseline import Baseline, Entry
 from agent_practice_sprawl.compare import compare
-from agent_practice_sprawl.config import Architecture, Config, Contracts, parse_config
+from agent_practice_sprawl.config import (
+    Architecture,
+    Config,
+    Contracts,
+    CppLibrary,
+    parse_config,
+)
+from agent_practice_sprawl.contracts.check import NOTE_KEY, SECTION
 from agent_practice_sprawl.deadcode import knip_unused, machete_unused
 from agent_practice_sprawl.deadpython import (
     ARG_LIMIT,
@@ -24,6 +31,7 @@ from agent_practice_sprawl.records import Measurement, SourceResult
 from agent_practice_sprawl.sources import (
     SharedInputs,
     api_break_source,
+    contract_drift_source,
     dead_code_source,
     section_severity,
 )
@@ -403,3 +411,24 @@ def test_deptry_finds_go_to_unused_dependency_and_only_warn(
     assert [(f.kind, f.identity, f.severity) for f in findings] == [
         (UNUSED_DEPENDENCY, "pyproject.toml::requests", "warn")
     ]
+
+
+def test_contract_drift_source_writes_a_dump_and_carries(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = tmp_path / "repo"
+    (root / "build").mkdir(parents=True)
+    (root / "build" / "libengine.so").write_bytes(b"\x7fELF")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_ABIDW", f"{sys.executable} -c print(1)")
+    lib = CppLibrary("engine", "build/libengine.so", ("include",))
+    cfg = replace(make_cfg(), contracts=Contracts(cpp_libraries=(lib,)))
+    stored = Baseline(sections={SECTION: {"engine::f(): incompatible": Entry(1)}})
+    inputs = SharedInputs(files=[], test_files=[], baseline=stored)
+    found = contract_drift_source(root, cfg, inputs)
+    assert isinstance(found, SourceResult)
+    assert found.counts == {SECTION: {"engine::f(): incompatible": 1}}
+    assert "engine.abi" in str(found.extra[NOTE_KEY])
+    assert section_severity(SECTION, cfg) == "warn"
+    assert contract_drift_source(root, make_cfg(), shared([])) == SourceResult(
+        counts={SECTION: {}}, extra={}
+    )
