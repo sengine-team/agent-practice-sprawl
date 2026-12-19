@@ -204,6 +204,11 @@ def compare_module_charter(
         )
         if added := sorted(set(new_val) - allowed):
             out.append(Weakening(f"{pfx}.{name}", "none", f"added {', '.join(added)}"))
+    old_cycles = {a.module for a in before.cycles_allowed}
+    if new_cycles := sorted({a.module for a in after.cycles_allowed} - old_cycles):
+        out.append(
+            Weakening(f"{pfx}.cycles_allowed", "none", f"added {', '.join(new_cycles)}")
+        )
     old_ex = {(e.import_, e.from_): e.expires for e in before.exceptions}
     for exc in after.exceptions:
         key = (exc.import_, exc.from_)
