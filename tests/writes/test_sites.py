@@ -19,6 +19,7 @@ from agent_practice_sprawl.writes.sites import (
     rust_absolute,
     rust_crate,
     rust_module,
+    rust_target,
     rust_uses,
     sql_table,
     string_literal,
@@ -127,6 +128,13 @@ REGRESSION_FILES = (
     "crates/a/src/frozen.rs",
     "crates/b/src/lib.rs",
     "crates/b/src/state.rs",
+    "crates/c/src/lib.rs",
+    "crates/c/src/main.rs",
+    "src/leaf_a.cpp",
+    "src/leaf_b.cpp",
+    "src/leaf_use.cpp",
+    "src/nested.cpp",
+    "src/nested_use.cpp",
 )
 
 # Review b-20261219-0205-b085: one site per case, with the comment naming it.
@@ -135,14 +143,22 @@ REGRESSIONS: tuple[tuple[str, int, str, str], ...] = (
     # crates/a's crate::state::LEVEL names nothing (crates/b declares it) and
     # a plain `static` is never a target (crates/a/src/lib.rs lines 4 and 5).
     ("crates/b/src/lib.rs", 4, "attr", "crate::state"),
+    # Review b-20261219-0244-9aac: lib and bin in one package keep separate
+    # crate::state::LEVEL statics, so each target's write is local
+    # (crates/c/src/lib.rs line 6 and crates/c/src/main.rs line 7).
     # Review b-20261219-0212-05a2: a call through an aliased named fs import
     # reads the argument its fs function writes; readFile writes nothing.
     ("src/alias.ts", 4, "fs", "out"),
     ("src/alias.ts", 5, "fs", "y"),
     ("src/alias.tsx", 3, "fs", "gone.txt"),
+    # Review b-20261219-0244-9aac: two namespaces with the same leaf stay
+    # apart, and a nested path is the full outer::inner name.
+    ("src/leaf_use.cpp", 2, "attr", "a::inner"),
+    ("src/leaf_use.cpp", 3, "attr", "b::inner"),
     # Review b-20261219-0225-8cca: a root LEVEL does not hide
     # crate::state::LEVEL.
     ("src/lib.rs", 19, "attr", "crate::state"),
+    ("src/nested_use.cpp", 2, "attr", "outer::inner"),
     # Both declarators of `static int a = 0, b = 0;` are local. m::c and
     # other::value name no variable a repo file defines (review
     # b-20261219-0235-a9b6 sweep).
@@ -397,6 +413,34 @@ def test_rust_crate(path: str, crate: str) -> None:
     assert rust_crate(path, files) == crate
 
 
+@pytest.mark.parametrize(
+    ("path", "target"),
+    [
+        ("pkg/src/lib.rs", "pkg:lib"),
+        ("pkg/src/state.rs", "pkg:lib"),
+        ("pkg/src/main.rs", "pkg:bin:main"),
+        ("pkg/src/bin/tool.rs", "pkg:bin:tool"),
+        ("pkg/src/bin/tool/main.rs", "pkg:bin:tool"),
+        ("binpkg/src/main.rs", "binpkg:bin:main"),
+        ("binpkg/src/state.rs", "binpkg:bin:main"),
+        ("pkg/build.rs", "pkg:build"),
+        ("pkg/examples/demo.rs", "pkg:example:demo"),
+        ("pkg/tests/it.rs", "pkg:test:it"),
+        ("pkg/benches/b.rs", "pkg:bench:b"),
+        ("src/lib.rs", ":lib"),
+    ],
+)
+def test_rust_target(path: str, target: str) -> None:
+    files = {
+        "pkg/Cargo.toml",
+        "pkg/src/lib.rs",
+        "pkg/src/main.rs",
+        "binpkg/Cargo.toml",
+        "binpkg/src/main.rs",
+    }
+    assert rust_target(path, files) == target
+
+
 def test_rust_statics_of_two_crates_stay_apart() -> None:
     files = ("a/Cargo.toml", "b/Cargo.toml")
     sites = write_sites(
@@ -414,6 +458,116 @@ def test_rust_statics_of_two_crates_stay_apart() -> None:
         files,
     )
     assert sites == [WriteSite("a/src/lib.rs", 1, "attr", "crate::state")]
+
+
+def test_rust_statics_of_lib_and_bin_stay_apart() -> None:
+    files = ("pkg/Cargo.toml", "pkg/src/lib.rs", "pkg/src/main.rs")
+    sites = write_sites(
+        [
+            match(
+                "write-static-rust",
+                path="pkg/src/lib.rs",
+                MOD="state",
+                NAME="LEVEL",
+            ),
+            match(
+                "write-static-rust",
+                path="pkg/src/main.rs",
+                MOD="state",
+                NAME="LEVEL",
+            ),
+            match(
+                "write-attr-rust",
+                path="pkg/src/lib.rs",
+                line=5,
+                OBJ="crate::state",
+                ATTR="LEVEL",
+            ),
+            match(
+                "write-attr-rust",
+                path="pkg/src/other.rs",
+                line=2,
+                OBJ="crate::state",
+                ATTR="LEVEL",
+            ),
+        ],
+        SQL_CALLS,
+        files,
+    )
+    assert sites == [WriteSite("pkg/src/other.rs", 2, "attr", "crate::state")]
+
+
+def test_cpp_nested_namespaces_keep_the_full_path() -> None:
+    files = ("def.cpp", "use.cpp", "a.cpp", "b.cpp")
+    sites = write_sites(
+        [
+            match(
+                "write-ns-cpp",
+                path="def.cpp",
+                line=1,
+                NS="outer",
+                DEF="namespace outer {\nnamespace inner {\nint level = 0;\n}\n}",
+            ),
+            match(
+                "write-ns-cpp",
+                path="def.cpp",
+                line=2,
+                NS="inner",
+                DEF="namespace inner {\nint level = 0;\n}",
+            ),
+            match("write-nsvar-cpp", path="def.cpp", line=3, OBJ="inner", ATTR="level"),
+            match(
+                "write-attr-cpp",
+                path="use.cpp",
+                line=1,
+                OBJ="outer",
+                ATTR="inner::level",
+            ),
+            match(
+                "write-ns-cpp",
+                path="a.cpp",
+                line=1,
+                NS="a",
+                DEF="namespace a {\nnamespace inner {\nint level = 0;\n}\n}",
+            ),
+            match(
+                "write-ns-cpp",
+                path="a.cpp",
+                line=2,
+                NS="inner",
+                DEF="namespace inner {\nint level = 0;\n}",
+            ),
+            match("write-nsvar-cpp", path="a.cpp", line=3, OBJ="inner", ATTR="level"),
+            match(
+                "write-ns-cpp",
+                path="b.cpp",
+                line=1,
+                NS="b",
+                DEF="namespace b {\nnamespace inner {\nint level = 0;\n}\n}",
+            ),
+            match(
+                "write-ns-cpp",
+                path="b.cpp",
+                line=2,
+                NS="inner",
+                DEF="namespace inner {\nint level = 0;\n}",
+            ),
+            match("write-nsvar-cpp", path="b.cpp", line=3, OBJ="inner", ATTR="level"),
+            match(
+                "write-attr-cpp", path="use.cpp", line=2, OBJ="a", ATTR="inner::level"
+            ),
+            match(
+                "write-attr-cpp", path="use.cpp", line=3, OBJ="b", ATTR="inner::level"
+            ),
+        ],
+        SQL_CALLS,
+        files,
+    )
+    assert sites == [
+        WriteSite("use.cpp", 1, "attr", "outer::inner"),
+        WriteSite("use.cpp", 2, "attr", "a::inner"),
+        WriteSite("use.cpp", 3, "attr", "b::inner"),
+    ]
 
 
 def test_python_alias_and_missing_sources() -> None:
@@ -455,6 +609,9 @@ def test_rust_uses() -> None:
         ("src/main.rs", ["crate"]),
         ("crates/x/src/a/mod.rs", ["crate", "a"]),
         ("src/a/b.rs", ["crate", "a", "b"]),
+        ("src/bin/tool.rs", ["crate"]),
+        ("src/bin/tool/main.rs", ["crate"]),
+        ("src/bin/tool/state.rs", ["crate", "state"]),
         ("b.rs", ["crate", "b"]),
     ],
 )

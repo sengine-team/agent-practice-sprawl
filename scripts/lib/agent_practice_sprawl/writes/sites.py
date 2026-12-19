@@ -7,8 +7,9 @@ to a literal, ``write-nsimport-*`` a TypeScript namespace import,
 ``write-fsimport-*`` a TypeScript named import from ``fs``, ``write-call-*``
 a TypeScript call through a bare name, ``write-alias-*`` a Python
 ``import a as b``, ``write-nsvar-*`` a C++ namespace variable this file
-defines, ``write-use-*`` a Rust ``use`` and ``write-static-*`` a Rust static
-this file declares. A target is read only from literals, never by data flow:
+defines, ``write-ns-*`` a C++ namespace and its span, ``write-use-*`` a Rust
+``use`` and ``write-static-*`` a Rust static this file declares. A target is
+read only from literals, never by data flow:
 
 - ``fs``: a string literal, a ``Path`` built from literals, or a module
   constant holding one, relative to the repo root.
@@ -19,9 +20,11 @@ this file declares. A target is read only from literals, never by data flow:
   write on a name no import binds is a local object and gives no site. So is
   a Python write whose import source is not a repo file or package, a
   TypeScript write through a namespace import of no repo file, a Rust write
-  that reaches no ``static mut`` another file of the same crate declares, and
-  a C++ write to a namespace variable no other repo file defines. Rust paths are resolved through
-  ``use``, ``self`` and ``super`` before they are looked up by qualified path.
+  that reaches no ``static mut`` another file of the same Cargo target
+  declares, and a C++ write to a namespace variable no other repo file
+  defines. Rust paths are resolved through ``use``, ``self`` and ``super``
+  before they are looked up by qualified path in the same Cargo target.
+  C++ names keep every enclosing namespace.
   A Python module is a repo file when it lies under the importing file's
   folder, ``src``, the repo root or a ``[graph] python_roots`` entry; a
   relative import is resolved from the importing file.
@@ -54,6 +57,7 @@ NSIMPORT: Final = "nsimport"
 FSIMPORT: Final = "fsimport"
 ALIAS: Final = "alias"
 NSVAR: Final = "nsvar"
+NS: Final = "ns"
 CALL: Final = "call"
 USE: Final = "use"
 STATIC: Final = "static"
@@ -419,6 +423,8 @@ def rust_module(path: str) -> list[str]:
     parts = path.removesuffix(".rs").split("/")
     if "src" in parts:
         parts = parts[len(parts) - parts[::-1].index("src") :]
+    if len(parts) >= 2 and parts[0] == "bin":
+        parts = parts[2:]
     if parts and parts[-1] in _RUST_ROOTS:
         parts = parts[:-1]
     return ["crate", *parts]
@@ -441,6 +447,34 @@ def rust_crate(path: str, files: Collection[str]) -> str:
     if "src" in parts[:-1]:
         return "/".join(parts[: len(parts) - 2 - parts[-2::-1].index("src")])
     return ""
+
+
+def rust_target(path: str, files: Collection[str]) -> str:
+    """The Cargo target a Rust file belongs to.
+
+    Library and binary targets in one package are separate crates, so
+    ``src/lib.rs`` and ``src/main.rs`` do not share statics. Extra binaries
+    are ``src/bin/<name>.rs`` and ``src/bin/<name>/``. A package with no
+    ``src/lib.rs`` treats the rest of ``src`` as the ``src/main.rs`` binary.
+    ``build.rs``, examples, integration tests and benches are their own
+    targets.
+    """
+    package = rust_crate(path, files)
+    prefix = f"{package}/" if package else ""
+    rel = path.removeprefix(prefix)
+    parts = rel.split("/")
+    if parts[:2] == ["src", "bin"] and len(parts) >= 3:
+        return f"{package}:bin:{parts[2].removesuffix('.rs')}"
+    if rel == "build.rs":
+        return f"{package}:build"
+    if parts[0] in {"examples", "tests", "benches"} and len(parts) >= 2:
+        kind = {"examples": "example", "tests": "test", "benches": "bench"}[parts[0]]
+        return f"{package}:{kind}:{parts[1].removesuffix('.rs')}"
+    lib = f"{prefix}src/lib.rs" in files
+    main = f"{prefix}src/main.rs" in files
+    if rel == "src/main.rs" or (not lib and main and parts[:1] == ["src"]):
+        return f"{package}:bin:main"
+    return f"{package}:lib"
 
 
 def rust_absolute(segments: list[str], here: list[str]) -> list[str]:
@@ -466,7 +500,7 @@ def _rust_owner(obj: str, name: str, context: _FileContext) -> str | None:
     if segments[0] in uses and len(segments) > 1:
         segments = uses[segments[0]] + segments[1:]
     segments = rust_absolute(segments, context.module)
-    declared = context.rust_statics.get((context.crate, "::".join(segments)))
+    declared = context.rust_statics.get((context.target, "::".join(segments)))
     if declared is None or declared == context.path:
         return None
     return "::".join(segments[:-1]) or None
@@ -490,9 +524,11 @@ def attr_target(match: Match, language: str, context: _FileContext) -> str | Non
     if language == "rust":
         return _rust_owner(obj, attribute, context)
     if language == "cpp":
-        definers = context.cpp_vars.get(f"{obj}::{attribute}", frozenset())
+        qualified = f"{obj}::{attribute}" if obj else attribute
+        definers = context.cpp_vars.get(qualified, frozenset())
         if not definers or match.path in definers:
             return None
+        return qualified.rsplit("::", 1)[0] or None
     return obj or None
 
 
@@ -507,7 +543,7 @@ class _FileContext:
     repo_files: frozenset[str]
     python_roots: tuple[str, ...]
     rust_statics: Mapping[tuple[str, str], str]
-    crate: str
+    target: str
     sources: dict[str, str]
     cpp_vars: Mapping[str, frozenset[str]]
 
@@ -526,8 +562,9 @@ def rust_statics(
 ) -> dict[tuple[str, str], str]:
     """Map each Rust ``static mut`` to the file that declares it.
 
-    The key is the static's crate, as ``rust_crate`` names it, and its
-    qualified path, so two crates' ``crate::state::LEVEL`` stay apart.
+    The key is the static's Cargo target, as ``rust_target`` names it, and
+    its qualified path, so a package's library and binary keep separate
+    ``crate::state::LEVEL`` statics.
     """
     declared: dict[tuple[str, str], str] = {}
     for match in matches:
@@ -537,19 +574,55 @@ def rust_statics(
         inline = match.captures.get("MOD", "")
         name = match.captures.get("NAME", "")
         qualified = "::".join([*module, *([inline] if inline else []), name])
-        declared[(rust_crate(match.path, files), qualified)] = match.path
+        declared[(rust_target(match.path, files), qualified)] = match.path
     return declared
 
 
-def cpp_variables(matches: Iterable[Match]) -> dict[str, frozenset[str]]:
-    """Map each ``namespace::variable`` a repo file defines to those files."""
-    declared: dict[str, set[str]] = {}
+@dataclass(frozen=True)
+class _CppNamespace:
+    start: int
+    end: int
+    name: str
+
+
+def _cpp_namespaces(matches: Iterable[Match]) -> dict[str, list[_CppNamespace]]:
+    """The named namespaces in each C++ file, with their line spans."""
+    found: dict[str, list[_CppNamespace]] = {}
     for match in matches:
+        if (rule_parts(match.rule) or ("", ""))[0] != NS:
+            continue
+        name = match.captures.get("NS", "")
+        if not name:
+            continue
+        end = match.line + match.captures.get("DEF", "").count("\n")
+        found.setdefault(match.path, []).append(_CppNamespace(match.line, end, name))
+    return found
+
+
+def _cpp_qualified(
+    match: Match, namespaces: Mapping[str, Sequence[_CppNamespace]]
+) -> str:
+    """``outer::inner::level`` for the variable ``match`` declares."""
+    obj = match.captures.get(_OBJECT, "")
+    attr = match.captures.get(_ATTRIBUTE, "")
+    enclosing = [
+        n for n in namespaces.get(match.path, ()) if n.start <= match.line <= n.end
+    ]
+    if enclosing:
+        enclosing.sort(key=lambda n: (n.start, -n.end))
+        return "::".join([*(n.name for n in enclosing), attr])
+    return f"{obj}::{attr}" if obj else attr
+
+
+def cpp_variables(matches: Iterable[Match]) -> dict[str, frozenset[str]]:
+    """Map each fully qualified C++ namespace variable to the files that define it."""
+    found = list(matches)
+    namespaces = _cpp_namespaces(found)
+    declared: dict[str, set[str]] = {}
+    for match in found:
         if (rule_parts(match.rule) or ("", ""))[0] != NSVAR:
             continue
-        name = (
-            f"{match.captures.get(_OBJECT, '')}::{match.captures.get(_ATTRIBUTE, '')}"
-        )
+        name = _cpp_qualified(match, namespaces)
         declared.setdefault(name, set()).add(match.path)
     return {n: frozenset(p) for n, p in declared.items()}
 
@@ -610,7 +683,7 @@ def _context(path: str, path_matches: Sequence[Match], repo: _Repo) -> _FileCont
         repo.files,
         repo.python_roots,
         repo.rust_statics,
-        rust_crate(path, repo.files) if path.endswith(".rs") else "",
+        rust_target(path, repo.files) if path.endswith(".rs") else "",
         sources,
         repo.cpp_vars,
     )

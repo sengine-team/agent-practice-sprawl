@@ -94,9 +94,9 @@ rule:
   has: {field: argument, pattern: $USE}
 ---
 # A `static mut` at file level or directly in an inline `mod $MOD`. Only a
-# `static mut` can be assigned. The reader indexes each by its crate,
+# `static mut` can be assigned. The reader indexes each by its Cargo target,
 # qualified path and defining file, so a write counts only when it reaches a
-# `static mut` another file of the same crate declares.
+# `static mut` another file of the same target declares.
 id: write-static-rust
 language: rust
 severity: hint

@@ -60,8 +60,10 @@ rule:
           regex: '^(R"[^(]*\()?"?\s*(?i:insert|update|delete|replace|create|drop|alter)\b'
 ---
 # An assignment to a variable reached through another namespace, such as
-# `state::counter = 2`. $OBJ is the namespace and $ATTR the variable. The
-# reader drops it when this file defines the variable in that namespace.
+# `state::counter = 2` or `outer::inner::level = 1`. $OBJ is the first
+# namespace segment and $ATTR the rest of the path, including nested names.
+# The reader joins them and drops the write when this file defines that
+# fully qualified variable.
 id: write-attr-cpp
 language: cpp
 severity: hint
@@ -73,13 +75,27 @@ rule:
     kind: qualified_identifier
     all:
       - has: {field: scope, pattern: $OBJ, not: {regex: '^std$'}}
-      - has: {field: name, kind: identifier, pattern: $ATTR}
+      - has: {field: name, pattern: $ATTR}
+---
+# A named namespace in this file: $NS is its name, which may already be
+# `outer::inner` in C++17, and $DEF is the definition text. The reader uses
+# the start line and the newlines in $DEF to see which namespaces enclose a
+# variable, so `outer::inner::level` keeps the full path.
+id: write-ns-cpp
+language: cpp
+severity: hint
+message: C++ namespace $NS
+rule:
+  kind: namespace_definition
+  pattern: $DEF
+  has: {field: name, pattern: $NS}
 ---
 # A variable declared in a named namespace in this file: $OBJ is the
-# namespace, $ATTR the variable. Each declarator of a declaration matches, so
-# `static int a = 0, b = 0;` gives a and b. Tree-sitter finds only the first
-# child of a repeated field, so the declarators are matched by their parent.
-# An `extern` declaration defines nothing.
+# innermost namespace, $ATTR the variable. Each declarator of a declaration
+# matches, so `static int a = 0, b = 0;` gives a and b. Tree-sitter finds
+# only the first child of a repeated field, so the declarators are matched
+# by their parent. An `extern` declaration defines nothing. The reader
+# prefixes $OBJ with any enclosing namespaces from `write-ns-cpp`.
 id: write-nsvar-cpp
 language: cpp
 severity: hint
