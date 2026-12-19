@@ -1,8 +1,9 @@
-"""Import edges in four languages, as the one record the boundary check judges.
+"""Import edges in five languages, as the one record the boundary check judges.
 
 Python and TypeScript file edges come from the import graph (grimp and
 dependency-cruiser), third-party imports from ast-grep's ``import-*``
-matches, and shell edges from ``agent-practice-sprawl sh-scan``. Rust edges are in ``rust.py``.
+matches, and shell edges from ``agent-practice-sprawl sh-scan``. Rust edges are in ``rust.py``. C++ quoted includes are resolved by
+``cycles.cpp_includes``.
 """
 
 from __future__ import annotations
@@ -13,17 +14,24 @@ from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Final, Literal
 
 from agent_practice_sprawl.astgrep import MODULE
+from agent_practice_sprawl.cycles.cpp_includes import (
+    LOCAL_RULE,
+    QuotedInclude,
+    resolve_includes,
+)
 from agent_practice_sprawl.findings import Finding
 from agent_practice_sprawl.shscan import source_edges
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping, Sequence, Set
+    from pathlib import Path
 
     from agent_practice_sprawl.astgrep import Match
+    from agent_practice_sprawl.config import Config
     from agent_practice_sprawl.graph import FileEdge
     from agent_practice_sprawl.shscan import ShFile
 
-type Lang = Literal["python", "ts", "rust", "shell"]
+type Lang = Literal["python", "ts", "rust", "shell", "cpp"]
 
 BOUNDARY: Final = "boundary"
 PYTHON_RULES: Final = frozenset({"import-python"})
@@ -107,6 +115,23 @@ def external_edges(matches: Sequence[Match], local: Set[str]) -> list[Edge]:
         if package is not None:
             found.append(Edge(match.path, package, lang, match.line, external=True))
     return list(dict.fromkeys(found))
+
+
+def cpp_edges(root: Path, cfg: Config, matches: Iterable[Match]) -> list[Edge]:
+    """Each ``import-cpp-local`` match that resolves to a repo file, as an edge.
+
+    An include that resolves nowhere is left out: ``module-cycles`` reports it
+    in graph-notes, and it is never a boundary finding.
+    """
+    includes = [
+        QuotedInclude(m.path, m.line, m.captures.get(MODULE, ""))
+        for m in matches
+        if m.rule == LOCAL_RULE
+    ]
+    found = resolve_includes(
+        root, includes, cfg.cpp_include_dirs, cfg.cpp_compile_commands
+    )
+    return [Edge(e.source, e.target, "cpp", e.line) for e in found.edges]
 
 
 def shell_edges(scan: Mapping[str, ShFile]) -> tuple[list[Edge], list[Finding]]:

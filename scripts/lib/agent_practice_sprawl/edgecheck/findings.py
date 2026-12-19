@@ -39,7 +39,7 @@ EXCEPTION_KIND: Final = "boundary-exception"
 RUST_PREFIX: Final = "crate::"
 STEM_FILES: Final = frozenset({"__init__", "mod"})
 """Files that stand for their folder: ``b/__init__.py`` is ``b``, ``b/mod.rs`` is ``crate::b``."""
-ALL_LANGS: Final[frozenset[Lang]] = frozenset({"python", "ts", "rust", "shell"})
+ALL_LANGS: Final[frozenset[Lang]] = frozenset({"python", "ts", "rust", "shell", "cpp"})
 SUFFIX_LANGS: Final[Mapping[str, Lang]] = {
     ".py": "python",
     ".ts": "ts",
@@ -50,6 +50,7 @@ SUFFIX_LANGS: Final[Mapping[str, Lang]] = {
     ".rs": "rust",
     ".sh": "shell",
     ".bash": "shell",
+    **dict.fromkeys((".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx"), "cpp"),
 }
 PACKAGE_LANGS: Final[frozenset[Lang]] = frozenset({"python", "ts", "rust"})
 """What a bare name such as ``requests`` or ``serde`` may be imported from."""
@@ -126,10 +127,10 @@ def _stem(path: str) -> str:
 def target_matches(target: str, edge: Edge) -> bool:
     """True when an exception's ``import`` names the edge's target.
 
-    A package name, and a TypeScript or shell path, must be equal. A dotted
+    A package name, and a TypeScript, shell or C++ path, must be equal. A dotted
     Python module or a ``crate::`` path matches the end of the file's path.
     """
-    if edge.external or edge.lang in ("ts", "shell"):
+    if edge.external or edge.lang in ("ts", "shell", "cpp"):
         return edge.dst == target
     if edge.lang == "rust":
         if not target.startswith(RUST_PREFIX):
