@@ -584,3 +584,38 @@ def test_max_expiry_over_90_blocks_even_in_observe_or_committed_until_approved(
     )
     assert u_report.max_expiry_exceeded
     assert u_report.items[0].identity == "guardrails.max_expiry_days"
+
+
+PAIR = """[[module]]
+name = "left"
+paths = ["src/left/**"]
+budget_lines = 100
+reason = "r"
+
+[[module]]
+name = "right"
+paths = ["src/right/**"]
+budget_lines = 100
+reason = "r"
+"""
+ALLOW = (
+    'cycles_allowed = [{ module = "right", '
+    'reason = "shared registry kept mutual during migration" }]\n'
+)
+
+
+def test_adding_a_cycles_allowed_entry_is_a_weakening(git_repo: GitRepo) -> None:
+    root = _setup_repo(git_repo, PAIR)
+    after = PAIR.replace('reason = "r"\n', 'reason = "r"\n' + ALLOW, 1)
+    (root / "agent-practice-sprawl.toml").write_text(after, encoding="utf-8")
+    report = detect_weakenings(root, load_config(root), Baseline(sections={}))
+    [item] = [i for i in report.items if i.identity == "module.left.cycles_allowed"]
+    assert item.after == "added right"
+
+
+def test_removing_a_cycles_allowed_entry_is_not_a_weakening(git_repo: GitRepo) -> None:
+    before = PAIR.replace('reason = "r"\n', 'reason = "r"\n' + ALLOW, 1)
+    root = _setup_repo(git_repo, before)
+    (root / "agent-practice-sprawl.toml").write_text(PAIR, encoding="utf-8")
+    report = detect_weakenings(root, load_config(root), Baseline(sections={}))
+    assert report.items == ()
