@@ -157,6 +157,31 @@ def test_self_and_keywords_in_the_comparison() -> None:
     assert parameter_names("(a: Dict[str, int], b)") == ["a", "b"]
 
 
+def test_cpp_parameter_text_and_forwarding_arguments() -> None:
+    assert parameter_names("(int const& x, T&& y, int z = 1)") == ["x", "y", "z"]
+    assert parameter_names("(const std::string& name)") == ["name"]
+    assert parameter_names("(MyType name, char buf[MAX], const int&)") == [
+        "name",
+        "buf",
+        "const int&",
+    ]
+    assert parameter_names("(ref mut x: i32, { a, b })") == ["ref mut x", "{ a, b }"]
+    assert argument_names("(this->x, std::forward<T>(y), std::move(z))") == [
+        "x",
+        "y",
+        "z",
+    ]
+    assert argument_names("(std::forward<const T&>(y))") == ["y"]
+    assert argument_names("(move(x), forward<T>(y))") == ["move(x)", "forward<T>(y)"]
+    assert argument_names("(::std::move(z), std::forward<std::vector<T>>(w))") == [
+        "z",
+        "w",
+    ]
+    funcs = [fn("a.cpp", 1)]
+    call = forwarder("a.cpp", 1, "()", "()", callee="this->run")
+    assert passthroughs([call], funcs) == {"a.cpp": 1}
+
+
 def test_function_without_parameters_needs_a_method_call() -> None:
     funcs = [fn("a.py", 1), fn("a.py", 5)]
     bare = forwarder("a.py", 1, "()", "()", callee="run")
@@ -399,3 +424,44 @@ def test_rules_handle_abstract_classes_decorators_await_and_callbacks(
         "web/cb.ts": 4,
     }
     assert middle_men(found, funcs) == ["pkg/dec.py::Box", "web/base.ts::Base"]
+
+
+CPP_FORWARDERS = {
+    "inc/box.hpp": (
+        "class Box {\n"
+        " public:\n"
+        "  int pass(int x) { return inner(x); }\n"
+        "  void side(int x) { inner(x); }\n"
+        "  int real(int x) { int y = x; return inner(y); }\n"
+        "  Box(int x) : n_(x) {}\n"
+        "  ~Box() { clear(); }\n"
+        "  int operator+(int x) { return add(x); }\n"
+        "  virtual int over(int x) override { return base(x); }\n"
+        "};\n"
+        "int Box::extra(int const& x) { return this->inner(std::forward<int>(x)); }\n"
+        "int Box::set(int x) { src.set(std::move(x)); }\n"
+        "void swap_args(int a, int b) { return swap(b, a); }\n"
+        "int ns::free_fn(int x) { return fwd(x + 1); }\n"
+    ),
+}
+
+
+@ast_grep_needed
+def test_cpp_rules_find_forwarders_and_skip_near_misses(tmp_path: Path) -> None:
+    for rel, text in CPP_FORWARDERS.items():
+        target = tmp_path / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8")
+    found = run_astgrep(tmp_path, sorted(CPP_FORWARDERS), SGCONFIG)
+    assert not isinstance(found, ToolResult), found.error
+    funcs = [
+        FunctionMetric(m.path, "f", 1, 2, m.line, m.line + 3)
+        for m in found
+        if m.rule.startswith(("arch-passthrough-", "arch-method-"))
+    ]
+    assert passthroughs(found, funcs) == {"inc/box.hpp": 4}
+    assert middle_men(found, funcs) == ["inc/box.hpp::Box"]
+    classes = sorted(
+        m.captures.get("CLS", "") for m in found if m.rule.startswith("arch-method-")
+    )
+    assert classes == ["Box", "Box", "Box", "Box", "Box"]

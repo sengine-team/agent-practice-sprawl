@@ -630,6 +630,28 @@ def test_rules_find_the_shims(tmp_path: Path) -> None:
     assert markers == {("pkg/old_store.py", 2), ("web/barrel.ts", 1), ("rs/old.rs", 1)}
 
 
+@ast_grep_needed
+def test_cpp_forwarding_header_is_a_shim(tmp_path: Path) -> None:
+    files = {
+        "inc/fwd.hpp": (
+            "#pragma once\n"
+            "#ifndef FWD_HPP\n"
+            "#define FWD_HPP\n"
+            '#include "a.hpp"\n'
+            "#include <vector>\n"
+            "#endif\n"
+        ),
+        "inc/mixed.hpp": '#pragma once\n#include "a.hpp"\nint declared();\n',
+    }
+    for rel, text in files.items():
+        target = tmp_path / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8")
+    found = run_astgrep(tmp_path, sorted(files), SGCONFIG)
+    assert not isinstance(found, ToolResult), found.error
+    assert [s.path for s in shims(found, [], sorted(files))] == ["inc/fwd.hpp"]
+
+
 # --- definitions --------------------------------------------------------------
 
 CTAGS_LINES = (

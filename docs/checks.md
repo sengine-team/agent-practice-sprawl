@@ -2,7 +2,7 @@
 kind: reference
 status: active
 created: 2026-11-28
-last_verified: 2026-12-16
+last_verified: 2026-12-19
 ---
 
 # Agent Practice Sprawl check reference
@@ -195,13 +195,27 @@ two abstractions with the same name in one language are not reported. List a del
 
 A pass-through compares text. A leading `self`, `cls`, `this` or Rust `self` is dropped from the
 parameters, and one leading argument of that kind from the arguments. Annotations, defaults, `?`
-and `mut` are dropped, and `*args`, `**kw` and `...rest` must be passed the same way. A keyword
-argument `a=a` forwards `a`; `a=b` does not. Reordered, added, dropped or computed arguments are
-not a forward. A function with no parameters counts only when it calls a method on an object (the
-callee has a `.`), so a bare `run()` entry point does not. Constructors and Python functions with
-a decorator other than `staticmethod`, `classmethod`, `property` or `override` are left out. A
-function the lizard list does not contain is not counted. Pass-throughs and middle men are judged
-in source files only.
+and `mut` are dropped, and `*args`, `**kw` and `...rest` must be passed the same way. A C++
+parameter drops its type, `const`, `&`, `&&` and default, and keeps the name. A keyword
+argument `a=a` forwards `a`; `a=b` does not. An argument `this->x` forwards `x`, and
+`std::forward<T>(x)` and `std::move(x)` forward `x`, including a leading `::` and nested
+template arguments. A bare `move(x)` or `forward<T>(x)` stays as written. Reordered, added, dropped or computed
+arguments are not a forward. A function with no parameters counts only when it calls a method
+on an object (the callee has a `.` or `->`), so a bare `run()` entry point does not.
+Constructors, destructors, operators, `virtual` and `override` functions, and Python functions
+with a decorator other than `staticmethod`, `classmethod`, `property` or `override` are left
+out. A function the lizard list does not contain is not counted. Pass-throughs and middle men
+are judged in source files only.
+
+`rules/surface/export-cpp.yml` counts a header's public symbols: a function declaration, a
+class, a struct, an enum, a using alias or a constexpr variable at namespace scope. A symbol
+in a `detail` or `internal` namespace is left out. Those two names are the default
+`[privacy] private_namespaces`.
+
+Two C++ gaps stay open. `cognitive-complexity` has no C++ or Rust source. complexipy is
+Python-only, and lizard's cyclomatic complexity and nesting depth are already `deep-nesting`
+and `hard_max_cyclomatic`. `arch-dead-code` has no C++ tool. Finding unused C++ needs a
+compiler database and clang, which this check does not run.
 
 ## API breaks, dead code and unused dependencies
 

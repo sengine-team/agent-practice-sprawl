@@ -59,6 +59,7 @@ RULE_IDS = (
     "surface-cli-python",
     "surface-cli-rust",
     "surface-pub",
+    "surface-export-cpp",
 )
 
 # rule id -> (path, line, captures) of its single hit in the scope-sample fixture.
@@ -81,6 +82,7 @@ FIXTURE_HITS: dict[str, tuple[str, int, dict[str, str]]] = {
     "surface-cli-python": ("service/api.py", 16, {"N": '"serve"'}),
     "surface-cli-rust": ("native/cli.rs", 5, {"NAME": "Run"}),
     "surface-pub": ("native/cli.rs", 8, {"NAME": "Cli"}),
+    "surface-export-cpp": ("native/fetch.hpp", 2, {"NAME": "fetch_health"}),
 }
 
 ast_grep_needed = pytest.mark.skipif(
@@ -341,6 +343,31 @@ def test_rule_forms(write_repo: Callable[[dict[str, str]], Path]) -> None:
         ("import-bash", "sh/run.sh", 1, caps(M='"$HOME/env.sh"')),
     }
     assert found == expected
+
+
+@ast_grep_needed
+def test_export_cpp_keeps_namespace_scope_symbols(
+    write_repo: Callable[[dict[str, str]], Path],
+) -> None:
+    root = write_repo(
+        {
+            "inc/api.hpp": (
+                "namespace detail { int secret(); }\n"
+                "namespace app::detail { int also(); }\n"
+                "namespace app {\n"
+                "class Box { int member(); enum In { A }; };\n"
+                "int ready(int x);\n"
+                "constexpr int k = 1;\n"
+                "const int c = 2;\n"
+                "}\n"
+            ),
+            "src/api.cpp": "int ready() { return 1; }\n",
+        }
+    )
+    names = sorted(
+        m.captures.get("NAME", "") for m in scan(root) if m.rule == "surface-export-cpp"
+    )
+    assert names == ["Box", "k", "ready"]
 
 
 @ast_grep_needed

@@ -134,3 +134,33 @@ rule:
     - kind: foreign_mod_item
     - kind: expression_statement
   not: {inside: {not: {kind: source_file}}}
+---
+# The C++ equivalents of the Rust statement kinds, plus the preprocessor
+# items a forwarding header is made of. Only direct children of the file
+# count, as Rust counts only the source file root.
+id: arch-statement-cpp
+language: cpp
+severity: hint
+message: statement
+rule:
+  any:
+    - kind: preproc_include
+    - kind: preproc_def
+    - kind: preproc_function_def
+    - kind: preproc_call
+    - kind: preproc_ifdef
+    - kind: preproc_if
+    - kind: using_declaration
+    - kind: function_definition
+    - kind: declaration
+    - kind: class_specifier
+    - kind: struct_specifier
+    - kind: enum_specifier
+    - kind: union_specifier
+    - kind: namespace_definition
+    - kind: alias_declaration
+    - kind: type_definition
+    - kind: template_declaration
+    - kind: linkage_specification
+    - kind: expression_statement
+  not: {inside: {not: {kind: translation_unit}}}
