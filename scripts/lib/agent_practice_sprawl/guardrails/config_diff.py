@@ -461,6 +461,36 @@ def _compare_contracts_and_adr_trace(
         )
 
 
+def _compare_generators_and_schemas(
+    head: Config, cur: Config, out: list[Weakening]
+) -> None:
+    """Dropped or narrowed generators, a doubled timeout, or new schema sources hide drift."""
+    h_con, c_con = head.contracts, cur.contracts
+    current = {gen.name: gen for gen in c_con.generated}
+    for gen in h_con.generated:
+        if (now := current.get(gen.name)) is None:
+            out.append(Weakening("contracts.generated", gen.name, "removed"))
+        elif narrowed := _uncovered(gen.outputs, now.outputs):
+            key = f"contracts.generated.{gen.name}.outputs"
+            out.append(Weakening(key, ", ".join(narrowed), "narrowed"))
+    if c_con.generated_timeout > 2 * h_con.generated_timeout:
+        out.append(
+            Weakening(
+                "contracts.generated_timeout",
+                str(h_con.generated_timeout),
+                str(c_con.generated_timeout),
+            )
+        )
+    previous = {src.shape: src for src in h_con.schema_sources}
+    for src in c_con.schema_sources:
+        old = previous.get(src.shape)
+        if old != src:
+            before = "none" if old is None else old.source
+            out.append(
+                Weakening(f"contracts.schema_sources.{src.shape}", before, src.source)
+            )
+
+
 def config_weakenings(
     head: Config,
     cur: Config,
@@ -483,4 +513,5 @@ def config_weakenings(
     _compare_signoffs(read_signoffs(head_text), read_signoffs(cur_text), out)
     _compare_exceptions_and_rules(head, cur, out)
     _compare_contracts_and_adr_trace(head, cur, out)
+    _compare_generators_and_schemas(head, cur, out)
     return out, mode_downgraded, verified, blocked
