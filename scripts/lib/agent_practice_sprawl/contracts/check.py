@@ -1,4 +1,4 @@
-"""Section ``contract-drift``: TypeScript declaration and C++ ABI drift.
+"""Section ``contract-drift``: TypeScript declaration, C++ ABI and generated-artifact drift.
 
 A ``full`` source that warns by default. A new identity is a finding; a gone
 one tightens the baseline. A gate that cannot run makes the whole section
@@ -8,10 +8,11 @@ packages are skipped with a note and their stored entries are carried.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Final, NamedTuple
+from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.baseline import ID_SEP
 from agent_practice_sprawl.contracts.cppabi import library_drift
+from agent_practice_sprawl.contracts.generated import PREFIX, Drift, generated_drift
 from agent_practice_sprawl.contracts.tsdecl import ts_drift
 from agent_practice_sprawl.tools import ToolResult
 
@@ -20,18 +21,11 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from agent_practice_sprawl.contracts.cppabi import CppLibrary
+    from agent_practice_sprawl.contracts.generated import Generator
 
 SECTION: Final = "contract-drift"
 NOTE_KEY: Final = "contract-drift-note"
 NO_BASE: Final = "contract-drift skipped for TypeScript: no merge-base with origin/HEAD, master or main"  # fmt: skip
-
-
-class Drift(NamedTuple):
-    """Findings, notes, and identity prefixes whose stored entries are kept."""
-
-    counts: dict[str, int]
-    notes: tuple[str, ...] = ()
-    carry: tuple[str, ...] = ()
 
 
 def contract_drift(
@@ -39,6 +33,8 @@ def contract_drift(
     ts_packages: Sequence[str],
     cpp_libraries: Sequence[CppLibrary],
     base: str | None,
+    generators: Sequence[Generator] = (),
+    generated_timeout: int = 120,
 ) -> Drift | ToolResult:
     """Run every configured gate; ``base`` is the merge-base, ``None`` when there is none."""
     found: dict[str, int] = {}
@@ -62,11 +58,19 @@ def contract_drift(
             carry.append(f"{lib.name}{ID_SEP}")
         else:
             found.update(one)
-    return Drift(found, tuple(notes), tuple(carry))
+    gen = generated_drift(root, generators, generated_timeout, base)
+    if isinstance(gen, ToolResult):
+        return gen
+    found.update(gen.counts)
+    return Drift(found, tuple(notes), (*carry, *gen.carry))
 
 
 def contract_detail(section: str, ident: str) -> str | None:
     """The finding detail for ``contract-drift``, else ``None``."""
     if section != SECTION:
         return None
+    if ident.startswith(PREFIX):
+        return (
+            f"generated file out of date {ident}; regenerate it and commit the result"
+        )
     return f"public contract change {ident}; keep the old declaration working or bump the major version"  # fmt: skip
