@@ -6,6 +6,7 @@ import json
 from dataclasses import asdict, replace
 from typing import TYPE_CHECKING
 
+from agent_practice_sprawl.adrtrace import NOTE_KEY as ADR_NOTE_KEY
 from agent_practice_sprawl.arch_history import HISTORY_NOTE_KEY
 from agent_practice_sprawl.compare import format_findings
 from agent_practice_sprawl.contracts.check import NOTE_KEY as CONTRACT_NOTE_KEY
@@ -42,6 +43,7 @@ def info_notes(m: Measurement) -> list[str]:
         API_NOTE_KEY,
         CONTRACT_NOTE_KEY,
         HYGIENE_NOTE_KEY,
+        ADR_NOTE_KEY,
     )
     notes = [v for key in single_keys if isinstance(v := m.extra.get(key), str)]
     list_keys = (

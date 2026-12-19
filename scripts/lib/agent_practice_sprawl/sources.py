@@ -24,6 +24,18 @@ import time
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final, Literal
 
+from agent_practice_sprawl.adrfront import parse_front_matter
+from agent_practice_sprawl.adrlint import ADR_DIR
+from agent_practice_sprawl.adrtrace import EDITS_KEY as ADR_EDITS
+from agent_practice_sprawl.adrtrace import NOTE_KEY as ADR_NOTE
+from agent_practice_sprawl.adrtrace import SECTION as ADR_TRACE
+from agent_practice_sprawl.adrtrace import (
+    TraceRecord,
+    governing_note,
+    trace_counts,
+    unenforced_edits,
+)
+from agent_practice_sprawl.adrtrace_ids import IdIndex, rule_ids
 from agent_practice_sprawl.apibreaks import api_breaks
 from agent_practice_sprawl.arch_history import (
     HISTORY_NOTE_KEY,
@@ -64,9 +76,11 @@ from agent_practice_sprawl.edgecheck.check import (
 from agent_practice_sprawl.edgecheck.findings import EDGE_SECTION, EDGE_SECTION_FULL
 from agent_practice_sprawl.exceptions import SECTION as EXCEPTION_SECTION
 from agent_practice_sprawl.exceptions import exception_counts
+from agent_practice_sprawl.files import listed_files, tracked_files
 from agent_practice_sprawl.files import matches as glob_matches
-from agent_practice_sprawl.files import tracked_files
 from agent_practice_sprawl.functions import function_ids, run_lizard
+from agent_practice_sprawl.gitcalls import merge_base as git_merge_base
+from agent_practice_sprawl.gitcalls import run_git
 from agent_practice_sprawl.graph import (
     EDGE_IMPORTERS,
     GRAPH_NOTES,
@@ -625,6 +639,49 @@ def smells_ts_source(
     return SourceResult(counts={}, extra={})
 
 
+def _accepted_records(root: Path) -> list[TraceRecord]:
+    records: list[TraceRecord] = []
+    for file in sorted((root / ADR_DIR).glob("[0-9]*.md")):
+        try:
+            front = parse_front_matter(file.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError):
+            continue
+        if front is None or front.fields.get("status") != "accepted":
+            continue
+        try:
+            date = datetime.date.fromisoformat(front.fields.get("date", ""))
+        except ValueError:
+            date = None
+        lists = front.lists
+        trace = (lists.get("applies_to", ()), lists.get("enforced_by", ()))
+        records.append(TraceRecord(f"{ADR_DIR}/{file.name}", date, *trace))
+    return records
+
+
+def _changed_files(root: Path, cfg: Config) -> list[str]:
+    found = git_merge_base(root, cfg)
+    outs = [run_git(root, "ls-files", "-z", "--others", "--exclude-standard")]
+    outs += (
+        [] if found is None else [run_git(root, "diff", "--name-only", "-z", found[1])]
+    )
+    return [p for out in outs if out for p in out.decode().split("\0") if p]
+
+
+def adr_trace_source(root: Path, cfg: Config, shared: SharedInputs) -> SourceResult:
+    """Section ``adr-trace``, the unstored ``adr-unenforced-edit`` and the governing note."""
+    records = _accepted_records(root)
+    sections = {s for source in REGISTRY for s in source.sections}
+    sections |= {SECTION_PREFIX + smell for smell in shared.catalogue or {}}
+    rules = rule_ids(root, cfg.adr_trace.rule_dirs)
+    index = IdIndex(frozenset(sections), rules, frozenset(listed_files(root)))
+    counts = trace_counts(root, records, index, cfg.adr_trace.since)
+    changed = _changed_files(root, cfg) if any(r.applies_to for r in records) else []
+    extra: dict[str, object] = {ADR_EDITS: unenforced_edits(records, changed)}
+    if (note := governing_note(records, changed)) is not None:
+        extra[ADR_NOTE] = note
+    return SourceResult(counts={ADR_TRACE: counts}, extra=extra)
+
+
 REGISTRY: Final[list[Source]] = [
     Source("lizard", "fast", lizard_source, ("functions",)),
     Source("jscpd", "fast", jscpd_source, ("clones",)),
@@ -675,6 +732,7 @@ REGISTRY: Final[list[Source]] = [
     Source("api-break", "full", api_break_source, (API_BREAK,)),
     Source("dead-code", "full", dead_code_source, DEAD_SECTIONS),
     Source("contract-drift", "full", contract_drift_source, (CONTRACT_DRIFT,)),
+    Source("adr-trace", "fast", adr_trace_source, (ADR_TRACE,)),
 ]
 
 

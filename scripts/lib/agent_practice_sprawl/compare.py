@@ -13,6 +13,7 @@ import tomllib
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Final
 
+from agent_practice_sprawl.adrtrace import EDIT_KIND, EDITS_KEY
 from agent_practice_sprawl.baseline import (
     BASELINE_PATH,
     ID_SEP,
@@ -151,6 +152,11 @@ def _extra_findings(m: Measurement) -> list[Finding]:
         for item in _strs(m.extra.get("hygiene"))
     )
     findings.extend(Finding("license", *row) for row in license_rows(m.extra))
+    edits = m.extra.get(EDITS_KEY)
+    findings.extend(
+        Finding(EDIT_KIND, ident, str(detail), "warn")
+        for ident, detail in (edits if is_object(edits) else {}).items()
+    )
     unpackaged = m.extra.get(UNPACKAGED_PYTHON)
     if isinstance(unpackaged, int) and unpackaged > 0:
         detail = (

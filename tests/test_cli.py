@@ -38,6 +38,7 @@ PLUGIN = Path(__file__).resolve().parents[1]
 FAKE_TOOL = f"{sys.executable} {PLUGIN / 'tests' / 'fixtures' / 'fake_tool.py'}"
 REASON = "the owner agreed this stays for now"
 FAST_SOURCES = {
+    "adr-trace",
     "architecture",
     "astgrep",
     "boundaries",
@@ -525,6 +526,7 @@ def test_check_verbose_prints_each_sources_runtime(
     assert code == 0
     lines = [line for line in out.splitlines() if line.startswith("source ")]
     assert [line.split(":")[0] for line in lines] == [
+        "source adr-trace",
         "source architecture",
         "source astgrep",
         "source boundaries",
@@ -549,10 +551,10 @@ def test_check_verbose_prints_each_sources_runtime(
     ]
     # The smell producers need lizard for the enclosing function of each place.
     assert lines[-1].endswith("(unavailable: needs lizard)")
-    assert re.fullmatch(r"source jscpd: \d+\.\d\d s \(ok\)", lines[7])
-    assert re.fullmatch(r"source graph: \d+\.\d\d s \(ok\)", lines[6])
-    assert re.fullmatch(r"source lizard: \d+\.\d\d s \(unavailable: .+\)", lines[10])
-    assert out.index("fail, ") < out.index("source architecture")
+    assert re.fullmatch(r"source jscpd: \d+\.\d\d s \(ok\)", lines[8])
+    assert re.fullmatch(r"source graph: \d+\.\d\d s \(ok\)", lines[7])
+    assert re.fullmatch(r"source lizard: \d+\.\d\d s \(unavailable: .+\)", lines[11])
+    assert out.index("fail, ") < out.index("source adr-trace")
 
 
 def test_check_without_verbose_prints_no_runtimes(
