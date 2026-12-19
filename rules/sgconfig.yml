@@ -12,3 +12,4 @@ ruleDirs:
   - internals
   - privacy
   - schemas
+  - writes

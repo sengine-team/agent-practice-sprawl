@@ -1,0 +1,48 @@
+# Write sites in Bash, read by agent_practice_sprawl.writes.sites.
+# File writes: a > or >> redirect to a file, and commands that write files.
+# A redirect captures its file as $T. A command captures its name as $F and
+# its whole text as $CMD; the reader picks the target from the arguments.
+id: write-fs-bash
+language: bash
+severity: hint
+message: Bash file write
+rule:
+  any:
+    - kind: file_redirect
+      regex: '^[0-9]*(>|>>|>\||&>|&>>)[^&]'
+      has: {field: destination, pattern: $T, not: {regex: '^/dev/(null|stdout|stderr|tty)$'}}
+    - kind: command
+      pattern: $CMD
+      has: {field: name, pattern: $F, regex: '^(rm|rmdir|mv|cp|mkdir|touch|tee|ln|install)$'}
+---
+# Environment writes: export with a value, and unset. $N is the variable name.
+id: write-env-bash
+language: bash
+severity: hint
+message: Bash environment write
+rule:
+  any:
+    - kind: variable_name
+      pattern: $N
+      inside:
+        kind: variable_assignment
+        field: name
+        inside: {kind: declaration_command, regex: '^export\b'}
+    - any: [{kind: variable_name}, {kind: word}]
+      pattern: $N
+      inside: {kind: unset_command}
+---
+# sqlite3 or psql given a SQL write statement on the command line.
+id: write-sql-bash
+language: bash
+severity: hint
+message: Bash SQL write
+rule:
+  kind: command
+  all:
+    - has: {field: name, pattern: $F, regex: '^(sqlite3|psql)$'}
+    # ast-grep's field lookup sees only the first argument, so match by kind.
+    - has:
+        any: [{kind: string}, {kind: raw_string}]
+        pattern: $T
+        regex: '^[''"]\s*(?i:insert|update|delete|replace|create|drop|alter)\b'

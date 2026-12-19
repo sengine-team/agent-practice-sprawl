@@ -1,0 +1,247 @@
+"""Write sites read from the ``rules/writes`` matches (plan 2026-12-18-owns-writes-toctou, U2)."""
+
+from __future__ import annotations
+
+import os
+import shutil
+from pathlib import Path
+
+import pytest
+from agent_practice_sprawl.astgrep import ASTGREP_ENV, SGCONFIG, Match, run_astgrep
+from agent_practice_sprawl.tools import ToolResult
+from agent_practice_sprawl.writes.sites import (
+    UNRESOLVED,
+    WriteSite,
+    path_value,
+    python_bindings,
+    rule_parts,
+    sql_table,
+    string_literal,
+    write_sites,
+)
+
+SAMPLE = Path(__file__).parent.parent / "fixtures" / "writes-sample"
+FILES = ("src/w.py", "src/w.ts", "src/w.tsx", "src/w.rs", "src/w.cpp", "src/w.sh")
+
+ast_grep_needed = pytest.mark.skipif(
+    shutil.which("uvx") is None and not os.environ.get(ASTGREP_ENV),
+    reason="uvx is not installed, so ast-grep cannot run",
+)
+
+# (path, line, kind, target) for every write site in the fixture.
+EXPECTED: tuple[tuple[str, int, str, str], ...] = (
+    ("src/w.cpp", 6, "fs", "log.txt"),
+    ("src/w.cpp", 8, "fs", "app.log"),
+    ("src/w.cpp", 10, "fs", "?"),
+    ("src/w.cpp", 11, "fs", "old.txt"),
+    ("src/w.cpp", 12, "env", "SPRAWL_HOME"),
+    ("src/w.cpp", 13, "env", "SPRAWL_X"),
+    ("src/w.cpp", 14, "sql", "runs"),
+    ("src/w.cpp", 16, "attr", "state"),
+    ("src/w.py", 15, "fs", "log.txt"),
+    ("src/w.py", 16, "fs", "?"),
+    ("src/w.py", 18, "fs", "data/x.json"),
+    ("src/w.py", 19, "fs", ".sprawl/baseline.json"),
+    ("src/w.py", 20, "fs", "out/report.txt"),
+    ("src/w.py", 21, "fs", "a"),
+    ("src/w.py", 23, "fs", "build/cache"),
+    ("src/w.py", 24, "fs", "final.json"),
+    ("src/w.py", 25, "fs", "dist"),
+    ("src/w.py", 26, "fs", "copied"),
+    ("src/w.py", 27, "env", "SPRAWL_HOME"),
+    ("src/w.py", 28, "env", "SPRAWL_X"),
+    ("src/w.py", 29, "env", "?"),
+    ("src/w.py", 30, "env", "?"),
+    ("src/w.py", 31, "sql", "findings"),
+    ("src/w.py", 33, "sql", "runs"),
+    ("src/w.py", 36, "attr", "pkg.state"),
+    ("src/w.py", 37, "attr", "pkg.config"),
+    ("src/w.py", 38, "attr", "pkg.config"),
+    ("src/w.rs", 6, "fs", "log.txt"),
+    ("src/w.rs", 7, "fs", "?"),
+    ("src/w.rs", 8, "fs", "out/report.txt"),
+    ("src/w.rs", 10, "fs", "b"),
+    ("src/w.rs", 11, "fs", "app.log"),
+    ("src/w.rs", 13, "env", "SPRAWL_HOME"),
+    ("src/w.rs", 14, "env", "?"),
+    ("src/w.rs", 15, "sql", "runs"),
+    ("src/w.rs", 17, "attr", "crate::state"),
+    ("src/w.sh", 2, "fs", "log.txt"),
+    ("src/w.sh", 3, "fs", "?"),
+    ("src/w.sh", 5, "fs", "build/cache"),
+    ("src/w.sh", 6, "fs", "b.txt"),
+    ("src/w.sh", 7, "fs", "out"),
+    ("src/w.sh", 8, "fs", "report.txt"),
+    ("src/w.sh", 9, "env", "SPRAWL_HOME"),
+    ("src/w.sh", 10, "env", "SPRAWL_X"),
+    ("src/w.sh", 11, "sql", "findings"),
+    ("src/w.ts", 8, "fs", "log.txt"),
+    ("src/w.ts", 9, "fs", "?"),
+    ("src/w.ts", 10, "fs", "out/report.txt"),
+    ("src/w.ts", 12, "fs", "b"),
+    ("src/w.ts", 13, "env", "SPRAWL_HOME"),
+    ("src/w.ts", 14, "env", "SPRAWL_X"),
+    ("src/w.ts", 15, "env", "SPRAWL_Y"),
+    ("src/w.ts", 16, "sql", "findings"),
+    ("src/w.ts", 17, "sql", "runs"),
+    ("src/w.ts", 19, "attr", "src/state"),
+    ("src/w.tsx", 5, "fs", "x.txt"),
+    ("src/w.tsx", 6, "env", "SPRAWL_TSX"),
+)
+
+SQL_CALLS = ("execute", "executemany", "executescript", "exec", "query", "run")
+
+
+@pytest.fixture(scope="module")
+def sample_matches() -> list[Match]:
+    found = run_astgrep(SAMPLE, list(FILES), SGCONFIG)
+    assert not isinstance(found, ToolResult), found
+    return found
+
+
+@ast_grep_needed
+def test_fixture_sites(sample_matches: list[Match]) -> None:
+    sites = write_sites(sample_matches, SQL_CALLS)
+    assert [(s.path, s.line, s.kind, s.target) for s in sites] == list(EXPECTED)
+
+
+@ast_grep_needed
+def test_sql_calls_limit_the_callees(sample_matches: list[Match]) -> None:
+    sites = write_sites(sample_matches, ("run",))
+    sql = {(s.path, s.line) for s in sites if s.kind == "sql"}
+    assert sql == {("src/w.ts", 16), ("src/w.sh", 11)}
+
+
+def match(rule: str, path: str = "a.py", line: int = 1, **captures: str) -> Match:
+    return Match(rule=rule, path=path, line=line, captures=captures)
+
+
+def test_rule_parts() -> None:
+    assert rule_parts("write-fs-python") == ("fs", "python")
+    assert rule_parts("write-nsimport-tsx") == ("nsimport", "tsx")
+    assert rule_parts("import-python") is None
+    assert rule_parts("write-fs") is None
+
+
+@pytest.mark.parametrize(
+    ("text", "body"),
+    [
+        ('"a.txt"', "a.txt"),
+        ("'a.txt'", "a.txt"),
+        ('r"a.txt"', "a.txt"),
+        ('b"a"', "a"),
+        ('"""x"""', "x"),
+        ("`a.txt`", "a.txt"),
+        ('r#"a"#', "a"),
+        ('f"{x}.txt"', None),
+        ("`${x}.txt`", None),
+        ("name", None),
+        ("", None),
+    ],
+)
+def test_string_literal(text: str, body: str | None) -> None:
+    assert string_literal(text) == body
+
+
+@pytest.mark.parametrize(
+    ("text", "value"),
+    [
+        ('Path("a") / "b" / "c.txt"', "a/b/c.txt"),
+        ('pathlib.Path("a")', "a"),
+        ('Path::new("x/y")', "x/y"),
+        ("Path(ROOT) / 'x'", "root/x"),
+        ("ROOT", "root"),
+        ('Path(name) / "x"', None),
+        ("UNKNOWN", None),
+        ('base / "x"', None),
+    ],
+)
+def test_path_value(text: str, value: str | None) -> None:
+    assert path_value(text, {"ROOT": "root"}) == value
+
+
+@pytest.mark.parametrize(
+    ("statement", "table"),
+    [
+        ('"INSERT INTO findings VALUES (1)"', "findings"),
+        ('"insert or replace into Runs (x) values (1)"', "runs"),
+        ('"REPLACE INTO t VALUES (1)"', "t"),
+        ('"UPDATE main.runs SET x = 1"', "main.runs"),
+        ('"DELETE FROM `old`"', "old"),
+        ('"CREATE TABLE IF NOT EXISTS runs (id int)"', "runs"),
+        ('"drop view v"', "v"),
+        ('"ALTER TABLE runs ADD x int"', "runs"),
+        ('"CREATE INDEX i ON runs (x)"', UNRESOLVED),
+    ],
+)
+def test_sql_table(statement: str, table: str) -> None:
+    assert sql_table(statement) == table
+
+
+def test_python_bindings() -> None:
+    imports = [
+        match("import-python", M="a.b"),
+        match("import-python", M="pkg", NAMES="one,two as second,*"),
+        match("import-python", M=".", NAMES="sibling"),
+    ]
+    assert python_bindings(imports) == {
+        "a.b": "a.b",
+        "one": "pkg.one",
+        "second": "pkg.two",
+        "sibling": ".sibling",
+    }
+
+
+def test_attr_write_on_unbound_name_is_no_site() -> None:
+    sites = write_sites(
+        [
+            match("import-python", M="pkg", NAMES="state"),
+            match("write-attr-python", line=2, OBJ="state"),
+            match("write-attr-python", line=3, OBJ="local"),
+            match("write-attr-python", line=4, OBJ="state.inner"),
+            match("write-attr-ts", path="ui/a.ts", line=5, OBJ="local"),
+        ],
+        SQL_CALLS,
+    )
+    assert sites == [
+        WriteSite("a.py", 2, "attr", "pkg.state"),
+        WriteSite("a.py", 4, "attr", "pkg.state.inner"),
+    ]
+
+
+def test_constants_are_per_file() -> None:
+    sites = write_sites(
+        [
+            match("write-const-python", path="a.py", NAME="OUT", VAL='"out.txt"'),
+            match("write-const-python", path="a.py", NAME="DIR", VAL='Path(OUT) / "x"'),
+            match("write-fs-python", path="a.py", line=2, T="OUT"),
+            match("write-fs-python", path="a.py", line=3, T="DIR"),
+            match("write-fs-python", path="b.py", line=4, T="OUT"),
+        ],
+        SQL_CALLS,
+    )
+    assert [(s.path, s.target) for s in sites] == [
+        ("a.py", "out.txt"),
+        ("a.py", "out.txt/x"),
+        ("b.py", UNRESOLVED),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("command", "target"),
+    [
+        ("rm -rf build", "build"),
+        ("cp -r a 'dest dir'", "dest dir"),
+        ("touch $FILE", UNRESOLVED),
+        ("mkdir -p", UNRESOLVED),
+        ("tee 'unclosed", UNRESOLVED),
+        ("rm ./x/../y", "y"),
+        ("rm .", UNRESOLVED),
+    ],
+)
+def test_bash_command_targets(command: str, target: str) -> None:
+    name = command.split()[0]
+    sites = write_sites(
+        [match("write-fs-bash", path="a.sh", F=name, CMD=command)], SQL_CALLS
+    )
+    assert [s.target for s in sites] == [target]

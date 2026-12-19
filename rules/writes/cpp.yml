@@ -1,0 +1,75 @@
+# Write sites in C++, read by agent_practice_sprawl.writes.sites.
+# Each write rule captures the callee as $F and its target expression as $T.
+# File writes: an ofstream opened on a path, fopen with a write mode, and
+# std::filesystem functions.
+id: write-fs-cpp
+language: cpp
+severity: hint
+message: C++ file write
+rule:
+  any:
+    - kind: declaration
+      all:
+        - has: {field: type, pattern: $F, regex: '^(std::)?(ofstream|fstream)$'}
+        - has: {field: declarator, has: {any: [{kind: argument_list}, {kind: initializer_list}], has: {nthChild: 1, pattern: $T}}}
+    - kind: call_expression
+      any:
+        - all:
+            - has: {field: function, pattern: $F, regex: '^(std::)?fopen$'}
+            - has: {field: arguments, has: {nthChild: 1, pattern: $T}}
+            - has: {field: arguments, has: {nthChild: 2, kind: string_literal, regex: '[wa+]'}}
+        - all:
+            - has:
+                field: function
+                pattern: $F
+                regex: '^((std::)?filesystem|fs)::(remove|remove_all|create_directory|create_directories|resize_file)$'
+            - has: {field: arguments, has: {nthChild: 1, pattern: $T}}
+        - all:
+            - has:
+                field: function
+                pattern: $F
+                regex: '^((std::)?filesystem|fs)::(rename|copy|copy_file|create_symlink|create_hard_link)$'
+            - has: {field: arguments, has: {nthChild: 2, pattern: $T}}
+---
+# Environment writes through setenv, putenv and unsetenv.
+id: write-env-cpp
+language: cpp
+severity: hint
+message: C++ environment write
+rule:
+  kind: call_expression
+  all:
+    - has: {field: function, pattern: $F, regex: '^(::|std::)?(setenv|putenv|unsetenv)$'}
+    - has: {field: arguments, has: {nthChild: 1, pattern: $T}}
+---
+# A call whose first argument is a SQL write statement.
+id: write-sql-cpp
+language: cpp
+severity: hint
+message: C++ SQL write
+rule:
+  kind: call_expression
+  all:
+    - has: {field: function, pattern: $F}
+    - has:
+        field: arguments
+        has:
+          nthChild: 1
+          any: [{kind: string_literal}, {kind: raw_string_literal}]
+          pattern: $T
+          regex: '^(R"[^(]*\()?"?\s*(?i:insert|update|delete|replace|create|drop|alter)\b'
+---
+# An assignment to a variable reached through another namespace, such as
+# `state::counter = 2`. $OBJ is the namespace.
+id: write-attr-cpp
+language: cpp
+severity: hint
+message: C++ namespace variable write
+rule:
+  kind: assignment_expression
+  has:
+    field: left
+    kind: qualified_identifier
+    all:
+      - has: {field: scope, pattern: $OBJ, not: {regex: '^std$'}}
+      - has: {field: name, kind: identifier}

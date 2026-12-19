@@ -1,0 +1,98 @@
+# Write sites in TypeScript, read by agent_practice_sprawl.writes.sites.
+# tsx.yml holds the same rules for .tsx files. Each write rule captures the
+# callee as $F and its target expression as $T.
+# File writes through node:fs, fs/promises or a named import of one of them.
+id: write-fs-ts
+language: typescript
+severity: hint
+message: TypeScript file write
+rule:
+  kind: call_expression
+  any:
+    - all:
+        - has:
+            field: function
+            pattern: $F
+            regex: '^((fs|fsp|fsPromises|promises)\.|fs\.promises\.)?(writeFile|appendFile|mkdir|mkdtemp|rm|rmdir|unlink|createWriteStream|truncate)(Sync)?$'
+            not: {regex: '^(mkdir|rm|rmdir|unlink|truncate|mkdtemp)$'}
+        - has: {field: arguments, has: {nthChild: 1, pattern: $T}}
+    - all:
+        - has:
+            field: function
+            pattern: $F
+            regex: '^((fs|fsp|fsPromises|promises)\.|fs\.promises\.)?(rename|copyFile|cp|symlink|link)(Sync)?$'
+            not: {regex: '^(rename|copyFile|cp|symlink|link)$'}
+        - has: {field: arguments, has: {nthChild: 2, pattern: $T}}
+---
+# Environment writes: assignment to, or deletion of, a process.env entry.
+# The dotted form captures the variable name as $N, the indexed form as $T.
+id: write-env-ts
+language: typescript
+severity: hint
+message: TypeScript environment write
+rule:
+  any:
+    - pattern: process.env.$N = $V
+    - pattern: process.env[$T] = $V
+    - pattern: delete process.env.$N
+    - pattern: delete process.env[$T]
+---
+# A call whose first argument is a SQL write statement, as a string or a
+# template. The reader keeps only callees whose last name is in sql_calls.
+id: write-sql-ts
+language: typescript
+severity: hint
+message: TypeScript SQL write
+rule:
+  kind: call_expression
+  all:
+    - has: {field: function, pattern: $F}
+    - has:
+        field: arguments
+        has:
+          nthChild: 1
+          any: [{kind: string}, {kind: template_string}]
+          pattern: $T
+          regex: '^[''"`]\s*(?i:insert|update|delete|replace|create|drop|alter)\b'
+---
+# An assignment to an attribute of a plain name. The reader keeps it only when
+# $OBJ is a namespace import of a repo file (write-nsimport-ts).
+id: write-attr-ts
+language: typescript
+severity: hint
+message: TypeScript attribute write
+rule:
+  any:
+    - pattern: $OBJ.$ATTR = $V
+    - pattern: $OBJ.$ATTR += $V
+    - pattern: delete $OBJ.$ATTR
+constraints:
+  OBJ: {regex: '^[A-Za-z_$][\w$]*$', not: {regex: '^(this|process)$'}}
+---
+# `import * as NS from "./x"`: binds $OBJ to the relative module $M.
+id: write-nsimport-ts
+language: typescript
+severity: hint
+message: TypeScript namespace import $OBJ
+rule:
+  kind: import_statement
+  all:
+    - has: {kind: import_clause, has: {kind: namespace_import, has: {kind: identifier, pattern: $OBJ}}}
+    - has: {field: source, has: {kind: string_fragment, pattern: $M, regex: '^\.'}}
+---
+# A top-level const bound to a plain string, so a write whose target is the
+# constant's name can read its value.
+id: write-const-ts
+language: typescript
+severity: hint
+message: TypeScript module constant $NAME
+rule:
+  kind: variable_declarator
+  all:
+    - has: {field: name, pattern: $NAME}
+    - has: {field: value, kind: string, pattern: $VAL}
+  inside:
+    kind: lexical_declaration
+    regex: '^const\b'
+    inside:
+      any: [{kind: program}, {kind: export_statement, inside: {kind: program}}]

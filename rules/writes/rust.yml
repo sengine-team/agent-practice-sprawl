@@ -1,0 +1,81 @@
+# Write sites in Rust, read by agent_practice_sprawl.writes.sites.
+# Each write rule captures the callee as $F and its target expression as $T.
+# File writes: std::fs functions, File::create and OpenOptions that write.
+id: write-fs-rust
+language: rust
+severity: hint
+message: Rust file write
+rule:
+  kind: call_expression
+  any:
+    - all:
+        - has:
+            field: function
+            pattern: $F
+            regex: '^((std::)?fs::(write|create_dir|create_dir_all|remove_file|remove_dir|remove_dir_all)|(std::fs::)?File::create(_new)?)$'
+        - has: {field: arguments, has: {nthChild: 1, pattern: $T}}
+    - all:
+        - has: {field: function, pattern: $F, regex: '^(std::)?fs::(rename|copy|hard_link)$'}
+        - has: {field: arguments, has: {nthChild: 2, pattern: $T}}
+    - all:
+        - has:
+            field: function
+            pattern: $F
+            regex: '\.(write|append|create|create_new|truncate)\(\s*true\s*\)[\s\S]*\.open$'
+        - has: {field: arguments, has: {nthChild: 1, pattern: $T}}
+---
+# Environment writes through std::env.
+id: write-env-rust
+language: rust
+severity: hint
+message: Rust environment write
+rule:
+  kind: call_expression
+  all:
+    - has: {field: function, pattern: $F, regex: '^((std::)?env::)?(set_var|remove_var)$'}
+    - has: {field: arguments, has: {nthChild: 1, pattern: $T}}
+---
+# A call whose first argument is a SQL write statement.
+id: write-sql-rust
+language: rust
+severity: hint
+message: Rust SQL write
+rule:
+  kind: call_expression
+  all:
+    - has: {field: function, pattern: $F}
+    - has:
+        field: arguments
+        has:
+          nthChild: 1
+          any: [{kind: string_literal}, {kind: raw_string_literal}]
+          pattern: $T
+          regex: '^r?#*"\s*(?i:insert|update|delete|replace|create|drop|alter)\b'
+---
+# An assignment to an upper-case static reached through another module's path,
+# such as `crate::state::COUNTER = 1`. $OBJ is the path to the module.
+id: write-attr-rust
+language: rust
+severity: hint
+message: Rust static write
+rule:
+  any:
+    - kind: assignment_expression
+    - kind: compound_assignment_expr
+  has:
+    field: left
+    kind: scoped_identifier
+    all:
+      - has: {field: path, pattern: $OBJ}
+      - has: {field: name, regex: '^[A-Z][A-Z0-9_]*$'}
+---
+# A const or static bound to a string literal.
+id: write-const-rust
+language: rust
+severity: hint
+message: Rust constant $NAME
+rule:
+  any: [{kind: const_item}, {kind: static_item}]
+  all:
+    - has: {field: name, pattern: $NAME}
+    - has: {field: value, kind: string_literal, pattern: $VAL}

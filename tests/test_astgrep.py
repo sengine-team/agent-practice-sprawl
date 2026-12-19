@@ -37,6 +37,7 @@ PURPOSE_DIR = RULES_DIR / "purpose"
 LINKS_DIR = RULES_DIR / "links"
 PRIVACY_DIR = RULES_DIR / "privacy"
 SCHEMAS_DIR = RULES_DIR / "schemas"
+WRITES_DIR = RULES_DIR / "writes"
 SMELL_PREFIX = "smell-"
 ARCH_PREFIX = "arch-"
 SAMPLE = FIXTURES / "scope-sample"
@@ -152,8 +153,8 @@ def plan3_rule_files() -> list[Path]:
     """Rule files of the import and surface packs.
 
     The smell pack has its own tests; the architecture pack's are in
-    test_arch_leftovers.py, the purpose pack's in portfolio/test_helpers.py, and the links pack's in
-    portfolio/test_placement.py.
+    test_arch_leftovers.py, the purpose pack's in portfolio/test_helpers.py, the links pack's in
+    portfolio/test_placement.py, and the writes pack's in writes/test_sites.py.
     """
     return [
         f
@@ -166,6 +167,7 @@ def plan3_rule_files() -> list[Path]:
         and LINKS_DIR not in f.parents
         and PRIVACY_DIR not in f.parents
         and SCHEMAS_DIR not in f.parents
+        and WRITES_DIR not in f.parents
     ]
 
 
@@ -200,7 +202,9 @@ def test_fixture_has_no_other_rules(sample_matches: list[Match]) -> None:
     rules = {
         m.rule
         for m in sample_matches
-        if not m.rule.startswith((SMELL_PREFIX, ARCH_PREFIX, "internals-", "privacy-"))
+        if not m.rule.startswith(
+            (SMELL_PREFIX, ARCH_PREFIX, "internals-", "privacy-", "write-")
+        )
     }
     assert rules == set(RULE_IDS)
 
@@ -275,7 +279,9 @@ def test_rule_forms(write_repo: Callable[[dict[str, str]], Path]) -> None:
     found = {
         (m.rule, m.path, m.line, tuple(sorted(m.captures.items())))
         for m in scan(root)
-        if not m.rule.startswith((SMELL_PREFIX, ARCH_PREFIX, "internals-", "privacy-"))
+        if not m.rule.startswith(
+            (SMELL_PREFIX, ARCH_PREFIX, "internals-", "privacy-", "write-")
+        )
     }
 
     def caps(**kw: str) -> tuple[tuple[str, str], ...]:
