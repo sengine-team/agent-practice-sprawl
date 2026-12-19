@@ -147,15 +147,23 @@ elif mode == 'new':
     out = diffsize.diff_size(root, cfg, 'main')
 else:
     objs.mkdir(parents=True, exist_ok=True)
-    m = since_pass.measure(root, cfg, None, objs, time.monotonic() + 600)
-    out = m.note
+    if mode != 'since_capped':
+        diffsize.UNTRACKED_CAP = 4 << 30
+    saved = objs / 'base.txt'
+    base = saved.read_text() if saved.exists() else None
+    deadline = time.monotonic() + 600
+    m = since_pass.measure(root, cfg, base, objs, deadline)
+    if m.snapshot is not None:
+        assert since_pass.promote(root, objs, m.snapshot, deadline) is None
+        saved.write_text(m.snapshot)
+    out = m.note or [len(m.findings), m.snapshot is not None]
 print(json.dumps(out))
 """
 
 
 def run_once(mode: str, repo: Path, scratch: Path, *, cold: bool) -> dict[str, object]:
     """Run one method in a child process; return its measurements."""
-    objs = scratch / f"{mode}-objects"
+    objs = scratch / ("since-state" if mode.startswith("since") else f"{mode}-objects")
     if cold:
         _evict(repo)
     before_state = _git_state(repo)
@@ -185,7 +193,8 @@ def run_once(mode: str, repo: Path, scratch: Path, *, cold: bool) -> dict[str, o
     written = resource.getrusage(resource.RUSAGE_CHILDREN).ru_oublock - written_before
     done.set()
     sampler.join()
-    shutil.rmtree(objs, ignore_errors=True)
+    if mode != "since_first":
+        shutil.rmtree(objs, ignore_errors=True)
     result: object = json.loads(proc.stdout)
     return {
         "mode": mode,
@@ -260,14 +269,22 @@ def main(argv: list[str] | None = None) -> int:
             for mode in ("old", "new")
             for n in range(RUNS)
         ]
-        since = run_once("since_pass", repo, scratch, cold=False)
+        since = [
+            run_once(mode, repo, scratch, cold=False)
+            for mode in ("since_capped", "since_first", "since_repeat")
+        ]
         print(table(rows))
-        print(f"\nindex size: {index_size} bytes")
+        print(f"\nindex size: {index_size} bytes\n")
         print(
-            f"since_pass.measure: wrote {int(str(since['written'])) / MIB:.1f} MiB, "
-            f"peak scratch {int(str(since['peak_scratch'])) / MIB:.1f} MiB, "
-            f"{float(str(since['seconds'])):.2f} s, note: {since['result']}"
+            "| since_pass stop | written MiB | elapsed s | peak scratch MiB | .git same | outcome |"
         )
+        print("|---|---|---|---|---|---|")
+        for row in since:
+            print(
+                f"| {row['mode']} | {int(str(row['written'])) / MIB:.1f} "
+                f"| {float(str(row['seconds'])):.2f} | {int(str(row['peak_scratch'])) / MIB:.1f} "
+                f"| {row['git_same']} | {row['result']} |"
+            )
         failed = judge(rows, index_size)
         print("PASS" if not failed else "FAIL: " + "; ".join(failed))
         return 0 if not failed else 1

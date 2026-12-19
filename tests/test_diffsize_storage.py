@@ -311,3 +311,27 @@ def test_untracked_bytes_over_the_cap_skip_with_a_note(
     assert "untracked" in measured.note
     assert not (state / since_pass.NEXT_OBJECTS).exists()
     assert list(scratch.iterdir()) == []
+
+
+def test_since_pass_second_stop_rewrites_no_unchanged_content(tmp_path: Path) -> None:
+    root = tmp_path / "repo"
+    make_repo(root)
+    (root / "data.bin").write_bytes(os.urandom(2 * 1024 * 1024))
+    state = tmp_path / "state"
+    state.mkdir()
+
+    def stop(base: str | None) -> str:
+        deadline = time.monotonic() + 60
+        measured = since_pass.measure(root, cfg(), base, state, deadline)
+        assert measured.snapshot is not None
+        assert since_pass.promote(root, state, measured.snapshot, deadline) is None
+        return measured.snapshot
+
+    def inodes() -> dict[str, int]:
+        kept = state / since_pass.OBJECTS
+        return {p.name: p.stat().st_ino for p in kept.glob("??/*")}
+
+    first = stop(None)
+    before = inodes()
+    assert stop(first) == first
+    assert inodes() == before
