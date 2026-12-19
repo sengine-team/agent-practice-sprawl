@@ -10,7 +10,9 @@ import math
 import os
 import shutil
 import signal
+import stat
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -38,8 +40,9 @@ FAIL_LINES: Final = 1000
 SCRATCH_CANDIDATES: Final = (Path("/mnt/build-scratch"), Path("/mnt/scratch"))
 OBJECTS_PREFIX: Final = "agent-practice-sprawl-objects-"
 OBJECTS_OWNER_PREFIX: Final = f"{OBJECTS_PREFIX}pid-"
-MAX_ORPHAN_OBJECT_DIRS: Final = 32
-MAX_ORPHAN_OBJECT_SCANS: Final = 1024
+INDEX_OWNER_PREFIX: Final = "agent-practice-sprawl-index-pid-"
+OWNER_PREFIXES: Final = (OBJECTS_OWNER_PREFIX, INDEX_OWNER_PREFIX)
+UNTRACKED_CAP: Final = 1 << 30
 LOCK_NAMES: Final = frozenset(
     {
         "uv.lock",
@@ -228,16 +231,7 @@ def diff_between(
         extra_env=env,
         deadline=deadline,
     )
-    if out is None:
-        return None
-    lines = files = 0
-    for added, deleted, path in _numstat_entries(out):
-        if _excluded(path, cfg):
-            continue
-        files += 1
-        if added.isdigit() and deleted.isdigit():
-            lines += int(added) + int(deleted)
-    return lines, files
+    return None if out is None else _numstat_size(out, cfg)
 
 
 def _writable_dir(path: Path) -> bool:
@@ -257,10 +251,11 @@ def scratch_dir() -> Path:
 
 
 def _objects_owner_pid(path: Path) -> int | None:
-    """Return the owner PID recorded in an object folder's name."""
-    if not path.name.startswith(OBJECTS_OWNER_PREFIX):
+    """Return the owner PID recorded in an object or index folder's name."""
+    prefix = next((p for p in OWNER_PREFIXES if path.name.startswith(p)), None)
+    if prefix is None:
         return None
-    suffix = path.name.removeprefix(OBJECTS_OWNER_PREFIX)
+    suffix = path.name.removeprefix(prefix)
     pid, separator, _random = suffix.partition("-")
     if not separator or not pid.isdecimal() or len(pid) > 19:
         return None
@@ -279,37 +274,67 @@ def _pid_is_alive(pid: int) -> bool:
     return True
 
 
-def cleanup_orphaned_object_dirs(folder: Path) -> None:
-    """Remove up to a bounded number of dead-process object folders in ``folder``.
+def _dead_object_dirs(folder: Path) -> list[Path]:
+    """Return dead-process object and index folders in ``folder``, oldest first.
 
     Old-format folders have no PID and are left alone. A live or inaccessible
     PID is also left alone, which prefers a harmless leak over racing another
-    running check.
+    running check. Symlinks are never followed.
     """
-    removed: int = 0
-    scanned: int = 0
+    found: list[tuple[float, Path]] = []
+    candidates = (c for p in OWNER_PREFIXES for c in folder.glob(f"{p}*"))
+    for candidate in candidates:
+        pid = _objects_owner_pid(candidate)
+        if pid is None or candidate.is_symlink() or not candidate.is_dir():
+            continue
+        if _pid_is_alive(pid):
+            continue
+        try:
+            found.append((candidate.lstat().st_mtime, candidate))
+        except OSError:
+            continue
+    return [path for _mtime, path in sorted(found)]
+
+
+def cleanup_orphaned_object_dirs(folder: Path) -> None:
+    """Remove every dead-process object folder in ``folder``, oldest first.
+
+    These folders come from versions that stored a snapshot per check; the
+    current check writes none.
+    """
     try:
-        with os.scandir(folder) as entries:
-            for entry in entries:
-                if (
-                    scanned == MAX_ORPHAN_OBJECT_SCANS
-                    or removed == MAX_ORPHAN_OBJECT_DIRS
-                ):
-                    return
-                scanned += 1
-                if not entry.name.startswith(OBJECTS_PREFIX):
-                    continue
-                candidate = Path(entry.path)
-                pid = _objects_owner_pid(candidate)
-                if candidate.is_symlink() or not candidate.is_dir():
-                    continue
-                if pid is None or _pid_is_alive(pid):
-                    continue
-                try:
-                    shutil.rmtree(candidate)
-                except OSError:
-                    continue
-                removed += 1
+        dead = _dead_object_dirs(folder)
+    except OSError:
+        return
+    for candidate in dead:
+        shutil.rmtree(candidate, ignore_errors=True)
+
+
+def _cleanup_folders() -> list[Path]:
+    folders = [scratch_dir(), *SCRATCH_CANDIDATES]
+    return list(dict.fromkeys(f for f in folders if _writable_dir(f)))
+
+
+def spawn_orphan_cleanup() -> None:
+    """Reclaim leftover object folders in a detached child, off the hook's clock."""
+    folders = [f for f in _cleanup_folders() if _dead_object_dirs(f)]
+    if not folders:
+        return
+    package_root = str(Path(__file__).resolve().parents[1])
+    env = {**os.environ, "PYTHONPATH": os.pathsep.join(
+        p for p in (package_root, os.environ.get("PYTHONPATH", "")) if p
+    )}  # fmt: skip
+    code = (
+        "import sys; from pathlib import Path; "
+        "from agent_practice_sprawl.diffsize import cleanup_orphaned_object_dirs as c; "
+        "[c(Path(a)) for a in sys.argv[1:]]"
+    )
+    try:
+        _ = subprocess.Popen(
+            [sys.executable, "-c", code, *map(str, folders)],
+            env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL, start_new_session=True, close_fds=True,
+        )  # fmt: skip
     except OSError:
         return
 
@@ -341,22 +366,111 @@ def unwind_on_sigterm() -> Generator[None]:
             signal.signal(signum, handler)
 
 
-def diff_size(root: Path, cfg: Config, base: str) -> tuple[int, int] | None:
+EMPTY_BLOB: Final = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+
+
+def untracked_paths(root: Path, deadline: float = math.inf) -> list[str] | None:
+    """Return untracked, not ignored paths, or None when git fails."""
+    out = git_output(
+        root, "ls-files", "-o", "--exclude-standard", "-z", deadline=deadline
+    )
+    return None if out is None else [name for name in out.split("\0") if name]
+
+
+def untracked_bytes(
+    root: Path, limit: int = UNTRACKED_CAP, deadline: float = math.inf
+) -> int | None:
+    """Return the size of untracked, not ignored files, or None when git fails.
+
+    Counting stops once the total passes ``limit``. Symlinks count their own
+    size, not their target's.
+    """
+    names = untracked_paths(root, deadline)
+    if names is None:
+        return None
+    total = 0
+    for name in names:
+        try:
+            total += (root / name).lstat().st_size
+        except OSError:
+            continue
+        if total > limit:
+            break
+    return total
+
+
+def untracked_note(root: Path, deadline: float = math.inf) -> str | None:
+    """Return why a snapshot is skipped for too many untracked bytes, else None."""
+    size = untracked_bytes(root, UNTRACKED_CAP, deadline)
+    if size is None or size <= UNTRACKED_CAP:
+        return None
+    return (
+        f"more than {UNTRACKED_CAP >> 20} MiB of untracked files that are not "
+        "ignored; add them to .gitignore or commit them"
+    )
+
+
+def _index_line(root: Path, name: str, deadline: float) -> str | None:
+    """Return an ``update-index --index-info`` record naming the empty blob.
+
+    The stat data stays empty, so git rehashes the working-tree file in memory
+    when it diffs. An untracked nested repository becomes a gitlink at its HEAD.
+    """
+    path = root / name
+    if name.endswith("/"):
+        head = git_output(path, "rev-parse", "--verify", "-q", "HEAD", deadline=deadline)  # fmt: skip
+        return None if head is None else f"160000 {head.strip()}\t{name.rstrip('/')}"
+    try:
+        mode = path.lstat().st_mode
+    except OSError:
+        return None
+    kind = "120000" if stat.S_ISLNK(mode) else "100755" if mode & 0o111 else "100644"
+    return f"{kind} {EMPTY_BLOB}\t{name}"
+
+
+def _numstat_size(out: str, cfg: Config) -> tuple[int, int]:
+    lines = files = 0
+    for added, deleted, path in _numstat_entries(out):
+        if _excluded(path, cfg):
+            continue
+        files += 1
+        if added.isdigit() and deleted.isdigit():
+            lines += int(added) + int(deleted)
+    return lines, files
+
+
+def diff_size(
+    root: Path, cfg: Config, base: str, deadline: float = math.inf
+) -> tuple[int, int] | None:
     """Return lines and files changed since the commit ``base``, or None when
-    the diff cannot be read."""
-    folder = scratch_dir()
-    cleanup_orphaned_object_dirs(folder)
-    with (
-        unwind_on_sigterm(),
-        tempfile.TemporaryDirectory(
-            prefix=f"{OBJECTS_OWNER_PREFIX}{os.getpid()}-", dir=folder
-        ) as scratch,
-    ):
-        objects = Path(scratch)
-        tree = snapshot_tree(root, objects=objects)
-        if tree is None:
+    the diff cannot be read.
+
+    A temporary index lists each untracked path as the empty blob, so git
+    hashes working-tree files in memory and writes no object at all. The real
+    index and object store are left alone; only the temporary index is written.
+    """
+    spawn_orphan_cleanup()
+    names = untracked_paths(root, deadline)
+    if names is None:
+        return None
+    with tempfile.TemporaryDirectory(
+        prefix=f"{INDEX_OWNER_PREFIX}{os.getpid()}-", dir=scratch_dir()
+    ) as tmp:
+        index = Path(tmp) / "index"
+        env = {"GIT_INDEX_FILE": str(index), "GIT_OPTIONAL_LOCKS": "0"}
+        if not _seed_index(root, index, env, deadline):
             return None
-        return diff_between(root, cfg, base, tree, ObjectStore(objects))
+        records = [r for n in names if (r := _index_line(root, n, deadline))]
+        info = git_output(
+            root, "update-index", "--add", "-z", "--index-info",
+            extra_env=env, deadline=deadline, stdin="".join(f"{r}\0" for r in records),
+        )  # fmt: skip
+        if info is None:
+            return None
+        out = git_output(
+            root, "diff", "--numstat", "-M", "-z", base, extra_env=env, deadline=deadline
+        )  # fmt: skip
+    return None if out is None else _numstat_size(out, cfg)
 
 
 def check_diff(
@@ -372,6 +486,8 @@ def check_diff(
     """
     if base is None and slow:
         return [], "diff size check skipped: git was slow finding the merge base"
+    if base is not None and (note := untracked_note(root)) is not None:
+        return [], f"diff size check skipped: {note}"
     size = None if base is None else diff_size(root, cfg, base)
     if size is None:
         return [], "diff size check skipped: no merge base or git diff failed"

@@ -13,6 +13,7 @@ timeout skips the check with a note.
 
 from __future__ import annotations
 
+import os
 import shutil
 import stat
 import time
@@ -29,6 +30,7 @@ from agent_practice_sprawl.diffsize import (
     git_output,
     object_env,
     snapshot_tree,
+    untracked_note,
 )
 from agent_practice_sprawl.findings import Finding
 
@@ -100,6 +102,8 @@ def measure(
     ``promote`` or ``discard``.
     """
     discard(folder)
+    if (note := untracked_note(root, deadline)) is not None:
+        return Measured(note=f"diff-size since-last-pass skipped: {note}")
     fresh = folder / NEXT_OBJECTS
     tree = snapshot_tree(
         root, objects=fresh, alternates=_alternates(folder), deadline=deadline
@@ -164,13 +168,20 @@ def _reachable(root: Path, tree: str, folder: Path, deadline: float) -> set[str]
 
 
 def _carry(kept: Path, fresh: Path, wanted: set[str]) -> None:
-    """Copy the loose objects of ``kept`` that ``wanted`` lists into ``fresh``."""
+    """Hard-link the loose objects of ``kept`` that ``wanted`` lists into ``fresh``.
+
+    A link writes no data; ``kept`` stays whole until the swap. A copy is the
+    fallback where links fail.
+    """
     for path in kept.glob("??/*"):
         oid = path.parent.name + path.name
         target = fresh / path.parent.name / path.name
         if oid in wanted and not target.exists():
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(path, target)
+            try:
+                os.link(path, target)
+            except OSError:
+                shutil.copyfile(path, target)
 
 
 def _swap(folder: Path) -> None:
