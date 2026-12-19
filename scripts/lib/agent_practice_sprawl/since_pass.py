@@ -29,6 +29,7 @@ from agent_practice_sprawl.diffsize import (
     git_output,
     object_env,
     snapshot_tree,
+    untracked_note,
 )
 from agent_practice_sprawl.findings import Finding
 
@@ -100,6 +101,8 @@ def measure(
     ``promote`` or ``discard``.
     """
     discard(folder)
+    if (note := untracked_note(root, deadline)) is not None:
+        return Measured(note=f"diff-size since-last-pass skipped: {note}")
     fresh = folder / NEXT_OBJECTS
     tree = snapshot_tree(
         root, objects=fresh, alternates=_alternates(folder), deadline=deadline
