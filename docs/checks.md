@@ -296,6 +296,16 @@ These writes are not counted:
 - the standard library under another name: `use std as s`
 - a `#[path]` file when both candidate `fs.rs` files exist
 
+## Which files count toward module cohesion
+
+A file that no other file imports, and that imports nothing from its own module, is not counted.
+Scripts, tool config files such as `vite.config.ts`, and workers started with `python -m` are
+started by name, so the import graph cannot say which module they belong to. An import from a test
+does not count.
+
+An `__init__.py` joins the files it imports only when a file of the module imports that
+`__init__.py`. One that only re-exports names joins nothing.
+
 ## Module cohesion for C and C++
 
 Files of a module that include the same header, directly or through other headers of the module,

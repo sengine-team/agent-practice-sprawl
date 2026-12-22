@@ -85,8 +85,55 @@ def test_three_thin_files_fall_below_floor() -> None:
     ).counts == {"m": 1}
 
 
-def test_two_files_unlinked_fall_below_floor() -> None:
-    assert module_cohesion(_cfg(), _m("a", "b"), [], set()).counts == {"m": 2}
+def test_two_files_with_different_consumers_are_reported() -> None:
+    edges = [E("src/o/x.py", "src/m/a.py"), E("src/p/y.py", "src/m/b.py")]
+    assert module_cohesion(_cfg(), _m("a", "b"), edges, set()).counts == {"m": 2}
+
+
+def test_files_nothing_imports_are_not_groups() -> None:
+    """A script, a tool's config file or a worker started by name stands alone."""
+    files = [*_m("a", "b", "script"), "src/m/vite.config.ts", "src/m/env.d.ts"]
+    edges = [
+        _e("a", "b"),
+        E("src/m/script.py", "src/o/x.py"),
+        E("tests/test_script.py", "src/m/script.py"),
+    ]
+    tests = {"tests/test_script.py"}
+    assert module_cohesion(_cfg(), files, edges, tests).counts == {}
+    assert module_cohesion(_cfg(), _m("train", "evaluate"), [], set()).counts == {}
+
+
+def test_a_file_nothing_imports_still_links_what_it_imports() -> None:
+    edges = [
+        _e("main", "a"),
+        _e("main", "b"),
+        E("src/o/x.py", "src/m/a.py"),
+        E("src/p/y.py", "src/m/b.py"),
+    ]
+    assert module_cohesion(_cfg(), _m("main", "a", "b"), edges, set()).counts == {}
+
+
+def test_package_code_in_init_joins_the_files_it_links() -> None:
+    edges = [
+        _e("command", "__init__"),
+        _e("__init__", "measure"),
+        _e("__init__", "rows"),
+        E("src/o/x.py", "src/m/command.py"),
+    ]
+    files = _m("__init__", "command", "measure", "rows")
+    assert module_cohesion(_cfg(), files, edges, set()).counts == {}
+    nested = _e("__init__", "a/__init__")  # Sorts before every other linked file.
+    assert module_cohesion(_cfg(), files, [*edges, nested], set()).counts == {}
+
+
+def test_an_init_that_only_exports_joins_nothing() -> None:
+    edges = [
+        _e("__init__", "a"),
+        _e("__init__", "b"),
+        E("src/o/x.py", "src/m/__init__.py"),
+    ]
+    files = _m("__init__", "a", "b")
+    assert module_cohesion(_cfg(), files, edges, set()).counts == {"m": 2}
 
 
 def test_test_files_left_out() -> None:
@@ -110,6 +157,14 @@ def test_detail_lists_groups() -> None:
         "2 file groups (baseline none); split the charter along: a.py; b.py, c.py"
     )
     assert cohesion_detail("other", "m", 2, "none", extra) is None
+
+
+def test_detail_of_one_group_names_no_split() -> None:
+    extra = {GROUPS_KEY: {"m": [["a.py", "b.py", "c.py"]]}}
+    assert cohesion_detail(SECTION, "m", 1, "none", extra) == (
+        "1 file group (baseline none), but its files rarely import each other; "
+        "check that they share one job: a.py, b.py, c.py"
+    )
 
 
 def _cpp(*names: str) -> list[str]:
