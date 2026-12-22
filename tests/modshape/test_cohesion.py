@@ -110,3 +110,48 @@ def test_detail_lists_groups() -> None:
         "2 file groups (baseline none); split the charter along: a.py; b.py, c.py"
     )
     assert cohesion_detail("other", "m", 2, "none", extra) is None
+
+
+def _cpp(*names: str) -> list[str]:
+    return [f"src/m/{n}" for n in names]
+
+
+def _inc(a: str, b: str) -> E:
+    return E(f"src/m/{a}", f"src/m/{b}")
+
+
+def test_cpp_files_join_through_their_headers() -> None:
+    files = _cpp("app.cpp", "flow.cpp", "mpris.cpp", "app.h", "flow.h")
+    edges = [
+        _inc("app.cpp", "app.h"),
+        _inc("app.h", "flow.h"),  # app.cpp reaches flow.h through its own header.
+        _inc("flow.cpp", "flow.h"),
+        _inc("mpris.cpp", "flow.h"),
+    ]
+    assert module_cohesion(_cfg(), files, edges, set()).counts == {}
+
+
+def test_cpp_files_with_separate_headers_stay_apart() -> None:
+    files = _cpp("a.cpp", "b.cpp", "c.cpp", "d.cpp", "a.h", "c.h")
+    edges = [
+        _inc("a.cpp", "a.h"),
+        _inc("b.cpp", "a.h"),
+        _inc("c.cpp", "c.h"),
+        _inc("d.cpp", "c.h"),
+    ]
+    found = module_cohesion(_cfg(), files, edges, set())
+    assert found.counts == {"m": 2}
+    assert found.groups["m"] == [_cpp("a.cpp", "b.cpp"), _cpp("c.cpp", "d.cpp")]
+
+
+def test_header_cycle_and_test_includer_are_ignored() -> None:
+    files = _cpp("a.cpp", "b.cpp", "t.cpp", "a.h", "b.h")
+    edges = [
+        _inc("a.cpp", "a.h"),
+        _inc("a.h", "b.h"),
+        _inc("b.h", "a.h"),
+        _inc("b.cpp", "b.h"),
+        _inc("t.cpp", "a.h"),
+    ]
+    found = module_cohesion(_cfg(), files, edges, {"src/m/t.cpp"})
+    assert found.counts == {}

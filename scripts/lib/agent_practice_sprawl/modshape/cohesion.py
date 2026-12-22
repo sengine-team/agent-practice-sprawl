@@ -1,7 +1,8 @@
 """Section ``module-cohesion``: whether a module's files belong together.
 
-Files join when one imports the other, or when one outside module imports
-both. The value is the number of joined groups. Cohesion is distinct internal
+Files join when one imports the other, when both include a header of their
+module, directly or through its other headers, or when one outside module
+imports both. The value is the number of joined groups. Cohesion is distinct internal
 edges over ``n - 1``, capped at 1. A module fires when its files
 split into two or more groups, or when three or more files have cohesion below
 ``[modshape] min_cohesion``.
@@ -24,6 +25,8 @@ if TYPE_CHECKING:
     from agent_practice_sprawl.config import Config
     from agent_practice_sprawl.modshape.fan import Edge
 
+type Pair = tuple[str, str]
+
 SECTION: Final = "module-cohesion"
 GROUPS_KEY: Final = "cohesion_groups"
 _SURFACE_SUFFIXES: Final = frozenset({".h", ".hh", ".hpp", ".hxx"})
@@ -38,8 +41,38 @@ class Cohesion:
 
 
 def _surface(path: str) -> bool:
-    name = PurePosixPath(path)
-    return name.name == "__init__.py" or name.suffix in _SURFACE_SUFFIXES
+    return PurePosixPath(path).name == "__init__.py" or _header(path)
+
+
+def _header(path: str) -> bool:
+    return PurePosixPath(path).suffix in _SURFACE_SUFFIXES
+
+
+def _reached(path: str, headers: Mapping[str, list[str]]) -> list[str]:
+    """Every header ``path`` includes, directly or through another header."""
+    found = dict.fromkeys(headers.get(path, ()))
+    todo = list(found)
+    while todo:
+        fresh = [h for h in headers.get(todo.pop(), ()) if h not in found]
+        found.update(dict.fromkeys(fresh))
+        todo += fresh
+    return list(found)
+
+
+def _header_links(files: list[str], includes: set[Pair]) -> set[Pair]:
+    """Link the files that reach the same header through ``includes``."""
+    headers: dict[str, list[str]] = {}
+    for importer, imported in sorted(includes):
+        if _header(imported):
+            headers.setdefault(importer, []).append(imported)
+    users: dict[str, str] = {}  # The first file that reaches each header.
+    links: set[Pair] = set()
+    for path in files:
+        for header in _reached(path, headers):
+            first = users.setdefault(header, path)
+            if first != path:
+                links.add((first, path))
+    return links
 
 
 def _groups(files: list[str], links: Iterable[tuple[str, str]]) -> list[list[str]]:
@@ -66,9 +99,9 @@ def cohesion_value(files: int, internal: int) -> float:
 
 def _links(
     cfg: Config, edges: Iterable[Edge], tests: Collection[str]
-) -> tuple[dict[str, set[tuple[str, str]]], dict[str, list[tuple[str, str]]]]:
-    """Per module: its distinct internal file pairs, and pairs a consumer shares."""
-    internal: dict[str, set[tuple[str, str]]] = {}
+) -> tuple[dict[str, set[Pair]], dict[str, list[Pair]]]:
+    """Per module: its internal importer pairs, and pairs a consumer shares."""
+    internal: dict[str, set[Pair]] = {}
     consumers: dict[tuple[str, str], list[str]] = {}
     for edge in edges:
         source = module_of(cfg, edge.importer)
@@ -76,8 +109,7 @@ def _links(
         if edge.importer in tests or edge.importer == edge.imported:
             continue
         if source == target:
-            first, second = sorted((edge.importer, edge.imported))
-            internal.setdefault(source, set()).add((first, second))
+            internal.setdefault(source, set()).add((edge.importer, edge.imported))
         else:
             consumers.setdefault((source, target), []).append(edge.imported)
     shared: dict[str, list[tuple[str, str]]] = {}
@@ -100,9 +132,11 @@ def module_cohesion(
         if name in CHARTERLESS_MODULES or is_test_module(name) or len(paths) < 2:
             continue
         known = set(paths)
-        links = [p for p in internal.get(name, set()) if set(p) <= known]
+        own = internal.get(name, set())
+        links = {(min(p), max(p)) for p in own if set(p) <= known}
+        links |= _header_links(paths, own)
         joined = _groups(
-            paths, links + [p for p in shared.get(name, []) if set(p) <= known]
+            paths, [*links, *(p for p in shared.get(name, []) if set(p) <= known)]
         )
         value = cohesion_value(len(paths), len(links))
         if len(joined) >= 2 or (len(paths) >= 3 and value < cfg.modshape.min_cohesion):
