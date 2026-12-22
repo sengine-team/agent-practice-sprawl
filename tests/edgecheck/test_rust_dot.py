@@ -91,6 +91,37 @@ def test_rust_crate_dependency_outside_may_import_fails(tmp_path: Path) -> None:
     assert "import from util" in found.detail
 
 
+def test_a_crate_dependency_belongs_to_the_files_that_use_it(tmp_path: Path) -> None:
+    src = "crates/app/src"
+    _touch(tmp_path, "crates/store/src/lib.rs", "crates/util/Cargo.toml")
+    _touch(tmp_path, f"{src}/lib.rs", f"{src}/disk/mod.rs", f"{src}/wire.rs")
+    (tmp_path / src / "lib.rs").write_text(
+        "// store::open is called in disk.\npub mod disk;\nuse crate::disk::store::Row;\n"
+    )
+    (tmp_path / src / "disk/mod.rs").write_text("pub fn f() { ::store::open(); }\n")
+    (tmp_path / src / "wire.rs").write_text("use store as s;\nuse serde::Serialize;\n")
+    lib = "crates/store/src/lib.rs"
+    assert crate_edges(_metadata(tmp_path), tmp_path) == [
+        Edge(f"{src}/disk/mod.rs", lib, "rust", 0),
+        Edge(f"{src}/wire.rs", lib, "rust", 0),
+        # No file names util, so the crate's root file answers for it.
+        Edge(f"{src}/lib.rs", "crates/util/Cargo.toml", "rust", 0),
+        Edge(f"{src}/wire.rs", "serde", "rust", 0, external=True),
+    ]
+
+
+def test_a_renamed_dependency_is_found_by_its_local_name(tmp_path: Path) -> None:
+    src = "crates/app/src"
+    _touch(tmp_path, f"{src}/lib.rs", f"{src}/wire.rs")
+    (tmp_path / src / "wire.rs").write_text("use json_lib::Value;\n")
+    text = _metadata(tmp_path).replace(
+        '"name": "serde",', '"name": "serde", "rename": "json-lib",'
+    )
+    assert Edge(f"{src}/wire.rs", "serde", "rust", 0, external=True) in crate_edges(
+        text, tmp_path
+    )
+
+
 def test_rust_edges_without_crates_runs_nothing(tmp_path: Path) -> None:
     assert rust_edges(tmp_path, []) == []
 

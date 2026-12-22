@@ -1,8 +1,14 @@
-"""Crates and their dependencies, read from ``cargo metadata --format-version 1 --no-deps``."""
+"""Crates and their dependencies, read from ``cargo metadata --format-version 1 --no-deps``.
+
+Cargo lists a dependency once for the whole crate. Each edge starts at the
+files that name the dependency, since a crate's files can be in several
+charter modules. A dependency no file names starts at the crate's root file.
+"""
 
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import TYPE_CHECKING, NamedTuple
 
@@ -10,7 +16,7 @@ from agent_practice_sprawl.edgecheck.edges import Edge
 from agent_practice_sprawl.jsonshape import is_list, is_object
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
 
 class Crate(NamedTuple):
@@ -32,20 +38,43 @@ def _relative(root: Path, path: str) -> str | None:
     )
 
 
-def _dependency(root: Path, src: str, dep: object) -> Edge | None:
-    """A normal dependency as an edge: a path crate's root file, else a package."""
+def _sources(root: Path, root_file: str) -> dict[str, str]:
+    """The text of each Rust file beside or below ``root_file``, without ``//`` comments."""
+    texts: dict[str, str] = {}
+    for path in sorted((root / root_file).parent.rglob("*.rs")):
+        name = path.relative_to(root).as_posix()
+        if "target" not in path.relative_to(root).parts and path.is_file():
+            text = path.read_text(encoding="utf-8", errors="replace")
+            texts[name] = re.sub(r"//.*", "", text)
+    return texts
+
+
+def _users(sources: Mapping[str, str], root_file: str, crate: str) -> list[str]:
+    """The files with a ``crate::`` path, ``use crate`` or ``extern crate crate``."""
+    name = re.escape(crate.replace("-", "_"))
+    used = re.compile(
+        rf"(?<![\w:])(?:::)?{name}\s*::|\b(?:use\s+(?:::)?|extern\s+crate\s+){name}\b"
+    )
+    return [path for path, text in sources.items() if used.search(text)] or [root_file]
+
+
+def _dependency(
+    root: Path, root_file: str, sources: Mapping[str, str], dep: object
+) -> list[Edge]:
+    """A normal dependency's edges: to a path crate's root file, else to a package."""
     if not is_object(dep) or dep.get("kind") is not None:
-        return None
+        return []
     name, path = dep.get("name"), dep.get("path")
     if not isinstance(name, str):
         raise ValueError("dependency has no name")
+    rename = dep.get("rename")
+    users = _users(sources, root_file, rename if isinstance(rename, str) else name)
     folder = _relative(root, path) if isinstance(path, str) else None
     if folder is None:
-        return Edge(src, name, "rust", 0, external=True)
+        return [Edge(src, name, "rust", 0, external=True) for src in users]
     lib = f"{folder}/src/lib.rs"
-    return Edge(
-        src, lib if (root / lib).is_file() else f"{folder}/Cargo.toml", "rust", 0
-    )
+    dst = lib if (root / lib).is_file() else f"{folder}/Cargo.toml"
+    return [Edge(src, dst, "rust", 0) for src in users]
 
 
 def _root_target(
@@ -74,7 +103,8 @@ def _crate(root: Path, package: object) -> Crate:
     if not is_list(targets) or not targets or not is_list(deps):
         raise ValueError("package has no targets")
     root_file, target, crate_name = _root_target(root, name, targets)
-    edges = [e for d in deps if (e := _dependency(root, root_file, d)) is not None]
+    sources = _sources(root, root_file)
+    edges = [e for dep in deps for e in _dependency(root, root_file, sources, dep)]
     return Crate(name, manifest, root_file, target, edges, crate_name)
 
 
