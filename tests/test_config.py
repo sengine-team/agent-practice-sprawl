@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import subprocess
+import sys
 from datetime import date
-from typing import TYPE_CHECKING
+from pathlib import Path
 
 import pytest
 from agent_practice_sprawl.config import (
@@ -18,9 +20,6 @@ from agent_practice_sprawl.config import (
 from agent_practice_sprawl.files import TEST_GLOBS
 from agent_practice_sprawl.proposal import PathScope, propose
 from agent_practice_sprawl.scaffold import agent_practice_sprawl_toml
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 CYCLE_REASON = "the two parsers share one token table today"
 CYCLE_MODULES = '[[module]]\nname = "a"\npaths = ["a/**"]\nbudget_lines = 10\nreason = "r"\n{extra}\n[[module]]\nname = "b"\npaths = ["b/**"]\nbudget_lines = 10\nreason = "r"\n'
@@ -757,3 +756,21 @@ def test_contracts_and_adr_trace_rejects(
     write(tmp_path, text)
     with pytest.raises(ConfigError, match=message):
         load_config(tmp_path)
+
+
+def test_config_loads_without_the_reuse_check() -> None:
+    """Parsing lives in the config module, so config never imports reuse."""
+    library = Path(__file__).resolve().parents[1] / "scripts" / "lib"
+    loaded = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import sys, agent_practice_sprawl.config; print(*sys.modules)",
+        ],
+        cwd=library,
+        capture_output=True,
+        check=True,
+        text=True,
+    ).stdout.split()
+    assert "agent_practice_sprawl.config" in loaded
+    assert not [m for m in loaded if m.startswith("agent_practice_sprawl.reuse.")]

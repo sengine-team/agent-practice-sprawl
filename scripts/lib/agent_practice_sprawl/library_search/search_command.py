@@ -25,7 +25,7 @@ if TYPE_CHECKING:
     import argparse
 
     from agent_practice_sprawl.library_search.fetching import Fetch
-    from agent_practice_sprawl.reuse.license_table import Ship
+    from agent_practice_sprawl.reuse_config import Ship
 
 HELP: Final = "search package registries for a library before building one"
 DEFAULT_ECOSYSTEMS: Final = "pypi,npm,crates"

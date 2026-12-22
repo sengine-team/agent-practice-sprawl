@@ -24,12 +24,12 @@ from agent_practice_sprawl.reuse.internals import (
     vendor_counts,
 )
 from agent_practice_sprawl.reuse.licenses import license_extra
-from agent_practice_sprawl.reuse.manifests import ECOSYSTEMS
 from agent_practice_sprawl.reuse.reimplementation import (
     REIMPLEMENTATION,
     reimplementation_detail,
     reimplementations,
 )
+from agent_practice_sprawl.reuse_config import ECOSYSTEMS
 from agent_practice_sprawl.tools import ToolResult
 
 if TYPE_CHECKING:

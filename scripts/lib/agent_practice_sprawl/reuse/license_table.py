@@ -13,18 +13,18 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, Literal
 
 from agent_practice_sprawl.jsonshape import is_list, is_object
+from agent_practice_sprawl.reuse_config import SHIPS
 from agent_practice_sprawl.root import TOOL_ROOT
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
     from pathlib import Path
 
+
 Verdict = Literal[
     "allow", "vendor-with-notice", "dynamic-link-only", "clean-room", "avoid"
 ]
 RULES_PATH: Final = TOOL_ROOT / "rules" / "licenses.toml"
-Ship = Literal["private", "permissive", "proprietary"]
-SHIPS: Final[tuple[Ship, ...]] = ("private", "permissive", "proprietary")
 VERDICTS: Final[tuple[Verdict, ...]] = (
     "allow",
     "vendor-with-notice",

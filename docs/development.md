@@ -74,9 +74,10 @@ in use stays until a later cleanup. Pytest retains no `tmp_path` directories fro
   `planbudget.py` and `planunits.py` hold the rules, and `planmarkdown.py` reads sections and tables.
 - `adrlint.py` lints decision records under `docs/adr/` and builds `adr` findings; `adrfront.py` reads their front matter.
 - `reuse/` holds the reuse checks: `reimplementation.py`, `internals.py` and `dependencies.py` for
-  the reuse sections, `licenses.py`, `license_policy.py`, `license_inventory.py`,
+  the reuse sections, `licenses.py`, `license_inventory.py`,
   `license_parsers.py`, `cargo_licenses.py`, `license_table.py` and `spdx.py` for the license
   check. `reuse/` makes no network calls.
+  `reuse_config.py`, in the config module, parses the `[reuse]` and `[licenses]` tables.
 - `testselect/` holds module-scoped test selection: `select.py` maps changed paths to `tests` globs and one hop of `consumers`, and `command.py` prints the text or JSON report. `cli.py` runs `git diff --name-only` for `test-select`, because this package's charter has no `subprocess` capability.
 - `library_search/` holds the `library-search` command: `library_search.py`, `search_command.py`,
   `search_terms.py`, `search_report.py`, `fetching.py` and `depsdev.py`. It is the only package whose

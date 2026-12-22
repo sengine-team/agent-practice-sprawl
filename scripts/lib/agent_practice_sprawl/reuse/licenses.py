@@ -27,8 +27,8 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from agent_practice_sprawl.config import Severity
-    from agent_practice_sprawl.reuse.license_policy import LicensePolicy
     from agent_practice_sprawl.reuse.license_table import Judgement, LicenseTable
+    from agent_practice_sprawl.reuse_config import LicensePolicy
 
 LICENSES_PREFIX: Final = "licenses:"
 """``Measurement.extra`` keys ``licenses:<ecosystem>`` hold ``build_report``'s entries."""

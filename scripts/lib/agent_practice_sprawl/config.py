@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Final, Literal
 
 from agent_practice_sprawl.jsonshape import is_list, is_object
 from agent_practice_sprawl.names import CONFIG, PREVIOUS_RELEASES, STATE
-from agent_practice_sprawl.reuse.settings import (
+from agent_practice_sprawl.reuse_config import (
     REUSE_TABLES,
     ReuseSettings,
     parse_settings,
