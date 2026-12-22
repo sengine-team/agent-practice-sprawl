@@ -277,7 +277,7 @@ The report ends with a scorecard: one row for each scanned repository that has a
 | --- | --- |
 | Mode | `enforce` or `observe`. An observe repository can have failures and still pass. |
 | Outside graph, Graph coverage % | Source files whose imports Sprawl cannot see, and the share it can see. |
-| Sources not run | The fast sources that were unavailable. `check --strict` fails on each of them. |
+| Sources not run | The fast sources that were unavailable when the scan ran `measure` with a 180 s budget. `check` allows 20 s by default, so `check --strict` can also fail on a slower source that is not listed here. |
 | Seeded debt, Weekly change | Baseline entries plus dated exceptions, and the difference from the last earlier week. Lines below the table name each repository whose debt did not fall and each whose change is unknown. |
 | Largest module, Median module | Source lines, without tests. Modules with no source are left out. |
 | Largest test module | The most test lines in one module. A dash means some test lines belong to no module. |

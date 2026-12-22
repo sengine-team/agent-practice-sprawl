@@ -1,7 +1,7 @@
 """The weekly scorecard: one row per charter repo, read from its ``measure --json``.
 
-``check --strict`` fails on exactly the fast sources ``measure`` reports as
-unavailable, so one measurement gives both. Seeded debt is the baseline at
+Sources not run are those unavailable to ``measure`` within 180 s; ``check``
+allows 20 s by default, so it can miss more. Seeded debt is the baseline at
 ``HEAD`` plus dated exceptions; its weekly change comes from earlier snapshots.
 """
 
