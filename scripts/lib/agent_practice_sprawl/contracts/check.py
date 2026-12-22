@@ -3,7 +3,8 @@
 A ``full`` source that warns by default. A new identity is a finding; a gone
 one tightens the baseline. A gate that cannot run makes the whole section
 ``tool-unavailable``, never a pass. With no merge-base, the TypeScript
-packages are skipped with a note and their stored entries are carried.
+packages are skipped with a note and their stored entries are carried. So is a
+package whose entry points do not map to sources.
 """
 
 from __future__ import annotations
@@ -49,6 +50,7 @@ def contract_drift(
             return ts
         found.update(ts[0])
         notes.extend(ts[1])
+        carry.extend(f"{package}{ID_SEP}" for package in ts[2])
     for lib in cpp_libraries:
         one = library_drift(root, lib)
         if isinstance(one, ToolResult):
