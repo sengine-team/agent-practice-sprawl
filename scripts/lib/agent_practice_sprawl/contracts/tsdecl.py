@@ -26,7 +26,7 @@ from agent_practice_sprawl.jsonshape import is_list, is_object
 from agent_practice_sprawl.tools import ToolResult, failed, run_tool
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator, Mapping, Sequence
+    from collections.abc import Callable, Iterator, Mapping, Sequence
 
 TSC_ENV: Final = "AGENT_PRACTICE_SPRAWL_TSC"
 TSC_TIMEOUT: Final = 120.0
@@ -181,7 +181,7 @@ def layout(shown: str) -> Layout:
 
 
 class Alternative(NamedTuple):
-    """One way a consumer reaches the package: a subpath under some conditions."""
+    """Paths, any of which will do, behind one subpath under some conditions."""
 
     label: str
     subpath: str
@@ -189,19 +189,28 @@ class Alternative(NamedTuple):
 
 
 class Entry(NamedTuple):
-    """What one alternative exports, or ``None`` when its paths map to no source."""
+    """What one labelled entry exports, or ``None`` when it maps to no source."""
 
     subpath: str
     paths: tuple[str, ...]
     exports: Exports | None
 
 
+class Compared(NamedTuple):
+    """Findings, a note on what was not mapped, and removals HEAD no longer shows."""
+
+    counts: dict[str, int]
+    note: str | None = None
+    restored: tuple[str, ...] = ()
+
+
 def map_entries(package_dir: Path, out: Path, config: Layout) -> dict[str, Entry] | str:
-    """Every entry point alternative in ``package.json``, by its label.
+    """Every entry point in ``package.json``, by its label.
 
     A built entry such as ``dist/canvas.d.ts`` is mapped to its one source,
     ``src/canvas.ts`` or ``src/canvas/index.ts``, and from there to the file
-    ``tsc`` emitted for it. A string result says why there is nothing to map.
+    ``tsc`` emitted for it. Alternatives with one label must all map. A string
+    result says why there is nothing to map.
     """
     try:
         manifest: object = json.loads(
@@ -211,18 +220,32 @@ def map_entries(package_dir: Path, out: Path, config: Layout) -> dict[str, Entry
         return "package.json cannot be read"
     if not is_object(manifest):
         return "package.json cannot be read"
-    entries: dict[str, Entry] = {}
-    for label, subpath, paths in _alternatives(manifest):
-        mapped = [
+    labelled: dict[str, list[Alternative]] = {}
+    for alternative in _alternatives(manifest):
+        labelled.setdefault(alternative.label, []).append(alternative)
+    entries = {
+        label: _entry(package_dir, out, config, same)
+        for label, same in labelled.items()
+    }
+    return entries or "package.json names no script entry point"
+
+
+def _entry(
+    package_dir: Path, out: Path, config: Layout, same: Sequence[Alternative]
+) -> Entry:
+    exports: Exports = {}
+    mapped = True
+    for alternative in same:
+        found = [
             dts
-            for path in paths
+            for path in alternative.paths
             if (dts := _emitted(package_dir, out, config, path)) is not None
         ]
-        exports: Exports = {}
-        for dts in mapped:
+        mapped = mapped and bool(found)
+        for dts in found:
             exports.update(file_exports(dts))
-        entries[label] = Entry(subpath, paths, exports if mapped else None)
-    return entries or "package.json names no script entry point"
+    paths = tuple(path for alternative in same for path in alternative.paths)
+    return Entry(same[0].subpath, paths, exports if mapped else None)
 
 
 def _alternatives(manifest: Mapping[str, object]) -> Iterator[Alternative]:
@@ -233,6 +256,7 @@ def _alternatives(manifest: Mapping[str, object]) -> Iterator[Alternative]:
             yield from _conditions(subpath, value, ())
     elif exports is not None:
         yield from _conditions(".", exports, ())
+    yield from _types_versions(manifest.get("typesVersions"))
     yield from _fields(manifest, has_exports=exports is not None)
 
 
@@ -241,21 +265,49 @@ def _conditions(
 ) -> Iterator[Alternative]:
     """One alternative per condition; a ``types`` condition answers for its siblings.
 
-    A fallback list is one alternative: any of its targets will do. Targets
+    Versioned ``types@`` conditions stay apart. The strings of a fallback list
+    are one alternative; conditions nested in it keep their own labels. Targets
     that are not code, such as stylesheets and ``./LICENSE``, are left out.
     """
     if is_object(value):
-        typed = {k: v for k, v in value.items() if k.split("@")[0] == "types"}
-        for condition, inner in (typed or value).items():
-            under = chosen if condition in typed else (*chosen, condition)
-            yield from _conditions(subpath, inner, under)
+        keys = list(value)
+        if "types" in value:
+            keys = [key for key in keys if key.split("@")[0] == "types"]
+        for key in keys:
+            under = chosen if key == "types" else (*chosen, key)
+            yield from _conditions(subpath, value[key], under)
         return
-    paths = tuple(
-        posixpath.normpath(path) for path in _strings(value) if _is_code_target(path)
-    )
-    if paths:
+    items = value if is_list(value) else [value]
+    for item in items:
+        if is_object(item) or is_list(item):
+            yield from _conditions(subpath, item, chosen)
+    if paths := _targets(items, _is_code_target):
         suffix = f" ({'.'.join(chosen)})" if chosen else ""
         yield Alternative(f"exports {subpath}{suffix}", subpath, paths)
+
+
+def _targets(
+    items: Sequence[object], is_code: Callable[[str], bool]
+) -> tuple[str, ...]:
+    return tuple(
+        posixpath.normpath(item)
+        for item in items
+        if isinstance(item, str) and is_code(item)
+    )
+
+
+def _types_versions(versions: object) -> Iterator[Alternative]:
+    """The redirects ``typesVersions`` gives each TypeScript range."""
+    if not is_object(versions):
+        return
+    for wanted, redirects in versions.items():
+        if not is_object(redirects):
+            continue
+        for name, targets in redirects.items():
+            subpath = name if name == "." else f"./{name}"
+            if paths := _targets(targets if is_list(targets) else [], _is_script):
+                label = f"typesVersions {wanted} {subpath}"
+                yield Alternative(label, subpath, paths)
 
 
 def _fields(
@@ -273,20 +325,11 @@ def _fields(
         for field in ("main", "module")
         if isinstance(value := manifest.get(field), str)
     }
-    for field, value in (legacy or {"index": "index.js"}).items():
+    if not legacy and "typesVersions" not in manifest:
+        legacy = {"index": "index.js"}
+    for field, value in legacy.items():
         if _is_script(path := posixpath.normpath(value)):
             yield Alternative(field, ".", (path,))
-
-
-def _strings(value: object) -> list[str]:
-    """Every string in an ``exports`` value, through its conditions and fallbacks."""
-    if isinstance(value, str):
-        return [value]
-    if is_object(value):
-        return [found for item in value.values() for found in _strings(item)]
-    if is_list(value):
-        return [found for item in value for found in _strings(item)]
-    return []
 
 
 def _is_code_target(target: str) -> bool:
@@ -353,47 +396,101 @@ def _emitted(package_dir: Path, out: Path, config: Layout, entry: str) -> Path |
     return None
 
 
-def compare_exports(package: str, old: Exports, new: Exports) -> dict[str, int]:
-    """Findings for removed, changed or newly required exports."""
-    found: dict[str, int] = {}
-    for name, was in sorted(old.items()):
-        now = new.get(name)
-        if now is None:
-            message = "removed"
-        elif now == was:
+def compare_exports(
+    package: str, old: Exports, *news: Mapping[str, str]
+) -> dict[str, int]:
+    """Findings for removed, changed or newly required exports.
+
+    With several ``news``, a declaration that any of them keeps is unchanged.
+    """
+    return _findings(package, _differences(old, news))
+
+
+def _findings(package: str, differences: Mapping[str, str]) -> dict[str, int]:
+    return {
+        f"{package}{ID_SEP}{name}: {message}": 1
+        for name, message in sorted(differences.items())
+    }
+
+
+def _differences(old: Exports, news: Sequence[Mapping[str, str]]) -> dict[str, str]:
+    found: dict[str, str] = {}
+    for name, was in old.items():
+        now = [new[name] for new in news if name in new]
+        if not now:
+            found[name] = "removed"
+        elif was in now:
             continue
-        elif _now_required(was, now):
-            message = "now required"
+        elif _now_required(was, now[0]):
+            found[name] = "now required"
         else:
-            message = f"changed: {was} -> {now}"[:MAX_MESSAGE]
-        found[f"{package}{ID_SEP}{name}: {message}"] = 1
+            found[name] = f"changed: {was} -> {now[0]}"[:MAX_MESSAGE]
     return found
 
 
-def _lost(base: Mapping[str, Entry], head: Mapping[str, Entry]) -> list[str]:
-    """Alternatives that mapped at the merge-base and do not at HEAD.
+type Check = tuple[Exports, list[Exports]]
+"""What a consumer had, and the HEAD entries that now serve it."""
 
-    One that is new at HEAD counts when it replaced a mapped one of its subpath.
-    """
-    mapped = {label for label, entry in base.items() if entry.exports is not None}
-    replaced = {base[label].subpath for label in mapped if label not in head}
+
+def _mapped(entries: Mapping[str, Entry], subpath: str) -> list[Exports]:
+    """The exports of each mapped entry of ``subpath``, in label order."""
     return [
-        label
-        for label, entry in head.items()
-        if entry.exports is None
-        and (label in mapped or (label not in base and entry.subpath in replaced))
+        entry.exports
+        for _, entry in sorted(entries.items())
+        if entry.subpath == subpath and entry.exports is not None
     ]
 
 
-def _union(entries: Iterable[Entry]) -> Exports:
-    found: Exports = {}
-    for entry in entries:
-        found.update(entry.exports or {})
-    return found
+def _replaced(
+    base: Mapping[str, Entry], head: Mapping[str, Entry]
+) -> tuple[set[str], list[Check]]:
+    """Check each base entry against its counterpart; also the lost labels.
+
+    The counterpart is the HEAD entry with the same label, else the mapped
+    entries of its subpath. It is lost when that label, or every entry that
+    replaced it, no longer maps.
+    """
+    lost: set[str] = set()
+    checks: list[Check] = []
+    for label, was in sorted(base.items()):
+        if was.exports is None:
+            continue
+        now = head.get(label)
+        peers = _mapped(head, was.subpath)
+        others = [name for name, e in head.items() if e.subpath == was.subpath]
+        if now is not None and now.exports is None:
+            lost.add(label)
+        elif now is not None and now.exports is not None:
+            checks.append((was.exports, [now.exports]))
+        elif others and not peers:
+            lost.update(others)
+        else:
+            checks.append((was.exports, peers))
+    return lost, checks
+
+
+def _added(base: Mapping[str, Entry], head: Mapping[str, Entry]) -> list[Check]:
+    """A new entry of a subpath must keep what every base entry of it offered."""
+    checks: list[Check] = []
+    for label in sorted(head.keys() - base.keys()):
+        now = head[label].exports
+        variants = _mapped(base, head[label].subpath)
+        if now is None or not variants:
+            continue
+        shared = set(variants[0]).intersection(*variants[1:])
+        old = {
+            name: next(
+                (v[name] for v in variants if v[name] == now.get(name)),
+                variants[0][name],
+            )
+            for name in shared
+        }
+        checks.append((old, [now]))
+    return checks
 
 
 def _unmapped(base: Mapping[str, Entry], head: Mapping[str, Entry]) -> list[str]:
-    """Each alternative that one side could not map, HEAD's first."""
+    """Each entry that one side could not map, HEAD's first."""
     found = [
         f"{label} -> {', '.join(entry.paths)}"
         for label, entry in head.items()
@@ -410,35 +507,34 @@ def _unmapped(base: Mapping[str, Entry], head: Mapping[str, Entry]) -> list[str]
 
 def compare_entries(
     package: str, base: Mapping[str, Entry], head: Mapping[str, Entry]
-) -> tuple[dict[str, int], str | None]:
-    """Findings for what maps, and a note when some alternative does not.
+) -> Compared:
+    """Compare entry by entry, and report each name once, ``removed`` first.
 
-    A lost alternative is its own finding; its names are not also reported as
+    A lost entry is its own finding; its names are not also reported as
     removed, since they could not be read at HEAD.
     """
-    lost = _lost(base, head)
-    gone = {head[label].subpath for label in lost}
-    old = _union(
-        entry
-        for label, entry in base.items()
-        if label not in lost and (label in head or entry.subpath not in gone)
-    )
-    found = compare_exports(package, old, _union(head.values()))
+    lost, checks = _replaced(base, head)
+    differences: dict[str, str] = {}
+    for old, news in [*checks, *_added(base, head)]:
+        for name, message in _differences(old, news).items():
+            if message == "removed" or name not in differences:
+                differences[name] = message
+    found = _findings(package, differences)
     found.update(
         {
             f"{package}{ID_SEP}{label}: no longer maps to one source file": 1
-            for label in lost
+            for label in sorted(lost)
         }
     )
     missing = _unmapped(base, head)
     if not missing:
-        return found, None
+        return Compared(found)
+    exported = {name for e in head.values() for name in e.exports or {}}
+    restored = _findings(package, dict.fromkeys(exported, "removed"))
     covered = any(entry.exports is not None for entry in head.values())
     how = "partly covered" if covered else "not covered"
-    return (
-        found,
-        f"contract-drift {how} for {package}: cannot map {', '.join(missing)} to one source file",
-    )
+    note = f"contract-drift {how} for {package}: cannot map {', '.join(missing)} to one source file"
+    return Compared(found, note, tuple(sorted(restored.keys() - found.keys())))
 
 
 def _now_required(was: str, now: str) -> bool:
@@ -479,11 +575,12 @@ def _link_modules(root: Path, tree: Path, package: str) -> None:
 
 def ts_drift(
     root: Path, packages: Sequence[str], base: str
-) -> tuple[dict[str, int], list[str], list[str]] | ToolResult:
-    """Findings, notes and packages not fully covered against ``base``."""
+) -> tuple[dict[str, int], list[str], list[str], list[str]] | ToolResult:
+    """Findings, notes, packages not fully covered and restored removals."""
     found: dict[str, int] = {}
     notes: list[str] = []
     uncovered: list[str] = []
+    restored: list[str] = []
     command = tsc_command(root)
     with tempfile.TemporaryDirectory(prefix="sprawl-tsdecl-") as scratch:
         tree = Path(scratch) / "base-tree"
@@ -502,21 +599,21 @@ def ts_drift(
                 one = _one_package(root, tree, package, Path(scratch), command)
                 if isinstance(one, ToolResult):
                     return one
-                counts, note = one
-                found.update(counts)
-                if note is not None:
-                    notes.append(note)
+                found.update(one.counts)
+                restored.extend(one.restored)
+                if one.note is not None:
+                    notes.append(one.note)
                     uncovered.append(package)
         finally:
             removed = run_git(root, "worktree", "remove", "--force", str(tree))
         if removed is None:
             return failed(f"contract-drift: git worktree removal failed for {tree}")
-    return found, notes, uncovered
+    return found, notes, uncovered, restored
 
 
 def _one_package(
     root: Path, tree: Path, package: str, scratch: Path, command: tuple[str, ...]
-) -> tuple[dict[str, int], str | None] | ToolResult:
+) -> Compared | ToolResult:
     key = package.strip("/").replace("/", "_") or "root"
     head_out, base_out = scratch / f"{key}-head", scratch / f"{key}-base"
     _link_modules(root, tree, package)
@@ -528,6 +625,7 @@ def _one_package(
         shown = run_tool(TSC_ENV, command, ["-p", package, "--showConfig"], where, TSC_TIMEOUT)  # fmt: skip
         entries = map_entries(where / package, out, layout(shown.stdout))
         if isinstance(entries, str):
-            return {}, f"contract-drift not covered for {package}: {entries} at {side}"
+            note = f"contract-drift not covered for {package}: {entries} at {side}"
+            return Compared({}, note)
         sides.append(entries)
     return compare_entries(package, *sides)

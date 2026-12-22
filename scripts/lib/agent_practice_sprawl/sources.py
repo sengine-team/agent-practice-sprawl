@@ -626,6 +626,8 @@ def contract_drift_source(
         return found
     gate = GateOutput({CONTRACT_DRIFT: found.counts}, found.notes, found.carry)
     counts, extra, _ = gate_parts(gate, shared.baseline)
+    for ident in found.restored:
+        counts[CONTRACT_DRIFT].pop(ident, None)
     if (note := extra.pop(API_NOTE_KEY, None)) is not None:
         extra[CONTRACT_NOTE_KEY] = note
     return SourceResult(counts=counts, extra=extra)
