@@ -454,7 +454,7 @@ def tsc_command(root: Path) -> tuple[str, ...]:
 
 def emit(tree: Path, package: str, out: Path, command: tuple[str, ...]) -> ToolResult:
     """Emit the package's declarations from ``tree`` into ``out``."""
-    args = ["-p", package, "--declaration", "--emitDeclarationOnly", "--outDir", str(out)]  # fmt: skip
+    args = ["-p", package, "--declaration", "--emitDeclarationOnly", "--outDir", str(out), "--declarationDir", str(out)]  # fmt: skip
     done = run_tool(TSC_ENV, command, args, tree, TSC_TIMEOUT, ok_codes=TSC_CODES)
     if done.ok and not any(out.rglob("*.d.ts")):
         lines = [line for line in done.stdout.splitlines() if line.strip()]

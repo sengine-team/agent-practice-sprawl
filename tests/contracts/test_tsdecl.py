@@ -377,3 +377,15 @@ def test_non_code_targets_need_no_note(
     after = built(exports) | {"pkg/src/index.ts": "export {};\n"}
     found = drift_between(repo, built(exports), after)
     assert (found.counts, found.notes) == ({"pkg::a: removed": 1}, ())
+
+
+def test_declaration_dir_does_not_write_into_the_checkout(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real_tsc(monkeypatch)
+    options = {"outDir": "dist", "declarationDir": "types"}
+    files = dist_package({".": entry("index")}, options)
+    change = {"pkg/src/index.ts": "export {};\n"}
+    found = drift_between(repo, files, change)
+    assert found.counts == {"pkg::a: removed": 1}
+    assert not (repo / "pkg" / "types").exists()
