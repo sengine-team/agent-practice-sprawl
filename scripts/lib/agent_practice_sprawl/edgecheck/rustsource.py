@@ -26,7 +26,7 @@ _PATH_KEY: Final = re.compile(
     r"\b(?:with|serialize_with|deserialize_with|default|skip_serializing_if"
     r"|schema_with|crate|remote|getter|from|try_from|into)\s*=\s*\Z"
 )
-_GROUP: Final = re.compile(r"(\w*)\s*\(|\)")
+_TOKEN: Final = re.compile(r"#\[|\w+|\S")
 _PATH_ATTRIBUTES: Final = frozenset({"serde", "schemars"})
 _TARGET_FOLDERS: Final = frozenset({"tests", "benches", "examples"})
 
@@ -41,33 +41,33 @@ def _comment_end(text: str, start: int) -> int:
     return len(text)
 
 
-def _open_attribute(kept: list[str]) -> str:
-    """The code since the last ``#[``, or nothing when a statement comes between."""
-    tail = ""
-    for part in reversed(kept):
-        tail = f"{part} {tail}"
-        if (start := tail.rfind("#[")) >= 0:
-            return tail[start + 2 :]
-        if ";" in part or "{" in part:
-            break
-    return ""
+class _Attribute:
+    """The attribute that the code is in, read one segment at a time."""
 
+    def __init__(self) -> None:
+        self.groups: list[str] | None = None  # Open parentheses, by name.
+        self.word: str = ""
+        self.key: bool = False
 
-def _takes_path(kept: list[str]) -> bool:
-    """Whether the next string is a path key's value in serde or schemars.
+    def read(self, code: str) -> None:
+        for token in _TOKEN.findall(code):
+            if token == "#[":
+                self.groups = []
+            elif token in {";", "{"}:
+                self.groups = None
+            elif self.groups is not None and token == "(":
+                self.groups.append(self.word)
+            elif self.groups and token == ")":
+                self.groups.pop()
+            self.word = token
+        if code.strip():  # A comment may stand between a key and its value.
+            self.key = _PATH_KEY.search(code) is not None
 
-    Either may be wrapped in ``cfg_attr``.
-    """
-    if not _PATH_KEY.search(kept[-1]):
-        return False
-    groups: list[str] = []
-    for mark in _GROUP.finditer(_open_attribute(kept)):
-        if mark[1] is not None:
-            groups.append(mark[1])
-        elif groups:
-            groups.pop()
-    wrappers, inner = groups[:-1], groups[-1:]
-    return set(wrappers) <= {"cfg_attr"} and bool(_PATH_ATTRIBUTES & set(inner))
+    def takes_path(self) -> bool:
+        """Whether a path key of serde or schemars, even in ``cfg_attr``, takes it."""
+        outer, inner = (self.groups or [])[:-1], (self.groups or [])[-1:]
+        named = self.key and bool(_PATH_ATTRIBUTES.intersection(inner))
+        return named and all(name == "cfg_attr" for name in outer)
 
 
 def code_only(text: str) -> str:
@@ -76,10 +76,11 @@ def code_only(text: str) -> str:
     A path that serde or schemars takes as a string stays, since it is a use.
     """
     kept: list[str] = []
-    at = 0
+    attribute, at = _Attribute(), 0
     while found := _NOT_CODE.search(text, at):
         kept.append(text[at : found.start()])
-        if (path := _PATH_STRING.fullmatch(found[0])) and _takes_path(kept):
+        attribute.read(kept[-1])
+        if (path := _PATH_STRING.fullmatch(found[0])) and attribute.takes_path():
             kept.append(path[1])
         at = _comment_end(text, found.end()) if found["block"] else found.end()
     return " ".join([*kept, text[at:]])
