@@ -193,32 +193,6 @@ class Lexical:
         binding = _lookup(scopes, declared, obj, span[0])
         return binding if binding and binding[0] not in _LOCAL_KINDS else None
 
-    def is_local_module(self, match: Match, name: str, depth: int = 0) -> bool:
-        """True when a Rust path starting with ``name`` stays inside this crate.
-
-        That is a ``mod`` item, or a ``use`` of one or of a ``crate``, ``self``
-        or ``super`` path. An import from another crate is not.
-        """
-        # A path head is never a local variable, so look it up as a qualified name.
-        head = replace(match, captures={_OBJECT: name})
-        binding = self.resolve(head, name) if depth < _MAX_ALIASES else None
-        span = match.byte_range
-        if binding is None or span is None:
-            return False
-        kind, value, _ = binding
-        if kind != USE:
-            return kind == MOD
-        root, *rest = value.split("::")
-        around = self.scopes.around(span)  # A glob does not rename these roles.
-        inline = next((s for s, role in around if role.startswith("module:")), None)
-        if root == "super" and len(rest) == 1 and inline is not None:
-            # Look the name up just outside the inline module, in this file.
-            outside = replace(match, byte_range=(inline[0] - 1, inline[1]))
-            return self.is_local_module(outside, rest[0], depth + 1)
-        if root in {"crate", "self", "super"}:
-            return True
-        return root != name and self.is_local_module(match, root, depth + 1)
-
     def resolve_ts(
         self, span: _Span | None, name: str, depth: int = 0
     ) -> _Binding | None:

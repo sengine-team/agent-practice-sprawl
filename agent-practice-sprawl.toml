@@ -1099,8 +1099,8 @@ paths = [
     "scripts/lib/agent_practice_sprawl/writes/__init__.py",
     "scripts/lib/agent_practice_sprawl/writes/sites.py",
 ]
-budget_lines = 475
-reason = "Added by plan 2026-12-18-owns-writes-toctou unit U1. Name resolution moved to agent_practice_sprawl.writes.lexical on 2026-12-22, and this budget is the 453 lines left plus 5%."
+budget_lines = 415
+reason = "Added by plan 2026-12-18-owns-writes-toctou unit U1. Name resolution moved to agent_practice_sprawl.writes.lexical on 2026-12-22, and this budget is the 453 lines left plus 5%. Rust path rules moved to agent_practice_sprawl.writes.rust_paths on 2026-12-22, leaving 412 lines."
 owns = "Finds write sites in the shared ast-grep scan."
 layer = "analysis"
 parent = ""
@@ -1109,7 +1109,7 @@ consumers = [
     "agent_practice_sprawl.checks",
     "agent_practice_sprawl.writes_check",
 ]
-may_import = ["agent_practice_sprawl.readers", "agent_practice_sprawl.writes.lexical"]
+may_import = ["agent_practice_sprawl.readers", "agent_practice_sprawl.writes.lexical", "agent_practice_sprawl.writes.rust_paths"]
 
 [[module]]
 name = "agent_practice_sprawl.writes.lexical"
@@ -1121,15 +1121,28 @@ owns = "Resolves Python, Rust and TypeScript names to imports and Node fs bindin
 layer = "analysis"
 parent = ""
 capabilities = []
-consumers = ["agent_practice_sprawl.writes"]
+consumers = ["agent_practice_sprawl.writes", "agent_practice_sprawl.writes.rust_paths"]
 may_import = ["agent_practice_sprawl.readers"]
+
+[[module]]
+name = "agent_practice_sprawl.writes.rust_paths"
+tests = ["tests/writes/**"]
+paths = ["scripts/lib/agent_practice_sprawl/writes/rust_paths.py"]
+budget_lines = 92
+reason = "Split from agent_practice_sprawl.writes on 2026-12-22: 89 non-blank lines and a small margin, taken from the writes, writes_toctou and writes_check budgets."
+owns = "Says what a Rust path names: a file's module and Cargo target, and whether a path stays in the repo."
+layer = "analysis"
+parent = ""
+capabilities = []
+consumers = ["agent_practice_sprawl.writes"]
+may_import = ["agent_practice_sprawl.readers", "agent_practice_sprawl.writes.lexical"]
 
 [[module]]
 name = "agent_practice_sprawl.writes_check"
 tests = ["tests/writes/**"]
 paths = ["scripts/lib/agent_practice_sprawl/writes/check.py"]
-budget_lines = 209
-reason = "Split from the agent-practice-sprawl catch-all by owns-writes U3 (b-20261219-1102-d61d, review d-20261219-1107-aadb): 181 non-blank lines plus 15%, rounded up."
+budget_lines = 203
+reason = "Split from the agent-practice-sprawl catch-all by owns-writes U3 (b-20261219-1102-d61d, review d-20261219-1107-aadb): 181 non-blank lines plus 15%, rounded up. 6 unused lines moved to agent_practice_sprawl.writes.rust_paths on 2026-12-22."
 owns = "Judges write sites against each charter's owns_writes and reports write-capability and write-ownership findings."
 layer = "analysis"
 parent = ""
@@ -1141,8 +1154,8 @@ may_import = ["agent_practice_sprawl.config", "agent_practice_sprawl.writes"]
 name = "agent_practice_sprawl.writes_toctou"
 tests = ["tests/writes/**"]
 paths = ["scripts/lib/agent_practice_sprawl/writes/toctou.py"]
-budget_lines = 240
-reason = "Split from agent_practice_sprawl.writes by owns-writes U5 (b-20261219-0356-9b4d, review b-20261219-0356-198e): 208 non-blank lines plus 15%."
+budget_lines = 214
+reason = "Split from agent_practice_sprawl.writes by owns-writes U5 (b-20261219-0356-9b4d, review b-20261219-0356-198e): 208 non-blank lines plus 15%. 26 unused lines moved to agent_practice_sprawl.writes.rust_paths on 2026-12-22."
 owns = "Reports check-then-write findings: a path tested for existence and then written."
 layer = "analysis"
 parent = ""
@@ -1324,6 +1337,7 @@ consumers = [
     "agent_practice_sprawl.writes",
     "agent_practice_sprawl.writes.lexical",
     "agent_practice_sprawl.writes_toctou",
+    "agent_practice_sprawl.writes.rust_paths",
 ]
 may_import = ["agent_practice_sprawl.config", "agent_practice_sprawl.core"]
 
