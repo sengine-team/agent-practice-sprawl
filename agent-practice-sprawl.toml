@@ -1084,8 +1084,8 @@ paths = [
     "scripts/lib/agent_practice_sprawl/writes/__init__.py",
     "scripts/lib/agent_practice_sprawl/writes/sites.py",
 ]
-budget_lines = 755
-reason = "Added by plan 2026-12-18-owns-writes-toctou unit U1 with 575 lines. sites.py alone came to 655 non-blank lines, over the plan's 500 for the whole module, so check-then-write moved to its own charter and this budget is the 656 lines left plus 15% (b-20261219-0356-9b4d, review b-20261219-0356-198e)."
+budget_lines = 480
+reason = "Added by plan 2026-12-18-owns-writes-toctou unit U1. Name resolution moved to agent_practice_sprawl.writes.lexical on 2026-12-22, and this budget is the 457 lines left plus 5%."
 owns = "Finds write sites in the shared ast-grep scan."
 layer = "analysis"
 parent = ""
@@ -1094,6 +1094,19 @@ consumers = [
     "agent_practice_sprawl.checks",
     "agent_practice_sprawl.writes_check",
 ]
+may_import = ["agent_practice_sprawl.readers", "agent_practice_sprawl.writes.lexical"]
+
+[[module]]
+name = "agent_practice_sprawl.writes.lexical"
+tests = ["tests/writes/**"]
+paths = ["scripts/lib/agent_practice_sprawl/writes/lexical.py"]
+budget_lines = 390
+reason = "Split from agent_practice_sprawl.writes on 2026-12-22 when sites.py passed its parent's budget: 338 non-blank lines plus a small margin."
+owns = "Resolves Python, Rust and TypeScript names to imports and Node fs bindings from the write-rule matches."
+layer = "analysis"
+parent = ""
+capabilities = []
+consumers = ["agent_practice_sprawl.writes"]
 may_import = ["agent_practice_sprawl.readers"]
 
 [[module]]
@@ -1293,6 +1306,7 @@ consumers = [
     "agent_practice_sprawl.shscan",
     "agent_practice_sprawl.smells",
     "agent_practice_sprawl.writes",
+    "agent_practice_sprawl.writes.lexical",
     "agent_practice_sprawl.writes_toctou",
 ]
 may_import = ["agent_practice_sprawl.config", "agent_practice_sprawl.core"]

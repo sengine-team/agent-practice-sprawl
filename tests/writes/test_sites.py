@@ -10,18 +10,17 @@ from pathlib import Path
 import pytest
 from agent_practice_sprawl.astgrep import ASTGREP_ENV, SGCONFIG, Match, run_astgrep
 from agent_practice_sprawl.tools import ToolResult
+from agent_practice_sprawl.writes.lexical import python_bindings, rust_uses
 from agent_practice_sprawl.writes.sites import (
     UNRESOLVED,
     WriteSite,
     path_value,
-    python_bindings,
     python_repo_module,
     rule_parts,
     rust_absolute,
     rust_crate,
     rust_module,
     rust_target,
-    rust_uses,
     sql_table,
     string_literal,
     write_sites,
