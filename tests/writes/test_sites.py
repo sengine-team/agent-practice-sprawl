@@ -3,15 +3,18 @@
 from __future__ import annotations
 
 import os
+import random
 import shutil
 import time
 from dataclasses import replace
 from pathlib import Path
+from typing import TYPE_CHECKING
+from unittest.mock import Mock
 
 import pytest
 from agent_practice_sprawl.astgrep import ASTGREP_ENV, SGCONFIG, Match, run_astgrep
 from agent_practice_sprawl.tools import ToolResult
-from agent_practice_sprawl.writes.lexical import python_bindings, rust_uses
+from agent_practice_sprawl.writes.lexical import Lexical, python_bindings, rust_uses
 from agent_practice_sprawl.writes.rust_paths import (
     rust_absolute,
     rust_crate,
@@ -28,6 +31,9 @@ from agent_practice_sprawl.writes.sites import (
     string_literal,
     write_sites,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 SAMPLE = Path(__file__).parent.parent / "fixtures" / "writes-sample"
 REPO_FILES = tuple(
@@ -166,6 +172,13 @@ def _scan(root: Path, paths: list[str]) -> list[Match]:
 @pytest.fixture(scope="module")
 def sample_matches() -> list[Match]:
     return _scan(SAMPLE, list(FILES))
+
+
+def _scan_each(root: Path, paths: list[str], sources: Sequence[str]) -> list[Match]:
+    for path, source in zip(paths, sources, strict=True):
+        (root / path).parent.mkdir(exist_ok=True)
+        (root / path).write_text(source, encoding="utf-8")
+    return _scan(root, paths)
 
 
 @ast_grep_needed
@@ -641,8 +654,7 @@ remove("after-scope");
         WriteSite(path, 34, "fs", "next"),
         WriteSite(path, 35, "fs", "after-scope"),
     ]
-    for order in (matches, list(reversed(matches))):
-        assert write_sites(order, (), ("state.ts",)) == expected
+    assert write_sites(matches, (), ("state.ts",)) == expected
 
 
 @ts_grammars
@@ -732,8 +744,7 @@ def test_ts_default_fs_imports(
     source = f'import {clause} from "{module}";\nfs.{call}("real");'
     matches = _scan_source(tmp_path, path, source)
     expected = [WriteSite(path, 2, "fs", "real")] if runtime else []
-    for order in (matches, list(reversed(matches))):
-        assert write_sites(order, (), ()) == expected
+    assert write_sites(matches, (), ()) == expected
 
 
 @ts_grammars
@@ -771,8 +782,7 @@ def test_node_fs_runtime_receivers(tmp_path: Path, suffix: str) -> None:
         (tmp_path / paths[-1]).write_text(source)
     matches = _scan(tmp_path, paths)
     expected = [WriteSite(path, 2, "fs", "file") for path in paths]
-    for order in (matches, list(reversed(matches)), matches[::2] + matches[1::2]):
-        assert write_sites(order, (), ()) == expected
+    assert write_sites(matches, (), ()) == expected
 
 
 @ts_grammars
@@ -800,8 +810,7 @@ move("old", "moved");
 @pytest.mark.parametrize("source", _sources("unrelated.txt"))
 def test_invalid_node_receivers(tmp_path: Path, suffix: str, source: str) -> None:
     matches = _scan_source(tmp_path, f"app.{suffix}", source)
-    for order in (matches, matches[::-1], matches[::2] + matches[1::2]):
-        assert not write_sites(order, (), ())
+    assert not write_sites(matches, (), ())
 
 
 @ts_grammars
@@ -828,9 +837,7 @@ def test_receivers_passed_as_arguments(tmp_path: Path, suffix: str) -> None:
         f"{fs}const o = local; ((fs) => {{ const o = fs; {rm}; }})(o);",
     )
     paths = [f"case{i:02}.{suffix}" for i in range(len(kept + dropped))]
-    for path, source in zip(paths, kept + dropped, strict=True):
-        (tmp_path / path).write_text(source, encoding="utf-8")
-    sites = write_sites(_scan(tmp_path, paths), (), ())
+    sites = write_sites(_scan_each(tmp_path, paths, kept + dropped), (), ())
     assert sites == [WriteSite(path, 1, "fs", "x") for path in paths[: len(kept)]]
 
 
@@ -846,6 +853,32 @@ def test_unreadable_fs_target(tmp_path: Path, suffix: str) -> None:
     source = 'import * as d from "fs"; d.rm(folder + "x");'
     matches = _scan_source(tmp_path, f"app.{suffix}", source)
     assert [s.target for s in write_sites(matches, (), ())] == [UNRESOLVED]
+
+
+@ts_grammars
+def test_match_order_does_not_change_sites(tmp_path: Path, suffix: str) -> None:
+    source = """let fs, fsp;
+function a() { fs = fsp; } function b() { fsp = fs; }
+function c() { fsp = require("fs"); }
+function use() { fs.rm("a"); fsp.rm("b"); }
+"""
+    matches = _scan_source(tmp_path, f"app.{suffix}", source)
+    expected = write_sites(matches, (), ())
+    for seed in range(50):
+        shuffled = random.Random(seed).sample(matches, len(matches))
+        assert write_sites(shuffled, (), ()) == expected
+
+
+@ts_grammars
+def test_repeated_destructures_check_require_once(
+    tmp_path: Path, suffix: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    check = Mock(return_value=False)
+    monkeypatch.setattr(Lexical, "_from_own_require", check)
+    source = 'var { rm } = require("fs"); rm("a");\n' * 3
+    matches = _scan_source(tmp_path, f"app.{suffix}", source)
+    assert len(write_sites(matches, (), ())) == 3
+    assert check.call_count == 1
 
 
 def test_lookups_do_not_walk_every_scope() -> None:
@@ -895,9 +928,7 @@ _RUST_FS_CASES: tuple[tuple[str, int], ...] = (
 @ast_grep_needed
 def test_rust_fs_resolves_by_declarations(tmp_path: Path) -> None:
     paths = [f"src/c{i}.rs" for i in range(len(_RUST_FS_CASES))]
-    (tmp_path / "src").mkdir()
-    for path, (source, _) in zip(paths, _RUST_FS_CASES, strict=True):
-        (tmp_path / path).write_text(source, encoding="utf-8")
-    sites = write_sites(_scan(tmp_path, paths), SQL_CALLS, paths)
+    matches = _scan_each(tmp_path, paths, [source for source, _ in _RUST_FS_CASES])
+    sites = write_sites(matches, SQL_CALLS, paths)
     counted = [sum(s.path == p and s.kind == "fs" for s in sites) for p in paths]
     assert counted == [expected for _, expected in _RUST_FS_CASES]

@@ -162,6 +162,7 @@ class Lexical:
     missing: set[str]
     missing_scope: bool
     apis: dict[_Span, set[str]] = field(default_factory=dict[_Span, set[str]])
+    own_requires: dict[object, bool] = field(default_factory=dict[object, bool])
     skip: _Span | None = None  # A callback scope, while reading what it is passed.
 
     def _around(self, span: _Span | None, name: str) -> _Scopes | None:
@@ -212,8 +213,11 @@ class Lexical:
     ) -> _Binding | None:
         if fixed := [b for _, b in owned if b[0] != FLOW]:
             best = min(fixed, key=lambda b: _IMPORT_RANK.get(b[0], 1))
-            own = best[0] == FSIMPORT and self._from_own_require(owned, depth)
-            return _SHADOW if own else best
+            if best[0] != FSIMPORT:
+                return best
+            if (key := (name, scope, self.skip)) not in self.own_requires:
+                self.own_requires[key] = self._from_own_require(owned, depth)
+            return _SHADOW if self.own_requires[key] else best
         texts = {at: binding for at, binding in owned if at[1] <= end}
         if name == "require" and "createRequire" in str(texts.values()):
             return None

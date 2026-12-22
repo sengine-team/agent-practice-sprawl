@@ -264,6 +264,18 @@ not counted:
 - a `require` cast in parentheses or angle brackets, with a non-null `!`, or to a union or
   generic type: `(require("fs") as any).rm(x)`, `<any>require("fs")`
 - a cast on a single member: `const rm = require("fs").rm as any`
+- a `require` of a template string, with a comment inside, or split over lines with a trailing
+  comma: ``require(`fs`)``, `require(/* c */ "fs")`
+- the default export of a dynamic import: `(await import("fs")).default`
+- an `import()` handled with `then`: `import("fs").then((d) => d.rm(x))`
+- an assignment after a bare declaration, under a name other than `fs`, `fsp`, `fsPromises` or
+  `promises`: `let d; d = require("fs")`
+- a copy of an `fs` binding used as the receiver: `const c = d; c.rmSync(x)`
+- a receiver followed by `!`, a comment or a bracketed member: `d!.writeFileSync(x)`,
+  `d /* c */ .writeFileSync(x)`, `d["writeFileSync"](x)`
+
+Where assignments copy a name in a circle, such as `fs = fsp` in one function and `fsp = fs` in
+another, only some of the writes through those names may be counted.
 - functions that only `fs-extra` has, such as `remove` and `outputFile`
 
 ## Reuse a library before writing one, and check its license first
