@@ -178,6 +178,36 @@ def test_an_init_with_a_small_definition_joins_only_what_it_uses() -> None:
     assert found.groups["m"] == [_m("a"), _m("b"), _m("c", "d")]
 
 
+@pytest.mark.parametrize(
+    "code",
+    [
+        "def f(x: 'A') -> 'B': ...\n",
+        "def f(*a: 'list[A]', **k: list['B']) -> None: ...\n",
+        "class K:\n    a: 'A | None'\n    b: Annotated['B', 'meta']\n",
+    ],
+    ids=["plain", "nested", "class-field"],
+)
+def test_a_quoted_annotation_in_an_init_is_a_use(code: str) -> None:
+    init = f"from m.a import A\nfrom m.b import B\n{code}"
+    edges = [_e("__init__", "a"), _e("__init__", "b"), _e("c", "__init__")]
+    read = _read({"src/m/__init__.py": init})
+    files = _m("__init__", "a", "b", "c")
+    assert module_cohesion(_cfg(), files, edges, set(), read).counts == {}
+
+
+@pytest.mark.parametrize(
+    "annotation",
+    ["Literal['B']", "Annotated[int, 'B']", "'not an expression('"],
+)
+def test_a_string_that_is_no_annotation_is_not_a_use(annotation: str) -> None:
+    init = f"from m.a import A\nfrom m.b import B\ndef f(x: {annotation}) -> A: ...\n"
+    edges = [_e("__init__", "a"), _e("__init__", "b"), _e("c", "__init__")]
+    read = _read({"src/m/__init__.py": init})
+    files = _m("__init__", "a", "b", "c")
+    found = module_cohesion(_cfg(), files, edges, set(), read)
+    assert found.groups["m"] == [_m("a", "c"), _m("b")]
+
+
 def test_unrelated_unimported_files_are_reported() -> None:
     files = _m(*(f"cmd{n}" for n in range(5)))
     edges = [E(path, "src/o/x.py") for path in files]
