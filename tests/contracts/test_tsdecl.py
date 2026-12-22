@@ -216,7 +216,7 @@ def test_dist_entries_map_to_source_declarations(
     ],
     ids=["no-source", "two-sources", "pattern"],
 )
-def test_unmapped_entry_leaves_the_package_not_covered(
+def test_unmapped_entry_is_noted_and_keeps_stored_entries(
     repo: Path,
     monkeypatch: pytest.MonkeyPatch,
     exports: dict[str, object],
@@ -228,7 +228,7 @@ def test_unmapped_entry_leaves_the_package_not_covered(
     found = contract_drift(repo, ("pkg",), (), base)
     assert isinstance(found, Drift)
     assert (found.counts, found.carry) == ({}, ("pkg::",))
-    assert found.notes[0].startswith("contract-drift not covered for pkg: ")
+    assert "covered for pkg: cannot map exports " in found.notes[0]
 
 
 def test_drift_ignores_inherited_git_dir(
@@ -270,3 +270,110 @@ def test_comments_inside_an_export_list_do_not_hide_names(tmp_path: Path) -> Non
         "C": "C from icons",
         "Url": 'type Url = "http://x//y";',
     }
+
+
+def drift_between(
+    repo: Path, files: dict[str, str], change: dict[str, str], gone: str = ""
+) -> Drift:
+    base = commit(repo, files)
+    if gone:
+        (repo / gone).unlink()
+    commit(repo, change)
+    found = contract_drift(repo, ("pkg",), (), base)
+    assert isinstance(found, Drift)
+    return found
+
+
+def built(exports: dict[str, object]) -> dict[str, str]:
+    files = dist_package(exports, {"outDir": "dist", "rootDir": "."})
+    return files | {"pkg/src/server.ts": "export function srv(): void {}\n"}
+
+
+@pytest.mark.parametrize(
+    "root_export",
+    [
+        {"browser": "./dist/index.js", "node": "./dist/node/entry.js"},
+        {
+            "browser": {"types": "./dist/index.d.ts"},
+            "node": {"types": "./dist/node/entry.d.ts"},
+        },
+    ],
+    ids=["javascript", "types"],
+)
+def test_each_condition_that_does_not_map_is_noted(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, root_export: dict[str, object]
+) -> None:
+    real_tsc(monkeypatch)
+    change = {"pkg/src/index.ts": "export {};\n", "pkg/src/server.ts": "export {};\n"}
+    found = drift_between(repo, built({".": root_export}), change)
+    assert found.counts == {"pkg::a: removed": 1}
+    assert found.carry == ("pkg::",)
+    assert "partly covered for pkg: cannot map exports . (node" in found.notes[0]
+
+
+def test_types_condition_answers_for_its_javascript(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real_tsc(monkeypatch)
+    root_export = {"types": "./dist/index.d.ts", "require": "./dist/index.umd.cjs"}
+    found = drift_between(repo, built({".": root_export}), INTERNAL_GONE)
+    assert (found.counts, found.notes, found.carry) == ({}, (), ())
+
+
+LOST = "no longer maps to one source file"
+
+
+@pytest.mark.parametrize(
+    ("change", "gone", "label"),
+    [
+        ({}, "pkg/src/canvas/index.ts", "exports ./canvas"),
+        ({"pkg/src/index.tsx": "export const b = 1;\n"}, "", "exports ."),
+    ],
+    ids=["source-deleted", "second-source"],
+)
+def test_entry_that_stops_mapping_is_a_finding(
+    repo: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    change: dict[str, str],
+    gone: str,
+    label: str,
+) -> None:
+    real_tsc(monkeypatch)
+    exports: dict[str, object] = {".": entry("index"), "./canvas": entry("canvas")}
+    found = drift_between(repo, built(exports), change, gone)
+    assert found.counts == {f"pkg::{label}: {LOST}": 1}
+
+
+def test_entry_restructured_into_an_unmappable_one_is_a_finding(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real_tsc(monkeypatch)
+    after = built({".": {"node": "./dist/node/entry.js"}})
+    found = drift_between(repo, built({".": entry("index")}), after)
+    assert found.counts == {f"pkg::exports . (node): {LOST}": 1}
+
+
+def test_new_wildcard_does_not_hide_a_removal(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real_tsc(monkeypatch)
+    after = built({".": entry("index"), "./*": "./dist/*.js"})
+    after["pkg/src/index.ts"] = "export {};\n"
+    found = drift_between(repo, built({".": entry("index")}), after)
+    assert found.counts == {"pkg::a: removed": 1}
+    assert "exports ./* -> dist/*.js" in found.notes[0]
+
+
+def test_non_code_targets_need_no_note(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real_tsc(monkeypatch)
+    exports: dict[str, object] = {
+        ".": entry("index"),
+        "./LICENSE": "./LICENSE",
+        "./package.json": "./package.json",
+        "./*.css": "./theme/*.css",
+    }
+    after = built(exports) | {"pkg/src/index.ts": "export {};\n"}
+    found = drift_between(repo, built(exports), after)
+    assert (found.counts, found.notes) == ({"pkg::a: removed": 1}, ())
