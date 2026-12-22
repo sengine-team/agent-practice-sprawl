@@ -23,6 +23,12 @@ severity = "warn"
 [sections.adr-trace]
 severity = "fail"
 
+[sections.module-cycles]
+severity = "fail"
+
+[sections.private-access]
+severity = "fail"
+
 [hygiene]
 require_files = ["AGENTS.md"]
 pytest_timeout = true

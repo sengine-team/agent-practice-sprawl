@@ -2315,6 +2315,7 @@
     },
     "module-cochange": {},
     "module-consumer": {},
+    "module-cycles": {},
     "module-prefixes": {},
     "module-surface": {
       "agent-practice-sprawl::cli": {
@@ -2341,6 +2342,7 @@
         "value": 171820400
       }
     },
+    "private-access": {},
     "reimplementation": {
       "scripts/lib/agent_practice_sprawl/hook.py::_load_state#json-io": {
         "value": 1
