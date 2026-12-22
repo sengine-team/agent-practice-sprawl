@@ -23,7 +23,7 @@ pytestmark = pytest.mark.skipif(
 SELECTOR = """\
 #!/usr/bin/env bash
 if [ -n "${STUB_FAIL:-}" ]; then echo 'selector broke' >&2; exit 3; fi
-printf '%s' "${STUB_OUT:-}"
+if [ "$1" = check ]; then echo "sprawl $*" >>"$UV_LOG"; else printf '%s' "${STUB_OUT:-}"; fi
 """
 PASSTHROUGH = '#!/usr/bin/env bash\nexec "$@"\n'
 UV = '#!/usr/bin/env bash\nprintf "%s\\n" "$*" >>"$UV_LOG"\n'
@@ -84,12 +84,13 @@ def test_agreement_counts_only_selected_rows(*, repo: Path, tmp_path: Path, out:
     assert done.stdout.splitlines()[-1] == counts
 
 
-def test_changed_runs_only_the_docs_check_for_no_tests(
+def test_changed_runs_the_docs_and_sprawl_checks_for_no_tests(
     repo: Path, tmp_path: Path
 ) -> None:
     done = _just(repo, tmp_path, "test-changed", "HEAD", STUB_OUT="none")
     assert done.returncode == 0, done.stderr
-    assert (tmp_path / "uv.log").read_text(encoding="utf-8") == "check --strict\n"
+    logged = (tmp_path / "uv.log").read_text(encoding="utf-8").splitlines()
+    assert logged == ["check --strict", "sprawl check --no-update --strict"]
 
 
 def test_changed_stops_when_the_selector_fails(repo: Path, tmp_path: Path) -> None:

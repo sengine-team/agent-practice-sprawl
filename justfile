@@ -74,8 +74,9 @@ test-changed base="origin/master" *args:
     files=()
     selection=$(scripts/agent-practice-sprawl test-select --base "$base" --format pytest --record-selection)
     if [[ "$selection" == none ]]; then
-        echo 'test-changed: no test reads these changes; running the docs check' >&2
-        exec just docs
+        echo 'test-changed: no test reads these changes; running the docs and Sprawl checks' >&2
+        just docs
+        exec just agent-practice-sprawl --strict
     fi
     if [[ -n "$selection" ]]; then
         mapfile -t files <<<"$selection"
