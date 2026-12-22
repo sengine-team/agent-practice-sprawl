@@ -1,0 +1,18 @@
+import * as d from "node:fs"; d.writeFileSync("x", "");
+import * as d from "node:fs/promises"; d.rename("old", "x");
+import d from "fs"; d.rm("x");
+import { default as d } from "fs"; d.rm("x");
+import { promises as d } from "fs"; d.rm("x");
+import d from "fs"; d.promises.rm("x");
+import d from "fs"; d?.rmSync("x");
+import d = require("fs"); d.rmSync("x");
+const d = require("node:fs"); d.rmSync("x");
+const { rmSync } = require("fs"); rmSync("x");
+const { rm: d } = require("fs/promises"); d("x");
+const d = require("fs").rmSync; d("x");
+const { promises: d } = require("fs"); d.rm("x");
+require("fs").rmSync("x");
+require("node:fs").promises.rm("x");
+async function f() { const d = await import("node:fs/promises"); d.rm("x") }
+async function f() { const { rm } = await import("fs/promises"); rm("x") }
+const { default: d } = require("fs"); d.rm("x");

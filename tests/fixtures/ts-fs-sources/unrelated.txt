@@ -1,0 +1,33 @@
+import * as fs from "node:fs\\/promises"; fs.rm("bad");
+import {rmSync} from "fs/promises"; rmSync("bad");
+import {createWriteStream as save} from "node:fs/promises"; save("bad");
+import {rm} from "fs\x2dother"; rm("bad");
+import {createWriteStreamSync} from "fs"; createWriteStreamSync("bad");
+let fs; fs = require("other"); fs.rm("bad");
+import x from "fs"; function f(x: any) {const fs = x; fs.rm("bad")}
+const fs = require("fs"); fs.createWriteStreamSync("bad");
+fs.rm("bad"); import fs = require("fs");
+import /*x*/ type fs = require("fs"); fs.rm("bad");
+import { type "promises" as fsp } from "node:fs"; fsp.rm("bad");
+import { "promises" as fsp } from "other"; fsp.rm("bad");
+function shadow(require: any) {const fsp = require("fs"); fsp.rm("bad")}
+const require = mock; const fs = require("fs"); fs.rm("bad");
+import require from "other"; const fs = require("fs"); fs.rm("bad");
+import * as require from "other"; const fs = require("fs"); fs.rm("bad");
+import {require} from "other"; const fs = require("fs"); fs.rm("bad");
+const fsp = require("other"); fsp.rm("bad");
+const fsp = require("node:fs/promises"); fsp.rmSync("bad");
+const fsp = require("node:fs/promises"); fsp.promises.rm("bad");
+const fsp = require("fs").promises; fsp.createWriteStream("bad");
+fsp.rm("bad"); const fsp = require("fs").promises;
+import {promises as fsp} from "fs"; function f(fsp: any) {fsp.rm("bad")}
+const store = { rm(a: string) {} }; store.rm("x");
+disk.rm("x");
+import * as d from "./virtual"; d.rm("x");
+import * as d from "fs"; function f(d: Disk) { d.rm("x") }
+import * as d from "fs"; const store = make(d); store.rm("x");
+const d = require("./disk"); d.rm("x");
+const { rm } = require("./disk"); rm("x");
+function require(a: string): any {} const d = require("fs"); d.rm("x");
+function f(require: any) { require("fs").rm("x") }
+const { readFileSync: d } = require("fs"); d("x");

@@ -6,8 +6,8 @@ targets are variable names. SQL targets are lowercased table names and count
 only for the configured SQL callees. Unreadable targets are ``?``.
 
 Python attribute writes need a binding to a repo module or package, TypeScript
-ones a relative namespace import. A TypeScript filesystem write drops out when
-its name is bound to something with no trace of a Node filesystem module. Rust
+ones a relative namespace import. A TypeScript filesystem write counts when its
+receiver is Node's fs under any name, or a conventional name never declared. Rust
 writes need a cross-file static in the same Cargo target, C++ writes a variable
 that another file defines.
 """
@@ -511,6 +511,13 @@ _PYTHON_IMPORTS: Final = frozenset({"from", "plain", ALIAS})
 _FS_MODULE: Final = re.compile(
     r"""["'`](?:node:)?(?:fs|fs-extra|graceful-fs|(fs/promises))["'`]"""
 )
+# Receivers taken for fs when this file never says what they are.
+_CONVENTIONAL: Final = frozenset({"fs", "fsp", "fsPromises", "promises"})
+# A declaration that is nothing but Node's fs, not text that merely mentions it.
+_LOADS_FS: Final = re.compile(
+    r"""(?:import\b[^=]*|[\w$]+\s*)=\s*(?:await\s+import|require)\s*"""
+    r"""\(\s*["'](?:node:)?fs(?:/promises)?["']\s*\)(?:\.promises)?;?"""
+)
 # A name, but not a member after a single dot.
 _WORD: Final = re.compile(r"(?<![\w$])(?:(?<=\.\.\.)|(?<!\.))[A-Za-z_$][\w$]*")
 _PROMISES: Final = re.compile(r"\.promises\W*$")
@@ -592,8 +599,7 @@ class _Lexical:
                 view = replace(self, skip=skip)
                 self.apis[at] = view._node_apis(name, skip or at, text, depth + 1)
             apis |= self.apis.get(at, set())
-        api = "fs" if "fs" in apis else "fs/promises"
-        return (FSNS, api, "") if apis else _SHADOW
+        return _assigned(apis, texts.values())
 
     def _node_apis(self, name: str, at: _Span, text: str, depth: int) -> set[str]:
         """List the Node APIs that a declaration or assignment mentions."""
@@ -613,6 +619,14 @@ class _Lexical:
             elif kind == FSIMPORT or _FS_MODULE.search(value):
                 apis.add("fs")  # A named or type-only import still names the API.
         return {"fs/promises"} if apis and _PROMISES.search(text) else apis
+
+
+def _assigned(apis: set[str], bindings: Iterable[_Binding]) -> _Binding:
+    """What assignments mentioning ``apis`` bind; FLOW marks a guess."""
+    if not apis:
+        return _SHADOW
+    loaded = all(_LOADS_FS.fullmatch(text) for _, text, _ in bindings)
+    return (FSNS, "fs" if "fs" in apis else "fs/promises", "" if loaded else FLOW)
 
 
 def _lookup(
@@ -788,16 +802,37 @@ def _call_target(match: Match, context: _FileContext) -> str | None:
     """The path a call through a named ``fs`` import writes, or ``None``."""
     callee = match.captures.get(_CALLEE, "")
     binding = context.lexical.resolve_ts(match.byte_range, callee)
+    if binding is None or binding[0] not in {FSIMPORT, FSNS}:
+        return None
+    # An inner `const rm = fs.rm` hides the import but still writes.
     imported = context.lexical.declarations.get(callee, {}).get(None, [])
-    names = [b[1] for _, b in imported if b[0] == FSIMPORT]
-    # An inner `const { rm } = await import("fs")` hides the import but still writes.
-    if not names or binding is None or binding[0] not in {FSIMPORT, FSNS}:
+    found = [binding, *(b for _, b in imported)]
+    names = [b[1] for b in found if b[0] == FSIMPORT]
+    if not names:
         return None
     first = _FS_FIRST.fullmatch(original := names[0].removesuffix("Sync"))
     if first is None and original not in _FS_SECOND:
         return None
     text = match.captures.get(_TARGET if first else _SECOND, "")
     return _repo_path(path_value(text, context.constants))
+
+
+def _is_fs_write(match: Match, lexical: _Lexical) -> bool:
+    """True when a member call's receiver is Node's fs and has that method."""
+    callee = re.sub(r"\s|\?", "", match.captures.get(_CALLEE, ""))
+    receiver, _, member = callee.partition(".")
+    if receiver.startswith("require("):
+        loaded = _FS_MODULE.search(receiver)
+        own = lexical.resolve_ts(match.byte_range, "require")
+        return not own and bool(loaded) and _node_member(loaded[1] or "fs", member)
+    kind, module, how = lexical.resolve_ts(match.byte_range, receiver) or ("", "", "")
+    if kind == FSIMPORT and module in {"promises", "default"}:
+        return _node_member("fs/promises" if module == "promises" else "fs", member)
+    if not kind:
+        return receiver in _CONVENTIONAL and _node_member("fs", member)
+    # A guess from the text of an assignment is trusted for conventional names only.
+    trusted = how != FLOW or receiver in _CONVENTIONAL
+    return kind == FSNS and trusted and _node_member(module, member)
 
 
 def _target(
@@ -811,14 +846,8 @@ def _target(
     if kind == CALL:
         return _call_target(match, context)
     if kind == "fs":
-        if language in {"ts", "tsx"}:
-            receiver, _, member = match.captures.get(_CALLEE, "").partition(".")
-            binding = context.lexical.resolve_ts(match.byte_range, receiver)
-            # A receiver this file never declares keeps its conventional meaning.
-            if binding and binding[0] != FSNS:
-                return None
-            if not _node_member(binding[1] if binding else "fs", member):
-                return None
+        if language in {"ts", "tsx"} and not _is_fs_write(match, context.lexical):
+            return None
         return fs_target(match, language, context.constants)
     if kind == "env":
         return env_target(match, context.constants)

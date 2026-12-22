@@ -150,6 +150,11 @@ REGRESSIONS: tuple[tuple[str, int, str, str], ...] = (
 SQL_CALLS = ("execute", "executemany", "executescript", "exec", "query", "run")
 
 
+def _sources(name: str) -> list[str]:
+    """One TypeScript source per line of a ``ts-fs-sources`` file."""
+    return (SAMPLE.parent / "ts-fs-sources" / name).read_text().splitlines()
+
+
 def _scan(root: Path, paths: list[str]) -> list[Match]:
     found = run_astgrep(root, paths, SGCONFIG)
     assert not isinstance(found, ToolResult), found
@@ -790,34 +795,7 @@ move("old", "moved");
 
 
 @ts_grammars
-@pytest.mark.parametrize(
-    "source",
-    [
-        r'import * as fs from "node:fs\\/promises"; fs.rm("bad");',
-        'import {rmSync} from "fs/promises"; rmSync("bad");',
-        'import {createWriteStream as save} from "node:fs/promises"; save("bad");',
-        r'import {rm} from "fs\x2dother"; rm("bad");',
-        'import {createWriteStreamSync} from "fs"; createWriteStreamSync("bad");',
-        'let fs; fs = require("other"); fs.rm("bad");',
-        'import x from "fs"; function f(x: any) {const fs = x; fs.rm("bad")}',
-        'const fs = require("fs"); fs.createWriteStreamSync("bad");',
-        'fs.rm("bad"); import fs = require("fs");',
-        'import /*x*/ type fs = require("fs"); fs.rm("bad");',
-        'import { type "promises" as fsp } from "node:fs"; fsp.rm("bad");',
-        'import { "promises" as fsp } from "other"; fsp.rm("bad");',
-        'function shadow(require: any) {const fsp = require("fs"); fsp.rm("bad")}',
-        'const require = mock; const fs = require("fs"); fs.rm("bad");',
-        'import require from "other"; const fs = require("fs"); fs.rm("bad");',
-        'import * as require from "other"; const fs = require("fs"); fs.rm("bad");',
-        'import {require} from "other"; const fs = require("fs"); fs.rm("bad");',
-        'const fsp = require("other"); fsp.rm("bad");',
-        'const fsp = require("node:fs/promises"); fsp.rmSync("bad");',
-        'const fsp = require("node:fs/promises"); fsp.promises.rm("bad");',
-        'const fsp = require("fs").promises; fsp.createWriteStream("bad");',
-        'fsp.rm("bad"); const fsp = require("fs").promises;',
-        'import {promises as fsp} from "fs"; function f(fsp: any) {fsp.rm("bad")}',
-    ],
-)
+@pytest.mark.parametrize("source", _sources("unrelated.txt"))
 def test_invalid_node_receivers(tmp_path: Path, suffix: str, source: str) -> None:
     matches = _scan_source(tmp_path, f"app.{suffix}", source)
     for order in (matches, matches[::-1], matches[::2] + matches[1::2]):
@@ -852,3 +830,17 @@ def test_receivers_passed_as_arguments(tmp_path: Path, suffix: str) -> None:
         (tmp_path / path).write_text(source, encoding="utf-8")
     sites = write_sites(_scan(tmp_path, paths), (), ())
     assert sites == [WriteSite(path, 1, "fs", "x") for path in paths[: len(kept)]]
+
+
+@ts_grammars
+@pytest.mark.parametrize("source", _sources("writes.txt"))
+def test_fs_writes_through_any_name(tmp_path: Path, suffix: str, source: str) -> None:
+    matches = _scan_source(tmp_path, f"app.{suffix}", source)
+    assert write_sites(matches, (), ()) == [WriteSite(f"app.{suffix}", 1, "fs", "x")]
+
+
+@ts_grammars
+def test_unreadable_fs_target(tmp_path: Path, suffix: str) -> None:
+    source = 'import * as d from "fs"; d.rm(folder + "x");'
+    matches = _scan_source(tmp_path, f"app.{suffix}", source)
+    assert [s.target for s in write_sites(matches, (), ())] == [UNRESOLVED]

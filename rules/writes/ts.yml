@@ -1,8 +1,8 @@
 # Write sites in TypeScript, read by agent_practice_sprawl.writes.sites.
 # tsx.yml holds the same rules for .tsx files. Each write rule captures the
 # callee as $F and its target expression as $T.
-# File writes through a node:fs or fs/promises namespace. A bare callee, such
-# as a named import, is matched by write-call instead.
+# A write method called on a name or a require call. The reader keeps it only
+# when the receiver is Node's fs. A bare callee is matched by write-call.
 id: write-fs-ts
 language: typescript
 severity: hint
@@ -14,13 +14,13 @@ rule:
         - has:
             field: function
             pattern: $F
-            regex: '^((fs|fsp|fsPromises|promises)\.|fs\.promises\.)(writeFile|appendFile|mkdir|mkdtemp|rm|rmdir|unlink|createWriteStream|truncate)(Sync)?$'
+            regex: '^(require\s*\([^()]*\)|[\w$]+)(\s*\??\.\s*promises)?\s*\??\.\s*(writeFile|appendFile|mkdir|mkdtemp|rm|rmdir|unlink|createWriteStream|truncate)(Sync)?$'
         - has: {field: arguments, has: {nthChild: 1, pattern: $T}}
     - all:
         - has:
             field: function
             pattern: $F
-            regex: '^((fs|fsp|fsPromises|promises)\.|fs\.promises\.)(rename|copyFile|cp|symlink|link)(Sync)?$'
+            regex: '^(require\s*\([^()]*\)|[\w$]+)(\s*\??\.\s*promises)?\s*\??\.\s*(rename|copyFile|cp|symlink|link)(Sync)?$'
         - has: {field: arguments, has: {nthChild: 2, pattern: $T}}
 ---
 # Environment writes: assignment to, or deletion of, a process.env entry.
@@ -96,23 +96,28 @@ rule:
     inside:
       any: [{kind: program}, {kind: export_statement, inside: {kind: program}}]
 ---
-# A named fs import binds the local name $OBJ to the fs function $NAME.
+# A named fs import or require binds the local name $OBJ to the fs function $NAME.
 id: write-fsimport-ts
 language: typescript
 severity: hint
 message: TypeScript named fs import $OBJ
 rule:
-  kind: import_specifier
-  inside:
-    kind: import_statement
-    stopBy: end
-    has: {field: source, has: {kind: string_fragment, regex: '^(node:)?fs(/promises)?$'}}
-  has: {field: name, pattern: $NAME}
   any:
-    - has: {field: alias, pattern: $OBJ}
-    - all:
-        - not: {has: {field: alias, kind: identifier}}
-        - has: {field: name, pattern: $OBJ}
+    - kind: import_specifier
+      inside:
+        kind: import_statement
+        stopBy: end
+        has: {field: source, has: {kind: string_fragment, regex: '^(node:)?fs(/promises)?$'}}
+      has: {field: name, pattern: $NAME}
+      any:
+        - has: {field: alias, pattern: $OBJ}
+        - all:
+            - not: {has: {field: alias, kind: identifier}}
+            - has: {field: name, pattern: $OBJ}
+    # const { rm } = require("fs") and const rm = (await import("fs")).rm forms.
+    - {kind: shorthand_property_identifier_pattern, pattern: $OBJ, all: [{pattern: $NAME}], inside: &destructured {kind: object_pattern, inside: {kind: variable_declarator, field: name, has: {field: value, any: &loads [{kind: call_expression}, {kind: await_expression}], regex: &fs '^(await\s+import|require)\s*\(\s*["''](node:)?fs(/promises)?["'']\s*\)$'}}}}
+    - {kind: identifier, pattern: $OBJ, inside: {kind: pair_pattern, field: value, has: {field: key, pattern: $NAME}, inside: *destructured}}
+    - {kind: identifier, pattern: $OBJ, inside: {kind: variable_declarator, field: name, has: {field: value, kind: member_expression, all: [{has: {field: object, any: *loads, regex: *fs}}, {has: {field: property, pattern: $NAME, not: {regex: '^(promises|default)$'}}}]}}}
 ---
 # A bare call in a file importing Node fs. The reader uses the named import
 # to decide whether the call writes to its first ($T) or second ($U) argument.
@@ -135,9 +140,7 @@ rule:
       inside:
         kind: program
         stopBy: end
-        has:
-          kind: import_statement
-          has: {field: source, has: {kind: string_fragment, regex: '^(node:)?fs(/promises)?$'}}
+        regex: '["''](node:)?fs(/promises)?["'']'
 ---
 id: write-scope-ts
 language: typescript
