@@ -202,7 +202,9 @@ class Lexical:
         self, name: str, scope: _Span | None, owned: _Owned, end: float, depth: int
     ) -> _Binding | None:
         if fixed := [b for _, b in owned if b[0] != FLOW]:
-            return min(fixed, key=lambda b: _IMPORT_RANK.get(b[0], 1))
+            best = min(fixed, key=lambda b: _IMPORT_RANK.get(b[0], 1))
+            own = best[0] == FSIMPORT and self._from_own_require(owned, depth)
+            return _SHADOW if own else best
         texts = {at: binding for at, binding in owned if at[1] <= end}
         if name == "require" and "createRequire" in str(texts.values()):
             return None
@@ -215,6 +217,17 @@ class Lexical:
                 self.apis[at] = view._node_apis(name, skip or at, text, depth + 1)
             apis |= self.apis.get(at, set())
         return _assigned(apis, texts.values())
+
+    def _from_own_require(self, owned: _Owned, depth: int) -> bool:
+        """True when a destructured name is loaded by the file's own ``require``."""
+        named = {at for at, binding in owned if binding[0] == FSIMPORT}
+        return depth < _MAX_ALIASES and any(
+            at in named
+            and kind == FLOW
+            and "require" in _WORD.findall(text)
+            and self.resolve_ts(at, "require", depth + 1) is not None
+            for at, (kind, text, _) in owned
+        )
 
     def imported_fs_name(self, span: _Span | None, callee: str) -> str | None:
         """The ``fs`` function a bare call reaches through a named import."""

@@ -16,3 +16,4 @@ require("node:fs").promises.rm("x");
 async function f() { const d = await import("node:fs/promises"); d.rm("x") }
 async function f() { const { rm } = await import("fs/promises"); rm("x") }
 const { default: d } = require("fs"); d.rm("x");
+function require(a: string): any {} import { rm } from "fs"; rm("x");
