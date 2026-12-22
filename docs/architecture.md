@@ -49,7 +49,7 @@ The library is split into modules by responsibility. The `[[module]]` entries in
 | Command line | `agent-practice-sprawl` | `cli.py`, `report.py` | Parses the subcommands, prints text or JSON, and returns the exit code. |
 | Test selection | `agent_practice_sprawl.testselect` | `testselect/` | Maps changed paths to module `tests` globs and one hop of `consumers`. `test-select` prints `full` when a path is unmapped, a selected module has no tests, or `agent-practice-sprawl.toml` changed. |
 | Check runner | `agent_practice_sprawl.checks` | `measure.py`, `sources.py`, `compare.py`, `seeding.py`, `exceptions.py`, `unparsed.py` | Runs the measuring sources in parallel, follows renames, seeds new sections and compares with the baseline. |
-| Config and baseline | `agent_practice_sprawl.core` | `config.py`, `baseline.py`, `findings.py`, `records.py`, `names.py`, `root.py` | Loads the TOML, reads and writes the baseline, and defines a finding. Everything else builds on this layer. |
+| Config and baseline | `agent_practice_sprawl.core`, `.config` | `config.py`, `perf_config.py`, `baseline.py`, `findings.py`, `records.py`, `names.py`, `root.py` | Loads the TOML, reads and writes the baseline, and defines a finding. Everything else builds on this layer. |
 | Tool readers | `agent_practice_sprawl.readers` | `tools.py`, `functions.py`, `duplication.py`, `graph.py`, `astgrep.py`, `history.py`, `gitcalls.py` | Runs one measuring tool each and parses its output. |
 | Smells | `agent_practice_sprawl.smells` | `smells*.py`, `rules/smells/` | Counts the catalogue smells, such as swallowed exceptions and too many parameters. |
 | Architecture inspections | `agent_practice_sprawl.inspect`, `.scope`, `.deadcode` | `architecture.py`, `scope*.py`, `dead*.py`, `apibreaks.py`, `literals.py` | Finds version pairs, shims, pass-throughs, dead code, API breaks and scope signals. |
@@ -61,7 +61,7 @@ The library is split into modules by responsibility. The `[[module]]` entries in
 | Reuse and licenses | `agent_practice_sprawl.reuse` | `reuse/` | Flags hand-written standard-library work and checks dependency licenses, with no network calls. |
 | Library search | `agent_practice_sprawl.library_search` | `library_search/` | Searches package registries. It is the only package whose charter allows network calls. |
 | Portfolio | `agent_practice_sprawl.portfolio`, `.portfolio_tools`, `.portfolio_reuse`, `.portfolio_deps` | `portfolio/` | Scans many repositories weekly for copies between them and known vulnerabilities. |
-| Performance budgets | `agent_practice_sprawl.perf` | `perf*.py` | Runs the `[[perf]]` budgets. `check` never runs them, because they can be slow. |
+| Performance budgets | `agent_practice_sprawl.perf` | `perf*.py`, except `perf_config.py` | Runs the `[[perf]]` budgets. `check` never runs them, because they can be slow. |
 | Shell scanning | `agent_practice_sprawl.shscan` | `shscan.py`, `shtree.py`, `shscan_cli.py` | Reads shell scripts with shfmt: what each one sources, defines and calls. The boundary checks and `sh-scan` use it. |
 | Stop hook | `agent_practice_sprawl.hook` | `hook.py`, `install_gate.py` | Runs `check` for the agent plugin, decides whether to block a stop, and writes the Grok hook file. |
 
