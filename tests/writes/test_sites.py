@@ -860,3 +860,42 @@ def test_lookups_do_not_walk_every_scope() -> None:
     started = time.perf_counter()
     assert write_sites(matches, (), ()) == []
     assert time.perf_counter() - started < 10
+
+
+_RUST_FS_CASES: tuple[tuple[str, int], ...] = (
+    # A local module or an import of one is not the standard library.
+    ('mod fs { pub fn write(_: &str) {} }\nfn f() { fs::write("a"); }', 0),
+    ('mod fs;\nfn f() { fs::write("a", "b"); }', 0),
+    ('fn f() { fs::write("a", "b"); }\nmod fs;', 0),
+    ('use crate::fs;\nfn f() { fs::write("a", "b"); }', 0),
+    ('mod shim;\nuse shim::fs;\nfn f() { fs::write("a", "b"); }', 0),
+    ('mod shim;\nuse shim as fs;\nfn f() { fs::write("a", "b"); }', 0),
+    ('mod fs;\nmod t { use super::fs; fn f() { fs::write("a", "b"); } }', 0),
+    ('fn f() { mod fs {} fs::write("a", "b"); }', 0),
+    # Real filesystem writes.
+    ('fn f() { fs::write("a", "b"); }', 1),
+    ('use std::fs;\nfn f() { fs::write("a", "b"); }', 1),
+    ('use std::{fs, io};\nfn f() { fs::write("a", "b"); }', 1),
+    ('use tokio::fs;\nasync fn f() { fs::write("a", "b").await; }', 1),
+    ('fn f() { std::fs::write("a", "b"); }', 1),
+    ('async fn f() { tokio::fs::write("a", "b").await; }', 1),
+    ('mod fs {}\nfn f() { std::fs::write("a", "b"); }', 1),
+    ('mod fs {}\nfn f() { tokio::fs::write("a", "b"); }', 1),
+    ('use fs_err as fs;\nfn f() { fs::write("a", "b"); }', 1),
+    ('use std::fs;\nmod t { use super::fs; fn f() { fs::write("a", "b"); } }', 1),
+    ('use std::fs;\nmod t { use super::*; fn f() { fs::write("a", "b"); } }', 1),
+    # A sibling or inner module does not hide the outer import.
+    ('use std::fs;\nmod t { mod fs {} }\nfn f() { fs::write("a", "b"); }', 1),
+    ('mod fs {}\nmod t { use std::fs; fn f() { fs::write("a", "b"); } }', 1),
+)
+
+
+@ast_grep_needed
+def test_rust_fs_resolves_by_declarations(tmp_path: Path) -> None:
+    paths = [f"src/c{i}.rs" for i in range(len(_RUST_FS_CASES))]
+    (tmp_path / "src").mkdir()
+    for path, (source, _) in zip(paths, _RUST_FS_CASES, strict=True):
+        (tmp_path / path).write_text(source, encoding="utf-8")
+    sites = write_sites(_scan(tmp_path, paths), SQL_CALLS, paths)
+    counted = [sum(s.path == p and s.kind == "fs" for s in sites) for p in paths]
+    assert counted == [expected for _, expected in _RUST_FS_CASES]

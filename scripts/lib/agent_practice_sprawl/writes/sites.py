@@ -7,7 +7,8 @@ only for the configured SQL callees. Unreadable targets are ``?``.
 
 Python attribute writes need a binding to a repo module or package, TypeScript
 ones a relative namespace import. A TypeScript filesystem write counts when its
-receiver is Node's fs under any name, or a conventional name never declared. Rust
+receiver is Node's fs under any name, or a conventional name never declared. A Rust
+``fs::`` call does not count when ``fs`` is the repo's own module. Rust attribute
 writes need a cross-file static in the same Cargo target, C++ writes a variable
 that another file defines.
 """
@@ -478,6 +479,12 @@ def _call_target(match: Match, context: _FileContext) -> str | None:
     return _repo_path(path_value(text, context.constants))
 
 
+def _is_own_fs(match: Match, lexical: Lexical) -> bool:
+    """True when a Rust ``fs::`` call reaches the repo's own ``fs`` module."""
+    callee = match.captures.get(_CALLEE, "")
+    return callee.startswith("fs::") and lexical.is_local_module(match, "fs")
+
+
 def _target(
     match: Match,
     kind: str,
@@ -489,6 +496,8 @@ def _target(
     if kind == CALL:
         return _call_target(match, context)
     if kind == "fs":
+        if language == "rust" and _is_own_fs(match, context.lexical):
+            return None
         if language in {"ts", "tsx"} and not is_fs_write(match, context.lexical):
             return None
         return fs_target(match, language, context.constants)
