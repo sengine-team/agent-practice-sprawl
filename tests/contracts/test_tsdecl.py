@@ -255,3 +255,18 @@ def test_manifest_lookup_failure_is_not_a_new_package(
     assert isinstance(result, ToolResult)
     assert "manifest" in result.error
     assert git(repo, "worktree", "list", "--porcelain").count("worktree ") == 1
+
+
+def test_comments_inside_an_export_list_do_not_hide_names(tmp_path: Path) -> None:
+    dts = tmp_path / "index.d.ts"
+    dts.write_text(
+        "export { A, // first\nB, /* second */ C, } from 'icons';\n"
+        'export type Url = "http://x//y"; // trailing\n',
+        encoding="utf-8",
+    )
+    assert file_exports(dts) == {
+        "A": "A from icons",
+        "B": "B from icons",
+        "C": "C from icons",
+        "Url": 'type Url = "http://x//y";',
+    }

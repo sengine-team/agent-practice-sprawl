@@ -50,25 +50,32 @@ OPTIONAL: Final = re.compile(r"([\w$]+)\?:")
 DECLARATIONS: Final = (".d.ts", ".d.mts", ".d.cts")
 SCRIPTS: Final = (".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".mts", ".cts")
 SOURCES: Final = (".ts", ".tsx", ".mts", ".cts", ".d.ts")
+COMMENT: Final = re.compile(
+    r"""("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)"""
+    r"|/\*(?s:.*?)\*/|//[^\n]*"
+)
+OPEN_LIST: Final = re.compile(r"^(?:export|import)\s+(?:type\s+)?\{")
 type Decls = dict[str, list[str]]
 type Exports = dict[str, str]
 
 
 def _strip_comments(text: str) -> str:
-    text = re.sub(r"/\*.*?\*/", "", text, flags=re.DOTALL)
-    return re.sub(r"^\s*//[^\n]*$", "", text, flags=re.MULTILINE)
+    """Drop comments, keeping string literals that hold ``//`` or ``/*``."""
+    return COMMENT.sub(lambda found: found[1] or "", text)
 
 
 def statements(text: str) -> Iterator[str]:
     """Top-level statements of a ``.d.ts`` file, each on one normalized line.
 
-    ``tsc`` starts every top-level statement in column 0 and indents its body.
+    ``tsc`` starts every top-level statement in column 0 and indents its body,
+    but not the names of an export list that carried comments.
     """
     current: list[str] = []
     for line in _strip_comments(text).splitlines():
         if not line.strip():
             continue
-        if current and not line[0].isspace() and line[0] not in "})]":
+        unclosed = current and OPEN_LIST.match(current[0]) and not any("}" in part for part in current)  # fmt: skip
+        if current and not unclosed and not line[0].isspace() and line[0] not in "})]":
             yield " ".join(" ".join(current).split())
             current = []
         current.append(line)
