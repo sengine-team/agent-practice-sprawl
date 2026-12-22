@@ -57,6 +57,7 @@ order = ["surface", "command", "check", "boundary", "analysis", "readers", "conf
 name = "just-ci"
 kind = "wall"
 command = ["just", "ci"]
+runs = 5
 reason = "Track full CI wall time for the weekly architecture scorecard, seeded from the mean of five successful runs."
 
 [[module]]
