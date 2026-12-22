@@ -73,6 +73,10 @@ test-changed base="origin/master" *args:
     base=$1; shift
     files=()
     selection=$(scripts/agent-practice-sprawl test-select --base "$base" --format pytest --record-selection)
+    if [[ "$selection" == none ]]; then
+        echo 'test-changed: no test reads these changes; running the docs check' >&2
+        exec just docs
+    fi
     if [[ -n "$selection" ]]; then
         mapfile -t files <<<"$selection"
     else
@@ -80,7 +84,7 @@ test-changed base="origin/master" *args:
     fi
     exec scripts/with-build-scratch uv run pytest -q "$@" "${files[@]}"
 
-[doc("Run the selected tests and the full suite for changes since BASE, and append one agreement row to TEST_AGREEMENT_LOG. Fails when the full suite fails or the two disagree.")]
+[doc("Run the selected tests and the full suite for changes since BASE, append one agreement row to TEST_AGREEMENT_LOG, and print the counts. Fails when the full suite fails or the two disagree.")]
 test-agreement base:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -92,13 +96,25 @@ test-agreement base:
     if [[ -n "$selection" ]]; then mapfile -t files <<<"$selection"; fi
     run() { scripts/with-build-scratch uv run pytest -q -p no:cacheprovider "$@" >&2 && echo pass || echo fail; }
     full=$(run tests)
-    if [ "${#files[@]}" -eq 0 ]; then mode=full; selected=$full; else mode=selected; selected=$(run "${files[@]}"); fi
-    agree=yes; [ "$selected" = "$full" ] || agree=no
+    selected=-; agree=-
+    if [[ "$selection" == none ]]; then
+        mode=none; files=()
+    elif [ "${#files[@]}" -eq 0 ]; then
+        mode=full
+    else
+        mode=selected; selected=$(run "${files[@]}")
+        agree=yes; [ "$selected" = "$full" ] || agree=no
+    fi
     [ -s "$log" ] || printf 'date\thead\tbase\tmode\tfiles\tselected\tfull\tagree\n' >"$log"
     row=$(printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s' "$(date -u +%FT%TZ)" "$(git rev-parse HEAD)" "$base" "$mode" "${#files[@]}" "$selected" "$full" "$agree")
     printf '%s\n' "$row" >>"$log"
     printf 'test-agreement: %s\n%s\n' "$log" "$row"
-    [ "$agree" = yes ] && [ "$full" = pass ]
+    just _agreement-summary "$log"
+    [ "$agree" != no ] && [ "$full" = pass ]
+
+# Count agreement over rows that ran selected tests; the other rows are counted apart.
+_agreement-summary log:
+    awk -F'\t' 'NR > 1 { rows[$4]++; if ($4 == "selected" && $8 == "yes") same++ } END { printf "agreement: %d of %d selected rows; fallback rows: %d; no-test rows: %d\n", same, rows["selected"], rows["full"], rows["none"] }' "$1"
 
 # Run the plugin-build and install.sh checks.
 plugin-tests:

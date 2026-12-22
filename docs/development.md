@@ -22,12 +22,15 @@ and `scripts/agent-practice-sprawl check --no-update --strict`. Run one recipe o
 
 `just test-changed [BASE]` runs pytest only on the files that `test-select` picks for changes
 since `BASE`, which defaults to `origin/master`. When `test-select` reports `full`, or the picked
-globs match no pytest file, it runs the whole suite. It is not a gate; `just ci` still runs
-everything. `just test-agreement BASE` runs the picked files and the full suite, appends one row to
-`TEST_AGREEMENT_LOG` (default `~/.local/state/agent-practice-sprawl/test-agreement.tsv`), and fails
-when the full suite fails or the two results differ. The nightly workflow
-`.github/workflows/nightly.yml` runs it against the last 24 hours of commits and writes the row to
-the job summary. The [pilot plan](plans/2026-12-22-scorecard-and-charter-pilot.md) lists what
+globs match no pytest file, it runs the whole suite. When every changed file matches
+`[growth] untested` and no module claims it, it runs `just docs` instead of pytest. It is not a
+gate; `just ci` still runs everything. `just test-agreement BASE` runs the picked files and the full
+suite, appends one row to `TEST_AGREEMENT_LOG` (default
+`~/.local/state/agent-practice-sprawl/test-agreement.tsv`), and fails when the full suite fails or
+the two results differ. A row compares results only when its mode is `selected`. A `full` fallback
+row and a `none` row hold `-` for the selected result and agreement, and the printed summary counts
+them apart. The nightly workflow `.github/workflows/nightly.yml` runs it against the last 24 hours
+of commits and writes the row and the counts to the job summary. The [pilot plan](plans/2026-12-22-scorecard-and-charter-pilot.md) lists what
 is still open.
 
 Tests, the plugin checks and the wheel smoke run under `scripts/with-build-scratch`. When the

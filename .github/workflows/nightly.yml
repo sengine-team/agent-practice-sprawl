@@ -61,6 +61,7 @@ jobs:
             echo '### test-select agreement'
             echo '```'
             cat "$TEST_AGREEMENT_LOG"
+            just _agreement-summary "$TEST_AGREEMENT_LOG"
             echo '```'
           } >>"$GITHUB_STEP_SUMMARY"
           exit "$status"
