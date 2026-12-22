@@ -126,8 +126,17 @@ def test_a_renamed_dependency_is_found_by_its_local_name(tmp_path: Path) -> None
         'let q = \'"\'; serde::to(); let r = "";\n',
         "let q = '\\''; serde::to(); // x\n",
         "fn f<'a>(x: &'a str) { serde::to(x, \"\") }\n",
+        'struct A { #[serde(with = "serde::x")] a: u8 }\n',
+        '#[serde(default, rename = "b", deserialize_with = "::serde::x::de")]\n',
     ],
-    ids=["slashes-in-string", "quote-char", "escaped-char", "lifetime"],
+    ids=[
+        "slashes-in-string",
+        "quote-char",
+        "escaped-char",
+        "lifetime",
+        "attribute-path",
+        "later-attribute-path",
+    ],
 )
 def test_a_use_after_a_literal_is_found(tmp_path: Path, text: str) -> None:
     assert _serde_users(tmp_path, text) == ["crates/app/src/wire.rs"]
@@ -145,6 +154,9 @@ def test_a_use_after_a_literal_is_found(tmp_path: Path, text: str) -> None:
         'let s = r#"a " serde::y"#;\n',
         'let s = br##"a "# serde::y"##;\n',
         'let s = b"serde::y"; let c = c"serde::y";\n',
+        '#[doc = "serde::y"]\nfn f() {}\n',
+        '#[deprecated(note = "use serde::y instead")]\nfn f() {}\n',
+        '// #[serde(with = "serde::x")]\n',
     ],
 )
 def test_a_name_in_a_comment_or_string_is_not_a_use(tmp_path: Path, text: str) -> None:

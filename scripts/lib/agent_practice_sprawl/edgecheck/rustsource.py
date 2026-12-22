@@ -19,6 +19,11 @@ _NOT_CODE: Final = re.compile(
     re.VERBOSE,
 )
 _BLOCK: Final = re.compile(r"/\*|\*/")
+# An attribute up to a value, such as ``#[serde(with = ``. Prose ones are left out.
+_ATTRIBUTE_VALUE: Final = re.compile(
+    r"""\#!?\[(?!\s*(?:doc|deprecated|must_use)\b)(?:[^\[\]"]|"[^"\n]*")*=\s*"""
+)
+_PATH_STRING: Final = re.compile(r'''"((?:::)?\w+(?:::\w+)+)"''')
 _TARGET_FOLDERS: Final = frozenset({"tests", "benches", "examples"})
 
 
@@ -32,12 +37,26 @@ def _comment_end(text: str, start: int) -> int:
     return len(text)
 
 
+def _attribute_path(text: str, found: re.Match[str]) -> str:
+    """The path a string names as an attribute's value, or nothing."""
+    path = _PATH_STRING.fullmatch(found[0])
+    start = text.rfind("#", 0, found.start())
+    if path is None or start < 0:
+        return ""
+    return path[1] if _ATTRIBUTE_VALUE.fullmatch(text, start, found.start()) else ""
+
+
 def code_only(text: str) -> str:
-    """``text`` with each comment and literal replaced by one space, in one pass."""
+    """``text`` with each comment and literal replaced by one space, in one pass.
+
+    A path that an attribute takes as a string stays, since it is a use.
+    """
     kept: list[str] = []
     at = 0
     while found := _NOT_CODE.search(text, at):
         kept.append(text[at : found.start()])
+        if path := _attribute_path(text, found):
+            kept.append(path)
         at = _comment_end(text, found.end()) if found["block"] else found.end()
     return " ".join([*kept, text[at:]])
 
