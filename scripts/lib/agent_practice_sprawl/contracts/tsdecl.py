@@ -3,7 +3,8 @@
 Each ``[contracts] ts_packages`` folder holds a ``package.json`` and a
 ``tsconfig.json``. ``tsc`` emits its declarations at HEAD and in a detached
 worktree at the merge-base. The exports reachable from the ``types``,
-``typings`` or ``exports`` entry points are compared per symbol: the exported
+``typings``, ``exports`` or ``main`` entry points are compared per symbol; a
+package whose entry points do not map to sources is noted as not covered. Per symbol, the exported
 name and its declaration text, with comments and whitespace normalized.
 Findings are ``<package>::<symbol>: <message>``; an added export is not one.
 ``tsc`` is the repo's ``node_modules/.bin/tsc``, else ``npx --no-install tsc``;
@@ -17,15 +18,15 @@ import posixpath
 import re
 import tempfile
 from pathlib import Path
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, NamedTuple
 
 from agent_practice_sprawl.baseline import ID_SEP
 from agent_practice_sprawl.gitcalls import run_git
-from agent_practice_sprawl.jsonshape import is_object
+from agent_practice_sprawl.jsonshape import is_list, is_object
 from agent_practice_sprawl.tools import ToolResult, failed, run_tool
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Sequence
+    from collections.abc import Iterator, Mapping, Sequence
 
 TSC_ENV: Final = "AGENT_PRACTICE_SPRAWL_TSC"
 TSC_TIMEOUT: Final = 120.0
@@ -46,6 +47,9 @@ EXPORT_STAR: Final = re.compile(
 EXPORT_DEFAULT: Final = re.compile(r"^export\s+default\s+([\w$]+)\s*;?$")
 LEAD: Final = re.compile(r"^(?:export\s+)?(?:declare\s+)?")
 OPTIONAL: Final = re.compile(r"([\w$]+)\?:")
+DECLARATIONS: Final = (".d.ts", ".d.mts", ".d.cts")
+SCRIPTS: Final = (".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".mts", ".cts")
+SOURCES: Final = (".ts", ".tsx", ".mts", ".cts", ".d.ts")
 type Decls = dict[str, list[str]]
 type Exports = dict[str, str]
 
@@ -134,11 +138,48 @@ def _export_list(
             exported[name] = theirs.get(local.strip(), f"{local.strip()} from {spec}")
 
 
-def entry_points(package_dir: Path, out: Path) -> list[Path]:
-    """The emitted ``.d.ts`` files the ``package.json`` entry points name.
+class Layout(NamedTuple):
+    """Where one tsconfig puts its output, relative to the package."""
 
-    An entry such as ``dist/index.d.ts`` is matched against ``out`` with its
-    leading folders dropped one at a time. With no match, every file counts.
+    out_dirs: tuple[str, ...] = ()
+    root_dir: str | None = None
+    files: tuple[str, ...] = ()
+
+
+def layout(shown: str) -> Layout:
+    """The ``Layout`` in ``tsc --showConfig`` output; empty when it cannot be read."""
+    try:
+        config: object = json.loads(shown)
+    except ValueError:
+        return Layout()
+    if not is_object(config):
+        return Layout()
+    options = config.get("compilerOptions")
+    options = options if is_object(options) else {}
+    listed = config.get("files")
+    root_dir = options.get("rootDir")
+    return Layout(
+        tuple(
+            posixpath.normpath(value)
+            for key in ("declarationDir", "outDir")
+            if isinstance(value := options.get(key), str)
+        ),
+        posixpath.normpath(root_dir) if isinstance(root_dir, str) else None,
+        tuple(
+            posixpath.normpath(item)
+            for item in (listed if is_list(listed) else [])
+            if isinstance(item, str)
+        ),
+    )
+
+
+def entry_points(package_dir: Path, out: Path, config: Layout) -> list[Path] | str:
+    """The emitted ``.d.ts`` files behind the ``package.json`` entry points.
+
+    A built entry such as ``dist/canvas.d.ts`` is mapped to its one source,
+    ``src/canvas.ts`` or ``src/canvas/index.ts``, and from there to the file
+    ``tsc`` emitted for it. A string result says why an entry cannot be mapped:
+    comparing every declaration instead would report internal code as public.
     """
     try:
         manifest: object = json.loads(
@@ -146,41 +187,126 @@ def entry_points(package_dir: Path, out: Path) -> list[Path]:
         )
     except (OSError, ValueError):
         manifest = None
-    found = [
-        dts
-        for entry in _entry_paths(manifest)
-        if (dts := _emitted(out, entry)) is not None
-    ]
-    return sorted(set(found)) or sorted(out.rglob("*.d.ts"))
-
-
-def _entry_paths(manifest: object) -> list[str]:
     if not is_object(manifest):
-        return []
-    paths = [v for k in ("types", "typings") if isinstance(v := manifest.get(k), str)]
-    stack: list[object] = [manifest.get("exports")]
-    while stack:
-        item = stack.pop()
-        if isinstance(item, str) and item.endswith(".d.ts"):
-            paths.append(item)
-        elif is_object(item):
-            stack.extend(item.values())
-    return paths
+        return "package.json cannot be read"
+    found: set[Path] = set()
+    for group in _entry_groups(manifest):
+        mapped = [
+            dts
+            for entry in group
+            if (dts := _emitted(package_dir, out, config, entry)) is not None
+        ]
+        if not mapped:
+            return f"cannot map entry point {group[0]} to one source file"
+        found.update(mapped)
+    return sorted(found) if found else "package.json names no script entry point"
 
 
-def _emitted(out: Path, entry: str) -> Path | None:
-    parts = posixpath.normpath(entry).split("/")
-    for start in range(len(parts)):
-        candidate = out.joinpath(*parts[start:])
+def _strings(value: object) -> list[str]:
+    """Every string in an ``exports`` value, through its conditions and fallbacks."""
+    if isinstance(value, str):
+        return [value]
+    if is_object(value):
+        return [found for item in value.values() for found in _strings(item)]
+    if is_list(value):
+        return [found for item in value for found in _strings(item)]
+    return []
+
+
+def _entry_groups(manifest: Mapping[str, object]) -> list[list[str]]:
+    """Alternative paths for each public entry; one of each group must map.
+
+    A group prefers its declaration files over its JavaScript files. Entries
+    such as stylesheets and ``./package.json`` are not script entry points.
+    """
+    exports = manifest.get("exports")
+    values: list[object] = []
+    if is_object(exports) and all(key.startswith(".") for key in exports):
+        values = list(exports.values())
+    elif exports is not None:
+        values = [exports]
+    typed = [v for k in ("types", "typings") if isinstance(v := manifest.get(k), str)]
+    if typed:
+        values.append(typed)
+    elif exports is None:
+        legacy = [
+            v for k in ("main", "module") if isinstance(v := manifest.get(k), str)
+        ]
+        values.append(legacy or ["index.js"])
+    groups: list[list[str]] = []
+    for value in values:
+        paths = [posixpath.normpath(path) for path in _strings(value)]
+        declared = [p for p in paths if p.endswith(DECLARATIONS) or p in typed]
+        if group := declared or [p for p in paths if _is_script(p)]:
+            groups.append(group)
+    return groups
+
+
+def _is_script(path: str) -> bool:
+    suffix = posixpath.splitext(path)[1]
+    return suffix in SCRIPTS or (not suffix and path != ".")
+
+
+def _stem(path: str) -> str:
+    for ending in (*DECLARATIONS, *SCRIPTS):
+        if path.endswith(ending):
+            return path.removesuffix(ending)
+    return path
+
+
+def _source(package_dir: Path, config: Layout, entry: str) -> str | None:
+    """The one source file, without its extension, that builds ``entry``."""
+    stem = _stem(entry)
+    built = next(
+        (
+            stem.removeprefix(f"{folder}/")
+            for folder in (config.out_dirs or ("dist",))
+            if stem.startswith(f"{folder}/")
+        ),
+        None,
+    )
+    if built is None:
+        wanted = [stem]
+    else:
+        # A bundler can root its declarations at ``src`` whatever ``rootDir`` says.
+        roots = dict.fromkeys((config.root_dir or ".", "src"))
+        wanted = [
+            posixpath.normpath(posixpath.join(root, path))
+            for root in roots
+            for path in (built, f"{built}/index")
+        ]
+    have = [
+        path
+        for path in dict.fromkeys(wanted)
+        for ending in SOURCES
+        if (package_dir / f"{path}{ending}").is_file()
+    ]
+    return have[0] if len(have) == 1 else None
+
+
+def _emitted(package_dir: Path, out: Path, config: Layout, entry: str) -> Path | None:
+    if "*" in entry or (source := _source(package_dir, config, entry)) is None:
+        return None
+    if config.root_dir:
+        roots = [config.root_dir]
+    else:
+        # TypeScript 6 roots output at the tsconfig; 5 at the sources' common folder.
+        inputs = [p for p in config.files if not p.endswith(DECLARATIONS)]
+        roots = [".", posixpath.commonpath([posixpath.dirname(p) or "." for p in inputs]) or "."] if inputs else ["."]  # fmt: skip
+    for root in roots:
+        candidate = out / f"{posixpath.relpath(source, root)}.d.ts"
         if candidate.is_file():
             return candidate
     return None
 
 
-def package_exports(package_dir: Path, out: Path) -> Exports:
-    """Every export reachable from the package's entry points."""
+def package_exports(package_dir: Path, out: Path, config: Layout) -> Exports | str:
+    """Every export reachable from the package's entry points, or why not."""
+    entries = entry_points(package_dir, out, config)
+    if isinstance(entries, str):
+        return entries
     found: Exports = {}
-    for dts in entry_points(package_dir, out):
+    for dts in entries:
         found.update(file_exports(dts))
     return found
 
@@ -240,10 +366,11 @@ def _link_modules(root: Path, tree: Path, package: str) -> None:
 
 def ts_drift(
     root: Path, packages: Sequence[str], base: str
-) -> tuple[dict[str, int], list[str]] | ToolResult:
-    """Findings and notes for every TypeScript package against ``base``."""
+) -> tuple[dict[str, int], list[str], list[str]] | ToolResult:
+    """Findings, notes and uncovered packages against ``base``."""
     found: dict[str, int] = {}
     notes: list[str] = []
+    uncovered: list[str] = []
     command = tsc_command(root)
     with tempfile.TemporaryDirectory(prefix="sprawl-tsdecl-") as scratch:
         tree = Path(scratch) / "base-tree"
@@ -262,24 +389,32 @@ def ts_drift(
                 one = _one_package(root, tree, package, Path(scratch), command)
                 if isinstance(one, ToolResult):
                     return one
+                if isinstance(one, str):
+                    notes.append(f"contract-drift not covered for {package}: {one}")
+                    uncovered.append(package)
+                    continue
                 found.update(one)
         finally:
             removed = run_git(root, "worktree", "remove", "--force", str(tree))
         if removed is None:
             return failed(f"contract-drift: git worktree removal failed for {tree}")
-    return found, notes
+    return found, notes, uncovered
 
 
 def _one_package(
     root: Path, tree: Path, package: str, scratch: Path, command: tuple[str, ...]
-) -> dict[str, int] | ToolResult:
+) -> dict[str, int] | str | ToolResult:
     key = package.strip("/").replace("/", "_") or "root"
     head_out, base_out = scratch / f"{key}-head", scratch / f"{key}-base"
     _link_modules(root, tree, package)
-    for where, out in ((root, head_out), (tree, base_out)):
+    sides: list[Exports] = []
+    for where, out, side in ((tree, base_out, "merge-base"), (root, head_out, "HEAD")):
         done = emit(where, package, out, command)
         if not done.ok:
             return done
-    old = package_exports(tree / package, base_out)
-    new = package_exports(root / package, head_out)
-    return compare_exports(package, old, new)
+        shown = run_tool(TSC_ENV, command, ["-p", package, "--showConfig"], where, TSC_TIMEOUT)  # fmt: skip
+        exports = package_exports(where / package, out, layout(shown.stdout))
+        if isinstance(exports, str):
+            return f"{exports} at {side}"
+        sides.append(exports)
+    return compare_exports(package, *sides)

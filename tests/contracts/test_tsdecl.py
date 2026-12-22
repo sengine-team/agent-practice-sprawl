@@ -138,6 +138,17 @@ def test_local_export_list_and_default(tmp_path: Path) -> None:
 
 
 def test_real_tsc_reports_a_removed_export(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:  # fmt: skip
+    real_tsc(monkeypatch)
+    config = json.dumps({"compilerOptions": {"rootDir": "src", "skipLibCheck": True}, "include": ["src"]})  # fmt: skip
+    files = {"pkg/package.json": MANIFEST, "pkg/tsconfig.json": config}
+    base = commit(repo, files | {"pkg/src/index.ts": "export function a(): void {}\nexport function b(): void {}\n"})  # fmt: skip
+    commit(repo, {"pkg/src/index.ts": "export function a(): void {}\n"})
+    found = contract_drift(repo, ("pkg",), (), base)
+    assert isinstance(found, Drift)
+    assert found.counts == {"pkg::b: removed": 1}
+
+
+def real_tsc(monkeypatch: pytest.MonkeyPatch) -> None:
     if shutil.which("mise"):
         tools = ["node", "npm:typescript"]
         tool_path = subprocess.run(
@@ -151,13 +162,73 @@ def test_real_tsc_reports_a_removed_export(repo: Path, monkeypatch: pytest.Monke
         monkeypatch.setenv("PATH", bins, prepend=os.pathsep)
     assert shutil.which("tsc"), "Install TypeScript, or mise to provide it."
     monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_TSC", "tsc")
-    config = json.dumps({"compilerOptions": {"rootDir": "src", "skipLibCheck": True}, "include": ["src"]})  # fmt: skip
-    files = {"pkg/package.json": MANIFEST, "pkg/tsconfig.json": config}
-    base = commit(repo, files | {"pkg/src/index.ts": "export function a(): void {}\nexport function b(): void {}\n"})  # fmt: skip
-    commit(repo, {"pkg/src/index.ts": "export function a(): void {}\n"})
+
+
+def dist_package(exports: dict[str, object], options: dict[str, str]) -> dict[str, str]:
+    """A built package whose tsconfig also includes stories, so ``src`` is nested."""
+    config = {"compilerOptions": {"skipLibCheck": True} | options, "include": ["src", "stories"]}  # fmt: skip
+    return {
+        "pkg/package.json": json.dumps({"name": "lib", "exports": exports}),
+        "pkg/tsconfig.json": "// jsonc\n" + json.dumps(config),
+        "pkg/src/index.ts": "export function a(): void {}\n",
+        "pkg/src/canvas/index.ts": "export function draw(): void {}\n",
+        "pkg/src/internal.ts": "export function hidden(): void {}\n",
+        "pkg/stories/demo.ts": "export const Demo = 1;\n",
+    }
+
+
+def entry(name: str) -> dict[str, str]:
+    return {"import": f"./dist/{name}.js", "types": f"./dist/{name}.d.ts"}
+
+
+INTERNAL_GONE = {
+    "pkg/src/internal.ts": "export {};\n",
+    "pkg/stories/demo.ts": "export {};\n",
+}
+
+
+@pytest.mark.parametrize(
+    "options",
+    [{"outDir": "dist"}, {"outDir": "dist", "rootDir": "."}, {}],
+)
+def test_dist_entries_map_to_source_declarations(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, options: dict[str, str]
+) -> None:
+    real_tsc(monkeypatch)
+    exports: dict[str, object] = {
+        ".": entry("index"),
+        "./canvas": entry("canvas"),
+        "./theme.css": "./theme.css",
+    }
+    base = commit(repo, dist_package(exports, options))
+    commit(repo, INTERNAL_GONE | {"pkg/src/canvas/index.ts": "export {};\n"})
     found = contract_drift(repo, ("pkg",), (), base)
     assert isinstance(found, Drift)
-    assert found.counts == {"pkg::b: removed": 1}
+    assert (found.counts, found.notes) == ({"pkg::draw: removed": 1}, ())
+
+
+@pytest.mark.parametrize(
+    ("exports", "extra"),
+    [
+        ({".": entry("index"), "./cli": entry("cli")}, {}),
+        ({".": entry("index")}, {"pkg/src/index.tsx": "export const b = 1;\n"}),
+        ({"./*": "./dist/*.js"}, {}),
+    ],
+    ids=["no-source", "two-sources", "pattern"],
+)
+def test_unmapped_entry_leaves_the_package_not_covered(
+    repo: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    exports: dict[str, object],
+    extra: dict[str, str],
+) -> None:
+    real_tsc(monkeypatch)
+    base = commit(repo, dist_package(exports, {"outDir": "dist"}) | extra)
+    commit(repo, INTERNAL_GONE)
+    found = contract_drift(repo, ("pkg",), (), base)
+    assert isinstance(found, Drift)
+    assert (found.counts, found.carry) == ({}, ("pkg::",))
+    assert found.notes[0].startswith("contract-drift not covered for pkg: ")
 
 
 def test_drift_ignores_inherited_git_dir(
