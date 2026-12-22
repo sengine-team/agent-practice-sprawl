@@ -1,0 +1,58 @@
+' Registry of the things the Agent Practice Sprawl pictures draw.
+' alias | label | technology | kind
+' developer | Developer | - | Person
+' agent | Coding agent | Claude Code, Codex, Grok, Antigravity | System_Ext
+' repo | Measured repository | Git working tree | System_Ext
+' tools | Measuring tools | uvx and npx, pinned versions | System_Ext
+' registries | Package registries and osv.dev | HTTPS | System_Ext
+' sprawl | Agent Practice Sprawl | Python 3.13 | System
+' installer | install.sh | POSIX sh | Container
+' cli | agent-practice-sprawl CLI | Python 3.13 wheel, uv tool | Container
+' plugin | Agent plugin | Skills and hooks, Python 3 | Container
+' config | agent-practice-sprawl.toml | TOML file | ContainerDb
+' baseline | .agent-practice-sprawl/baseline.json | JSON file | ContainerDb
+' hookstate | Hook state | JSON files under the user state folder | ContainerDb
+!$developerLabel = "Developer"
+!$agentLabel = "Coding agent"
+!$repoLabel = "Measured repository"
+!$toolsLabel = "Measuring tools"
+!$registriesLabel = "Package registries and osv.dev"
+!$sprawlLabel = "Agent Practice Sprawl"
+!$installerLabel = "install.sh"
+!$cliLabel = "agent-practice-sprawl CLI"
+!$pluginLabel = "Agent plugin"
+!$configLabel = "agent-practice-sprawl.toml"
+!$baselineLabel = ".agent-practice-sprawl/baseline.json"
+!$hookstateLabel = "Hook state"
+' cmd | Command line | argparse | Component
+' core | Config and baseline | Python | Component
+' runner | Check runner | Python, thread pool | Component
+' readers | Tool readers | subprocess | Component
+' smells | Smells | Python | Component
+' inspect | Architecture inspections | Python | Component
+' bounds | Boundaries and generated rules | Python | Component
+' plans | Plans, decision records and moves | Python | Component
+' diffsize | Diff size | git | Component
+' guard | Budget guard | Python | Component
+' reuse | Reuse and licenses | Python | Component
+' search | Library search | Python, HTTPS | Component
+' portfolio | Portfolio | Python | Component
+' hook | Stop hook | Python | Component
+' perf | Performance budgets | Python | Component
+' shscan | Shell scanning | shfmt | Component
+!$cmdLabel = "Command line"
+!$coreLabel = "Config and baseline"
+!$runnerLabel = "Check runner"
+!$readersLabel = "Tool readers"
+!$smellsLabel = "Smells"
+!$inspectLabel = "Architecture inspections"
+!$boundsLabel = "Boundaries and generated rules"
+!$plansLabel = "Plans, decision records and moves"
+!$diffsizeLabel = "Diff size"
+!$guardLabel = "Budget guard"
+!$reuseLabel = "Reuse and licenses"
+!$searchLabel = "Library search"
+!$portfolioLabel = "Portfolio"
+!$hookLabel = "Stop hook"
+!$perfLabel = "Performance budgets"
+!$shscanLabel = "Shell scanning"

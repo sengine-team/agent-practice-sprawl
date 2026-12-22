@@ -1,0 +1,21 @@
+# A function that writes a file and then renames it into place.
+id: purpose-atomic-write-ts
+language: typescript
+severity: hint
+message: Atomic file write
+rule:
+  any:
+    - kind: function_declaration
+    - kind: method_definition
+    - kind: arrow_function
+  all:
+    - has:
+        stopBy: {any: [{kind: function_declaration}, {kind: method_definition}, {kind: arrow_function}]}
+        any:
+          - pattern: $FS.rename($$$)
+          - pattern: $FS.renameSync($$$)
+    - has:
+        stopBy: {any: [{kind: function_declaration}, {kind: method_definition}, {kind: arrow_function}]}
+        any:
+          - pattern: $FS.writeFile($$$)
+          - pattern: $FS.writeFileSync($$$)

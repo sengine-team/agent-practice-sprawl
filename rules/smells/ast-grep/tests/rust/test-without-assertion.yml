@@ -1,0 +1,16 @@
+id: smell-test-without-assertion-rust
+valid:
+  - "#[test]\nfn a() { assert_eq!(f(), 1); }"
+  - "#[test]\nfn a() { assert!(f()); }"
+  - "#[test]\n#[should_panic]\nfn a() { f(); }"
+  - "#[test]\nfn a() { assert_rows(&f()); }"
+  - "fn check_rows(x: i32) { assert!(x > 0); }\n#[test]\nfn a() { check_rows(f()); }"
+  - "fn helper() { f(); }"
+  - "#[test]\nfn a() { prop_assert!(f()); }"
+  - "#[test]\nfn a() { proptest::prop_assert_eq!(f(), 1); }"
+  - "#[cfg(test)]\nmod tests {\n    #[test]\n    fn a() { assert!(f()); }\n}"
+invalid:
+  - "#[test]\nfn a() { f(); }"
+  - "#[tokio::test]\nasync fn a() { f().await; }"
+  - "#[test]\nfn a() { verify_remote(); }"
+  - "#[cfg(test)]\nmod tests {\n    use super::*;\n    #[test]\n    fn a() { f(); }\n}"

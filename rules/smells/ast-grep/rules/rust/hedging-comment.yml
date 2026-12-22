@@ -1,0 +1,17 @@
+# A comment that defers or hedges the work ("for now", "should work"), in any
+# letter case. "temporary" is not a hedge on its own (decision 16).
+id: smell-hedging-comment-rust
+language: rust
+severity: hint
+message: Hedging comment
+rule:
+  any: [{kind: line_comment}, {kind: block_comment}]
+  regex: '(?i)\b(for now|simplif(ied|y)|should work|hopefully|in a real (implementation|app)|quick (fix|hack))\b'
+  not:
+    inside:
+      kind: mod_item
+      stopBy: end
+      follows:
+        kind: attribute_item
+        regex: '^#\[cfg\(test\)\]$'
+        stopBy: {not: {any: [{kind: attribute_item}, {kind: line_comment}, {kind: block_comment}]}}

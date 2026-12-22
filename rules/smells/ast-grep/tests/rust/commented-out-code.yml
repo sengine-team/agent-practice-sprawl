@@ -1,0 +1,9 @@
+id: smell-commented-out-code-rust
+valid:
+  - "// the parser keeps state"
+  - "/// let x = 1;"
+  - "//! crate docs;"
+invalid:
+  - "// let x = compute();"
+  - "// }"
+  - "// } else {"

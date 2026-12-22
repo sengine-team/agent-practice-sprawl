@@ -1,0 +1,186 @@
+"""TypeScript declaration drift against the merge-base, with fake and real ``tsc``."""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+from agent_practice_sprawl.contracts.check import NO_BASE, Drift, contract_drift
+from agent_practice_sprawl.contracts.tsdecl import compare_exports, file_exports
+from agent_practice_sprawl.tools import ToolResult
+
+FAKE_TSC = f"{sys.executable} {Path(__file__).parent / 'fake_tsc.py'}"
+MANIFEST = json.dumps({"name": "lib", "types": "dist/index.d.ts"})
+BASE_DTS = """\
+/** Adds. */
+export declare function add(a: number, b: number): number;
+export declare function gone(): void;
+export interface Options {
+    verbose?: boolean;
+}
+export declare function make(opts?: Options): void;
+export * from "./extra";
+"""
+EXTRA_DTS = "export declare const size: number;\n"
+
+
+def git(root: Path, *args: str) -> str:
+    done = subprocess.run(["git", *args], cwd=root, check=True, capture_output=True, text=True)  # fmt: skip
+    return done.stdout.strip()
+
+
+def commit(root: Path, files: dict[str, str]) -> str:
+    for rel, text in files.items():
+        target = root / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "--allow-empty", "-m", "c")
+    return git(root, "rev-parse", "HEAD")
+
+
+def package_files(index: str) -> dict[str, str]:
+    return {
+        "pkg/package.json": MANIFEST,
+        "pkg/tsconfig.json": "{}",
+        "pkg/types/index.d.ts": index,
+        "pkg/types/extra.d.ts": EXTRA_DTS,
+    }
+
+
+@pytest.fixture
+def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    root = tmp_path / "repo"
+    root.mkdir()
+    git(root, "init", "-q", "-b", "master")
+    git(root, "config", "user.email", "t@t")
+    git(root, "config", "user.name", "t")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_TSC", FAKE_TSC)
+    return root
+
+
+def drift_after(repo: Path, index: str) -> Drift:
+    base = commit(repo, package_files(BASE_DTS))
+    commit(repo, package_files(index))
+    found = contract_drift(repo, ("pkg",), (), base)
+    assert isinstance(found, Drift)
+    assert not (repo / ".git" / "worktrees").exists() or not any((repo / ".git" / "worktrees").iterdir())  # fmt: skip
+    return found
+
+
+def test_removed_changed_and_now_required_fire(repo: Path) -> None:
+    index = (
+        "export declare function add(a: number, b: string): number;\n"
+        "export interface Options {\n    verbose: boolean;\n}\n"
+        "export declare function make(opts?: Options): void;\n"
+        "export declare function added(): void;\n"
+    )
+    found = drift_after(repo, index)
+    assert found.counts == {
+        "pkg::add: changed: function add(a: number, b: number): number; -> function add(a: number, b: string): number;": 1,
+        "pkg::gone: removed": 1,
+        "pkg::Options: now required": 1,
+        "pkg::size: removed": 1,
+    }
+
+
+def test_whitespace_comments_and_additions_are_quiet(repo: Path) -> None:
+    index = "// moved\n" + BASE_DTS.replace("(a: number, b: number)", "(a: number,  b: number)") + "export type Extra = string;\n"  # fmt: skip
+    assert drift_after(repo, index).counts == {}
+
+
+def test_package_new_since_base_is_a_note(repo: Path) -> None:
+    base = commit(repo, {"README": "x"})
+    commit(repo, package_files(BASE_DTS))
+    found = contract_drift(repo, ("pkg",), (), base)
+    assert found == Drift({}, ("contract-drift skipped for pkg: new since merge-base",))
+
+
+def test_no_base_skips_typescript_and_carries(repo: Path) -> None:
+    found = contract_drift(repo, ("pkg",), (), None)
+    assert found == Drift({}, (NO_BASE,), ("pkg::",))
+
+
+def test_failing_tsc_is_unavailable(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    base = commit(repo, package_files(BASE_DTS))
+    monkeypatch.setenv("FAKE_TSC_EXIT", "9")
+    assert not isinstance(contract_drift(repo, ("pkg",), (), base), Drift)  # fmt: skip
+
+
+def test_missing_tsc_is_unavailable(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    base = commit(repo, package_files(BASE_DTS))
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_TSC", str(repo / "no-such-tsc"))
+    assert not isinstance(contract_drift(repo, ("pkg",), (), base), Drift)  # fmt: skip
+
+
+def test_local_export_list_and_default(tmp_path: Path) -> None:
+    dts = tmp_path / "index.d.ts"
+    dts.write_text(
+        "declare function f(x: string): void;\ndeclare const k = 1;\n"
+        "export { f, k as K };\nexport default f;\n",
+        encoding="utf-8",
+    )
+    assert file_exports(dts) == {
+        "f": "function f(x: string): void;",
+        "K": "const k = 1;",
+        "default": "function f(x: string): void;",
+    }
+    assert compare_exports("p", {"f": "x" * 200}, {"f": "y"})["p::f: changed: " + "x" * 151] == 1  # fmt: skip
+
+
+def test_real_tsc_reports_a_removed_export(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:  # fmt: skip
+    if shutil.which("mise"):
+        tools = ["node", "npm:typescript"]
+        tool_path = subprocess.run(
+            ["mise", "exec", *tools, "--", "mise", "bin-paths", *tools],
+            cwd=Path(__file__).resolve().parents[2],
+            check=True,
+            stdout=subprocess.PIPE,
+            text=True,
+        )
+        bins = os.pathsep.join(tool_path.stdout.splitlines())
+        monkeypatch.setenv("PATH", bins, prepend=os.pathsep)
+    assert shutil.which("tsc"), "Install TypeScript, or mise to provide it."
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_TSC", "tsc")
+    config = json.dumps({"compilerOptions": {"rootDir": "src", "skipLibCheck": True}, "include": ["src"]})  # fmt: skip
+    files = {"pkg/package.json": MANIFEST, "pkg/tsconfig.json": config}
+    base = commit(repo, files | {"pkg/src/index.ts": "export function a(): void {}\nexport function b(): void {}\n"})  # fmt: skip
+    commit(repo, {"pkg/src/index.ts": "export function a(): void {}\n"})
+    found = contract_drift(repo, ("pkg",), (), base)
+    assert isinstance(found, Drift)
+    assert found.counts == {"pkg::b: removed": 1}
+
+
+def test_drift_ignores_inherited_git_dir(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    base = commit(repo, package_files(BASE_DTS))
+    monkeypatch.setenv("GIT_DIR", str(repo / "other.git"))
+    assert isinstance(contract_drift(repo, ("pkg",), (), base), Drift)
+
+
+def test_manifest_lookup_failure_is_not_a_new_package(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    base = commit(repo, package_files(BASE_DTS))
+    run = subprocess.run
+
+    def interrupted(args, **kwargs):
+        if "ls-tree" in args or "cat-file" in args:
+            raise subprocess.TimeoutExpired(args, 10)
+        return run(args, **kwargs)
+
+    monkeypatch.setattr(subprocess, "run", interrupted)
+    result = contract_drift(repo, ("pkg",), (), base)
+    assert isinstance(result, ToolResult)
+    assert "manifest" in result.error
+    assert git(repo, "worktree", "list", "--porcelain").count("worktree ") == 1

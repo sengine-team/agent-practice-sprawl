@@ -1,0 +1,9 @@
+# sys.path.insert(index, path) and sys.path.append(path); $ARG is the path expression.
+id: link-sys-path
+language: python
+severity: hint
+message: sys.path entry $ARG
+rule:
+  any:
+    - pattern: sys.path.insert($IDX, $ARG)
+    - pattern: sys.path.append($ARG)

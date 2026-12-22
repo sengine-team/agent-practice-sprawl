@@ -1,0 +1,12 @@
+# A `//` comment (not `///` or `//!` docs) that reads as code: it ends in `;`,
+# or holds only a brace or `} else {`.
+id: smell-commented-out-code-rust
+language: rust
+severity: hint
+message: Commented-out code
+rule:
+  kind: line_comment
+  regex: '^//[^/!]'
+  any:
+    - regex: ';\s*$'
+    - regex: '^//\s*(\{|\}|\}\s*else\b.*\{)\s*$'

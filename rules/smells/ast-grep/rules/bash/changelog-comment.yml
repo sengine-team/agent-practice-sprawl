@@ -1,0 +1,9 @@
+# A comment that records history, in any letter case: one that starts with
+# "Changed by" or "fixed on", "Fixed bug #12" anywhere, or a dated change.
+id: smell-changelog-comment-bash
+language: bash
+severity: hint
+message: Changelog in a comment
+rule:
+  kind: comment
+  regex: '(?i)^\s*(#|//|/\*)\s*(changed|fixed|added|modified) (by|on)\b|\bfix(ed)? (bug|issue) #?\d+|\b\d{4}-\d{2}-\d{2}\b.*\b(changed|fixed)'

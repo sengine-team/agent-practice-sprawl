@@ -1,0 +1,67 @@
+name: Nightly full suite
+
+on:
+  schedule:
+    - cron: "17 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  agreement:
+    name: full suite and test-select agreement
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Install uv and Python 3.13
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: "false"
+
+      - name: Install just
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
+        with:
+          just-version: "1.59.0"
+
+      - name: Install shfmt
+        run: |
+          prefix="${HOME}/.local/bin"
+          mkdir -p "$prefix"
+          url="https://github.com/mvdan/sh/releases/download/v3.14.1/shfmt_v3.14.1_linux_amd64"
+          curl -fsSL -o "$prefix/shfmt" "$url"
+          chmod 755 "$prefix/shfmt"
+          printf '%s\n' "$prefix" >> "$GITHUB_PATH"
+          "$prefix/shfmt" --version
+
+      - name: Install TypeScript
+        run: npm install --global typescript@5.9.3
+
+      - name: Sync dependencies
+        run: uv sync --locked
+
+      - name: Run the full suite and log agreement with the selected tests
+        shell: bash
+        env:
+          TEST_AGREEMENT_LOG: ${{ runner.temp }}/test-agreement.tsv
+        run: |
+          set -euo pipefail
+          base=$(git rev-list -1 --before="24 hours ago" HEAD)
+          base=${base:-$(git rev-list --max-parents=0 HEAD | tail -1)}
+          status=0
+          just test-agreement "$base" || status=$?
+          {
+            echo '### test-select agreement'
+            echo '```'
+            cat "$TEST_AGREEMENT_LOG"
+            echo '```'
+          } >>"$GITHUB_STEP_SUMMARY"
+          exit "$status"
+

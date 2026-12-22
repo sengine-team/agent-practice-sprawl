@@ -1,0 +1,8 @@
+id: smell-placeholder-tsx
+valid:
+  - "function f() { throw new Error('bad input'); }"
+  - "throw new TypeError('not implemented');"
+  - "const s = 'not implemented';"
+invalid:
+  - "function f() { throw new Error('Not implemented'); }"
+  - "class A { m() { throw new Error(`not implemented yet`); } }"

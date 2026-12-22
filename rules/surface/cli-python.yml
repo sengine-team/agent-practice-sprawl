@@ -1,0 +1,25 @@
+# argparse add_parser($N), and click or typer @$G.command commands.
+id: surface-cli-python
+language: python
+severity: hint
+message: CLI command
+rule:
+  any:
+    - kind: call
+      all:
+        - has: {field: function, kind: attribute, has: {field: attribute, regex: '^add_parser$'}}
+        - has: {field: arguments, has: {nthChild: 1, pattern: $N}}
+    - kind: decorator
+      has:
+        any:
+          - kind: call
+            has:
+              field: function
+              kind: attribute
+              all:
+                - has: {field: object, pattern: $G}
+                - has: {field: attribute, regex: '^command$'}
+          - kind: attribute
+            all:
+              - has: {field: object, pattern: $G}
+              - has: {field: attribute, regex: '^command$'}

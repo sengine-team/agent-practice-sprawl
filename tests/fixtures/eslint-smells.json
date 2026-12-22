@@ -1,0 +1,54 @@
+[
+  {
+    "filePath": "/sample-root/a.ts",
+    "messages": [
+      {
+        "ruleId": "no-empty",
+        "severity": 2,
+        "message": "Empty block statement.",
+        "line": 4,
+        "column": 15
+      },
+      {
+        "ruleId": "sonarjs/no-commented-code",
+        "severity": 2,
+        "message": "Remove this commented out code.",
+        "line": 7,
+        "column": 1
+      },
+      {
+        "ruleId": "max-params",
+        "severity": 2,
+        "message": "Function 'many' has too many parameters (6). Maximum allowed is 5.",
+        "line": 9,
+        "column": 8
+      },
+      {
+        "ruleId": "sonarjs/cognitive-complexity",
+        "severity": 2,
+        "message": "Refactor this function to reduce its Cognitive Complexity from 21 to the 15 allowed.",
+        "line": 13,
+        "column": 17
+      },
+      {
+        "ruleId": "max-depth",
+        "severity": 2,
+        "message": "Blocks are nested too deeply (6). Maximum allowed is 5.",
+        "line": 19,
+        "column": 13
+      }
+    ]
+  },
+  {
+    "filePath": "/sample-root/b.ts",
+    "messages": [
+      {
+        "ruleId": "sonarjs/no-commented-code",
+        "severity": 2,
+        "message": "Remove this commented out code.",
+        "line": 2,
+        "column": 3
+      }
+    ]
+  }
+]

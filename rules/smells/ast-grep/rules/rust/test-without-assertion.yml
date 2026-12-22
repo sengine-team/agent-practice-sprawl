@@ -1,0 +1,54 @@
+# A `#[test]` or `#[tokio::test]` function with no `assert*!` or
+# `prop_assert*!` macro, no call to an `assert_*` function and no call to a
+# `check_*` or `verify_*` helper defined in the same file. `#[should_panic]`
+# tests are exempt, because the panic is what they check. A test inside a
+# `#[cfg(test)]` module captures the module's name as $TEST_MODULE, which
+# tells the consumer it is test code wherever the file lives.
+id: smell-test-without-assertion-rust
+language: rust
+severity: hint
+message: Test without assertion
+utils:
+  test-module:
+    kind: mod_item
+    follows:
+      kind: attribute_item
+      regex: '^#\[cfg\(test\)\]$'
+      stopBy: {not: {any: [{kind: attribute_item}, {kind: line_comment}, {kind: block_comment}]}}
+rule:
+  kind: function_item
+  all:
+    - follows:
+        kind: attribute_item
+        regex: '^#\[(tokio::)?test\b'
+        stopBy: {not: {any: [{kind: attribute_item}, {kind: line_comment}]}}
+    - not:
+        follows:
+          kind: attribute_item
+          regex: '^#\[should_panic\b'
+          stopBy: {not: {any: [{kind: attribute_item}, {kind: line_comment}]}}
+    - not:
+        has:
+          field: body
+          has:
+            stopBy: end
+            any:
+              - kind: macro_invocation
+                has: {field: macro, regex: '(^|::)(prop_)?assert'}
+              - kind: call_expression
+                has: {field: function, regex: '(^|::|\.)assert_\w*$'}
+              - kind: call_expression
+                has: {field: function, regex: '^(check|verify)_\w*$', pattern: $HELPER}
+                inside:
+                  kind: source_file
+                  stopBy: end
+                  has:
+                    kind: function_item
+                    stopBy: end
+                    has: {field: name, pattern: $HELPER}
+    - any:
+        - inside:
+            matches: test-module
+            stopBy: end
+            has: {field: name, pattern: $TEST_MODULE}
+        - not: {inside: {matches: test-module, stopBy: end}}

@@ -1,0 +1,7 @@
+id: smell-too-many-returns-typescript
+valid:
+  - "function f() { yield_it(); }"
+  - "const g = (x) => x + 1;"
+invalid:
+  - "function f(x) { if (x) { return 1; } return 2; }"
+  - "const g = (x) => { return x; };"

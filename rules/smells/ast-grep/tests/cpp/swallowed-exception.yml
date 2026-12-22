@@ -1,0 +1,7 @@
+id: smell-swallowed-exception-cpp
+valid:
+  - "void f() { try { g(); } catch (...) { log(); } }"
+  - "void f() { try { g(); } catch (const E& e) {} }"
+invalid:
+  - "void f() { try { g(); } catch (...) {} }"
+  - "void f() { try { g(); } catch (...) {\n  // ignore\n} }"

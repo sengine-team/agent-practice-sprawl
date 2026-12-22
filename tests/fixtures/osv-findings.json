@@ -1,0 +1,30 @@
+{
+  "results": [
+    {
+      "source": {"path": "/tmp/farm/app/uv.lock", "type": "lockfile"},
+      "packages": [
+        {
+          "package": {"name": "jinja2", "version": "3.1.2", "ecosystem": "PyPI"},
+          "vulnerabilities": [
+            {
+              "id": "GHSA-h5c8-rqwp-cp95",
+              "summary": "Jinja2 sandbox escape through the xmlattr filter",
+              "aliases": ["CVE-2024-34064"]
+            },
+            {
+              "id": "GHSA-q2x7-8rv6-6q7h",
+              "summary": "Jinja2 sandbox breakout through a str.format call",
+              "aliases": ["CVE-2024-56326"]
+            }
+          ],
+          "groups": [{"ids": ["GHSA-h5c8-rqwp-cp95"]}]
+        },
+        {
+          "package": {"name": "requests", "version": "2.32.3", "ecosystem": "PyPI"},
+          "vulnerabilities": [],
+          "groups": []
+        }
+      ]
+    }
+  ]
+}

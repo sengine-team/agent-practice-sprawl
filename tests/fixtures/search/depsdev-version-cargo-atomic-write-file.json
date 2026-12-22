@@ -1,0 +1,35 @@
+{
+ "versionKey": {
+  "system": "CARGO",
+  "name": "atomic-write-file",
+  "version": "0.3.1"
+ },
+ "publishedAt": "2026-08-11T01:57:19Z",
+ "isDefault": true,
+ "isDeprecated": false,
+ "deprecatedReason": "",
+ "licenses": [
+  "BSD-3-Clause"
+ ],
+ "advisoryKeys": [],
+ "links": [
+  {
+   "label": "SOURCE_REPO",
+   "url": "https://github.com/fixture-atomic-org/rust-atomic-write-file"
+  }
+ ],
+ "slsaProvenances": [],
+ "attestations": [],
+ "registries": [
+  "https://crates.io/"
+ ],
+ "relatedProjects": [
+  {
+   "projectKey": {
+    "id": "github.com/fixture-atomic-org/rust-atomic-write-file"
+   },
+   "relationProvenance": "UNVERIFIED_METADATA",
+   "relationType": "SOURCE_REPO"
+  }
+ ]
+}

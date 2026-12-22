@@ -1,0 +1,6 @@
+# Portfolio scan only: code that reaches into another folder by a path it
+# computes. Not listed in ../sgconfig.yml, so `agent-practice-sprawl check` never loads
+# these rules. Each match captures the path expression as $ARG; the scan reads
+# it in Python and keeps only paths that land inside another repo.
+ruleDirs:
+  - rules

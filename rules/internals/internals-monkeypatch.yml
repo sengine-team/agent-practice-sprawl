@@ -1,0 +1,20 @@
+# An assignment to an attribute of a module or object, or setattr() on it, such
+# as `requests.adapters.DEFAULT_RETRIES = 5`. Whether the object is a third-party
+# import is decided by the consumer (reuse/internals.py) from the import rules.
+# The root object is captured as $OBJ (assignment) or $MOD (setattr). An object
+# rooted at `self` or `cls` is the class's own state, so it never matches.
+id: internals-monkeypatch
+language: python
+severity: hint
+message: Patches an attribute of an imported object
+rule:
+  any:
+    - pattern: $OBJ.$ATTR = $VAL
+    - pattern: setattr($MOD, $$$REST)
+constraints:
+  OBJ:
+    not:
+      regex: '^(self|cls)\b'
+  MOD:
+    not:
+      regex: '^(self|cls)\b'

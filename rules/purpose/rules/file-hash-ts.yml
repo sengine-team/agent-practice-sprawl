@@ -1,0 +1,23 @@
+# A function that feeds a node:crypto hash from a file.
+id: purpose-file-hash-ts
+language: typescript
+severity: hint
+message: File hash
+rule:
+  any:
+    - kind: function_declaration
+    - kind: method_definition
+    - kind: arrow_function
+  all:
+    - has:
+        stopBy: {any: [{kind: function_declaration}, {kind: method_definition}, {kind: arrow_function}]}
+        any:
+          - pattern: createHash($$$)
+          - pattern: $C.createHash($$$)
+    - has:
+        stopBy: {any: [{kind: function_declaration}, {kind: method_definition}, {kind: arrow_function}]}
+        any:
+          - pattern: $FS.readFile($$$)
+          - pattern: $FS.readFileSync($$$)
+          - pattern: $FS.createReadStream($$$)
+          - pattern: createReadStream($$$)

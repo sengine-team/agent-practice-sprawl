@@ -1,0 +1,20 @@
+@startuml
+!include <C4/C4_Context>
+!include names.puml
+title Agent Practice Sprawl: system context
+
+Person(developer, $developerLabel, "Writes code, reviews findings, and decides budgets and accepted regressions")
+System_Ext(agent, $agentLabel, "Claude Code, Codex, Grok or Antigravity. Edits code in the repository and stops when its turn ends")
+System(sprawl, $sprawlLabel, "Measures a repository, compares it with a committed baseline, and reports regressions", $link="container.svg")
+System_Ext(repo, $repoLabel, "A Git working tree. Holds the source, agent-practice-sprawl.toml and the baseline")
+System_Ext(tools, $toolsLabel, "lizard, jscpd, grimp, ast-grep, ruff, complexipy and others, run through uvx and npx at pinned versions")
+System_Ext(registries, $registriesLabel, "PyPI, npm, crates.io, deps.dev and osv.dev. Only library-search and portfolio reach them")
+
+Rel(developer, sprawl, "Runs init, check, update and accept", "shell")
+Rel(developer, agent, "Gives tasks")
+Rel(agent, repo, "Edits")
+Rel(agent, sprawl, "Runs the Stop hook and the skills", "plugin hooks")
+Rel(sprawl, repo, "Reads files and history; writes config and baseline", "files, git")
+Rel(sprawl, tools, "Runs", "subprocess")
+Rel(sprawl, registries, "Searches libraries and advisories", "HTTPS")
+@enduml

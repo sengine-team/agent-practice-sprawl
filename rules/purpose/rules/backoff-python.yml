@@ -1,0 +1,39 @@
+# A loop that sleeps for a delay it grows in the same loop: a hand-written retry
+# with backoff. A sleep of a fixed time, or a `2 ** n` that is not slept, is not.
+id: purpose-backoff
+language: python
+severity: hint
+message: Hand-written retry with backoff
+rule:
+  kind: function_definition
+  has:
+    stopBy:
+      any:
+        - kind: function_definition
+        - kind: lambda
+    any:
+      - kind: for_statement
+      - kind: while_statement
+    all:
+      - any:
+          - all:
+              - has:
+                  stopBy: end
+                  any:
+                    - pattern: $M.sleep($D)
+                    - pattern: sleep($D)
+              - has:
+                  stopBy: end
+                  any:
+                    - pattern: $D *= $N
+                    - pattern: $D = $D * $N
+                    - pattern: $D = min($D * $N, $$$)
+                    - pattern: $D = $B ** $N
+                    - pattern: $D = $B * $C ** $N
+          - has:
+              stopBy: end
+              any:
+                - pattern: $M.sleep($B ** $N)
+                - pattern: sleep($B ** $N)
+                - pattern: $M.sleep($A * $B ** $N)
+                - pattern: sleep($A * $B ** $N)

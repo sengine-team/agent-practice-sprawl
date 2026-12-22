@@ -1,0 +1,20 @@
+# Captures the import source as $M: import and export-from statements,
+# require("x") and dynamic import("x").
+id: import-ts
+language: typescript
+severity: hint
+message: TypeScript import of $M
+rule:
+  kind: string_fragment
+  pattern: $M
+  inside:
+    kind: string
+    any:
+      - inside:
+          any: [{kind: import_statement}, {kind: export_statement}]
+          field: source
+      - inside:
+          kind: arguments
+          inside:
+            kind: call_expression
+            has: {field: function, regex: '^(require|import)$'}

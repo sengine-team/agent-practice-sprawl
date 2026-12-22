@@ -1,0 +1,16 @@
+# Module-level `pub fn`, `pub struct` and `pub enum`. Items in impl blocks and
+# restricted visibility such as pub(crate) do not count.
+id: surface-pub
+language: rust
+severity: hint
+message: public $NAME
+rule:
+  all:
+    - any: [{kind: function_item}, {kind: struct_item}, {kind: enum_item}]
+    - has: {kind: visibility_modifier, regex: '^pub$'}
+    - has: {field: name, pattern: $NAME}
+  # Not a plain `inside: {kind: source_file}`: ast-grep then prints the whole
+  # file with every match.
+  any:
+    - not: {inside: {not: {kind: source_file}}}
+    - not: {not: {inside: {kind: declaration_list, inside: {kind: mod_item}}}}

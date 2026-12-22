@@ -1,0 +1,40 @@
+# A function, method, class or function-valued variable whose name ends in a
+# version or copy marker, such as `parse_v2`. `vec2` does not match. $STEM is
+# the name without `_new`, `_old`, `_copy` or `_<digits>`; when it differs
+# from $NAME the consumer counts the match only if a function named $STEM is
+# defined in the same file.
+# A name that is only the marker, such as `_fixed` or `_v2`, does not match:
+# something other than underscores must come before it. $VERSION_BASE is the
+# name without `_v<digits>`; the consumer leaves out a versioned name when
+# another name in the same file has the same base and another version, so
+# `encode_v1` beside `encode_v2` does not count (decision 16).
+id: smell-numbered-name-tsx
+language: tsx
+severity: hint
+message: Numbered or versioned name $NAME
+rule:
+  pattern: $NAME
+  regex: '^(.*::)?_*[^_:][^:]*(_v\d+|_new|_old|_final|_fixed|_copy|_\d+)$'
+  all:
+    - any: [{kind: identifier}, {kind: type_identifier}, {kind: property_identifier}]
+    - any:
+        - inside:
+            any: [{kind: function_declaration}, {kind: generator_function_declaration}, {kind: method_definition}, {kind: class_declaration}, {kind: abstract_class_declaration}]
+            field: name
+        - inside:
+            kind: variable_declarator
+            field: name
+            has:
+              field: value
+              any: [{kind: arrow_function}, {kind: function_expression}]
+transform:
+  STEM:
+    replace:
+      source: $NAME
+      replace: '(_new|_old|_copy|_\d+)$'
+      by: ''
+  VERSION_BASE:
+    replace:
+      source: $NAME
+      replace: '_v\d+$'
+      by: ''

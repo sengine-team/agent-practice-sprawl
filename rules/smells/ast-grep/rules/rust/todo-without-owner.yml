@@ -1,0 +1,20 @@
+# A TODO or FIXME with no `(owner)` and no link: no URL, `#123` or `ABC-123`.
+# Python TODOs come from ruff TD002 and TD003 instead.
+id: smell-todo-without-owner-rust
+language: rust
+severity: hint
+message: TODO without owner
+rule:
+  any: [{kind: line_comment}, {kind: block_comment}]
+  regex: '\b(TODO|FIXME)\b'
+  not:
+    any:
+      - regex: '\b(TODO|FIXME)\s*\(\s*[^)\s][^)]*\)'
+      - regex: 'https?://|(^|[^\w&])#\d+\b|\b[A-Z][A-Z0-9]+-\d+\b'
+      - inside:
+          kind: mod_item
+          stopBy: end
+          follows:
+            kind: attribute_item
+            regex: '^#\[cfg\(test\)\]$'
+            stopBy: {not: {any: [{kind: attribute_item}, {kind: line_comment}, {kind: block_comment}]}}

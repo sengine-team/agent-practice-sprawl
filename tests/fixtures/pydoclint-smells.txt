@@ -1,0 +1,7 @@
+a.py:10: DOC101: Function `documented`: Docstring contains fewer arguments than in function signature.
+a.py:10: DOC106: Function `documented`: The option `--arg-type-hints-in-signature` is `True` but there are no argument type hints in the signature
+a.py:10: DOC107: Function `documented`: The option `--arg-type-hints-in-signature` is `True` but not all args in the signature have type hints
+a.py:10: DOC109: Function `documented`: The option `--arg-type-hints-in-docstring` is `True` but there are no type hints in the docstring arg list
+a.py:10: DOC110: Function `documented`: The option `--arg-type-hints-in-docstring` is `True` but not all args in the docstring arg list have type hints
+a.py:10: DOC103: Function `documented`: Docstring arguments are different from function arguments. (Or could be other formatting issues: https://docs.example.invalid/pydoclint/violation_codes.html#notes-on-doc103 ). Arguments in the function signature but not in the docstring: [b: ].
+a.py:10: DOC201: Function `documented` does not have a return section in docstring

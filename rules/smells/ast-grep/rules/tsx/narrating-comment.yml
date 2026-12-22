@@ -1,0 +1,8 @@
+# A comment that narrates the steps ("Step 1:", "Now we", "Let's").
+id: smell-narrating-comment-tsx
+language: tsx
+severity: hint
+message: Narrating comment
+rule:
+  kind: comment
+  regex: '(?i)^\s*(#|//)\s*(step \d+|now (we|let''s)|here we|let''s)\b'

@@ -1,0 +1,16 @@
+id: smell-numbered-name-cpp
+valid:
+  - "void vec2() {}"
+  - "int sha2() { return 1; }"
+  - "int log2_ = 1;"
+  - "void md5() {}"
+  - "void base64() {}"
+  - "void _fixed() {}"
+  - "void A::_v2() {}"
+  - "class _new {};"
+invalid:
+  - "void parse_v2() {}"
+  - "int *A::load_new() { return 0; }"
+  - "class Report_final {};"
+  - "namespace build_copy {}"
+  - "void A::load_v2() {}"

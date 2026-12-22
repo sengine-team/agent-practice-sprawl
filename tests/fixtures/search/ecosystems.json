@@ -1,0 +1,536 @@
+{
+ "hits": [
+  {
+   "id": "repo:16983764",
+   "name": "fixture-retry-org/backoff",
+   "description": "Python library providing function decorators for configurable backoff and retry",
+   "lexical": 0.34863889870912823,
+   "score": 0.03200204813108039,
+   "identity": {
+    "label": "alpine \u00b7 nixpkgs \u00b7 ubuntu \u00b7 PyPI \u00b7 debian \u00b7 conda \u00b7 spack",
+    "url": "https://repos.ecosyste.ms/hosts/GitHub/repositories/fixture-retry-org%2Fbackoff",
+    "package_count": 23
+   },
+   "public": {
+    "bulk_lookup_requests": [
+     {
+      "url": "https://packages.ecosyste.ms/api/v1/packages/bulk_lookup",
+      "body": {
+       "purls": [
+        "pkg:deb/debian/backoff?arch=source&distro=debian-13&repository_url=https://packages.debian.org/trixie",
+        "pkg:deb/ubuntu/backoff?arch=source&distro=ubuntu-23.04&repository_url=https://launchpad.net/ubuntu/lunar",
+        "pkg:deb/ubuntu/backoff?arch=source&distro=ubuntu-23.10&repository_url=https://launchpad.net/ubuntu/mantic",
+        "pkg:deb/ubuntu/backoff?arch=source&distro=ubuntu-24.04",
+        "pkg:nix/python311Packages.backoff?channel=23.05&repository_url=https://channels.nixos.org/nixos-23.05",
+        "pkg:nix/python311Packages.backoff?channel=23.11&repository_url=https://channels.nixos.org/nixos-23.11",
+        "pkg:nix/python311Packages.backoff?channel=24.05&repository_url=https://channels.nixos.org/nixos-24.05",
+        "pkg:nix/python311Packages.backoff?channel=24.11&repository_url=https://channels.nixos.org/nixos-24.11",
+        "pkg:nix/python313Packages.backoff?channel=unstable",
+        "pkg:pypi/backoff"
+       ]
+      },
+      "verify_registries": [
+       "debian-13",
+       "nixpkgs-23.05",
+       "nixpkgs-23.11",
+       "nixpkgs-24.05",
+       "nixpkgs-24.11",
+       "nixpkgs-unstable",
+       "pypi.org",
+       "ubuntu-23.04",
+       "ubuntu-23.10",
+       "ubuntu-24.04"
+      ]
+     }
+    ],
+    "grouping_evidence": "repository",
+    "package_count": 23,
+    "packages": [
+     {
+      "snapshot_id": 2650970,
+      "name": "backoff",
+      "registry": "pypi.org",
+      "ecosystem": "pypi",
+      "namespace": null,
+      "purl": "pkg:pypi/backoff",
+      "source_line": 79820,
+      "declared_repository": "https://github.com/fixture-retry-org/backoff",
+      "cached_repository": "https://github.com/fixture-retry-org/backoff",
+      "url": "https://packages.ecosyste.ms/registries/pypi.org/packages/backoff",
+      "api_url": "https://packages.ecosyste.ms/api/v1/registries/pypi.org/packages/backoff",
+      "repository_verified": true
+     },
+     {
+      "snapshot_id": 12859962,
+      "name": "python313Packages.backoff",
+      "registry": "nixpkgs-unstable",
+      "ecosystem": "nixpkgs",
+      "namespace": null,
+      "purl": "pkg:nix/python313Packages.backoff?channel=unstable",
+      "source_line": 340471,
+      "declared_repository": "https://github.com/fixture-retry-org/backoff",
+      "cached_repository": "https://github.com/fixture-retry-org/backoff",
+      "url": "https://packages.ecosyste.ms/registries/nixpkgs-unstable/packages/python313Packages.backoff",
+      "api_url": "https://packages.ecosyste.ms/api/v1/registries/nixpkgs-unstable/packages/python313Packages.backoff",
+      "repository_verified": true
+     },
+     {
+      "snapshot_id": 13074254,
+      "name": "python311Packages.backoff",
+      "registry": "nixpkgs-24.11",
+      "ecosystem": "nixpkgs",
+      "namespace": null,
+      "purl": "pkg:nix/python311Packages.backoff?channel=24.11&repository_url=https://channels.nixos.org/nixos-24.11",
+      "source_line": 356899,
+      "declared_repository": "https://github.com/fixture-retry-org/backoff",
+      "cached_repository": "https://github.com/fixture-retry-org/backoff",
+      "url": "https://packages.ecosyste.ms/registries/nixpkgs-24.11/packages/python311Packages.backoff",
+      "api_url": "https://packages.ecosyste.ms/api/v1/registries/nixpkgs-24.11/packages/python311Packages.backoff",
+      "repository_verified": true
+     },
+     {
+      "snapshot_id": 13193496,
+      "name": "python311Packages.backoff",
+      "registry": "nixpkgs-24.05",
+      "ecosystem": "nixpkgs",
+      "namespace": null,
+      "purl": "pkg:nix/python311Packages.backoff?channel=24.05&repository_url=https://channels.nixos.org/nixos-24.05",
+      "source_line": 364563,
+      "declared_repository": "https://github.com/fixture-retry-org/backoff",
+      "cached_repository": "https://github.com/fixture-retry-org/backoff",
+      "url": "https://packages.ecosyste.ms/registries/nixpkgs-24.05/packages/python311Packages.backoff",
+      "api_url": "https://packages.ecosyste.ms/api/v1/registries/nixpkgs-24.05/packages/python311Packages.backoff",
+      "repository_verified": true
+     },
+     {
+      "snapshot_id": 13301787,
+      "name": "python311Packages.backoff",
+      "registry": "nixpkgs-23.11",
+      "ecosystem": "nixpkgs",
+      "namespace": null,
+      "purl": "pkg:nix/python311Packages.backoff?channel=23.11&repository_url=https://channels.nixos.org/nixos-23.11",
+      "source_line": 372563,
+      "declared_repository": "https://github.com/fixture-retry-org/backoff",
+      "cached_repository": "https://github.com/fixture-retry-org/backoff",
+      "url": "https://packages.ecosyste.ms/registries/nixpkgs-23.11/packages/python311Packages.backoff",
+      "api_url": "https://packages.ecosyste.ms/api/v1/registries/nixpkgs-23.11/packages/python311Packages.backoff",
+      "repository_verified": true
+     },
+     {
+      "snapshot_id": 12824808,
+      "name": "python311Packages.backoff",
+      "registry": "nixpkgs-23.05",
+      "ecosystem": "nixpkgs",
+      "namespace": null,
+      "purl": "pkg:nix/python311Packages.backoff?channel=23.05&repository_url=https://channels.nixos.org/nixos-23.05",
+      "source_line": 338188,
+      "declared_repository": "https://github.com/fixture-retry-org/backoff",
+      "cached_repository": "https://github.com/fixture-retry-org/backoff",
+      "url": "https://packages.ecosyste.ms/registries/nixpkgs-23.05/packages/python311Packages.backoff",
+      "api_url": "https://packages.ecosyste.ms/api/v1/registries/nixpkgs-23.05/packages/python311Packages.backoff",
+      "repository_verified": true
+     },
+     {
+      "snapshot_id": 13623672,
+      "name": "backoff",
+      "registry": "debian-13",
+      "ecosystem": "debian",
+      "namespace": "main",
+      "purl": "pkg:deb/debian/backoff?arch=source&distro=debian-13&repository_url=https://packages.debian.org/trixie",
+      "source_line": 402722,
+      "declared_repository": "https://github.com/fixture-retry-org/backoff",
+      "cached_repository": "https://github.com/fixture-retry-org/backoff",
+      "url": "https://packages.ecosyste.ms/registries/debian-13/packages/backoff",
+      "api_url": "https://packages.ecosyste.ms/api/v1/registries/debian-13/packages/backoff",
+      "repository_verified": true
+     },
+     {
+      "snapshot_id": 13382643,
+      "name": "backoff",
+      "registry": "ubuntu-24.04",
+      "ecosystem": "ubuntu",
+      "namespace": "universe",
+      "purl": "pkg:deb/ubuntu/backoff?arch=source&distro=ubuntu-24.04",
+      "source_line": 377136,
+      "declared_repository": "https://github.com/fixture-retry-org/backoff",
+      "cached_repository": "https://github.com/fixture-retry-org/backoff",
+      "url": "https://packages.ecosyste.ms/registries/ubuntu-24.04/packages/backoff",
+      "api_url": "https://packages.ecosyste.ms/api/v1/registries/ubuntu-24.04/packages/backoff",
+      "repository_verified": true
+     },
+     {
+      "snapshot_id": 13470746,
+      "name": "backoff",
+      "registry": "ubuntu-23.10",
+      "ecosystem": "ubuntu",
+      "namespace": "universe",
+      "purl": "pkg:deb/ubuntu/backoff?arch=source&distro=ubuntu-23.10&repository_url=https://launchpad.net/ubuntu/mantic",
+      "source_line": 388065,
+      "declared_repository": "https://github.com/fixture-retry-org/backoff",
+      "cached_repository": "https://github.com/fixture-retry-org/backoff",
+      "url": "https://packages.ecosyste.ms/registries/ubuntu-23.10/packages/backoff",
+      "api_url": "https://packages.ecosyste.ms/api/v1/registries/ubuntu-23.10/packages/backoff",
+      "repository_verified": true
+     },
+     {
+      "snapshot_id": 13539627,
+      "name": "backoff",
+      "registry": "ubuntu-23.04",
+      "ecosystem": "ubuntu",
+      "namespace": "universe",
+      "purl": "pkg:deb/ubuntu/backoff?arch=source&distro=ubuntu-23.04&repository_url=https://launchpad.net/ubuntu/lunar",
+      "source_line": 394682,
+      "declared_repository": "https://github.com/fixture-retry-org/backoff",
+      "cached_repository": "https://github.com/fixture-retry-org/backoff",
+      "url": "https://packages.ecosyste.ms/registries/ubuntu-23.04/packages/backoff",
+      "api_url": "https://packages.ecosyste.ms/api/v1/registries/ubuntu-23.04/packages/backoff",
+      "repository_verified": true
+     }
+    ],
+    "packages_truncated": true,
+    "purl_source_sha256": "",
+    "repositories": [
+     {
+      "lookup_url": "https://repos.ecosyste.ms/api/v1/repositories/lookup?url=https%3A%2F%2Fgithub.com%2Ffixture-retry-org%2Fbackoff",
+      "page_url": "https://repos.ecosyste.ms/hosts/GitHub/repositories/fixture-retry-org%2Fbackoff",
+      "url": "https://github.com/fixture-retry-org/backoff",
+      "verification": "package declaration agrees with cached repository metadata"
+     }
+    ],
+    "source": {
+     "sha256": "5f11a2f2a860e78ba8de390d8a01bc9d79e8f5a8261be3777fadb28ca3cb408e"
+    }
+   }
+  },
+  {
+   "id": "repo:63797548",
+   "name": "fixture-retrying-org/retrying",
+   "description": "Retrying is an Apache 2.0 licensed general-purpose retrying library, written in Python, to simplify the task of adding retry behavior to just about anything.",
+   "lexical": 0.07268640476567904,
+   "score": 0.03177805800756621,
+   "identity": {
+    "label": "PyPI \u00b7 conda \u00b7 guix",
+    "url": "https://repos.ecosyste.ms/hosts/GitHub/repositories/fixture-retrying-org%2Fretrying",
+    "package_count": 3
+   },
+   "public": {
+    "bulk_lookup_requests": [
+     {
+      "url": "https://packages.ecosyste.ms/api/v1/packages/bulk_lookup",
+      "body": {
+       "purls": [
+        "pkg:conda/retrying?repository_url=https://conda-forge.org",
+        "pkg:guix/python-retrying",
+        "pkg:pypi/retrying"
+       ]
+      },
+      "verify_registries": [
+       "conda-forge.org",
+       "guix",
+       "pypi.org"
+      ]
+     }
+    ],
+    "grouping_evidence": "repository",
+    "package_count": 3,
+    "packages": [
+     {
+      "snapshot_id": 2902836,
+      "name": "retrying",
+      "registry": "pypi.org",
+      "ecosystem": "pypi",
+      "namespace": null,
+      "purl": "pkg:pypi/retrying",
+      "source_line": 90850,
+      "declared_repository": "https://github.com/fixture-retrying-org/retrying",
+      "cached_repository": "https://github.com/fixture-retrying-org/retrying",
+      "url": "https://packages.ecosyste.ms/registries/pypi.org/packages/retrying",
+      "api_url": "https://packages.ecosyste.ms/api/v1/registries/pypi.org/packages/retrying",
+      "repository_verified": true
+     },
+     {
+      "snapshot_id": 13952236,
+      "name": "python-retrying",
+      "registry": "guix",
+      "ecosystem": "guix",
+      "namespace": null,
+      "purl": "pkg:guix/python-retrying",
+      "source_line": 429081,
+      "declared_repository": "https://github.com/fixture-retrying-org/retrying",
+      "cached_repository": "https://github.com/fixture-retrying-org/retrying",
+      "url": "https://packages.ecosyste.ms/registries/guix/packages/python-retrying",
+      "api_url": "https://packages.ecosyste.ms/api/v1/registries/guix/packages/python-retrying",
+      "repository_verified": true
+     },
+     {
+      "snapshot_id": 5293029,
+      "name": "retrying",
+      "registry": "conda-forge.org",
+      "ecosystem": "conda",
+      "namespace": null,
+      "purl": "pkg:conda/retrying?repository_url=https://conda-forge.org",
+      "source_line": 163288,
+      "declared_repository": "https://github.com/fixture-retrying-org/retrying",
+      "cached_repository": "https://github.com/fixture-retrying-org/retrying",
+      "url": "https://packages.ecosyste.ms/registries/conda-forge.org/packages/retrying",
+      "api_url": "https://packages.ecosyste.ms/api/v1/registries/conda-forge.org/packages/retrying",
+      "repository_verified": true
+     }
+    ],
+    "packages_truncated": false,
+    "purl_source_sha256": "",
+    "repositories": [
+     {
+      "lookup_url": "https://repos.ecosyste.ms/api/v1/repositories/lookup?url=https%3A%2F%2Fgithub.com%2Ffixture-retrying-org%2Fretrying",
+      "page_url": "https://repos.ecosyste.ms/hosts/GitHub/repositories/fixture-retrying-org%2Fretrying",
+      "url": "https://github.com/fixture-retrying-org/retrying",
+      "verification": "package declaration agrees with cached repository metadata"
+     }
+    ],
+    "source": {
+     "sha256": "5f11a2f2a860e78ba8de390d8a01bc9d79e8f5a8261be3777fadb28ca3cb408e"
+    }
+   }
+  },
+  {
+   "id": "repo:57413656",
+   "name": "fixture-backoff-org/backoff-utils",
+   "description": "Python functions and decorators for various backoff/retry strategies",
+   "lexical": 0.5557461748347148,
+   "score": 0.031754032258064516,
+   "identity": {
+    "label": "PyPI \u00b7 backoff-utils \u00b7 pypi.org",
+    "url": "https://repos.ecosyste.ms/hosts/GitHub/repositories/fixture-backoff-org%2Fbackoff-utils",
+    "purl": "pkg:pypi/backoff-utils",
+    "package_count": 1
+   },
+   "public": {
+    "bulk_lookup_requests": [
+     {
+      "url": "https://packages.ecosyste.ms/api/v1/packages/bulk_lookup",
+      "body": {
+       "purls": [
+        "pkg:pypi/backoff-utils"
+       ]
+      },
+      "verify_registries": [
+       "pypi.org"
+      ]
+     }
+    ],
+    "grouping_evidence": "repository",
+    "package_count": 1,
+    "packages": [
+     {
+      "snapshot_id": 2650975,
+      "name": "backoff-utils",
+      "registry": "pypi.org",
+      "ecosystem": "pypi",
+      "namespace": null,
+      "purl": "pkg:pypi/backoff-utils",
+      "source_line": 79821,
+      "declared_repository": "https://github.com/fixture-backoff-org/backoff-utils",
+      "cached_repository": "https://github.com/fixture-backoff-org/backoff-utils",
+      "url": "https://packages.ecosyste.ms/registries/pypi.org/packages/backoff-utils",
+      "api_url": "https://packages.ecosyste.ms/api/v1/registries/pypi.org/packages/backoff-utils",
+      "repository_verified": true
+     }
+    ],
+    "packages_truncated": false,
+    "purl_source_sha256": "",
+    "repositories": [
+     {
+      "lookup_url": "https://repos.ecosyste.ms/api/v1/repositories/lookup?url=https%3A%2F%2Fgithub.com%2Ffixture-backoff-org%2Fbackoff-utils",
+      "page_url": "https://repos.ecosyste.ms/hosts/GitHub/repositories/fixture-backoff-org%2Fbackoff-utils",
+      "url": "https://github.com/fixture-backoff-org/backoff-utils",
+      "verification": "package declaration agrees with cached repository metadata"
+     }
+    ],
+    "source": {
+     "sha256": "5f11a2f2a860e78ba8de390d8a01bc9d79e8f5a8261be3777fadb28ca3cb408e"
+    }
+   }
+  },
+  {
+   "id": "repo:37458091",
+   "name": "fixture-aiohttp-org/aiohttp_retry",
+   "description": "Simple retry client for aiohttp.",
+   "lexical": 0.2980824817712622,
+   "score": 0.03149801587301587,
+   "identity": {
+    "label": "alpine \u00b7 nixpkgs \u00b7 PyPI \u00b7 guix",
+    "url": "https://repos.ecosyste.ms/hosts/GitHub/repositories/fixture-aiohttp-org%2Faiohttp_retry",
+    "package_count": 5
+   },
+   "public": {
+    "bulk_lookup_requests": [
+     {
+      "url": "https://packages.ecosyste.ms/api/v1/packages/bulk_lookup",
+      "body": {
+       "purls": [
+        "pkg:apk/alpine/py3-aiohttp-retry-pyc?arch=x86_64&repository_url=https://pkgs.alpinelinux.org/packages?branch=edge",
+        "pkg:apk/alpine/py3-aiohttp-retry?arch=x86_64&repository_url=https://pkgs.alpinelinux.org/packages?branch=v3.23",
+        "pkg:guix/python-aiohttp-retry",
+        "pkg:nix/python310Packages.aiohttp-retry?channel=23.11&repository_url=https://channels.nixos.org/nixos-23.11",
+        "pkg:pypi/aiohttp-retry"
+       ]
+      },
+      "verify_registries": [
+       "alpine-edge",
+       "alpine-v3.23",
+       "guix",
+       "nixpkgs-23.11",
+       "pypi.org"
+      ]
+     }
+    ],
+    "grouping_evidence": "repository",
+    "package_count": 5,
+    "packages": [
+     {
+      "snapshot_id": 2634525,
+      "name": "aiohttp-retry",
+      "registry": "pypi.org",
+      "ecosystem": "pypi",
+      "namespace": null,
+      "purl": "pkg:pypi/aiohttp-retry",
+      "source_line": 78913,
+      "declared_repository": "https://github.com/fixture-aiohttp-org/aiohttp_retry",
+      "cached_repository": "https://github.com/fixture-aiohttp-org/aiohttp_retry",
+      "url": "https://packages.ecosyste.ms/registries/pypi.org/packages/aiohttp-retry",
+      "api_url": "https://packages.ecosyste.ms/api/v1/registries/pypi.org/packages/aiohttp-retry",
+      "repository_verified": true
+     },
+     {
+      "snapshot_id": 13293613,
+      "name": "python310Packages.aiohttp-retry",
+      "registry": "nixpkgs-23.11",
+      "ecosystem": "nixpkgs",
+      "namespace": null,
+      "purl": "pkg:nix/python310Packages.aiohttp-retry?channel=23.11&repository_url=https://channels.nixos.org/nixos-23.11",
+      "source_line": 371081,
+      "declared_repository": "https://github.com/fixture-aiohttp-org/aiohttp_retry",
+      "cached_repository": "https://github.com/fixture-aiohttp-org/aiohttp_retry",
+      "url": "https://packages.ecosyste.ms/registries/nixpkgs-23.11/packages/python310Packages.aiohttp-retry",
+      "api_url": "https://packages.ecosyste.ms/api/v1/registries/nixpkgs-23.11/packages/python310Packages.aiohttp-retry",
+      "repository_verified": true
+     },
+     {
+      "snapshot_id": 10028960,
+      "name": "py3-aiohttp-retry-pyc",
+      "registry": "alpine-edge",
+      "ecosystem": "alpine",
+      "namespace": "community",
+      "purl": "pkg:apk/alpine/py3-aiohttp-retry-pyc?arch=x86_64&repository_url=https://pkgs.alpinelinux.org/packages?branch=edge",
+      "source_line": 280031,
+      "declared_repository": "https://github.com/fixture-aiohttp-org/aiohttp_retry",
+      "cached_repository": "https://github.com/fixture-aiohttp-org/aiohttp_retry",
+      "url": "https://packages.ecosyste.ms/registries/alpine-edge/packages/py3-aiohttp-retry-pyc",
+      "api_url": "https://packages.ecosyste.ms/api/v1/registries/alpine-edge/packages/py3-aiohttp-retry-pyc",
+      "repository_verified": true
+     },
+     {
+      "snapshot_id": 13952549,
+      "name": "python-aiohttp-retry",
+      "registry": "guix",
+      "ecosystem": "guix",
+      "namespace": null,
+      "purl": "pkg:guix/python-aiohttp-retry",
+      "source_line": 429164,
+      "declared_repository": "https://github.com/fixture-aiohttp-org/aiohttp_retry",
+      "cached_repository": "https://github.com/fixture-aiohttp-org/aiohttp_retry",
+      "url": "https://packages.ecosyste.ms/registries/guix/packages/python-aiohttp-retry",
+      "api_url": "https://packages.ecosyste.ms/api/v1/registries/guix/packages/python-aiohttp-retry",
+      "repository_verified": true
+     },
+     {
+      "snapshot_id": 13008015,
+      "name": "py3-aiohttp-retry",
+      "registry": "alpine-v3.23",
+      "ecosystem": "alpine",
+      "namespace": "community",
+      "purl": "pkg:apk/alpine/py3-aiohttp-retry?arch=x86_64&repository_url=https://pkgs.alpinelinux.org/packages?branch=v3.23",
+      "source_line": 351599,
+      "declared_repository": "https://github.com/fixture-aiohttp-org/aiohttp_retry",
+      "cached_repository": "https://github.com/fixture-aiohttp-org/aiohttp_retry",
+      "url": "https://packages.ecosyste.ms/registries/alpine-v3.23/packages/py3-aiohttp-retry",
+      "api_url": "https://packages.ecosyste.ms/api/v1/registries/alpine-v3.23/packages/py3-aiohttp-retry",
+      "repository_verified": true
+     }
+    ],
+    "packages_truncated": false,
+    "purl_source_sha256": "",
+    "repositories": [
+     {
+      "lookup_url": "https://repos.ecosyste.ms/api/v1/repositories/lookup?url=https%3A%2F%2Fgithub.com%2Ffixture-aiohttp-org%2Faiohttp_retry",
+      "page_url": "https://repos.ecosyste.ms/hosts/GitHub/repositories/fixture-aiohttp-org%2Faiohttp_retry",
+      "url": "https://github.com/fixture-aiohttp-org/aiohttp_retry",
+      "verification": "package declaration agrees with cached repository metadata"
+     }
+    ],
+    "source": {
+     "sha256": "5f11a2f2a860e78ba8de390d8a01bc9d79e8f5a8261be3777fadb28ca3cb408e"
+    }
+   }
+  },
+  {
+   "id": "repo:310684011",
+   "name": "python-backoff/backoff",
+   "description": "Python library providing function decorators for configurable backoff and retry",
+   "lexical": 0.6581036727840928,
+   "score": 0.01639344262295082,
+   "identity": {
+    "label": "PyPI \u00b7 python-backoff \u00b7 pypi.org",
+    "url": "https://repos.ecosyste.ms/hosts/GitHub/repositories/python-backoff%2Fbackoff",
+    "purl": "pkg:pypi/python-backoff",
+    "package_count": 1
+   },
+   "public": {
+    "bulk_lookup_requests": [
+     {
+      "url": "https://packages.ecosyste.ms/api/v1/packages/bulk_lookup",
+      "body": {
+       "purls": [
+        "pkg:pypi/python-backoff"
+       ]
+      },
+      "verify_registries": [
+       "pypi.org"
+      ]
+     }
+    ],
+    "grouping_evidence": "repository",
+    "package_count": 1,
+    "packages": [
+     {
+      "snapshot_id": 12449854,
+      "name": "python-backoff",
+      "registry": "pypi.org",
+      "ecosystem": "pypi",
+      "namespace": null,
+      "purl": "pkg:pypi/python-backoff",
+      "source_line": 325548,
+      "declared_repository": "https://github.com/python-backoff/backoff",
+      "cached_repository": "https://github.com/python-backoff/backoff",
+      "url": "https://packages.ecosyste.ms/registries/pypi.org/packages/python-backoff",
+      "api_url": "https://packages.ecosyste.ms/api/v1/registries/pypi.org/packages/python-backoff",
+      "repository_verified": true
+     }
+    ],
+    "packages_truncated": false,
+    "purl_source_sha256": "",
+    "repositories": [
+     {
+      "lookup_url": "https://repos.ecosyste.ms/api/v1/repositories/lookup?url=https%3A%2F%2Fgithub.com%2Fpython-backoff%2Fbackoff",
+      "page_url": "https://repos.ecosyste.ms/hosts/GitHub/repositories/python-backoff%2Fbackoff",
+      "url": "https://github.com/python-backoff/backoff",
+      "verification": "package declaration agrees with cached repository metadata"
+     }
+    ],
+    "source": {
+     "sha256": "5f11a2f2a860e78ba8de390d8a01bc9d79e8f5a8261be3777fadb28ca3cb408e"
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+# One match per `return`. The consumer groups them by enclosing function and
+# flags a function with more than the threshold. $FN, when present, names the
+# nearest enclosing named function, for grouping when no function metric
+# covers the line.
+id: smell-too-many-returns-tsx
+language: tsx
+severity: hint
+message: Return statement
+utils:
+  named-function:
+    any: [{kind: function_declaration}, {kind: generator_function_declaration}, {kind: method_definition}]
+rule:
+  kind: return_statement
+  any:
+    - inside:
+        matches: named-function
+        stopBy: end
+        has: {field: name, pattern: $FN}
+    - not: {inside: {matches: named-function, stopBy: end}}

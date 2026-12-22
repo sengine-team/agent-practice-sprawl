@@ -1,0 +1,23 @@
+# A function that reads or writes a file and also calls JSON.parse or JSON.stringify.
+id: purpose-json-io-ts
+language: typescript
+severity: hint
+message: JSON file read or write
+rule:
+  any:
+    - kind: function_declaration
+    - kind: method_definition
+    - kind: arrow_function
+  all:
+    - has:
+        stopBy: {any: [{kind: function_declaration}, {kind: method_definition}, {kind: arrow_function}]}
+        any:
+          - pattern: JSON.parse($$$)
+          - pattern: JSON.stringify($$$)
+    - has:
+        stopBy: {any: [{kind: function_declaration}, {kind: method_definition}, {kind: arrow_function}]}
+        any:
+          - pattern: $FS.readFile($$$)
+          - pattern: $FS.readFileSync($$$)
+          - pattern: $FS.writeFile($$$)
+          - pattern: $FS.writeFileSync($$$)

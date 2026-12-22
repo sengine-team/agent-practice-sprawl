@@ -1,0 +1,9 @@
+id: smell-skipped-test-typescript
+valid:
+  - "it('runs', () => {});"
+  - "test.only('a', () => {});"
+  - "describe('x', () => {});"
+invalid:
+  - "it.skip('runs', () => {});"
+  - "test.skip('a', () => {});"
+  - "describe.skip('x', () => {});"

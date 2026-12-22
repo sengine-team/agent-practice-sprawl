@@ -1,0 +1,45 @@
+"""A large function that also reads JSON is not a reimplementation."""
+
+import json
+from pathlib import Path
+
+
+def load_report(path: Path) -> dict:
+    data = json.loads(path.read_text())
+    data["field_0"] = data.get("field_0", 0)
+    data["field_1"] = data.get("field_1", 1)
+    data["field_2"] = data.get("field_2", 2)
+    data["field_3"] = data.get("field_3", 3)
+    data["field_4"] = data.get("field_4", 4)
+    data["field_5"] = data.get("field_5", 5)
+    data["field_6"] = data.get("field_6", 6)
+    data["field_7"] = data.get("field_7", 7)
+    data["field_8"] = data.get("field_8", 8)
+    data["field_9"] = data.get("field_9", 9)
+    data["field_10"] = data.get("field_10", 10)
+    data["field_11"] = data.get("field_11", 11)
+    data["field_12"] = data.get("field_12", 12)
+    data["field_13"] = data.get("field_13", 13)
+    data["field_14"] = data.get("field_14", 14)
+    data["field_15"] = data.get("field_15", 15)
+    data["field_16"] = data.get("field_16", 16)
+    data["field_17"] = data.get("field_17", 17)
+    data["field_18"] = data.get("field_18", 18)
+    data["field_19"] = data.get("field_19", 19)
+    data["field_20"] = data.get("field_20", 20)
+    data["field_21"] = data.get("field_21", 21)
+    data["field_22"] = data.get("field_22", 22)
+    data["field_23"] = data.get("field_23", 23)
+    data["field_24"] = data.get("field_24", 24)
+    data["field_25"] = data.get("field_25", 25)
+    data["field_26"] = data.get("field_26", 26)
+    data["field_27"] = data.get("field_27", 27)
+    data["field_28"] = data.get("field_28", 28)
+    data["field_29"] = data.get("field_29", 29)
+    data["field_30"] = data.get("field_30", 30)
+    data["field_31"] = data.get("field_31", 31)
+    data["field_32"] = data.get("field_32", 32)
+    data["field_33"] = data.get("field_33", 33)
+    data["field_34"] = data.get("field_34", 34)
+    data["field_35"] = data.get("field_35", 35)
+    return data

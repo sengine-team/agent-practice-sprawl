@@ -1,0 +1,13 @@
+# A TODO or FIXME with no `(owner)` and no link: no URL, `#123` or `ABC-123`.
+# Python TODOs come from ruff TD002 and TD003 instead.
+id: smell-todo-without-owner-bash
+language: bash
+severity: hint
+message: TODO without owner
+rule:
+  kind: comment
+  regex: '\b(TODO|FIXME)\b'
+  not:
+    any:
+      - regex: '\b(TODO|FIXME)\s*\(\s*[^)\s][^)]*\)'
+      - regex: 'https?://|(^|[^\w&])#\d+\b|\b[A-Z][A-Z0-9]+-\d+\b'

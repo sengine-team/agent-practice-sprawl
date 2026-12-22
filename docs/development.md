@@ -1,0 +1,108 @@
+---
+kind: reference
+status: active
+last_verified: 2026-12-09
+---
+
+# Develop and build Agent Practice Sprawl
+
+The checkout command is `scripts/agent-practice-sprawl`. The installed command comes from the Python
+package. Run the full gate before publishing changes.
+
+```bash
+just ci
+```
+
+`just ci` runs `just check`: Ruff lint and formatting checks, ShellCheck and shfmt checks, basedpyright, import-linter, pytest,
+the plugin build and `install.sh` tests, the wheel smoke test, `agent-practice-docs check --strict`,
+and `scripts/agent-practice-sprawl check --no-update --strict`. Run one recipe on its own with
+`just <recipe>`; `just` lists them. `just test` forwards its arguments to pytest, so
+`just test -k "planlint and budget"` runs a focused selection, and with no arguments it runs
+`tests -q`.
+
+`just test-changed [BASE]` runs pytest only on the files that `test-select` picks for changes
+since `BASE`, which defaults to `origin/master`. When `test-select` reports `full`, or the picked
+globs match no pytest file, it runs the whole suite. It is not a gate; `just ci` still runs
+everything. `just test-agreement BASE` runs the picked files and the full suite, appends one row to
+`TEST_AGREEMENT_LOG` (default `~/.local/state/agent-practice-sprawl/test-agreement.tsv`), and fails
+when the full suite fails or the two results differ. The nightly workflow
+`.github/workflows/nightly.yml` runs it against the last 24 hours of commits and writes the row to
+the job summary.
+
+Tests, the plugin checks and the wheel smoke run under `scripts/with-build-scratch`. When the
+ignored `.env.just` sets `BUILD_SCRATCH_ROOT`, each run gets its own locked directory there as
+`TMPDIR`. `just clean` removes this project's marked runs that no build holds locked; a run still
+in use stays until a later cleanup. Pytest retains no `tmp_path` directories from finished tests.
+
+## Code layout
+
+[Architecture](architecture.md) has diagrams of how these parts fit together.
+
+- `scripts/agent-practice-sprawl` is the command. `scripts/lib/agent_practice_sprawl/` holds all the logic, including
+  `hook.py` for the Stop hook. The package sits under `lib/` because `scripts/agent-practice-sprawl` is the
+  command's own path.
+- `names.py` defines the command, config, baseline folder and opt-in marker names.
+- `hooks/common/stop_hook.py` is a thin entry that puts `scripts/lib/` on `sys.path` and calls
+  `agent_practice_sprawl.hook.main()`.
+- `smells.py` reads the smell catalogue; `smells_python.py`, `smells_astgrep.py`,
+  `smells_ts.py` and `functions.py` produce smell counts, and `smells_combine.py` sums them into
+  the smell sections.
+- `scope.py` and `history.py` compute the scope signals, `scope_measure.py` turns them into
+  sections and `scope_findings.py` scores them into `refactor-due` and `no-charter`.
+  `seeding.py` seeds new sections and modules, and `findings.py` holds the shared ratchet.
+- `moves.py` finds the baseline's commit and the files moved since then: `renames.py` asks git
+  for renames, untracked moves included, and `moved_edges.py` and `moved_consumers.py` carry
+  import edges and consumers through a move or a module split. `unparsed.py` keeps the baseline
+  entries of files a Python smell tool could not parse.
+- `exceptions.py` counts the `[[exception]]` entries and prints proposed ones; `compare.py`
+  drops the `edges` findings they name and warns on stale ones.
+- `architecture.py` lists definitions and fills the architecture sections; `version_pairs.py`
+  finds v2 pairs and `shim_modules.py` finds shims, from the rules in `rules/architecture/`.
+  `abstractions.py` finds one-implementation abstractions, `passthroughs.py` pass-throughs and
+  middle men, and `structure.py` shapes them into sections. `literals.py` finds path, port,
+  socket, localhost-URL and env-var-name literals written in 2 or more source files
+  (`arch-repeated-literal`, warn; `[architecture] literal_allowlist` exempts values), from
+  `rules/architecture/literals.yml`.
+- `toolgates.py`, `apibreaks.py`, `deadcode.py` and `deadpython.py` run the two full gates `api-break` and `dead-code` (see their docstrings for each
+  tool's condition and identity): `arch-api-break` (griffe against the merge-base with
+  `origin/HEAD`, else `master`/`main`, for each `[architecture] public_packages` entry;
+  `cargo-semver-checks` for listed crates when installed), `arch-dead-code` (vulture 2.16 at
+  confidence 80, knip 6.48.0 when `package.json` exists) and `arch-unused-dependency` (deptry
+  0.25.1, knip, `cargo-machete` when installed). The first two fail when new and unused
+  dependencies warn; counts ratchet; a tool that cannot run is unavailable. Absent `cargo-semver-checks` and `cargo-machete` are skipped quietly and keep their stored entries; a package new since the merge-base is skipped with a note. knip checks the root `package.json` only. Override a command with `AGENT_PRACTICE_SPRAWL_{GRIFFE,SEMVER_CHECKS,VULTURE,DEPTRY,KNIP,MACHETE}`.
+- `planlint.py` finds changed plans and builds `plan` findings; `planrules.py` and
+  `planbudget.py` and `planunits.py` hold the rules, and `planmarkdown.py` reads sections and tables.
+- `adrlint.py` lints decision records under `docs/adr/` and builds `adr` findings; `adrfront.py` reads their front matter.
+- `reuse/` holds the reuse checks: `reimplementation.py`, `internals.py` and `dependencies.py` for
+  the reuse sections, `licenses.py`, `license_policy.py`, `license_inventory.py`,
+  `license_parsers.py`, `cargo_licenses.py`, `license_table.py` and `spdx.py` for the license
+  check. `reuse/` makes no network calls.
+- `testselect/` holds module-scoped test selection: `select.py` maps changed paths to `tests` globs and one hop of `consumers`, and `command.py` prints the text or JSON report. `cli.py` runs `git diff --name-only` for `test-select`, because this package's charter has no `subprocess` capability.
+- `library_search/` holds the `library-search` command: `library_search.py`, `search_command.py`,
+  `search_terms.py`, `search_report.py`, `fetching.py` and `depsdev.py`. It is the only package whose
+  charter allows the network, and it may import `reuse/` but never the other way round.
+- `portfolio/supply.py` and `portfolio/osv.py` run the weekly copied-file and vulnerability
+  checks.
+- `shscan.py` scans shell scripts for `agent-practice-sprawl sh-scan` and the boundary checks: `shtree.py`
+  reads shfmt's JSON tree into sources, functions and calls, and `shscan_cli.py` prints a scan.
+- `rules/` holds the ast-grep rules, the capability table and, under `rules/smells/`, the smell
+  catalogue, the smell rules and `DECISIONS.md`.
+- `tools/grimp_dump.py` runs under `uvx` to dump Python import edges, and
+  `tools/symbols_dump.py` runs under `uv run` to list definitions with tree-sitter.
+- `tests/` covers each source, the comparison, the CLI and the Stop hook. In
+  `agent-practice-sprawl.toml`, each `tests.*` module claims the test files for one source
+  module with `tests = [globs]`, and the fixtures have modules of their own. The shared `tests`
+  module has a budget of 0, so a new test file needs a line in one of those `tests` lists.
+
+## Release artifacts
+
+`VERSION` records the release number. The wheel includes the CLI, rules, and measurement
+helpers. Build agent plugin packages separately from the same checkout with
+`scripts/build-plugin`. [Agent plugin installation](agent-plugin.md)
+
+## Agent Index
+
+- **Kind:** reference
+- **Status:** active
+- **Read when:** changing, testing or packaging Agent Practice Sprawl.
+- **Search terms:** source layout, just ci, build-plugin, release, wheel, contributor guide

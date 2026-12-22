@@ -1,0 +1,16 @@
+# One ast-grep scan per `agent-practice-sprawl check` uses every rule folder listed here.
+# Later plans append their folders. Rule ids are unique across all folders, and
+# consumers select matches by rule-id prefix, such as `import-` or `surface-`.
+# The smell pack's tests have their own config, smells/ast-grep/sgconfig.yml,
+# so test files never load as rules here.
+ruleDirs:
+  - imports
+  - surface
+  - smells/ast-grep/rules
+  - architecture
+  - purpose/rules
+  - internals
+  - privacy
+  - schemas
+  - writes
+  - toctou

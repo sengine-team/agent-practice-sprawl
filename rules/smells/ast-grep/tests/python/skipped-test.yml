@@ -1,0 +1,10 @@
+id: smell-skipped-test-python
+valid:
+  - "@pytest.mark.skipif(sys.platform == 'win32', reason='posix')\ndef test_a(): pass"
+  - "@pytest.mark.xfail(strict=True)\ndef test_a(): pass"
+  - "@pytest.mark.parametrize('x', [1])\ndef test_a(x): pass"
+invalid:
+  - "@pytest.mark.skip\ndef test_a(): pass"
+  - "@pytest.mark.skip(reason='slow')\ndef test_a(): pass"
+  - "@pytest.mark.xfail\ndef test_a(): pass"
+  - "@pytest.mark.xfail(reason='bug')\ndef test_a(): pass"

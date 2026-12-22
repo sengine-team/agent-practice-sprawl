@@ -1,0 +1,12 @@
+# A module named exactly one of the vague words, such as `utils.tsx` or
+# `helpers/index.tsx`. The match is the file's root node and captures
+# nothing, which tells the consumer to count it at module scope.
+id: smell-vague-name-module-tsx
+language: tsx
+severity: hint
+message: Vague module name
+files:
+  - '**/{data,info,manager,util,utils,helper,helpers,handle,process,do_it,stuff,thing}.tsx'
+  - '**/{data,info,manager,util,utils,helper,helpers,handle,process,do_it,stuff,thing}/index.tsx'
+rule:
+  kind: program

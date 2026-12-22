@@ -1,0 +1,13 @@
+# Loading a module from a file path; $ARG is the path expression.
+id: link-importlib
+language: python
+severity: hint
+message: importlib load from $ARG
+rule:
+  any:
+    - pattern: $MOD.spec_from_file_location($NAME, $ARG)
+    - pattern: $MOD.spec_from_file_location($NAME, $ARG, $$$REST)
+    - pattern: spec_from_file_location($NAME, $ARG)
+    - pattern: spec_from_file_location($NAME, $ARG, $$$REST)
+    - pattern: SourceFileLoader($NAME, $ARG)
+    - pattern: $MOD.SourceFileLoader($NAME, $ARG)

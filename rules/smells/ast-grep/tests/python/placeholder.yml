@@ -1,0 +1,22 @@
+id: smell-placeholder-python
+valid:
+  - "def f():\n    return 1"
+  - "class A:\n    pass"
+  - "class A:\n    ..."
+  - "from typing import overload\n@overload\ndef f(x: int) -> int: ..."
+  - "from abc import abstractmethod\nclass A:\n    @abstractmethod\n    def f(self):\n        raise NotImplementedError"
+  - "class A(ABC):\n    def f(self):\n        raise NotImplementedError"
+  - "class P(Protocol):\n    def f(self) -> int: ..."
+  - "class A(metaclass=ABCMeta):\n    def f(self):\n        pass"
+  - "def f():\n    try:\n        g()\n    except E:\n        pass\n    return 1"
+  - "if x:\n    pass"
+  - "def dispatch(kind):\n    if kind == 'a':\n        return 1\n    raise NotImplementedError(kind)"
+  - "def f(x):\n    check(x)\n    raise NotImplementedError"
+invalid:
+  - "def f():\n    pass"
+  - "def f():\n    ..."
+  - "def f():\n    \"\"\"Do the thing.\"\"\"\n    pass"
+  - "class A:\n    def f(self):\n        pass"
+  - "def f():\n    raise NotImplementedError"
+  - "class A:\n    def f(self):\n        raise NotImplementedError('later')"
+  - "def f():\n    \"\"\"Later.\"\"\"\n    # not yet\n    raise NotImplementedError"

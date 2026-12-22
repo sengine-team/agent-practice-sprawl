@@ -1,0 +1,10 @@
+# Captures the first argument of `source x` and `. x` as $M, as written.
+id: import-bash
+language: bash
+severity: hint
+message: Bash source of $M
+rule:
+  kind: command
+  all:
+    - has: {field: name, regex: '^(source|\.)$'}
+    - has: {field: argument, pattern: $M}

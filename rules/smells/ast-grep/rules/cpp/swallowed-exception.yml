@@ -1,0 +1,15 @@
+# `catch (...) {}`: a catch-all whose body holds nothing but comments.
+id: smell-swallowed-exception-cpp
+language: cpp
+severity: hint
+message: Swallowed exception
+rule:
+  kind: catch_clause
+  all:
+    - has: {field: parameters, regex: '^\(\s*\.\.\.\s*\)$'}
+    - has:
+        field: body
+        not:
+          has:
+            not:
+              any: [{kind: comment}, {regex: '^[{}]$'}]

@@ -1,0 +1,24 @@
+# A function or class named exactly one of the vague words, in any letter
+# case. Names that only end in one, such as `WindowManager`, are left alone,
+# and so are methods: a function defined directly in a class body, decorated
+# or not, whose name the class gives context (decision 16).
+id: smell-vague-name-python
+language: python
+severity: hint
+message: Vague name $NAME
+utils:
+  in-class-body:
+    inside: {kind: block, inside: {kind: class_definition, field: body}}
+rule:
+  kind: identifier
+  pattern: $NAME
+  regex: '(?i)^(data|info|manager|util|utils|helper|helpers|handle|process|do_it|stuff|thing)$'
+  any:
+    - inside: {kind: class_definition, field: name}
+    - inside:
+        kind: function_definition
+        field: name
+        not:
+          any:
+            - matches: in-class-body
+            - inside: {kind: decorated_definition, matches: in-class-body}

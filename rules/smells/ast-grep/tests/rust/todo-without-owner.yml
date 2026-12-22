@@ -1,0 +1,13 @@
+id: smell-todo-without-owner-rust
+valid:
+  - "// TODO(alice): split this"
+  - "// TODO see https://example.invalid/i/4"
+  - "// FIXME #123 later"
+  - "// TODO ABC-42 move it"
+  - "// a todo list"
+  - "let s = \"TODO later\";"
+  - "#[cfg(test)]\nmod tests {\n    // TODO split this\n    fn f() {}\n}"
+invalid:
+  - "// TODO split this"
+  - "// FIXME later"
+  - "// TODO: () empty owner"

@@ -1,0 +1,21 @@
+id: smell-vague-name-cpp
+valid:
+  - "class WindowManager {};"
+  - "void process_rows() {}"
+  - "int data = 1;"
+  - "void A::handle() {}"
+  - "void Broker::handle() {}"
+  - "int *A::data() { return 0; }"
+  - "struct B : A {\n  void handle() override {}\n};"
+  - "class A {\n public:\n  int data() const { return 1; }\n};"
+  - "class A {\n  static void process() {}\n};"
+  - "void handle() override {}"
+  - "void data() final {}"
+invalid:
+  - "void process() {}"
+  - "struct Manager {};"
+  - "namespace utils {}"
+  - "namespace n {\nvoid handle() {}\n}"
+  - "int *data() { return 0; }"
+  - "template <class T> void handle(T t) {}"
+  - "class A { struct Helper {}; };"

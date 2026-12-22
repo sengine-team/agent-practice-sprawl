@@ -1,0 +1,47 @@
+[
+  {
+    "License": "BSD-2-Clause",
+    "Name": "Pygments",
+    "Version": "2.20.0"
+  },
+  {
+    "License": "MIT License",
+    "Name": "basedpyright",
+    "Version": "1.39.9"
+  },
+  {
+    "License": "MIT",
+    "Name": "iniconfig",
+    "Version": "2.3.0"
+  },
+  {
+    "License": "MIT License",
+    "Name": "nodejs-wheel-binaries",
+    "Version": "24.16.0"
+  },
+  {
+    "License": "Apache-2.0 OR BSD-2-Clause",
+    "Name": "packaging",
+    "Version": "26.2"
+  },
+  {
+    "License": "MIT License",
+    "Name": "pluggy",
+    "Version": "1.6.0"
+  },
+  {
+    "License": "MIT",
+    "Name": "pytest",
+    "Version": "9.1.1"
+  },
+  {
+    "License": "DFSG approved; MIT License",
+    "Name": "pytest-timeout",
+    "Version": "2.4.0"
+  },
+  {
+    "License": "MIT",
+    "Name": "ruff",
+    "Version": "0.16.0"
+  }
+]

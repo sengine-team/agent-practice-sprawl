@@ -1,0 +1,81 @@
+# Module prefixes that give a file a capability. One table per category, one
+# list per language: python, ts (TypeScript and TSX), rust, cpp and bash.
+#
+# A module matches a prefix when it equals the prefix, or starts with the
+# prefix followed by ".", "/" or ":". So "requests" matches "requests.adapters"
+# but not "requestsx", and "curl" matches "curl/curl.h" and "curl.h".
+#
+# The modules come from the import-* ast-grep rules. For a Python
+# `from X import Y`, both "X" and "X.Y" are checked, so "os.system" matches
+# `from os import system` and "gi.repository.Gio" matches
+# `from gi.repository import Gio`. A call such as `os.system(...)` after a
+# plain `import os` is not an import and is not detected.
+#
+# Rust `use` groups are expanded first, so `use std::{net::TcpStream, ...}`
+# checks "std::net::TcpStream". Rust subprocess lists the spawning types, not
+# all of std::process, because ExitCode and exit live there too.
+#
+# Prefixes are chosen to avoid false positives. "http" alone would make
+# `from http import HTTPStatus` network, so only http.client and http.server
+# are listed. Crypto means cryptographic libraries (cryptography, nacl,
+# Crypto/Cryptodome, ssl, openssl, ...), not hashing used for cache keys or
+# ids: hashlib, secrets and hash-only crates such as sha2 are not crypto.
+#
+# C++ lists header paths without the angle brackets. Bash only sources files,
+# which name no library, so its lists stay empty.
+
+[subprocess]
+python = ["subprocess", "asyncio.subprocess", "os.system", "os.popen", "pexpect", "sh", "plumbum", "sarge"]
+ts = ["child_process", "node:child_process", "execa", "cross-spawn", "zx"]
+rust = ["std::process::Command", "std::process::Child", "std::process::Stdio", "tokio::process::Command", "tokio::process::Child", "duct"]
+cpp = ["spawn.h", "sys/wait.h", "boost/process"]
+bash = []
+
+[network]
+python = ["socket", "http.client", "http.server", "urllib", "requests", "httpx", "aiohttp", "websockets", "websocket", "urllib3", "grpc", "paramiko", "asyncssh", "ftplib", "smtplib", "fastapi", "flask", "starlette", "uvicorn", "tornado"]
+ts = ["node:http", "node:https", "node:http2", "node:net", "node:tls", "node:dgram", "http", "https", "http2", "net", "tls", "dgram", "axios", "ws", "node-fetch", "undici", "got", "socket.io", "socket.io-client", "express", "fastify", "@grpc/grpc-js"]
+rust = ["std::net", "tokio::net", "reqwest", "hyper", "ureq", "surf", "tungstenite", "tokio_tungstenite", "tonic", "axum", "actix_web", "warp"]
+cpp = ["curl", "cpr", "sys/socket.h", "netinet", "arpa/inet.h", "netdb.h", "boost/asio", "asio", "winsock2.h"]
+bash = []
+
+[database]
+python = ["sqlite3", "sqlalchemy", "sqlmodel", "psycopg", "psycopg2", "asyncpg", "pymysql", "MySQLdb", "pymongo", "motor", "redis", "peewee", "duckdb", "lmdb", "dbm", "shelve", "tortoise", "django.db"]
+ts = ["node:sqlite", "better-sqlite3", "sqlite3", "pg", "mysql", "mysql2", "mongodb", "mongoose", "redis", "ioredis", "@prisma/client", "typeorm", "sequelize", "knex", "drizzle-orm", "kysely"]
+rust = ["rusqlite", "sqlx", "diesel", "postgres", "tokio_postgres", "redis", "mongodb", "sled", "sea_orm", "duckdb"]
+cpp = ["sqlite3.h", "pqxx", "libpq-fe.h", "mysql", "mongocxx", "hiredis", "leveldb", "rocksdb", "lmdb.h"]
+bash = []
+
+[ui]
+python = ["tkinter", "PyQt5", "PyQt6", "PySide2", "PySide6", "gi.repository.Gtk", "gi.repository.Adw", "wx", "kivy", "textual", "curses", "urwid", "prompt_toolkit", "pygame", "dearpygui", "flet", "streamlit", "gradio"]
+ts = ["react", "react-dom", "vue", "svelte", "solid-js", "preact", "@angular/core", "lit", "electron", "ink", "@tauri-apps/api"]
+rust = ["gtk", "gtk4", "adw", "relm4", "egui", "eframe", "iced", "slint", "tauri", "winit", "ratatui", "crossterm", "cursive"]
+cpp = ["QtWidgets", "QtGui", "QtQuick", "QtQml", "QApplication", "QWidget", "QMainWindow", "gtk", "gtkmm", "wx", "imgui.h", "SDL2", "GLFW", "ncurses.h", "curses.h"]
+bash = []
+
+[llm]
+python = ["anthropic", "claude_agent_sdk", "openai", "google.generativeai", "google.genai", "mistralai", "cohere", "groq", "ollama", "litellm", "langchain", "langchain_core", "langchain_openai", "langchain_anthropic", "llama_index", "llama_cpp", "vllm", "transformers"]
+ts = ["@anthropic-ai", "openai", "@google/generative-ai", "@google/genai", "@mistralai/mistralai", "cohere-ai", "ollama", "ai", "@ai-sdk", "langchain", "@langchain"]
+rust = ["async_openai", "anthropic", "ollama_rs", "genai", "rig", "llm", "candle_transformers", "llama_cpp"]
+cpp = ["llama.h", "ggml"]
+bash = []
+
+[crypto]
+python = ["cryptography", "hmac", "ssl", "nacl", "Crypto", "Cryptodome", "OpenSSL", "bcrypt", "argon2", "passlib", "jwt", "jose", "gnupg"]
+ts = ["node:crypto", "crypto", "bcrypt", "bcryptjs", "argon2", "jsonwebtoken", "jose", "tweetnacl", "libsodium-wrappers", "@noble", "node-forge", "crypto-js"]
+rust = ["ring", "rustls", "openssl", "aes", "aes_gcm", "chacha20poly1305", "ed25519_dalek", "x25519_dalek", "rsa", "hmac", "argon2", "bcrypt", "jsonwebtoken", "sodiumoxide", "age"]
+cpp = ["openssl", "sodium", "gcrypt.h", "mbedtls", "cryptopp", "botan", "wolfssl", "gnutls"]
+bash = []
+
+[system-bus]
+python = ["dbus", "dbus_next", "dbus_fast", "pydbus", "jeepney", "sdbus", "pystemd", "gi.repository.Gio"]
+ts = ["dbus-next", "dbus-native", "@homebridge/dbus-native", "dbus"]
+rust = ["zbus", "dbus", "dbus_tokio"]
+cpp = ["systemd/sd-bus.h", "dbus", "sdbus-c++", "gio/gio.h", "QtDBus"]
+bash = []
+
+[browser]
+python = ["playwright", "selenium", "pyppeteer", "undetected_chromedriver", "nodriver", "splinter", "helium", "browser_use"]
+ts = ["playwright", "@playwright", "puppeteer", "puppeteer-core", "selenium-webdriver", "webdriverio", "chrome-remote-interface"]
+rust = ["fantoccini", "thirtyfour", "headless_chrome", "chromiumoxide"]
+cpp = []
+bash = []

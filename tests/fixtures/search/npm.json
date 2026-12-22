@@ -1,0 +1,512 @@
+{
+ "objects": [
+  {
+   "downloads": {
+    "monthly": 376857515,
+    "weekly": 88962229
+   },
+   "dependents": "1568",
+   "updated": "2026-11-23T21:56:23.581Z",
+   "searchScore": 839.2959,
+   "package": {
+    "name": "json-schema",
+    "keywords": [
+     "json",
+     "schema"
+    ],
+    "version": "0.4.0",
+    "description": "JSON Schema validation and specifications",
+    "sanitized_name": "json-schema",
+    "publisher": {
+     "username": "fixture-maintainer-1"
+    },
+    "maintainers": [
+     {
+      "username": "fixture-maintainer-1"
+     }
+    ],
+    "license": "(AFL-2.1 OR BSD-3-Clause)",
+    "date": "2021-11-09T02:04:08.632Z",
+    "links": {
+     "homepage": "https://github.com/fixture-npm-owner-1/json-schema#readme",
+     "repository": "git+ssh://git@github.com/fixture-npm-owner-1/json-schema.git",
+     "bugs": "https://github.com/fixture-npm-owner-1/json-schema/issues",
+     "npm": "https://www.npmjs.com/package/json-schema"
+    }
+   },
+   "score": {
+    "final": 839.2959,
+    "detail": {
+     "popularity": 1,
+     "quality": 1,
+     "maintenance": 1
+    }
+   },
+   "flags": {
+    "insecure": 0
+   }
+  },
+  {
+   "downloads": {
+    "monthly": 845227629,
+    "weekly": 214019567
+   },
+   "dependents": "859",
+   "updated": "2026-11-23T21:55:06.070Z",
+   "searchScore": 828.54846,
+   "package": {
+    "name": "@types/json-schema",
+    "keywords": [],
+    "version": "7.0.15",
+    "description": "TypeScript definitions for json-schema",
+    "sanitized_name": "@types/json-schema",
+    "publisher": {
+     "username": "fixture-maintainer-2"
+    },
+    "maintainers": [
+     {
+      "username": "fixture-maintainer-2"
+     }
+    ],
+    "license": "MIT",
+    "date": "2023-11-07T08:49:23.527Z",
+    "links": {
+     "homepage": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/json-schema",
+     "repository": "https://github.com/DefinitelyTyped/DefinitelyTyped.git",
+     "npm": "https://www.npmjs.com/package/@types/json-schema"
+    }
+   },
+   "score": {
+    "final": 828.54846,
+    "detail": {
+     "popularity": 1,
+     "quality": 1,
+     "maintenance": 1
+    }
+   },
+   "flags": {
+    "insecure": 0
+   }
+  },
+  {
+   "downloads": {
+    "monthly": 1945374181,
+    "weekly": 487527071
+   },
+   "dependents": "2133",
+   "updated": "2026-11-23T21:58:31.489Z",
+   "searchScore": 792.0199,
+   "package": {
+    "name": "json-schema-traverse",
+    "keywords": [
+     "JSON-Schema",
+     "traverse",
+     "iterate"
+    ],
+    "version": "1.0.0",
+    "description": "Traverse JSON Schema passing each schema object to callback",
+    "sanitized_name": "json-schema-traverse",
+    "publisher": {
+     "username": "fixture-maintainer-3"
+    },
+    "maintainers": [
+     {
+      "username": "fixture-maintainer-3"
+     }
+    ],
+    "license": "MIT",
+    "date": "2020-12-13T10:56:54.719Z",
+    "links": {
+     "homepage": "https://github.com/fixture-npm-owner-2/json-schema-traverse#readme",
+     "repository": "git+https://github.com/fixture-npm-owner-2/json-schema-traverse.git",
+     "bugs": "https://github.com/fixture-npm-owner-2/json-schema-traverse/issues",
+     "npm": "https://www.npmjs.com/package/json-schema-traverse"
+    }
+   },
+   "score": {
+    "final": 792.0199,
+    "detail": {
+     "popularity": 1,
+     "quality": 1,
+     "maintenance": 1
+    }
+   },
+   "flags": {
+    "insecure": 0
+   }
+  },
+  {
+   "downloads": {
+    "monthly": 384941334,
+    "weekly": 97479915
+   },
+   "dependents": "123",
+   "updated": "2026-11-23T21:55:49.633Z",
+   "searchScore": 747.4824,
+   "package": {
+    "name": "json-schema-typed",
+    "keywords": [
+     "jsonschema",
+     "typescript",
+     "types",
+     "definitions",
+     "json",
+     "schema"
+    ],
+    "version": "9.0.0",
+    "description": "JSON Schema TypeScript definitions with complete inline documentation.",
+    "sanitized_name": "json-schema-typed",
+    "publisher": {
+     "username": "GitHub Actions"
+    },
+    "maintainers": [
+     {
+      "username": "fixture-maintainer-5"
+     }
+    ],
+    "license": "BSD-3-Clause",
+    "date": "2026-10-15T19:02:54.636Z",
+    "links": {
+     "homepage": "https://github.com/fixture-npm-owner-3/json-schema-typed",
+     "repository": "git+https://github.com/fixture-npm-owner-3/json-schema-typed.git",
+     "bugs": "https://github.com/fixture-npm-owner-3/json-schema-typed/issues",
+     "npm": "https://www.npmjs.com/package/json-schema-typed"
+    }
+   },
+   "score": {
+    "final": 747.4824,
+    "detail": {
+     "popularity": 1,
+     "quality": 1,
+     "maintenance": 1
+    }
+   },
+   "flags": {
+    "insecure": 0
+   }
+  },
+  {
+   "downloads": {
+    "monthly": 92711020,
+    "weekly": 23458669
+   },
+   "dependents": "16",
+   "updated": "2026-11-23T21:55:59.205Z",
+   "searchScore": 743.43134,
+   "package": {
+    "name": "json-schema-ref-resolver",
+    "keywords": [
+     "json",
+     "schema",
+     "reference",
+     "openapi",
+     "swagger"
+    ],
+    "version": "3.0.1",
+    "description": "JSON schema reference resolver",
+    "sanitized_name": "json-schema-ref-resolver",
+    "publisher": {
+     "username": "GitHub Actions"
+    },
+    "maintainers": [
+     {
+      "username": "fixture-maintainer-6"
+     },
+     {
+      "username": "fixture-maintainer-7"
+     },
+     {
+      "username": "fixture-maintainer-8"
+     }
+    ],
+    "license": "MIT",
+    "date": "2026-10-10T10:27:04.927Z",
+    "links": {
+     "homepage": "https://github.com/fastify/json-schema-ref-resolver#readme",
+     "repository": "git+https://github.com/fastify/json-schema-ref-resolver.git",
+     "bugs": "https://github.com/fastify/json-schema-ref-resolver/issues",
+     "npm": "https://www.npmjs.com/package/json-schema-ref-resolver"
+    }
+   },
+   "score": {
+    "final": 743.43134,
+    "detail": {
+     "popularity": 1,
+     "quality": 1,
+     "maintenance": 1
+    }
+   },
+   "flags": {
+    "insecure": 0
+   }
+  },
+  {
+   "downloads": {
+    "monthly": 2192490830,
+    "weekly": 546687013
+   },
+   "dependents": "21502",
+   "updated": "2026-11-23T21:56:44.572Z",
+   "searchScore": 697.60944,
+   "package": {
+    "name": "ajv",
+    "keywords": [
+     "JSON",
+     "schema",
+     "validator",
+     "validation",
+     "jsonschema",
+     "json-schema",
+     "json-schema-validator",
+     "json-schema-validation"
+    ],
+    "version": "8.20.0",
+    "description": "Another JSON Schema Validator",
+    "sanitized_name": "ajv",
+    "publisher": {
+     "username": "fixture-maintainer-3"
+    },
+    "maintainers": [
+     {
+      "username": "fixture-maintainer-9"
+     },
+     {
+      "username": "fixture-maintainer-3"
+     }
+    ],
+    "license": "MIT",
+    "date": "2026-04-24T15:22:16.529Z",
+    "links": {
+     "homepage": "https://ajv.js.org",
+     "repository": "git+https://github.com/ajv-validator/ajv.git",
+     "bugs": "https://github.com/ajv-validator/ajv/issues",
+     "npm": "https://www.npmjs.com/package/ajv"
+    }
+   },
+   "score": {
+    "final": 697.60944,
+    "detail": {
+     "popularity": 1,
+     "quality": 1,
+     "maintenance": 1
+    }
+   },
+   "flags": {
+    "insecure": 0
+   }
+  },
+  {
+   "downloads": {
+    "monthly": 115277451,
+    "weekly": 30427969
+   },
+   "dependents": "656",
+   "updated": "2026-11-23T21:54:23.044Z",
+   "searchScore": 659.0469,
+   "package": {
+    "name": "@apidevtools/json-schema-ref-parser",
+    "keywords": [
+     "json",
+     "schema",
+     "jsonschema",
+     "json-schema",
+     "json-pointer",
+     "$ref",
+     "dereference",
+     "resolve"
+    ],
+    "version": "16.0.8",
+    "description": "Parse, Resolve, and Dereference JSON Schema $ref pointers",
+    "sanitized_name": "@apidevtools/json-schema-ref-parser",
+    "publisher": {
+     "username": "GitHub Actions"
+    },
+    "maintainers": [
+     {
+      "username": "fixture-maintainer-10"
+     },
+     {
+      "username": "fixture-maintainer-11"
+     },
+     {
+      "username": "fixture-maintainer-12"
+     }
+    ],
+    "license": "MIT",
+    "date": "2026-11-12T05:23:16.964Z",
+    "links": {
+     "homepage": "https://apidevtools.com/json-schema-ref-parser/",
+     "repository": "git+https://github.com/APIDevTools/json-schema-ref-parser.git",
+     "bugs": "https://github.com/APIDevTools/json-schema-ref-parser/issues",
+     "npm": "https://www.npmjs.com/package/@apidevtools/json-schema-ref-parser"
+    }
+   },
+   "score": {
+    "final": 659.0469,
+    "detail": {
+     "popularity": 1,
+     "quality": 1,
+     "maintenance": 1
+    }
+   },
+   "flags": {
+    "insecure": 0
+   }
+  },
+  {
+   "downloads": {
+    "monthly": 4437748,
+    "weekly": 1076952
+   },
+   "dependents": "383",
+   "updated": "2026-11-23T21:54:32.228Z",
+   "searchScore": 653.15173,
+   "package": {
+    "name": "typescript-json-schema",
+    "keywords": [
+     "typescript",
+     "json",
+     "forms",
+     "jsonschema",
+     "schema"
+    ],
+    "version": "0.68.0",
+    "description": "typescript-json-schema generates JSON Schema files from your Typescript sources",
+    "sanitized_name": "typescript-json-schema",
+    "publisher": {
+     "username": "fixture-maintainer-13"
+    },
+    "maintainers": [
+     {
+      "username": "fixture-maintainer-13"
+     },
+     {
+      "username": "fixture-maintainer-14"
+     }
+    ],
+    "license": "BSD-3-Clause",
+    "date": "2026-07-14T15:29:15.436Z",
+    "links": {
+     "homepage": "https://github.com/fixture-npm-owner-4/typescript-json-schema#readme",
+     "repository": "git+ssh://git@github.com/fixture-npm-owner-4/typescript-json-schema.git",
+     "bugs": "https://github.com/fixture-npm-owner-4/typescript-json-schema/issues",
+     "npm": "https://www.npmjs.com/package/typescript-json-schema"
+    }
+   },
+   "score": {
+    "final": 653.15173,
+    "detail": {
+     "popularity": 1,
+     "quality": 1,
+     "maintenance": 1
+    }
+   },
+   "flags": {
+    "insecure": 0
+   }
+  },
+  {
+   "downloads": {
+    "monthly": 25932144,
+    "weekly": 6486366
+   },
+   "dependents": "760",
+   "updated": "2026-11-23T21:57:17.058Z",
+   "searchScore": 651.4676,
+   "package": {
+    "name": "json-schema-to-typescript",
+    "keywords": [
+     "json",
+     "schema",
+     "typescript",
+     "compile",
+     "transpile",
+     "api",
+     "interface",
+     "typing",
+     "share"
+    ],
+    "version": "16.0.0",
+    "description": "compile json schema to typescript typings",
+    "sanitized_name": "json-schema-to-typescript",
+    "publisher": {
+     "username": "fixture-maintainer-15"
+    },
+    "maintainers": [
+     {
+      "username": "fixture-maintainer-15"
+     }
+    ],
+    "license": "MIT",
+    "date": "2026-08-28T01:46:00.966Z",
+    "links": {
+     "homepage": "https://github.com/fixture-npm-owner-5/json-schema-to-typescript#readme",
+     "repository": "git+https://github.com/fixture-npm-owner-5/json-schema-to-typescript.git",
+     "bugs": "https://github.com/fixture-npm-owner-5/json-schema-to-typescript/issues",
+     "npm": "https://www.npmjs.com/package/json-schema-to-typescript"
+    }
+   },
+   "score": {
+    "final": 651.4676,
+    "detail": {
+     "popularity": 1,
+     "quality": 1,
+     "maintenance": 1
+    }
+   },
+   "flags": {
+    "insecure": 0
+   }
+  },
+  {
+   "downloads": {
+    "monthly": 35883254,
+    "weekly": 9624691
+   },
+   "dependents": "175",
+   "updated": "2026-11-23T21:55:25.518Z",
+   "searchScore": 644.3123,
+   "package": {
+    "name": "@valibot/to-json-schema",
+    "keywords": [
+     "valibot",
+     "schema",
+     "converter",
+     "json-schema"
+    ],
+    "version": "1.8.0",
+    "description": "The official JSON schema converter for Valibot",
+    "sanitized_name": "@valibot/to-json-schema",
+    "publisher": {
+     "username": "GitHub Actions"
+    },
+    "maintainers": [
+     {
+      "username": "fixture-maintainer-16"
+     }
+    ],
+    "license": "MIT",
+    "date": "2026-09-11T23:08:47.476Z",
+    "links": {
+     "homepage": "https://valibot.dev",
+     "repository": "git+https://github.com/open-circle/valibot.git",
+     "bugs": "https://github.com/open-circle/valibot/issues",
+     "npm": "https://www.npmjs.com/package/@valibot/to-json-schema"
+    }
+   },
+   "score": {
+    "final": 644.3123,
+    "detail": {
+     "popularity": 1,
+     "quality": 1,
+     "maintenance": 1
+    }
+   },
+   "flags": {
+    "insecure": 0
+   }
+  }
+ ],
+ "total": 426384,
+ "time": "2026-11-24T05:12:54.136Z"
+}

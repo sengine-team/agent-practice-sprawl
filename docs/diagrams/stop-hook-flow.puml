@@ -1,0 +1,54 @@
+@startuml
+!include style.iuml
+title The Stop hook (hook.py handle)
+
+start
+:Agent finishes a turn and fires Stop;
+if (Grok Stop with reason "shutdown"?) then (yes)
+  :Stay silent;
+  stop
+endif
+if (Repository has .claude/agent-practice-sprawl-gate.local?) then (no)
+  :Stay silent;
+  stop
+endif
+if (Marker tracked by git?) then (yes)
+  :Refuse with a system message;
+  stop
+endif
+if (Working tree unchanged since the last run\nand no block pending?) then (yes)
+  :Stay silent;
+  stop
+endif
+if (justfile has an agent-practice-sprawl recipe?) then (yes)
+  :just agent-practice-sprawl --format json;
+else (no)
+  :Bundled agent-practice-sprawl check --format json;
+endif
+note right
+  30 s limit, or AGENT_PRACTICE_SPRAWL_HOOK_TIMEOUT.
+  A timeout or error is logged and the stop continues.
+  The check runs without --no-update,
+  so it can tighten the baseline.
+end note
+:Add the size of the work since the last passing check;
+if (Any FAIL?) then (no)
+  :Forget remembered blocks;
+  if (Any WARN?) then (yes)
+    :Print a summary;
+  else (no)
+    :Stay silent;
+  endif
+elseif (mode = enforce?) then (yes)
+  if (This tree already blocked once?) then (no)
+    :Block the stop and list the failures;
+  else (yes)
+    :Let the stop continue and log
+    the failures as unresolved;
+  endif
+else (observe)
+  :Print a summary and let the stop continue;
+endif
+:Append the result to reports.jsonl in the state folder;
+stop
+@enduml

@@ -1,0 +1,14 @@
+id: smell-vague-name-javascript
+valid:
+  - "class WindowManager {}"
+  - "function processRows() {}"
+  - "const data = 1;"
+  - "class A { get data() { return 1; } }"
+  - "class A { handle() {} }"
+  - "class A { static data() {} }"
+  - "const o = { process() {} };"
+invalid:
+  - "function process() {}"
+  - "class Manager {}"
+  - "const helper = function () {};"
+  - "class A { m() { function process() {} } }"

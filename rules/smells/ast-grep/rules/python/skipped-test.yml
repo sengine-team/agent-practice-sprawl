@@ -1,0 +1,12 @@
+# `@pytest.mark.skip` and `@pytest.mark.xfail` without `strict=True`.
+# `skipif` is left out, because it is usually deliberate.
+id: smell-skipped-test-python
+language: python
+severity: hint
+message: Skipped test
+rule:
+  kind: decorator
+  any:
+    - regex: '^@\s*pytest\.mark\.skip\s*(\(|$)'
+    - regex: '^@\s*pytest\.mark\.xfail\b'
+      not: {regex: 'strict\s*=\s*True'}

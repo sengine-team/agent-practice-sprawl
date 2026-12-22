@@ -1,0 +1,7 @@
+id: smell-too-many-returns-python
+valid:
+  - "def f():\n    yield 1"
+  - "x = lambda: 1"
+invalid:
+  - "def f():\n    return 1"
+  - "def f(x):\n    if x:\n        return\n    return 2"

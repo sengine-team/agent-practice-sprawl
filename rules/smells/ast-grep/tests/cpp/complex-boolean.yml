@@ -1,0 +1,8 @@
+id: smell-complex-boolean-cpp
+valid:
+  - "int x = a + b;"
+  - "bool y = !a;"
+  - "int z = a & b;"
+invalid:
+  - "bool x = a && b;"
+  - "void f() { if ((a || b) and not c) {} }"

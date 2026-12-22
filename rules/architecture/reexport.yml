@@ -1,0 +1,103 @@
+# Module-level re-exports, one match per statement. TypeScript and JavaScript
+# count `export * from` and `export {...} from`; Rust counts `pub use`.
+# Python's `__all__` assignment counts here. A Python `from $M import ...` is
+# an arch-import-python match instead: arch_shims.py counts it as a re-export
+# only when it is a star import, every name is aliased to itself (`a as a`)
+# or listed in `__all__`, or the module defines no function or class
+# (arch-definition-python). architecture code divides re-exports by the
+# arch-statement-* matches to find modules that only re-export.
+# `not: {inside: {not: {kind: module}}}` says "the parent is the file's root
+# node". A plain `inside: {kind: module}` means the same, but ast-grep then
+# prints the whole file with every match, which made the scan output huge.
+id: arch-reexport-python
+language: python
+severity: hint
+message: re-export
+rule:
+  kind: expression_statement
+  has: {kind: assignment, has: {field: left, regex: '^__all__$'}}
+  not: {inside: {not: {kind: module}}}
+---
+id: arch-import-python
+language: python
+severity: hint
+message: from-import of $M
+rule:
+  pattern: from $M import $$$NAMES
+  not: {inside: {not: {kind: module}}}
+---
+id: arch-definition-python
+language: python
+severity: hint
+message: module-level definition
+rule:
+  any:
+    - kind: function_definition
+    - kind: class_definition
+    - kind: decorated_definition
+  not: {inside: {not: {kind: module}}}
+---
+id: arch-reexport-ts
+language: typescript
+severity: hint
+message: re-export
+rule: {kind: export_statement, has: {field: source, kind: string}, not: {inside: {not: {kind: program}}}}
+---
+id: arch-reexport-tsx
+language: tsx
+severity: hint
+message: re-export
+rule: {kind: export_statement, has: {field: source, kind: string}, not: {inside: {not: {kind: program}}}}
+---
+id: arch-reexport-javascript
+language: javascript
+severity: hint
+message: re-export
+rule: {kind: export_statement, has: {field: source, kind: string}, not: {inside: {not: {kind: program}}}}
+---
+id: arch-reexport-rust
+language: rust
+severity: hint
+message: re-export
+rule:
+  kind: use_declaration
+  has: {kind: visibility_modifier, regex: '^pub$'}
+  not: {inside: {not: {kind: source_file}}}
+---
+# A forwarding header: every top-level item is an include, `#pragma`, an
+# include guard or a macro. One match per such item. A declaration, type or
+# namespace anywhere in the header matches nothing.
+id: arch-reexport-cpp
+language: cpp
+severity: hint
+message: re-export
+files:
+  - "**/*.{h,hh,hpp,hxx,h++,cuh}"
+rule:
+  any:
+    - kind: preproc_include
+    - kind: preproc_def
+    - kind: preproc_function_def
+    - kind: preproc_call
+    - kind: preproc_ifdef
+    - kind: preproc_if
+  inside:
+    kind: translation_unit
+    stopBy: end
+    not:
+      has:
+        stopBy: end
+        any:
+          - kind: declaration
+          - kind: function_definition
+          - kind: class_specifier
+          - kind: struct_specifier
+          - kind: enum_specifier
+          - kind: union_specifier
+          - kind: namespace_definition
+          - kind: alias_declaration
+          - kind: expression_statement
+          - kind: template_declaration
+          - kind: linkage_specification
+          - kind: using_declaration
+          - kind: type_definition

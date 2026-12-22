@@ -1,0 +1,19 @@
+# An `interface` and the classes, abstract ones too, whose `implements`
+# clause names it.
+id: arch-abstract-tsx
+language: tsx
+severity: hint
+message: abstraction $NAME
+rule:
+  kind: interface_declaration
+  has: {field: name, pattern: $NAME}
+---
+id: arch-implements-tsx
+language: tsx
+severity: hint
+message: class $NAME with heritage $HERITAGE
+rule:
+  any: [{kind: class_declaration}, {kind: abstract_class_declaration}]
+  all:
+    - has: {field: name, pattern: $NAME}
+    - has: {kind: class_heritage, pattern: $HERITAGE, has: {kind: implements_clause}}

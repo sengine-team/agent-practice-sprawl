@@ -1,0 +1,50 @@
+# A function that checks by hand that a path stays inside a base folder: `".."`
+# tested on a plain string, or `startswith` called on a resolved path, either
+# directly or on a name the same function bound to one. `".." in p.parts` is
+# the recommended way to refuse a parent step, so it does not count, and neither
+# does a `startswith` on a string that was never resolved.
+id: purpose-path-contain
+language: python
+severity: hint
+message: Hand-written path containment check
+rule:
+  kind: function_definition
+  any:
+    - has:
+        stopBy:
+          any:
+            - kind: function_definition
+            - kind: lambda
+        all:
+          - any:
+              - pattern: '".." in $X'
+              - pattern: "'..' in $X"
+          - not:
+              any:
+                - pattern: '".." in $Y.parts'
+                - pattern: "'..' in $Y.parts"
+    - has:
+        stopBy:
+          any:
+            - kind: function_definition
+            - kind: lambda
+        any:
+          - pattern: str($X.resolve($$$)).startswith($$$)
+          - pattern: os.path.realpath($$$).startswith($$$)
+          - pattern: os.path.abspath($$$).startswith($$$)
+    - all:
+        - has:
+            stopBy:
+              any:
+                - kind: function_definition
+                - kind: lambda
+            pattern: $P.startswith($$$)
+        - has:
+            stopBy:
+              any:
+                - kind: function_definition
+                - kind: lambda
+            any:
+              - pattern: $P = str($X.resolve($$$))
+              - pattern: $P = os.path.realpath($$$)
+              - pattern: $P = os.path.abspath($$$)

@@ -1,0 +1,42 @@
+# A name used through a namespace segment such as `detail::` or `internal::`,
+# like `util::detail::helper`. $NS is the private segment and $NAME the name.
+# `privacy.access` keeps the segments in `[privacy] private_namespaces`; a
+# namespace not matched here needs a change to this rule.
+id: privacy-cpp-detail
+language: cpp
+severity: hint
+message: Uses $NAME from private namespace $NS
+rule:
+  kind: qualified_identifier
+  has:
+    field: scope
+    kind: namespace_identifier
+    pattern: $NS
+  all:
+    - has: {field: name, pattern: $NAME}
+constraints:
+  NS:
+    regex: '^(detail|details|internal|impl|private_?)$'
+---
+# A declaration inside a private namespace, such as `namespace detail { int
+# helper(); }`. $NS is the namespace and $NAME the declared name.
+id: privacy-cpp-namespace
+language: cpp
+severity: hint
+message: Declares $NAME in private namespace $NS
+rule:
+  kind: identifier
+  pattern: $NAME
+  inside:
+    any: [{kind: function_declarator}, {kind: init_declarator}]
+    field: declarator
+    inside:
+      any: [{kind: declaration}, {kind: function_definition}]
+      inside:
+        kind: declaration_list
+        inside:
+          kind: namespace_definition
+          has: {field: name, pattern: $NS}
+constraints:
+  NS:
+    regex: '^(detail|details|internal|impl|private_?)$'

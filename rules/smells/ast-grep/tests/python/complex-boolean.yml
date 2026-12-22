@@ -1,0 +1,8 @@
+id: smell-complex-boolean-python
+valid:
+  - "x = a + b"
+  - "x = not a"
+  - "x = a if b else c"
+invalid:
+  - "x = a and b"
+  - "if (a or b) and not c:\n    pass"

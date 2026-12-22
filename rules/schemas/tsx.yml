@@ -1,0 +1,33 @@
+# `const NAME = z.object({...})`, also with .extend or .merge chained on it.
+id: schema-tsx-zod
+language: tsx
+severity: hint
+message: Zod schema $NAME
+rule:
+  kind: variable_declarator
+  all:
+    - has: {field: name, pattern: $NAME}
+    - has: {field: value, regex: '^z\s*\.\s*object\s*\('}
+---
+# A key of an object literal passed to z.object, .extend or .merge in that
+# declaration. Stopping at a pair keeps a nested z.object's keys out.
+id: schema-tsx-field
+language: tsx
+severity: hint
+message: field $FIELD of $NAME
+rule:
+  kind: pair
+  has: {field: key, pattern: $FIELD}
+  inside:
+    kind: object
+    inside:
+      kind: arguments
+      inside:
+        kind: call_expression
+        has: {field: function, regex: '(^z\s*\.\s*object|\.\s*(extend|merge))$'}
+        inside:
+          kind: variable_declarator
+          all:
+            - has: {field: name, pattern: $NAME}
+            - has: {field: value, regex: '^z\s*\.\s*object\s*\('}
+          stopBy: {kind: pair}

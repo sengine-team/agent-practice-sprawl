@@ -1,0 +1,31 @@
+# Web route decorators such as @app.get("/x") or @app.route(path="/x"). The
+# route path must be a string literal starting with "/", given first or as
+# path=, so test decorators such as @mock.patch("os.getcwd") do not count.
+# Receivers named mock, patch or unittest.mock never count.
+id: surface-route
+language: python
+severity: hint
+message: route $R.$METHOD
+rule:
+  kind: decorator
+  has:
+    kind: call
+    all:
+      - has:
+          field: function
+          kind: attribute
+          all:
+            - has:
+                field: object
+                pattern: $R
+                not: {regex: '^(mock|patch|unittest\.mock)$'}
+            - has: {field: attribute, regex: '^(get|post|put|delete|patch|route|websocket)$', pattern: $METHOD}
+      - has:
+          field: arguments
+          any:
+            - has: {nthChild: 1, kind: string, regex: '^[rRuU]?["'']/'}
+            - has:
+                kind: keyword_argument
+                all:
+                  - has: {field: name, regex: '^path$'}
+                  - has: {field: value, kind: string, regex: '^[rRuU]?["'']/'}

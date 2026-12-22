@@ -1,0 +1,8 @@
+id: smell-complex-boolean-rust
+valid:
+  - "let x = a + b;"
+  - "let y = !a;"
+  - "let r = &&x;"
+invalid:
+  - "let x = a && b;"
+  - "if (a || b) && !c {}"

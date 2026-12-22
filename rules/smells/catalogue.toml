@@ -1,0 +1,436 @@
+# One [[smell]] table per smell, with a [[smell.sources]] sub-table per tool that finds it.
+# `tool` and `rule` name the primary source and must appear in `source`.
+# `kind` is comment, naming, test, code or function; test files exempt comment and naming smells.
+# `in_tests = false` exempts test files and test code from a code or function smell too.
+# `suggested` marks the smells meant for fail; every severity starts at warn.
+# ast-grep rule ids are `smell-<id>`; a rule split per language adds
+# `smell-<id>-<language>`, and both forms are listed. TSX files have their own
+# `-tsx` rules under the typescript language. See DECISIONS.md.
+
+[[smell]]
+id = "swallowed-exception"
+kind = "code"
+title = "Swallowed exception"
+source = "Smell catalogue (GitClear 2026-06: error masking up 47%)"
+tool = "ruff"
+rule = "S110"
+languages = ["python", "typescript", "javascript", "cpp"]
+severity = "warn"
+suggested = "fail"
+fix = "Handle the error, or let it propagate, instead of catching it and doing nothing."
+
+[[smell.sources]]
+tool = "ruff"
+rules = ["BLE001", "S110"]
+languages = ["python"]
+
+[[smell.sources]]
+tool = "eslint"
+rules = ["no-empty"]
+languages = ["typescript", "javascript"]
+
+[[smell.sources]]
+tool = "ast-grep"
+rules = ["smell-swallowed-exception", "smell-swallowed-exception-cpp"]
+languages = ["cpp"]
+
+[[smell]]
+id = "or-true"
+kind = "code"
+title = "Failure ignored with || true"
+source = "Bash rule for cmd || true"
+tool = "ast-grep"
+rule = "smell-or-true"
+languages = ["bash"]
+severity = "warn"
+suggested = "warn"
+fix = "Check the command's status, or say in a comment why its failure does not matter."
+
+[[smell.sources]]
+tool = "ast-grep"
+rules = ["smell-or-true", "smell-or-true-bash"]
+languages = ["bash"]
+
+[[smell]]
+id = "placeholder"
+kind = "code"
+title = "Placeholder left in"
+source = "Smell catalogue decisions"
+tool = "ast-grep"
+rule = "smell-placeholder"
+languages = ["python", "typescript", "javascript", "rust", "cpp", "bash"]
+severity = "warn"
+suggested = "fail"
+in_tests = false
+fix = "Write the real body, or delete the stub; abstract methods and test code are exempt."
+
+[[smell.sources]]
+tool = "ast-grep"
+rules = ["smell-placeholder", "smell-placeholder-python", "smell-placeholder-typescript", "smell-placeholder-tsx", "smell-placeholder-javascript", "smell-placeholder-rust", "smell-placeholder-cpp", "smell-placeholder-bash"]
+languages = ["python", "typescript", "javascript", "rust", "cpp", "bash"]
+
+[[smell]]
+id = "hedging-comment"
+kind = "comment"
+title = "Hedging comment"
+source = "Smell catalogue decisions"
+tool = "ast-grep"
+rule = "smell-hedging-comment"
+languages = ["python", "typescript", "javascript", "rust", "cpp", "bash"]
+severity = "warn"
+suggested = "warn"
+fix = "Finish the work the comment defers, or state the real limit plainly."
+
+[[smell.sources]]
+tool = "ast-grep"
+rules = ["smell-hedging-comment", "smell-hedging-comment-python", "smell-hedging-comment-typescript", "smell-hedging-comment-tsx", "smell-hedging-comment-javascript", "smell-hedging-comment-rust", "smell-hedging-comment-cpp", "smell-hedging-comment-bash"]
+languages = ["python", "typescript", "javascript", "rust", "cpp", "bash"]
+
+[[smell]]
+id = "narrating-comment"
+kind = "comment"
+title = "Narrating comment"
+source = "Smell catalogue decisions"
+tool = "ast-grep"
+rule = "smell-narrating-comment"
+languages = ["python", "typescript", "javascript", "rust", "cpp", "bash"]
+severity = "warn"
+suggested = "warn"
+fix = "Delete the comment, or say why the code does it instead of what it does."
+
+[[smell.sources]]
+tool = "ast-grep"
+rules = ["smell-narrating-comment", "smell-narrating-comment-python", "smell-narrating-comment-typescript", "smell-narrating-comment-tsx", "smell-narrating-comment-javascript", "smell-narrating-comment-rust", "smell-narrating-comment-cpp", "smell-narrating-comment-bash"]
+languages = ["python", "typescript", "javascript", "rust", "cpp", "bash"]
+
+[[smell]]
+id = "changelog-comment"
+kind = "comment"
+title = "Changelog in a comment"
+source = "Smell catalogue (Clean Code C1)"
+tool = "ast-grep"
+rule = "smell-changelog-comment"
+languages = ["python", "typescript", "javascript", "rust", "cpp", "bash"]
+severity = "warn"
+suggested = "warn"
+fix = "Delete the history from the comment; git already records it."
+
+[[smell.sources]]
+tool = "ast-grep"
+rules = ["smell-changelog-comment", "smell-changelog-comment-python", "smell-changelog-comment-typescript", "smell-changelog-comment-tsx", "smell-changelog-comment-javascript", "smell-changelog-comment-rust", "smell-changelog-comment-cpp", "smell-changelog-comment-bash"]
+languages = ["python", "typescript", "javascript", "rust", "cpp", "bash"]
+
+[[smell]]
+id = "commented-out-code"
+kind = "comment"
+title = "Commented-out code"
+source = "Smell catalogue (Clean Code C5)"
+tool = "ruff"
+rule = "ERA001"
+languages = ["python", "typescript", "javascript", "rust", "cpp", "bash"]
+severity = "warn"
+suggested = "warn"
+fix = "Delete the dead code; git keeps it."
+
+[[smell.sources]]
+tool = "ruff"
+rules = ["ERA001"]
+languages = ["python"]
+
+[[smell.sources]]
+tool = "eslint"
+rules = ["sonarjs/no-commented-code"]
+languages = ["typescript", "javascript"]
+
+[[smell.sources]]
+tool = "ast-grep"
+rules = ["smell-commented-out-code", "smell-commented-out-code-rust", "smell-commented-out-code-cpp", "smell-commented-out-code-bash"]
+languages = ["rust", "cpp", "bash"]
+
+[[smell]]
+id = "todo-without-owner"
+kind = "comment"
+title = "TODO without owner"
+source = "Smell catalogue decisions"
+tool = "ruff"
+rule = "TD002"
+languages = ["python", "typescript", "javascript", "rust", "cpp", "bash"]
+severity = "warn"
+suggested = "warn"
+fix = "Give the TODO an author and an issue link, or do the work and delete the TODO."
+
+[[smell.sources]]
+tool = "ruff"
+rules = ["TD002", "TD003"]
+languages = ["python"]
+
+[[smell.sources]]
+tool = "ast-grep"
+rules = ["smell-todo-without-owner", "smell-todo-without-owner-typescript", "smell-todo-without-owner-tsx", "smell-todo-without-owner-javascript", "smell-todo-without-owner-rust", "smell-todo-without-owner-cpp", "smell-todo-without-owner-bash"]
+languages = ["typescript", "javascript", "rust", "cpp", "bash"]
+
+[[smell]]
+id = "numbered-name"
+kind = "naming"
+title = "Numbered or versioned name"
+source = "Smell catalogue decisions"
+tool = "ast-grep"
+rule = "smell-numbered-name"
+languages = ["python", "typescript", "javascript", "rust", "cpp"]
+severity = "warn"
+suggested = "warn"
+fix = "Rename it for what it does, and remove the old copy it was versioned against."
+
+[[smell.sources]]
+tool = "ast-grep"
+rules = ["smell-numbered-name", "smell-numbered-name-python", "smell-numbered-name-typescript", "smell-numbered-name-tsx", "smell-numbered-name-javascript", "smell-numbered-name-rust", "smell-numbered-name-cpp"]
+languages = ["python", "typescript", "javascript", "rust", "cpp"]
+
+[[smell]]
+id = "vague-name"
+kind = "naming"
+title = "Vague name"
+source = "Smell catalogue decisions"
+tool = "ast-grep"
+rule = "smell-vague-name"
+languages = ["python", "typescript", "javascript", "rust", "cpp"]
+severity = "warn"
+suggested = "warn"
+fix = "Rename it to say what it holds or does."
+
+[[smell.sources]]
+tool = "ast-grep"
+rules = ["smell-vague-name", "smell-vague-name-python", "smell-vague-name-typescript", "smell-vague-name-tsx", "smell-vague-name-javascript", "smell-vague-name-rust", "smell-vague-name-cpp", "smell-vague-name-module-python", "smell-vague-name-module-typescript", "smell-vague-name-module-tsx", "smell-vague-name-module-javascript", "smell-vague-name-module-rust", "smell-vague-name-module-cpp"]
+languages = ["python", "typescript", "javascript", "rust", "cpp"]
+
+[[smell]]
+id = "suppression"
+kind = "comment"
+title = "Suppression comment"
+source = "Smell catalogue policy for suppression comments"
+tool = "ast-grep"
+rule = "smell-suppression"
+languages = ["python", "typescript", "javascript", "rust", "cpp", "bash"]
+severity = "warn"
+suggested = "warn"
+fix = "Fix the finding instead of silencing it."
+
+[[smell.sources]]
+tool = "ast-grep"
+rules = ["smell-suppression", "smell-suppression-python", "smell-suppression-typescript", "smell-suppression-tsx", "smell-suppression-javascript", "smell-suppression-rust", "smell-suppression-cpp", "smell-suppression-bash"]
+languages = ["python", "typescript", "javascript", "rust", "cpp", "bash"]
+
+[[smell]]
+id = "doc-signature-mismatch"
+kind = "code"
+title = "Docstring disagrees with signature"
+source = "Smell catalogue decisions"
+tool = "pydoclint"
+rule = "DOC101"
+languages = ["python"]
+severity = "warn"
+suggested = "warn"
+fix = "Update the docstring to match the signature, or remove filler docs."
+
+[[smell.sources]]
+tool = "pydoclint"
+rules = ["DOC101", "DOC102", "DOC103", "DOC104", "DOC105"]
+languages = ["python"]
+
+[[smell]]
+id = "skipped-test"
+kind = "test"
+title = "Skipped test"
+source = "Smell catalogue decisions"
+tool = "ast-grep"
+rule = "smell-skipped-test"
+languages = ["python", "typescript", "javascript"]
+severity = "warn"
+suggested = "warn"
+fix = "Make the test pass and unskip it, or delete it with a stated reason."
+
+[[smell.sources]]
+tool = "ast-grep"
+rules = ["smell-skipped-test", "smell-skipped-test-python", "smell-skipped-test-typescript", "smell-skipped-test-tsx", "smell-skipped-test-javascript"]
+languages = ["python", "typescript", "javascript"]
+
+[[smell]]
+id = "test-without-assertion"
+kind = "test"
+title = "Test without assertion"
+source = "Smell catalogue (arXiv 2506.14297)"
+tool = "ast-grep"
+rule = "smell-test-without-assertion"
+languages = ["python", "typescript", "javascript", "rust", "cpp"]
+severity = "warn"
+suggested = "fail"
+fix = "Assert the behaviour the test is named for."
+
+[[smell.sources]]
+tool = "ast-grep"
+rules = ["smell-test-without-assertion", "smell-test-without-assertion-python", "smell-test-without-assertion-typescript", "smell-test-without-assertion-tsx", "smell-test-without-assertion-javascript", "smell-test-without-assertion-rust", "smell-test-without-assertion-cpp"]
+languages = ["python", "typescript", "javascript", "rust", "cpp"]
+
+[[smell]]
+id = "too-many-parameters"
+kind = "function"
+title = "Too many parameters"
+source = "Qlty function parameters"
+tool = "lizard"
+rule = "parameter_count"
+languages = ["python", "typescript", "javascript", "rust", "cpp", "bash"]
+threshold = 5
+severity = "warn"
+suggested = "fail"
+fix = "Group related parameters into one object, or split the function."
+
+[[smell.sources]]
+tool = "lizard"
+rules = ["parameter_count"]
+languages = ["python", "typescript", "javascript", "rust", "cpp", "bash"]
+
+[[smell]]
+id = "too-many-returns"
+kind = "function"
+title = "Too many return statements"
+source = "Qlty return statements"
+tool = "ast-grep"
+rule = "smell-too-many-returns"
+languages = ["python", "typescript", "javascript", "rust", "cpp", "bash"]
+threshold = 6
+severity = "warn"
+suggested = "fail"
+fix = "Merge exit points or split the function."
+
+[[smell.sources]]
+tool = "ast-grep"
+rules = ["smell-too-many-returns", "smell-too-many-returns-python", "smell-too-many-returns-typescript", "smell-too-many-returns-tsx", "smell-too-many-returns-javascript", "smell-too-many-returns-rust", "smell-too-many-returns-cpp", "smell-too-many-returns-bash"]
+languages = ["python", "typescript", "javascript", "rust", "cpp", "bash"]
+
+[[smell]]
+id = "deep-nesting"
+kind = "function"
+title = "Deeply nested control flow"
+source = "Qlty nested control flow"
+tool = "lizard"
+rule = "nesting_depth"
+languages = ["python", "typescript", "javascript", "rust", "cpp", "bash"]
+threshold = 5
+severity = "warn"
+suggested = "fail"
+fix = "Use early returns or extract the inner block into a function."
+
+[[smell.sources]]
+tool = "lizard"
+rules = ["nesting_depth"]
+languages = ["python", "typescript", "javascript", "rust", "cpp", "bash"]
+
+[[smell]]
+id = "complex-boolean"
+kind = "function"
+title = "Complex boolean expression"
+source = "Qlty boolean logic"
+tool = "ast-grep"
+rule = "smell-complex-boolean"
+languages = ["python", "typescript", "javascript", "rust", "cpp", "bash"]
+threshold = 5
+severity = "warn"
+suggested = "fail"
+fix = "Name the sub-conditions with variables or helper functions."
+
+[[smell.sources]]
+tool = "ast-grep"
+rules = ["smell-complex-boolean", "smell-complex-boolean-python", "smell-complex-boolean-typescript", "smell-complex-boolean-tsx", "smell-complex-boolean-javascript", "smell-complex-boolean-rust", "smell-complex-boolean-cpp", "smell-complex-boolean-bash"]
+languages = ["python", "typescript", "javascript", "rust", "cpp", "bash"]
+
+[[smell]]
+id = "cognitive-complexity"
+kind = "function"
+title = "High cognitive complexity"
+source = "Qlty function complexity"
+tool = "complexipy"
+rule = "cognitive-complexity"
+languages = ["python", "typescript", "javascript"]
+threshold = 15
+severity = "warn"
+suggested = "fail"
+fix = "Split the function into smaller steps with clear names."
+
+[[smell.sources]]
+tool = "complexipy"
+rules = ["cognitive-complexity"]
+languages = ["python"]
+
+[[smell.sources]]
+tool = "eslint"
+rules = ["sonarjs/cognitive-complexity"]
+languages = ["typescript", "javascript"]
+
+[[smell]]
+id = "file-complexity"
+kind = "function"
+title = "High file complexity"
+source = "Qlty file complexity"
+tool = "lizard"
+rule = "file-ccn-sum"
+languages = ["python", "typescript", "javascript", "rust", "cpp", "bash"]
+threshold = 50
+severity = "warn"
+suggested = "fail"
+fix = "Split the file by responsibility."
+
+[[smell.sources]]
+tool = "lizard"
+rules = ["file-ccn-sum"]
+languages = ["python", "typescript", "javascript", "rust", "cpp", "bash"]
+
+[[smell]]
+id = "perf"
+kind = "code"
+title = "Avoidable performance cost"
+source = "Ruff PERF rules"
+tool = "ruff"
+rule = "PERF"
+languages = ["python"]
+severity = "warn"
+suggested = "warn"
+fix = "Use the cheaper form ruff names, such as a comprehension instead of a loop that appends."
+
+[[smell.sources]]
+tool = "ruff"
+rules = ["PERF"]
+languages = ["python"]
+
+[[smell]]
+id = "furb"
+kind = "code"
+title = "Slower or clumsier standard-library idiom"
+source = "Ruff FURB rules"
+tool = "ruff"
+rule = "FURB"
+languages = ["python"]
+severity = "warn"
+suggested = "warn"
+fix = "Use the standard-library form ruff suggests."
+
+[[smell.sources]]
+tool = "ruff"
+rules = ["FURB"]
+languages = ["python"]
+
+[[smell]]
+id = "async"
+kind = "code"
+title = "Blocking call in async code"
+source = "Ruff ASYNC rules"
+tool = "ruff"
+rule = "ASYNC"
+languages = ["python"]
+severity = "warn"
+suggested = "warn"
+fix = "Use the async form of the call, or move the blocking work to a thread."
+
+[[smell.sources]]
+tool = "ruff"
+rules = ["ASYNC"]
+languages = ["python"]

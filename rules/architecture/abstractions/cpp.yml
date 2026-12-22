@@ -1,0 +1,23 @@
+# A class or struct that declares a pure virtual function (`virtual ... = 0`),
+# and each class or struct with a base-class list.
+id: arch-abstract-cpp
+language: cpp
+severity: hint
+message: abstraction $NAME
+rule:
+  any: [{kind: class_specifier}, {kind: struct_specifier}]
+  all:
+    - has: {field: name, pattern: $NAME}
+    - has:
+        kind: field_declaration_list
+        has: {kind: field_declaration, regex: '(?s)^virtual\b.*=\s*0\s*;?$'}
+---
+id: arch-implements-cpp
+language: cpp
+severity: hint
+message: class $NAME with bases $BASES
+rule:
+  any: [{kind: class_specifier}, {kind: struct_specifier}]
+  all:
+    - has: {field: name, pattern: $NAME}
+    - has: {kind: base_class_clause, pattern: $BASES}

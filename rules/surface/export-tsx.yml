@@ -1,0 +1,19 @@
+# One match per exported name: declarations, names in `export { ... }`, and
+# `export default` or `export *`, which have no $NAME.
+id: surface-export-tsx
+language: tsx
+severity: hint
+message: TSX export
+rule:
+  any:
+    - kind: export_statement
+      has:
+        field: declaration
+        any:
+          - has: {field: name, pattern: $NAME}
+          - has: {kind: variable_declarator, has: {field: name, pattern: $NAME}}
+    - kind: export_specifier
+      has: {field: name, pattern: $NAME}
+      inside: {kind: export_clause, inside: {kind: export_statement}}
+    - kind: export_statement
+      regex: '^export\s+(default\b|\*)'

@@ -1,0 +1,34 @@
+# An `it(...)` or `test(...)` callback with no `expect*(` or `assert*` call,
+# no `x.assert.y(` call such as `sinon.assert.calledOnce`, and
+# no call to a `check_*`, `checkX`, `verify_*` or `verifyX` helper defined in
+# the same file.
+id: smell-test-without-assertion-tsx
+language: tsx
+severity: hint
+message: Test without assertion
+rule:
+  kind: call_expression
+  all:
+    - has: {field: function, regex: '^(it|test)$'}
+    - has:
+        field: arguments
+        has:
+          any: [{kind: arrow_function}, {kind: function_expression}]
+          not:
+            has:
+              stopBy: end
+              any:
+                - kind: call_expression
+                  has: {field: function, regex: '^(expect|assert)\w*\b|(^|\.)assert\.'}
+                - kind: call_expression
+                  has:
+                    field: function
+                    regex: '^(check|verify)(_|[A-Z])\w*$'
+                    pattern: $HELPER
+                  inside:
+                    kind: program
+                    stopBy: end
+                    has:
+                      stopBy: end
+                      any: [{kind: function_declaration}, {kind: variable_declarator}]
+                      has: {field: name, pattern: $HELPER}

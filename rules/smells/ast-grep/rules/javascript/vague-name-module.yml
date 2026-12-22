@@ -1,0 +1,12 @@
+# A module named exactly one of the vague words, such as `utils.js` or
+# `helpers/index.js`. The match is the file's root node and captures
+# nothing, which tells the consumer to count it at module scope.
+id: smell-vague-name-module-javascript
+language: javascript
+severity: hint
+message: Vague module name
+files:
+  - '**/{data,info,manager,util,utils,helper,helpers,handle,process,do_it,stuff,thing}.{js,mjs,cjs,jsx}'
+  - '**/{data,info,manager,util,utils,helper,helpers,handle,process,do_it,stuff,thing}/index.{js,mjs,cjs,jsx}'
+rule:
+  kind: program

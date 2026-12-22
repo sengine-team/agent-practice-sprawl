@@ -1,0 +1,40 @@
+# A function, type, trait or inline module named exactly one of the vague
+# words. `WindowManager` is left alone. File modules such as `utils.rs` come
+# from smell-vague-name-module-rust, so `mod utils;` is not counted twice.
+# Names inside a `#[cfg(test)]` module are test code and are skipped. Methods,
+# the functions of an `impl` or `trait` block, are skipped too: the type gives
+# them context (decision 16).
+id: smell-vague-name-rust
+language: rust
+severity: hint
+message: Vague name $NAME
+utils:
+  method:
+    inside:
+      kind: declaration_list
+      inside: {any: [{kind: impl_item}, {kind: trait_item}], field: body}
+rule:
+  any: [{kind: identifier}, {kind: type_identifier}]
+  pattern: $NAME
+  regex: '(?i)^(data|info|manager|util|utils|helper|helpers|handle|process|do_it|stuff|thing)$'
+  inside:
+    any:
+      - kind: function_item
+        not: {matches: method}
+      - kind: function_signature_item
+        not: {matches: method}
+      - {kind: struct_item}
+      - {kind: enum_item}
+      - {kind: union_item}
+      - {kind: trait_item}
+      - {kind: type_item}
+      - {kind: mod_item, has: {field: body, kind: declaration_list}}
+    field: name
+  not:
+    inside:
+      kind: mod_item
+      stopBy: end
+      follows:
+        kind: attribute_item
+        regex: '^#\[cfg\(test\)\]$'
+        stopBy: {not: {any: [{kind: attribute_item}, {kind: line_comment}, {kind: block_comment}]}}

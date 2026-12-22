@@ -1,0 +1,8 @@
+# A comment that silences a lint, type checker or duplication check.
+id: smell-suppression-tsx
+language: tsx
+severity: hint
+message: Suppression comment
+rule:
+  kind: comment
+  regex: '(//|/\*)\s*eslint-disable|(//|/\*)\s*@ts-(ignore|expect-error)\b|lizard forgives|jscpd:ignore'

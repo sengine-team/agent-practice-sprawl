@@ -1,0 +1,11 @@
+# A source file named exactly one of the vague words, such as `utils.cpp` or
+# `helpers.hpp`. The match is the file's root node and captures nothing,
+# which tells the consumer to count it at module scope.
+id: smell-vague-name-module-cpp
+language: cpp
+severity: hint
+message: Vague module name
+files:
+  - '**/{data,info,manager,util,utils,helper,helpers,handle,process,do_it,stuff,thing}.{cpp,cc,cxx,hpp,hh,hxx}'
+rule:
+  kind: translation_unit

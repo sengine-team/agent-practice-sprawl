@@ -1,0 +1,9 @@
+id: smell-placeholder-rust
+valid:
+  - "fn f() -> i32 { 1 }"
+  - "fn f() { let todo = 1; }"
+invalid:
+  - "fn f() { todo!() }"
+  - "fn f() -> i32 { unimplemented!(\"later\") }"
+  - "fn f() { std::todo!() }"
+  - "#[cfg(test)]\nmod tests {\n    fn f() { todo!() }\n}"

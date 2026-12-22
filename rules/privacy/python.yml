@@ -1,0 +1,20 @@
+# A read of `$OBJ._name` where $OBJ is a plain or dotted name, such as a module
+# alias. Dunder names are not private, and `self` and `cls` are the class's own
+# state. `privacy.access` keeps only objects that name a repo module, and the
+# `[privacy] private_prefixes` it filters by must start with `_`. Private names
+# imported with `from m import _x` come from the `import-python` rule.
+id: privacy-python-attr
+language: python
+severity: hint
+message: Reads private name $ATTR of $OBJ
+rule:
+  kind: attribute
+  pattern: $OBJ.$ATTR
+constraints:
+  ATTR:
+    regex: '^_[^_]'
+  OBJ:
+    all:
+      - regex: '^[A-Za-z_][\w.]*$'
+      - not:
+          regex: '^(self|cls)$'

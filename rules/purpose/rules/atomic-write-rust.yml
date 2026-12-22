@@ -1,0 +1,16 @@
+# A function that writes a file and then renames it into place.
+id: purpose-atomic-write-rust
+language: rust
+severity: hint
+message: Atomic file write
+rule:
+  kind: function_item
+  all:
+    - has:
+        stopBy: {kind: function_item}
+        pattern: fs::rename($$$)
+    - has:
+        stopBy: {kind: function_item}
+        any:
+          - pattern: fs::write($$$)
+          - pattern: File::create($$$)

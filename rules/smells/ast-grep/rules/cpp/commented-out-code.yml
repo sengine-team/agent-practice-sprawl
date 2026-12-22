@@ -1,0 +1,13 @@
+# A `//` comment (not `///` docs) that reads as code: it ends in `;`, holds
+# only a brace or `} else {`, or is an `#include` or `#define`.
+id: smell-commented-out-code-cpp
+language: cpp
+severity: hint
+message: Commented-out code
+rule:
+  kind: comment
+  regex: '^//[^/!]'
+  any:
+    - regex: ';\s*$'
+    - regex: '^//\s*(\{|\}|\}\s*else\b.*\{)\s*$'
+    - regex: '^//\s*#\s*(include|define)\b'

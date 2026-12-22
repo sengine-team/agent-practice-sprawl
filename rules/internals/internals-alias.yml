@@ -1,0 +1,9 @@
+# `import x as y` and `import a.b as c`: captures the module as $X and the name
+# it is bound to as $Y. The shared import rule keeps only the module, so the
+# internals checks read the alias from here. It is a binding, not a site.
+id: internals-alias
+language: python
+severity: hint
+message: Import bound to an alias
+rule:
+  pattern: import $X as $Y

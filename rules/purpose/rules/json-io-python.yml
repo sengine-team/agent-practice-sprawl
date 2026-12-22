@@ -1,0 +1,31 @@
+# A function that reads or writes a file with open() or a Path read/write call and
+# also calls json.load(s) or json.dump(s). `Image.open` and the like do not count.
+id: purpose-json-io
+language: python
+severity: hint
+message: JSON file read or write
+rule:
+  kind: function_definition
+  all:
+    - has:
+        stopBy:
+          any:
+            - kind: function_definition
+            - kind: lambda
+        any:
+          - pattern: json.load($$$)
+          - pattern: json.loads($$$)
+          - pattern: json.dump($$$)
+          - pattern: json.dumps($$$)
+    - has:
+        stopBy:
+          any:
+            - kind: function_definition
+            - kind: lambda
+        any:
+          - pattern: open($$$)
+          - pattern: Path($$$).open($$$)
+          - pattern: $F.read_text($$$)
+          - pattern: $F.read_bytes($$$)
+          - pattern: $F.write_text($$$)
+          - pattern: $F.write_bytes($$$)

@@ -1,0 +1,20 @@
+id: smell-vague-name-python
+valid:
+  - "class WindowManager: pass"
+  - "def process_rows(): pass"
+  - "data = 1"
+  - "class A:\n    @property\n    def data(self):\n        return self._d"
+  - "class A(B):\n    @override\n    def process(self):\n        pass"
+  - "class A(B):\n    @typing.override\n    def handle(self):\n        pass"
+  - "class A:\n    def data(self):\n        return 1"
+  - "class A:\n    @staticmethod\n    def process():\n        pass"
+  - "class A:\n    async def handle(self):\n        pass"
+invalid:
+  - "def process(): pass"
+  - "class Manager: pass"
+  - "def utils(): pass"
+  - "def do_it(): pass"
+  - "@cache\ndef data(): pass"
+  - "async def handle(): pass"
+  - "class A:\n    class Helper: pass"
+  - "class A:\n    def f(self):\n        def process():\n            pass"

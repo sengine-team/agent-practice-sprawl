@@ -1,0 +1,16 @@
+# One match per `return` statement. The consumer groups them by enclosing
+# function and flags a function with more than the threshold. $FN is the
+# nearest enclosing function's declarator, for grouping when no function
+# metric covers the line.
+id: smell-too-many-returns-cpp
+language: cpp
+severity: hint
+message: Return statement
+rule:
+  kind: return_statement
+  any:
+    - inside:
+        kind: function_definition
+        stopBy: end
+        has: {field: declarator, pattern: $FN}
+    - not: {inside: {kind: function_definition, stopBy: end}}

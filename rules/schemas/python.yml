@@ -1,0 +1,61 @@
+# A class whose bases include BaseModel or pydantic.BaseModel.
+id: schema-python-model
+language: python
+severity: hint
+message: Pydantic model $NAME
+rule:
+  kind: class_definition
+  all:
+    - has: {field: name, pattern: $NAME}
+    - has: {field: superclasses, has: {regex: '^(pydantic\.)?BaseModel$'}}
+---
+# An annotated attribute in a Pydantic model's body, with the model's name.
+id: schema-python-field
+language: python
+severity: hint
+message: field $FIELD of $NAME
+rule:
+  kind: assignment
+  all:
+    - has: {field: left, kind: identifier, pattern: $FIELD}
+    - has: {field: type, kind: type}
+  inside:
+    kind: expression_statement
+    inside:
+      kind: block
+      inside:
+        kind: class_definition
+        all:
+          - has: {field: name, pattern: $NAME}
+          - has: {field: superclasses, has: {regex: '^(pydantic\.)?BaseModel$'}}
+---
+# An attribute set to Field(alias="..."); ALIAS is the quoted alias.
+id: schema-python-alias
+language: python
+severity: hint
+message: field $FIELD of $NAME has an alias
+rule:
+  kind: assignment
+  all:
+    - has: {field: left, kind: identifier, pattern: $FIELD}
+    - has:
+        field: right
+        kind: call
+        all:
+          - has: {field: function, regex: '^(pydantic\.)?Field$'}
+          - has:
+              field: arguments
+              has:
+                kind: keyword_argument
+                all:
+                  - has: {field: name, regex: '^alias$'}
+                  - has: {field: value, kind: string, pattern: $ALIAS}
+  inside:
+    kind: expression_statement
+    inside:
+      kind: block
+      inside:
+        kind: class_definition
+        all:
+          - has: {field: name, pattern: $NAME}
+          - has: {field: superclasses, has: {regex: '^(pydantic\.)?BaseModel$'}}

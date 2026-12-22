@@ -1,0 +1,6 @@
+id: smell-too-many-returns-rust
+valid:
+  - "fn f() -> i32 { 1 }"
+  - "fn f() -> Option<i32> { g()?; None }"
+invalid:
+  - "fn f(x: bool) -> i32 { if x { return 1; } return 2; }"

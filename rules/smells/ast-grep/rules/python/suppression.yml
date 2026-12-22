@@ -1,0 +1,8 @@
+# A comment that silences a lint, type checker or duplication check.
+id: smell-suppression-python
+language: python
+severity: hint
+message: Suppression comment
+rule:
+  kind: comment
+  regex: '#\s*noqa\b|#\s*type:\s*ignore\b|#\s*pyright:\s*ignore\b|lizard forgives|jscpd:ignore'

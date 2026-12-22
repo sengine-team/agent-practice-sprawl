@@ -1,0 +1,13 @@
+id: smell-hedging-comment-bash
+valid:
+  - "# the count of rows"
+  - "x='for now'"
+  - "# write to a temporary file first"
+  - "# Temporary directory for the build"
+  - "# a temporary fix"
+  - "# temporary test trees"
+invalid:
+  - "# for now"
+  - "# For now this skips it"
+  - "# this should work"
+  - "# quick hack"

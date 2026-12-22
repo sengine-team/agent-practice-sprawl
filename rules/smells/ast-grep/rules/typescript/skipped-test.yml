@@ -1,0 +1,8 @@
+# `it.skip`, `test.skip` and `describe.skip`.
+id: smell-skipped-test-typescript
+language: typescript
+severity: hint
+message: Skipped test
+rule:
+  kind: call_expression
+  has: {field: function, regex: '^(it|test|describe)\.skip$'}

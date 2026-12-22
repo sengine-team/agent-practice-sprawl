@@ -1,0 +1,42 @@
+# A function body whose only statement is `pass`, `...` or
+# `raise NotImplementedError` (a docstring and comments may stand beside it).
+# A `raise NotImplementedError` after other statements, such as a dispatch
+# fallback, is not a placeholder. Class bodies never match. Functions
+# decorated @overload or @abstractmethod, and functions in a class that
+# inherits Protocol or ABC (or uses ABCMeta), are exempt.
+id: smell-placeholder-python
+language: python
+severity: hint
+message: Placeholder left in
+utils:
+  abstract:
+    any:
+      - inside:
+          kind: decorated_definition
+          has:
+            kind: decorator
+            regex: '^@\s*(\w+\.)*(overload|abstractmethod)\b'
+      - inside:
+          kind: class_definition
+          stopBy: end
+          has: {field: superclasses, regex: '\b(Protocol|ABC|ABCMeta)\b'}
+  stub-statement:
+    any:
+      - kind: pass_statement
+      - {kind: expression_statement, has: {kind: ellipsis}}
+      - {kind: raise_statement, regex: '^raise\s+NotImplementedError\b'}
+rule:
+  matches: stub-statement
+  inside:
+    kind: block
+    not:
+      has:
+        not:
+          any:
+            - matches: stub-statement
+            - kind: comment
+            - {kind: expression_statement, has: {kind: string}}
+    inside:
+      kind: function_definition
+      field: body
+      not: {matches: abstract}

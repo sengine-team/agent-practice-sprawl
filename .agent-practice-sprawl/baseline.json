@@ -1,0 +1,2578 @@
+{
+  "boundary_rule": 1,
+  "graph_rule": 1,
+  "identity_origin": "4ebe7d1a0b51133c09c997c25eadfe22f1b8c307",
+  "sections": {
+    "adr-trace": {},
+    "arch-api-break": {},
+    "arch-crossing": {},
+    "arch-dead-code": {},
+    "arch-dead-shim": {},
+    "arch-divergent": {},
+    "arch-middle-man": {},
+    "arch-passthrough": {
+      "scripts/lib/agent_practice_sprawl/library_search/fetching.py::<module>": {
+        "value": 1
+      },
+      "scripts/lib/agent_practice_sprawl/portfolio/scancache.py::<module>": {
+        "value": 1
+      }
+    },
+    "arch-repeated-literal": {
+      "literal::XDG_STATE_HOME": {
+        "value": 2
+      }
+    },
+    "arch-shim": {},
+    "arch-single-impl": {},
+    "arch-unstable-interface": {},
+    "arch-unused-dependency": {},
+    "arch-version-pair": {},
+    "boundary-edges": {
+      "agent-practice-sprawl->agent_practice_sprawl.adrs": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent-practice-sprawl->agent_practice_sprawl.adrtrace": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent-practice-sprawl->agent_practice_sprawl.budget_guard": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent-practice-sprawl->agent_practice_sprawl.checks": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 11
+      },
+      "agent-practice-sprawl->agent_practice_sprawl.config": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 7
+      },
+      "agent-practice-sprawl->agent_practice_sprawl.contracts": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent-practice-sprawl->agent_practice_sprawl.core": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 6
+      },
+      "agent-practice-sprawl->agent_practice_sprawl.cycles": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent-practice-sprawl->agent_practice_sprawl.diffsize": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 2
+      },
+      "agent-practice-sprawl->agent_practice_sprawl.edgecheck": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent-practice-sprawl->agent_practice_sprawl.guardrails": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 2
+      },
+      "agent-practice-sprawl->agent_practice_sprawl.init": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 3
+      },
+      "agent-practice-sprawl->agent_practice_sprawl.inspect": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 3
+      },
+      "agent-practice-sprawl->agent_practice_sprawl.library_search": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent-practice-sprawl->agent_practice_sprawl.modshape": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent-practice-sprawl->agent_practice_sprawl.moves": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 5
+      },
+      "agent-practice-sprawl->agent_practice_sprawl.perf": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 2
+      },
+      "agent-practice-sprawl->agent_practice_sprawl.planfit": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent-practice-sprawl->agent_practice_sprawl.plans": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 2
+      },
+      "agent-practice-sprawl->agent_practice_sprawl.portfolio": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent-practice-sprawl->agent_practice_sprawl.readers": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 3
+      },
+      "agent-practice-sprawl->agent_practice_sprawl.rulegen": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent-practice-sprawl->agent_practice_sprawl.scope": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 2
+      },
+      "agent-practice-sprawl->agent_practice_sprawl.shscan": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent-practice-sprawl->agent_practice_sprawl.smells": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 2
+      },
+      "agent-practice-sprawl->agent_practice_sprawl.writes_check": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent_practice_sprawl.adrs->agent_practice_sprawl.config": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 2
+      },
+      "agent_practice_sprawl.adrtrace->agent_practice_sprawl.config": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent_practice_sprawl.boundaries->agent_practice_sprawl.config": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 3
+      },
+      "agent_practice_sprawl.budget_guard->agent_practice_sprawl.config": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 7
+      },
+      "agent_practice_sprawl.budget_guard->agent_practice_sprawl.core": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 5
+      },
+      "agent_practice_sprawl.budget_guard->agent_practice_sprawl.plans": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 3
+      },
+      "agent_practice_sprawl.budget_guard->agent_practice_sprawl.readers": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 3
+      },
+      "agent_practice_sprawl.charter_reader->agent_practice_sprawl.adrs": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent_practice_sprawl.charter_reader->agent_practice_sprawl.config": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent_practice_sprawl.checks->agent_practice_sprawl.adrs": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 2
+      },
+      "agent_practice_sprawl.checks->agent_practice_sprawl.adrtrace": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 3
+      },
+      "agent_practice_sprawl.checks->agent_practice_sprawl.config": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 17
+      },
+      "agent_practice_sprawl.checks->agent_practice_sprawl.contracts": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 3
+      },
+      "agent_practice_sprawl.checks->agent_practice_sprawl.core": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 19
+      },
+      "agent_practice_sprawl.checks->agent_practice_sprawl.cycles": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 2
+      },
+      "agent_practice_sprawl.checks->agent_practice_sprawl.deadcode": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent_practice_sprawl.checks->agent_practice_sprawl.edgecheck": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 3
+      },
+      "agent_practice_sprawl.checks->agent_practice_sprawl.inspect": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 10
+      },
+      "agent_practice_sprawl.checks->agent_practice_sprawl.modshape": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 6
+      },
+      "agent_practice_sprawl.checks->agent_practice_sprawl.privacy": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 2
+      },
+      "agent_practice_sprawl.checks->agent_practice_sprawl.readers": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 15
+      },
+      "agent_practice_sprawl.checks->agent_practice_sprawl.reuse": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 3
+      },
+      "agent_practice_sprawl.checks->agent_practice_sprawl.rulegen": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent_practice_sprawl.checks->agent_practice_sprawl.scope": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 6
+      },
+      "agent_practice_sprawl.checks->agent_practice_sprawl.shscan": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 2
+      },
+      "agent_practice_sprawl.checks->agent_practice_sprawl.smells": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 12
+      },
+      "agent_practice_sprawl.checks->agent_practice_sprawl.writes": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent_practice_sprawl.checks->agent_practice_sprawl.writes_check": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 2
+      },
+      "agent_practice_sprawl.checks->agent_practice_sprawl.writes_toctou": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 2
+      },
+      "agent_practice_sprawl.config->agent_practice_sprawl.core": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 4
+      },
+      "agent_practice_sprawl.config->agent_practice_sprawl.perf": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent_practice_sprawl.config->agent_practice_sprawl.reuse": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent_practice_sprawl.contracts->agent_practice_sprawl.config": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 2
+      },
+      "agent_practice_sprawl.contracts->agent_practice_sprawl.core": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 5
+      },
+      "agent_practice_sprawl.contracts->agent_practice_sprawl.readers": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 5
+      },
+      "agent_practice_sprawl.cycles->agent_practice_sprawl.config": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 2
+      },
+      "agent_practice_sprawl.deadcode->agent_practice_sprawl.config": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent_practice_sprawl.deadcode->agent_practice_sprawl.core": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 4
+      },
+      "agent_practice_sprawl.deadcode->agent_practice_sprawl.inspect": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 2
+      },
+      "agent_practice_sprawl.deadcode->agent_practice_sprawl.readers": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 2
+      },
+      "agent_practice_sprawl.diffsize->agent_practice_sprawl.config": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 5
+      },
+      "agent_practice_sprawl.diffsize->agent_practice_sprawl.core": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent_practice_sprawl.diffsize->agent_practice_sprawl.readers": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent_practice_sprawl.edgecheck->agent_practice_sprawl.boundaries": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 3
+      },
+      "agent_practice_sprawl.edgecheck->agent_practice_sprawl.config": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 10
+      },
+      "agent_practice_sprawl.edgecheck->agent_practice_sprawl.core": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 3
+      },
+      "agent_practice_sprawl.edgecheck->agent_practice_sprawl.cycles": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent_practice_sprawl.edgecheck->agent_practice_sprawl.readers": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 6
+      },
+      "agent_practice_sprawl.edgecheck->agent_practice_sprawl.shscan": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 2
+      },
+      "agent_practice_sprawl.guardrails->agent_practice_sprawl.config": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 12
+      },
+      "agent_practice_sprawl.guardrails->agent_practice_sprawl.core": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 12
+      },
+      "agent_practice_sprawl.guardrails->agent_practice_sprawl.readers": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 3
+      },
+      "agent_practice_sprawl.hook->agent-practice-sprawl": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 2
+      },
+      "agent_practice_sprawl.hook->agent_practice_sprawl.checks": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent_practice_sprawl.hook->agent_practice_sprawl.config": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent_practice_sprawl.hook->agent_practice_sprawl.core": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 2
+      },
+      "agent_practice_sprawl.hook->agent_practice_sprawl.perf": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent_practice_sprawl.init->agent_practice_sprawl.config": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 7
+      },
+      "agent_practice_sprawl.init->agent_practice_sprawl.core": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent_practice_sprawl.init->agent_practice_sprawl.readers": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent_practice_sprawl.init->agent_practice_sprawl.scope": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent_practice_sprawl.inspect->agent_practice_sprawl.config": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 7
+      },
+      "agent_practice_sprawl.inspect->agent_practice_sprawl.core": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 12
+      },
+      "agent_practice_sprawl.inspect->agent_practice_sprawl.readers": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 19
+      },
+      "agent_practice_sprawl.library_search->agent_practice_sprawl.config": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 2
+      },
+      "agent_practice_sprawl.library_search->agent_practice_sprawl.core": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 3
+      },
+      "agent_practice_sprawl.library_search->agent_practice_sprawl.portfolio": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent_practice_sprawl.library_search->agent_practice_sprawl.portfolio_tools": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 3
+      },
+      "agent_practice_sprawl.library_search->agent_practice_sprawl.reuse": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 3
+      },
+      "agent_practice_sprawl.modshape->agent_practice_sprawl.config": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 6
+      },
+      "agent_practice_sprawl.moves->agent_practice_sprawl.config": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 4
+      },
+      "agent_practice_sprawl.moves->agent_practice_sprawl.core": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 4
+      },
+      "agent_practice_sprawl.moves->agent_practice_sprawl.readers": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 6
+      },
+      "agent_practice_sprawl.moves->agent_practice_sprawl.scope": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent_practice_sprawl.perf->agent_practice_sprawl.config": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 5
+      },
+      "agent_practice_sprawl.perf->agent_practice_sprawl.core": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 4
+      },
+      "agent_practice_sprawl.perf->agent_practice_sprawl.diffsize": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent_practice_sprawl.perf->agent_practice_sprawl.readers": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 3
+      },
+      "agent_practice_sprawl.planfit->agent_practice_sprawl.config": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 3
+      },
+      "agent_practice_sprawl.planfit->agent_practice_sprawl.plans": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 4
+      },
+      "agent_practice_sprawl.plans->agent_practice_sprawl.config": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 11
+      },
+      "agent_practice_sprawl.plans->agent_practice_sprawl.core": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 3
+      },
+      "agent_practice_sprawl.plans->agent_practice_sprawl.readers": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 2
+      },
+      "agent_practice_sprawl.portfolio->agent_practice_sprawl.config": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 3
+      },
+      "agent_practice_sprawl.portfolio->agent_practice_sprawl.core": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 7
+      },
+      "agent_practice_sprawl.portfolio->agent_practice_sprawl.portfolio_deps": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 3
+      },
+      "agent_practice_sprawl.portfolio->agent_practice_sprawl.portfolio_reuse": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 3
+      },
+      "agent_practice_sprawl.portfolio->agent_practice_sprawl.portfolio_tools": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 8
+      },
+      "agent_practice_sprawl.portfolio->agent_practice_sprawl.readers": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 3
+      },
+      "agent_practice_sprawl.portfolio_deps->agent_practice_sprawl.config": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 7
+      },
+      "agent_practice_sprawl.portfolio_deps->agent_practice_sprawl.core": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio_deps->agent_practice_sprawl.portfolio_tools": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 6
+      },
+      "agent_practice_sprawl.portfolio_deps->agent_practice_sprawl.readers": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 6
+      },
+      "agent_practice_sprawl.portfolio_deps->agent_practice_sprawl.scope": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio_reuse->agent_practice_sprawl.config": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 2
+      },
+      "agent_practice_sprawl.portfolio_reuse->agent_practice_sprawl.core": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio_reuse->agent_practice_sprawl.inspect": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio_reuse->agent_practice_sprawl.portfolio_tools": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 4
+      },
+      "agent_practice_sprawl.portfolio_reuse->agent_practice_sprawl.readers": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 7
+      },
+      "agent_practice_sprawl.portfolio_tools->agent_practice_sprawl.config": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 4
+      },
+      "agent_practice_sprawl.portfolio_tools->agent_practice_sprawl.core": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 4
+      },
+      "agent_practice_sprawl.portfolio_tools->agent_practice_sprawl.readers": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 3
+      },
+      "agent_practice_sprawl.privacy->agent_practice_sprawl.config": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 4
+      },
+      "agent_practice_sprawl.readers->agent_practice_sprawl.config": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 12
+      },
+      "agent_practice_sprawl.readers->agent_practice_sprawl.core": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 5
+      },
+      "agent_practice_sprawl.reuse->agent_practice_sprawl.checks": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent_practice_sprawl.reuse->agent_practice_sprawl.config": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 7
+      },
+      "agent_practice_sprawl.reuse->agent_practice_sprawl.core": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 11
+      },
+      "agent_practice_sprawl.reuse->agent_practice_sprawl.readers": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 9
+      },
+      "agent_practice_sprawl.rulegen->agent_practice_sprawl.config": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 14
+      },
+      "agent_practice_sprawl.rulegen->agent_practice_sprawl.core": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 3
+      },
+      "agent_practice_sprawl.rulegen->agent_practice_sprawl.edgecheck": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 5
+      },
+      "agent_practice_sprawl.rulegen->agent_practice_sprawl.readers": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 2
+      },
+      "agent_practice_sprawl.rulegen->agent_practice_sprawl.shscan": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent_practice_sprawl.rulesguard->agent_practice_sprawl.core": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 4
+      },
+      "agent_practice_sprawl.rulesguard->agent_practice_sprawl.rulegen": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent_practice_sprawl.scope->agent_practice_sprawl.config": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 9
+      },
+      "agent_practice_sprawl.scope->agent_practice_sprawl.core": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 5
+      },
+      "agent_practice_sprawl.scope->agent_practice_sprawl.readers": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 6
+      },
+      "agent_practice_sprawl.shscan->agent_practice_sprawl.config": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent_practice_sprawl.shscan->agent_practice_sprawl.core": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent_practice_sprawl.shscan->agent_practice_sprawl.readers": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 2
+      },
+      "agent_practice_sprawl.smells->agent_practice_sprawl.config": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 3
+      },
+      "agent_practice_sprawl.smells->agent_practice_sprawl.core": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 6
+      },
+      "agent_practice_sprawl.smells->agent_practice_sprawl.readers": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 8
+      },
+      "agent_practice_sprawl.writes->agent_practice_sprawl.readers": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent_practice_sprawl.writes_check->agent_practice_sprawl.config": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 3
+      },
+      "agent_practice_sprawl.writes_check->agent_practice_sprawl.writes": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "agent_practice_sprawl.writes_toctou->agent_practice_sprawl.readers": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "install->install.cli": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "install->install.hosts": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "install->install.input": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "install->install.plan": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "install->install.select": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      },
+      "install->install.stage": {
+        "expires": "2027-03-20",
+        "reason": "Initial boundary-edges seed on first [layers] charter in C3",
+        "value": 1
+      }
+    },
+    "boundary-edges-full": {},
+    "clones": {},
+    "edges": {
+      "agent-practice-sprawl -> agent_practice_sprawl.budget_guard : scripts/lib/agent_practice_sprawl/budget_guard/__init__.py": {
+        "value": 1
+      },
+      "agent-practice-sprawl -> agent_practice_sprawl.edgecheck : scripts/lib/agent_practice_sprawl/edgecheck/check.py": {
+        "value": 1
+      },
+      "agent-practice-sprawl -> agent_practice_sprawl.guardrails : scripts/lib/agent_practice_sprawl/guardrails/__init__.py": {
+        "value": 1
+      },
+      "agent-practice-sprawl -> agent_practice_sprawl.library_search : scripts/lib/agent_practice_sprawl/library_search/search_command.py": {
+        "value": 1
+      },
+      "agent-practice-sprawl -> agent_practice_sprawl.portfolio : scripts/lib/agent_practice_sprawl/portfolio/command.py": {
+        "value": 1
+      },
+      "agent-practice-sprawl -> agent_practice_sprawl.rulegen : scripts/lib/agent_practice_sprawl/rulegen/cli.py": {
+        "value": 1
+      },
+      "agent_practice_sprawl.guardrails -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/baseline.py": {
+        "value": 1
+      },
+      "agent_practice_sprawl.guardrails -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py": {
+        "value": 1
+      },
+      "agent_practice_sprawl.guardrails -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/findings.py": {
+        "value": 1
+      },
+      "agent_practice_sprawl.guardrails -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py": {
+        "value": 1
+      },
+      "agent_practice_sprawl.guardrails -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/names.py": {
+        "value": 1
+      },
+      "agent_practice_sprawl.guardrails -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/records.py": {
+        "value": 1
+      },
+      "agent_practice_sprawl.guardrails -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/gitcalls.py": {
+        "value": 1
+      },
+      "agent_practice_sprawl.library_search -> agent_practice_sprawl.portfolio : scripts/lib/agent_practice_sprawl/portfolio/command.py": {
+        "value": 1
+      },
+      "agent_practice_sprawl.library_search -> agent_practice_sprawl.reuse : scripts/lib/agent_practice_sprawl/reuse/license_table.py": {
+        "value": 1
+      },
+      "agent_practice_sprawl.library_search -> agent_practice_sprawl.reuse : scripts/lib/agent_practice_sprawl/reuse/spdx.py": {
+        "value": 1
+      },
+      "agent_practice_sprawl.plans -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/lines.py": {
+        "accepted": "2026-12-14",
+        "expires": "2027-03-14",
+        "reason": "Plan lint measures module lines for the Module budgets table with the shared line counter",
+        "value": 1
+      },
+      "agent_practice_sprawl.rulegen -> agent_practice_sprawl.edgecheck : scripts/lib/agent_practice_sprawl/edgecheck/cargo.py": {
+        "value": 1
+      },
+      "agent_practice_sprawl.rulegen -> agent_practice_sprawl.edgecheck : scripts/lib/agent_practice_sprawl/edgecheck/rules.py": {
+        "value": 1
+      },
+      "agent_practice_sprawl.rulegen -> agent_practice_sprawl.edgecheck : scripts/lib/agent_practice_sprawl/edgecheck/rust.py": {
+        "value": 1
+      },
+      "agent_practice_sprawl.rulesguard -> agent_practice_sprawl.rulegen : scripts/lib/agent_practice_sprawl/rulegen/charter.py": {
+        "value": 1
+      }
+    },
+    "exceptions": {
+      "agent-practice-sprawl -> agent_practice_sprawl.adrs : scripts/lib/agent_practice_sprawl/adrlint.py": {
+        "accepted": "2026-12-02",
+        "reason": "Imports the 2026-12-02 command split made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent-practice-sprawl -> agent_practice_sprawl.checks : scripts/lib/agent_practice_sprawl/compare.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent-practice-sprawl -> agent_practice_sprawl.checks : scripts/lib/agent_practice_sprawl/exceptions.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent-practice-sprawl -> agent_practice_sprawl.checks : scripts/lib/agent_practice_sprawl/excluded.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent-practice-sprawl -> agent_practice_sprawl.checks : scripts/lib/agent_practice_sprawl/measure.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent-practice-sprawl -> agent_practice_sprawl.checks : scripts/lib/agent_practice_sprawl/repo_checks.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent-practice-sprawl -> agent_practice_sprawl.checks : scripts/lib/agent_practice_sprawl/seeding.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent-practice-sprawl -> agent_practice_sprawl.checks : scripts/lib/agent_practice_sprawl/unparsed.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent-practice-sprawl -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/baseline.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent-practice-sprawl -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent-practice-sprawl -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/files.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent-practice-sprawl -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/findings.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent-practice-sprawl -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent-practice-sprawl -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/lines.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent-practice-sprawl -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/names.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent-practice-sprawl -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/records.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent-practice-sprawl -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/root.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent-practice-sprawl -> agent_practice_sprawl.diffsize : scripts/lib/agent_practice_sprawl/diffsize.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent-practice-sprawl -> agent_practice_sprawl.init : scripts/lib/agent_practice_sprawl/proposal.py": {
+        "accepted": "2026-12-02",
+        "reason": "Imports the 2026-12-02 command split made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent-practice-sprawl -> agent_practice_sprawl.init : scripts/lib/agent_practice_sprawl/scaffold.py": {
+        "accepted": "2026-12-02",
+        "reason": "Imports the 2026-12-02 command split made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent-practice-sprawl -> agent_practice_sprawl.init : scripts/lib/agent_practice_sprawl/testmodules.py": {
+        "accepted": "2026-12-02",
+        "reason": "testmodules.py was a baseline edge of the command module; after the 2026-12-02 split cli.py imports it from init, a declared consumer",
+        "value": 1
+      },
+      "agent-practice-sprawl -> agent_practice_sprawl.inspect : scripts/lib/agent_practice_sprawl/arch_history.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent-practice-sprawl -> agent_practice_sprawl.inspect : scripts/lib/agent_practice_sprawl/architecture.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent-practice-sprawl -> agent_practice_sprawl.inspect : scripts/lib/agent_practice_sprawl/toolgates.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent-practice-sprawl -> agent_practice_sprawl.moves : scripts/lib/agent_practice_sprawl/moved_consumers.py": {
+        "accepted": "2026-12-02",
+        "reason": "Imports the 2026-12-02 command split made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent-practice-sprawl -> agent_practice_sprawl.moves : scripts/lib/agent_practice_sprawl/moved_edges.py": {
+        "accepted": "2026-12-02",
+        "reason": "Imports the 2026-12-02 command split made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent-practice-sprawl -> agent_practice_sprawl.moves : scripts/lib/agent_practice_sprawl/moves.py": {
+        "accepted": "2026-12-02",
+        "reason": "Imports the 2026-12-02 command split made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent-practice-sprawl -> agent_practice_sprawl.moves : scripts/lib/agent_practice_sprawl/renames.py": {
+        "accepted": "2026-12-02",
+        "reason": "Imports the 2026-12-02 command split made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent-practice-sprawl -> agent_practice_sprawl.perf : scripts/lib/agent_practice_sprawl/perf.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent-practice-sprawl -> agent_practice_sprawl.perf : scripts/lib/agent_practice_sprawl/perf_cli.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent-practice-sprawl -> agent_practice_sprawl.plans : scripts/lib/agent_practice_sprawl/planlint.py": {
+        "accepted": "2026-12-02",
+        "reason": "Imports the 2026-12-02 command split made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent-practice-sprawl -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/gitcalls.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent-practice-sprawl -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/graph.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent-practice-sprawl -> agent_practice_sprawl.scope : scripts/lib/agent_practice_sprawl/scope_measure.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent-practice-sprawl -> agent_practice_sprawl.shscan : scripts/lib/agent_practice_sprawl/shscan_cli.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent-practice-sprawl -> agent_practice_sprawl.smells : scripts/lib/agent_practice_sprawl/smells.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent-practice-sprawl -> agent_practice_sprawl.smells : scripts/lib/agent_practice_sprawl/smells_combine.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.adrs -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py": {
+        "accepted": "2026-12-02",
+        "reason": "Imports the 2026-12-02 command split made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.adrs -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/findings.py": {
+        "accepted": "2026-12-02",
+        "reason": "Imports the 2026-12-02 command split made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.boundaries -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.boundaries -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/files.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.boundaries -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/findings.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.budget_guard -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.budget_guard -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/findings.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.budget_guard -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.budget_guard -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/lines.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.budget_guard -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/names.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.budget_guard -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/records.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.budget_guard -> agent_practice_sprawl.plans : scripts/lib/agent_practice_sprawl/planlint.py": {
+        "accepted": "2026-12-02",
+        "reason": "Imports the 2026-12-02 command split made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.budget_guard -> agent_practice_sprawl.plans : scripts/lib/agent_practice_sprawl/planmarkdown.py": {
+        "accepted": "2026-12-02",
+        "reason": "Imports the 2026-12-02 command split made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.budget_guard -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/gitcalls.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.checks -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/baseline.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.checks -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.checks -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/files.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.checks -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/findings.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.checks -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.checks -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/lines.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.checks -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/names.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.checks -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/records.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.checks -> agent_practice_sprawl.deadcode : scripts/lib/agent_practice_sprawl/deadcode.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.checks -> agent_practice_sprawl.edgecheck : scripts/lib/agent_practice_sprawl/edgecheck/check.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.checks -> agent_practice_sprawl.edgecheck : scripts/lib/agent_practice_sprawl/edgecheck/findings.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.checks -> agent_practice_sprawl.inspect : scripts/lib/agent_practice_sprawl/apibreaks.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.checks -> agent_practice_sprawl.inspect : scripts/lib/agent_practice_sprawl/arch_history.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.checks -> agent_practice_sprawl.inspect : scripts/lib/agent_practice_sprawl/architecture.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.checks -> agent_practice_sprawl.inspect : scripts/lib/agent_practice_sprawl/leftovers.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.checks -> agent_practice_sprawl.inspect : scripts/lib/agent_practice_sprawl/literals.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.checks -> agent_practice_sprawl.inspect : scripts/lib/agent_practice_sprawl/structure.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.checks -> agent_practice_sprawl.inspect : scripts/lib/agent_practice_sprawl/toolgates.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.checks -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/astgrep.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.checks -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/duplication.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.checks -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/functions.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.checks -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/gitcalls.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.checks -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/graph.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.checks -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/history.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.checks -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/tools.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.checks -> agent_practice_sprawl.reuse : scripts/lib/agent_practice_sprawl/reuse/licenses.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.checks -> agent_practice_sprawl.reuse : scripts/lib/agent_practice_sprawl/reuse/registry.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.checks -> agent_practice_sprawl.rulegen : scripts/lib/agent_practice_sprawl/rulegen/cli.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.checks -> agent_practice_sprawl.scope : scripts/lib/agent_practice_sprawl/scope_findings.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.checks -> agent_practice_sprawl.scope : scripts/lib/agent_practice_sprawl/scope_measure.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.checks -> agent_practice_sprawl.smells : scripts/lib/agent_practice_sprawl/smells.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.checks -> agent_practice_sprawl.smells : scripts/lib/agent_practice_sprawl/smells_astgrep.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.checks -> agent_practice_sprawl.smells : scripts/lib/agent_practice_sprawl/smells_combine.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.checks -> agent_practice_sprawl.smells : scripts/lib/agent_practice_sprawl/smells_common.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.checks -> agent_practice_sprawl.smells : scripts/lib/agent_practice_sprawl/smells_python.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.checks -> agent_practice_sprawl.smells : scripts/lib/agent_practice_sprawl/smells_ts.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.core -> agent_practice_sprawl.perf : scripts/lib/agent_practice_sprawl/perf_config.py": {
+        "accepted": "2026-12-01",
+        "reason": "Three known module cycles, already ignored by the import-linter contract, recorded as dated exceptions",
+        "value": 1
+      },
+      "agent_practice_sprawl.core -> agent_practice_sprawl.reuse : scripts/lib/agent_practice_sprawl/reuse/settings.py": {
+        "accepted": "2026-12-01",
+        "reason": "Three known module cycles, already ignored by the import-linter contract, recorded as dated exceptions",
+        "value": 1
+      },
+      "agent_practice_sprawl.deadcode -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/baseline.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.deadcode -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/files.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.deadcode -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.deadcode -> agent_practice_sprawl.inspect : scripts/lib/agent_practice_sprawl/toolgates.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.deadcode -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/tools.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.diffsize -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.diffsize -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/files.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.diffsize -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/findings.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.diffsize -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/names.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.diffsize -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/gitcalls.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.edgecheck -> agent_practice_sprawl.boundaries : scripts/lib/agent_practice_sprawl/boundaries/charters.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.edgecheck -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.edgecheck -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/files.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.edgecheck -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/findings.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.edgecheck -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.edgecheck -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/lines.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.edgecheck -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/records.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.edgecheck -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/astgrep.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.edgecheck -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/graph.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.edgecheck -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/tools.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.edgecheck -> agent_practice_sprawl.shscan : scripts/lib/agent_practice_sprawl/shscan.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.hook -> agent-practice-sprawl : scripts/lib/agent_practice_sprawl/cli.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.hook -> agent-practice-sprawl : scripts/lib/agent_practice_sprawl/report.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.hook -> agent_practice_sprawl.checks : scripts/lib/agent_practice_sprawl/compare.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.hook -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.hook -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.hook -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/names.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.hook -> agent_practice_sprawl.perf : scripts/lib/agent_practice_sprawl/perf_since.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.init -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/baseline.py": {
+        "accepted": "2026-12-02",
+        "reason": "Imports the 2026-12-02 command split made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.init -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py": {
+        "accepted": "2026-12-02",
+        "reason": "Imports the 2026-12-02 command split made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.init -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/files.py": {
+        "accepted": "2026-12-02",
+        "reason": "Imports the 2026-12-02 command split made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.init -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/lines.py": {
+        "accepted": "2026-12-02",
+        "reason": "Imports the 2026-12-02 command split made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.init -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/graph.py": {
+        "accepted": "2026-12-02",
+        "reason": "Imports the 2026-12-02 command split made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.init -> agent_practice_sprawl.scope : scripts/lib/agent_practice_sprawl/scope_measure.py": {
+        "accepted": "2026-12-02",
+        "reason": "Imports the 2026-12-02 command split made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.inspect -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/baseline.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.inspect -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.inspect -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/files.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.inspect -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.inspect -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/root.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.inspect -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/astgrep.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.inspect -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/functions.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.inspect -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/graph.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.inspect -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/tools.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.library_search -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.library_search -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.library_search -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/names.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.library_search -> agent_practice_sprawl.portfolio_tools : scripts/lib/agent_practice_sprawl/portfolio/jsonfields.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.library_search -> agent_practice_sprawl.portfolio_tools : scripts/lib/agent_practice_sprawl/portfolio/repos.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.moves -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/baseline.py": {
+        "accepted": "2026-12-02",
+        "reason": "Imports the 2026-12-02 command split made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.moves -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py": {
+        "accepted": "2026-12-02",
+        "reason": "Imports the 2026-12-02 command split made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.moves -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py": {
+        "accepted": "2026-12-02",
+        "reason": "Imports the 2026-12-02 command split made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.moves -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/lines.py": {
+        "accepted": "2026-12-02",
+        "reason": "Imports the 2026-12-02 command split made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.moves -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/names.py": {
+        "accepted": "2026-12-02",
+        "reason": "Imports the 2026-12-02 command split made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.moves -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/gitcalls.py": {
+        "accepted": "2026-12-02",
+        "reason": "Imports the 2026-12-02 command split made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.moves -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/graph.py": {
+        "accepted": "2026-12-02",
+        "reason": "Imports the 2026-12-02 command split made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.moves -> agent_practice_sprawl.scope : scripts/lib/agent_practice_sprawl/scope_measure.py": {
+        "accepted": "2026-12-02",
+        "reason": "Imports the 2026-12-02 command split made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.perf -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/baseline.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.perf -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.perf -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/findings.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.perf -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.perf -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/records.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.perf -> agent_practice_sprawl.diffsize : scripts/lib/agent_practice_sprawl/since_pass.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.perf -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/tools.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.plans -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py": {
+        "accepted": "2026-12-02",
+        "reason": "Imports the 2026-12-02 command split made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.plans -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/files.py": {
+        "accepted": "2026-12-02",
+        "reason": "Imports the 2026-12-02 command split made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.plans -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/findings.py": {
+        "accepted": "2026-12-02",
+        "reason": "Imports the 2026-12-02 command split made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.plans -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/names.py": {
+        "accepted": "2026-12-02",
+        "reason": "Imports the 2026-12-02 command split made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.plans -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/gitcalls.py": {
+        "accepted": "2026-12-02",
+        "reason": "Imports the 2026-12-02 command split made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/files.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/names.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio -> agent_practice_sprawl.portfolio_deps : scripts/lib/agent_practice_sprawl/portfolio/osv.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio -> agent_practice_sprawl.portfolio_deps : scripts/lib/agent_practice_sprawl/portfolio/packages.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio -> agent_practice_sprawl.portfolio_deps : scripts/lib/agent_practice_sprawl/portfolio/supply.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio -> agent_practice_sprawl.portfolio_reuse : scripts/lib/agent_practice_sprawl/portfolio/clones.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio -> agent_practice_sprawl.portfolio_reuse : scripts/lib/agent_practice_sprawl/portfolio/helper_groups.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio -> agent_practice_sprawl.portfolio_reuse : scripts/lib/agent_practice_sprawl/portfolio/links.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio -> agent_practice_sprawl.portfolio_tools : scripts/lib/agent_practice_sprawl/portfolio/farm.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio -> agent_practice_sprawl.portfolio_tools : scripts/lib/agent_practice_sprawl/portfolio/jsonfields.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio -> agent_practice_sprawl.portfolio_tools : scripts/lib/agent_practice_sprawl/portfolio/repos.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio -> agent_practice_sprawl.portfolio_tools : scripts/lib/agent_practice_sprawl/portfolio/scancache.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio -> agent_practice_sprawl.portfolio_tools : scripts/lib/agent_practice_sprawl/portfolio/sizer.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio -> agent_practice_sprawl.portfolio_tools : scripts/lib/agent_practice_sprawl/portfolio/splits.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/history.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/tools.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio_deps -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio_deps -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/files.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio_deps -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio_deps -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/lines.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio_deps -> agent_practice_sprawl.portfolio_tools : scripts/lib/agent_practice_sprawl/portfolio/farm.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio_deps -> agent_practice_sprawl.portfolio_tools : scripts/lib/agent_practice_sprawl/portfolio/jsonfields.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio_deps -> agent_practice_sprawl.portfolio_tools : scripts/lib/agent_practice_sprawl/portfolio/repos.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio_deps -> agent_practice_sprawl.portfolio_tools : scripts/lib/agent_practice_sprawl/portfolio/scancache.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio_deps -> agent_practice_sprawl.portfolio_tools : scripts/lib/agent_practice_sprawl/portfolio/scanparse.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio_deps -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/graph.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio_deps -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/tools.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio_deps -> agent_practice_sprawl.scope : scripts/lib/agent_practice_sprawl/scope.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio_reuse -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/files.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio_reuse -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio_reuse -> agent_practice_sprawl.inspect : scripts/lib/agent_practice_sprawl/architecture.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio_reuse -> agent_practice_sprawl.portfolio_tools : scripts/lib/agent_practice_sprawl/portfolio/farm.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio_reuse -> agent_practice_sprawl.portfolio_tools : scripts/lib/agent_practice_sprawl/portfolio/repos.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio_reuse -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/astgrep.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio_reuse -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/duplication.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio_reuse -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/tools.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio_tools -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio_tools -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/files.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio_tools -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio_tools -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/tools.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.readers -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.readers -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/files.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.readers -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.readers -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/lines.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.readers -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/root.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.reuse -> agent_practice_sprawl.checks : scripts/lib/agent_practice_sprawl/sources.py": {
+        "accepted": "2026-12-01",
+        "reason": "Three known module cycles, already ignored by the import-linter contract, recorded as dated exceptions",
+        "value": 1
+      },
+      "agent_practice_sprawl.reuse -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/baseline.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.reuse -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.reuse -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/files.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.reuse -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.reuse -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/records.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.reuse -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/root.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.reuse -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/astgrep.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.reuse -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/functions.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.reuse -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/graph.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.reuse -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/tools.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.rulegen -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.rulegen -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/files.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.rulegen -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/findings.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.rulegen -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.rulegen -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/records.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.rulegen -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/graph.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.rulegen -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/tools.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.rulegen -> agent_practice_sprawl.shscan : scripts/lib/agent_practice_sprawl/shscan.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.rulesguard -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.rulesguard -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/names.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.scope -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/baseline.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.scope -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.scope -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/files.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.scope -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/findings.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.scope -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.scope -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/lines.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.scope -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/records.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.scope -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/astgrep.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.scope -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/duplication.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.scope -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/graph.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.shscan -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/files.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.shscan -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.shscan -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/tools.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.smells -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/baseline.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.smells -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/config.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.smells -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/files.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.smells -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/jsonshape.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.smells -> agent_practice_sprawl.core : scripts/lib/agent_practice_sprawl/root.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.smells -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/astgrep.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.smells -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/functions.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      },
+      "agent_practice_sprawl.smells -> agent_practice_sprawl.readers : scripts/lib/agent_practice_sprawl/tools.py": {
+        "accepted": "2026-12-01",
+        "reason": "Imports the 2026-11-27 and 2026-12-01 module splits made cross a boundary, each from a declared consumer",
+        "value": 1
+      }
+    },
+    "fork-or-upstream": {},
+    "functions": {},
+    "module-capability": {},
+    "module-cluster": {
+      "agent-practice-sprawl::clusters": {
+        "value": 1
+      },
+      "agent_practice_sprawl.adrs::clusters": {
+        "value": 0
+      },
+      "agent_practice_sprawl.boundaries::clusters": {
+        "value": 0
+      },
+      "agent_practice_sprawl.budget_guard::clusters": {
+        "value": 1
+      },
+      "agent_practice_sprawl.checks::clusters": {
+        "value": 1
+      },
+      "agent_practice_sprawl.core::clusters": {
+        "value": 1
+      },
+      "agent_practice_sprawl.deadcode::clusters": {
+        "value": 1
+      },
+      "agent_practice_sprawl.diffsize::clusters": {
+        "value": 0
+      },
+      "agent_practice_sprawl.edgecheck::clusters": {
+        "value": 1
+      },
+      "agent_practice_sprawl.hook::clusters": {
+        "value": 0
+      },
+      "agent_practice_sprawl.init::clusters": {
+        "value": 1
+      },
+      "agent_practice_sprawl.inspect::clusters": {
+        "value": 1
+      },
+      "agent_practice_sprawl.library_search::clusters": {
+        "value": 1
+      },
+      "agent_practice_sprawl.moves::clusters": {
+        "value": 1
+      },
+      "agent_practice_sprawl.perf::clusters": {
+        "value": 1
+      },
+      "agent_practice_sprawl.plans::clusters": {
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio::clusters": {
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio_deps::clusters": {
+        "value": 0
+      },
+      "agent_practice_sprawl.portfolio_reuse::clusters": {
+        "value": 1
+      },
+      "agent_practice_sprawl.portfolio_tools::clusters": {
+        "value": 1
+      },
+      "agent_practice_sprawl.readers::clusters": {
+        "value": 1
+      },
+      "agent_practice_sprawl.reuse::clusters": {
+        "value": 1
+      },
+      "agent_practice_sprawl.rulegen::clusters": {
+        "value": 1
+      },
+      "agent_practice_sprawl.rulesguard::clusters": {
+        "value": 0
+      },
+      "agent_practice_sprawl.scope::clusters": {
+        "value": 1
+      },
+      "agent_practice_sprawl.shscan::clusters": {
+        "value": 1
+      },
+      "agent_practice_sprawl.smells::clusters": {
+        "value": 1
+      },
+      "hooks::clusters": {
+        "value": 0
+      },
+      "install::clusters": {
+        "value": 0
+      },
+      "rules::clusters": {
+        "value": 0
+      },
+      "tests.adrs::clusters": {
+        "value": 0
+      },
+      "tests.boundaries::clusters": {
+        "value": 0
+      },
+      "tests.budget_guard::clusters": {
+        "value": 0
+      },
+      "tests.checks::clusters": {
+        "value": 0
+      },
+      "tests.cli::clusters": {
+        "value": 0
+      },
+      "tests.core::clusters": {
+        "value": 0
+      },
+      "tests.deadcode::clusters": {
+        "value": 0
+      },
+      "tests.diffsize::clusters": {
+        "value": 0
+      },
+      "tests.edgecheck::clusters": {
+        "value": 0
+      },
+      "tests.fixtures.search_indexes::clusters": {
+        "value": 0
+      },
+      "tests.fixtures.search_registries::clusters": {
+        "value": 0
+      },
+      "tests.fixtures::clusters": {
+        "value": 0
+      },
+      "tests.hook::clusters": {
+        "value": 0
+      },
+      "tests.init::clusters": {
+        "value": 0
+      },
+      "tests.inspect::clusters": {
+        "value": 0
+      },
+      "tests.library_search::clusters": {
+        "value": 0
+      },
+      "tests.moves::clusters": {
+        "value": 0
+      },
+      "tests.packaging::clusters": {
+        "value": 0
+      },
+      "tests.perf::clusters": {
+        "value": 0
+      },
+      "tests.plans::clusters": {
+        "value": 0
+      },
+      "tests.portfolio::clusters": {
+        "value": 0
+      },
+      "tests.portfolio_deps::clusters": {
+        "value": 0
+      },
+      "tests.portfolio_reuse::clusters": {
+        "value": 0
+      },
+      "tests.portfolio_tools::clusters": {
+        "value": 0
+      },
+      "tests.readers::clusters": {
+        "value": 0
+      },
+      "tests.reuse::clusters": {
+        "value": 0
+      },
+      "tests.rulegen::clusters": {
+        "value": 0
+      },
+      "tests.rules::clusters": {
+        "value": 0
+      },
+      "tests.scope::clusters": {
+        "value": 0
+      },
+      "tests.shscan::clusters": {
+        "value": 0
+      },
+      "tests.smells::clusters": {
+        "value": 0
+      },
+      "tests.smells_astgrep::clusters": {
+        "value": 0
+      },
+      "tests.support::clusters": {
+        "value": 0
+      },
+      "tools::clusters": {
+        "value": 0
+      }
+    },
+    "module-cochange": {},
+    "module-consumer": {},
+    "module-prefixes": {},
+    "module-surface": {
+      "agent-practice-sprawl::cli": {
+        "value": 14
+      },
+      "agent_practice_sprawl.adrs::export": {
+        "value": 5
+      },
+      "agent_practice_sprawl.checks::export": {
+        "value": 10
+      },
+      "agent_practice_sprawl.plans::export": {
+        "value": 5
+      },
+      "agent_practice_sprawl.rulegen::cli": {
+        "value": 1
+      },
+      "agent_practice_sprawl.shscan::export": {
+        "value": 5
+      }
+    },
+    "perf": {
+      "just-ci": {
+        "value": 171820400
+      }
+    },
+    "reimplementation": {
+      "scripts/lib/agent_practice_sprawl/hook.py::_load_state#json-io": {
+        "value": 1
+      },
+      "scripts/lib/agent_practice_sprawl/portfolio/scancache.py::_load#json-io": {
+        "value": 1
+      },
+      "scripts/lib/agent_practice_sprawl/portfolio/snapshot.py::_read#json-io": {
+        "value": 1
+      },
+      "scripts/lib/agent_practice_sprawl/reuse/manifests.py::npm_runtime#json-io": {
+        "value": 1
+      },
+      "scripts/lib/agent_practice_sprawl/reuse/manifests.py::package_name#json-io": {
+        "value": 1
+      },
+      "scripts/lib/agent_practice_sprawl/smells_ts.py::_config_text#json-io": {
+        "value": 1
+      }
+    },
+    "smell-async": {},
+    "smell-changelog-comment": {},
+    "smell-cognitive-complexity": {
+      "scripts/lib/agent_practice_sprawl/compare.py::_flatten": {
+        "value": 1
+      },
+      "scripts/lib/agent_practice_sprawl/config.py::_smells": {
+        "value": 1
+      },
+      "scripts/lib/agent_practice_sprawl/graph.py::parse_depcruise": {
+        "value": 1
+      },
+      "scripts/lib/agent_practice_sprawl/proposal.py::resolve_roots": {
+        "value": 1
+      },
+      "scripts/lib/agent_practice_sprawl/scope_findings.py::_signals": {
+        "value": 1
+      },
+      "scripts/lib/agent_practice_sprawl/smells_common.py::function_smells": {
+        "value": 1
+      },
+      "scripts/lib/agent_practice_sprawl/smells_ts.py::_messages": {
+        "value": 1
+      },
+      "scripts/lib/agent_practice_sprawl/smells_ts.py::_scan": {
+        "value": 1
+      },
+      "tests/fixtures/smells_python_sample/a.py::<module>": {
+        "value": 1
+      },
+      "tools/grimp_dump.py::main": {
+        "value": 1
+      }
+    },
+    "smell-cognitive-complexity-full": {
+      "tests/fixtures/smells_ts_sample/a.ts::<module>": {
+        "value": 1
+      }
+    },
+    "smell-commented-out-code": {},
+    "smell-commented-out-code-full": {},
+    "smell-complex-boolean": {},
+    "smell-deep-nesting": {},
+    "smell-doc-signature-mismatch": {
+      "tests/fixtures/smells_python_sample/a.py::<module>": {
+        "value": 1
+      }
+    },
+    "smell-file-complexity": {
+      "scripts/lib/agent_practice_sprawl/astgrep.py::<module>": {
+        "value": 1
+      },
+      "scripts/lib/agent_practice_sprawl/cli.py::<module>": {
+        "value": 1
+      },
+      "scripts/lib/agent_practice_sprawl/compare.py::<module>": {
+        "value": 1
+      },
+      "scripts/lib/agent_practice_sprawl/config.py::<module>": {
+        "value": 1
+      },
+      "scripts/lib/agent_practice_sprawl/graph.py::<module>": {
+        "value": 1
+      },
+      "scripts/lib/agent_practice_sprawl/hook.py::<module>": {
+        "value": 1
+      },
+      "scripts/lib/agent_practice_sprawl/portfolio/clones.py::<module>": {
+        "value": 1
+      },
+      "scripts/lib/agent_practice_sprawl/portfolio/helper_groups.py::<module>": {
+        "value": 1
+      },
+      "scripts/lib/agent_practice_sprawl/portfolio/pathexpr.py::<module>": {
+        "value": 1
+      },
+      "scripts/lib/agent_practice_sprawl/portfolio/report.py::<module>": {
+        "value": 1
+      },
+      "scripts/lib/agent_practice_sprawl/portfolio/repos.py::<module>": {
+        "value": 1
+      },
+      "scripts/lib/agent_practice_sprawl/portfolio/scan.py::<module>": {
+        "value": 1
+      },
+      "scripts/lib/agent_practice_sprawl/portfolio/splits.py::<module>": {
+        "value": 1
+      },
+      "scripts/lib/agent_practice_sprawl/proposal.py::<module>": {
+        "value": 1
+      },
+      "scripts/lib/agent_practice_sprawl/repo_checks.py::<module>": {
+        "value": 1
+      },
+      "scripts/lib/agent_practice_sprawl/scope.py::<module>": {
+        "value": 1
+      },
+      "scripts/lib/agent_practice_sprawl/smells.py::<module>": {
+        "value": 1
+      },
+      "scripts/lib/agent_practice_sprawl/smells_python.py::<module>": {
+        "value": 1
+      },
+      "scripts/lib/agent_practice_sprawl/smells_ts.py::<module>": {
+        "value": 1
+      },
+      "scripts/lib/agent_practice_sprawl/sources.py::<module>": {
+        "value": 1
+      }
+    },
+    "smell-furb": {
+      "scripts/lib/agent_practice_sprawl/planbudget.py::<module>": {
+        "value": 1
+      },
+      "scripts/lib/agent_practice_sprawl/planrules.py::<module>": {
+        "value": 1
+      },
+      "tests/test_astgrep.py::<module>": {
+        "value": 2
+      },
+      "tests/test_reuse_rules.py::<module>": {
+        "value": 1
+      },
+      "tests/test_smell_catalogue.py::<module>": {
+        "value": 2
+      },
+      "tests/test_smells_astgrep.py::<module>": {
+        "value": 5
+      }
+    },
+    "smell-hedging-comment": {},
+    "smell-narrating-comment": {},
+    "smell-numbered-name": {},
+    "smell-or-true": {
+      "tests/test_build_plugin.bash::<module>": {
+        "value": 1
+      }
+    },
+    "smell-perf": {},
+    "smell-placeholder": {},
+    "smell-skipped-test": {},
+    "smell-suppression": {},
+    "smell-swallowed-exception": {
+      "scripts/lib/agent_practice_sprawl/hook.py::main": {
+        "value": 1
+      },
+      "scripts/lib/agent_practice_sprawl/sources.py::_outcome": {
+        "value": 1
+      },
+      "tests/fixtures/smells_python_sample/a.py::<module>": {
+        "value": 1
+      }
+    },
+    "smell-swallowed-exception-full": {
+      "tests/fixtures/smells_ts_sample/a.ts::<module>": {
+        "value": 1
+      }
+    },
+    "smell-test-without-assertion": {},
+    "smell-todo-without-owner": {},
+    "smell-too-many-parameters": {
+      "scripts/lib/agent_practice_sprawl/compare.py::accept": {
+        "value": 1
+      },
+      "scripts/lib/agent_practice_sprawl/library_search/fetching.py::redirect_request": {
+        "value": 1
+      },
+      "scripts/lib/agent_practice_sprawl/measure.py::measure": {
+        "value": 1
+      },
+      "scripts/lib/agent_practice_sprawl/sources.py::run_sources": {
+        "value": 1
+      },
+      "scripts/lib/agent_practice_sprawl/tools.py::run_tool": {
+        "value": 1
+      }
+    },
+    "smell-too-many-returns": {
+      "scripts/lib/agent_practice_sprawl/hook.py::handle": {
+        "value": 1
+      },
+      "scripts/lib/agent_practice_sprawl/tools.py::run_tool": {
+        "value": 1
+      }
+    },
+    "smell-vague-name": {
+      "scripts/lib/agent_practice_sprawl/hook.py::handle": {
+        "value": 1
+      }
+    },
+    "vendor-or-clean-room": {}
+  },
+  "version": 1
+}

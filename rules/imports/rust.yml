@@ -1,0 +1,13 @@
+# Captures the whole use path as $M, such as `std::net::{TcpStream, UdpSocket}`,
+# and the crate name of `extern crate`. `astgrep.imported_modules` expands
+# groups into one full path per item.
+id: import-rust
+language: rust
+severity: hint
+message: Rust use of $M
+rule:
+  any:
+    - kind: use_declaration
+      has: {field: argument, pattern: $M}
+    - kind: extern_crate_declaration
+      has: {field: name, pattern: $M}

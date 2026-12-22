@@ -1,0 +1,218 @@
+#!/usr/bin/env bash
+# Stage the agent-practice-sprawl plugin as Claude, Codex and Antigravity trees.
+#
+# Usage: scripts/build-plugin [--out DIR]
+#
+# DIR defaults to dist/<VERSION> in this repo. It holds:
+#   claude/.claude-plugin/marketplace.json   marketplace agent-practice-sprawl-local
+#   claude/plugins/agent-practice-sprawl/                   skills, hooks, scripts, rules, tools
+#   codex/.agents/plugins/marketplace.json   marketplace agent-practice-sprawl-local
+#   codex/plugins/agent-practice-sprawl/                    the same plugin files
+#   agy/plugins/agent-practice-sprawl/                      Antigravity plugin
+# Grok installs from the Claude tree. The Antigravity tree drops hooks/hooks.json,
+# which that host never loads, and moves the long skill sections into references
+# so the skill body stays within the host's load limit. Manifest versions come from VERSION.
+# An existing DIR is replaced only when an earlier build made it, or it is empty.
+# Needs jq. Prints DIR. Exit codes: 0 built; 1 refused or failed; 2 bad use.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+PLUGIN=agent-practice-sprawl
+MARKETPLACE=agent-practice-sprawl-local
+MARKER=.agent-practice-sprawl-build
+
+die() { # die CODE MESSAGE
+	local code="$1"
+	shift
+	printf 'build-plugin: %s\n' "$*" >&2
+	exit "$code"
+}
+
+out=""
+while [ "$#" -gt 0 ]; do
+	case "$1" in
+	--out)
+		[ "$#" -ge 2 ] && [ -n "$2" ] || die 2 "--out needs a directory"
+		out="$2"
+		shift 2
+		;;
+	-h | --help)
+		awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "${BASH_SOURCE[0]}"
+		exit 0
+		;;
+	*) die 2 "unknown argument: $1 (usage: build-plugin [--out DIR])" ;;
+	esac
+done
+
+command -v jq >/dev/null 2>&1 || die 1 "jq is required"
+version="$(tr -d '[:space:]' <"$ROOT/VERSION")"
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][A-Za-z0-9.-]+)?$ ]] || die 1 "VERSION is not a version: $version"
+[ -n "$out" ] || out="$ROOT/dist/$version"
+
+if [ -e "$out" ] || [ -L "$out" ]; then
+	[ -d "$out" ] && [ ! -L "$out" ] || die 1 "refusing to replace $out: not a directory"
+	if [ ! -f "$out/$MARKER" ]; then
+		names="$(ls -A -- "$out")" || die 1 "cannot list $out"
+		[ -z "$names" ] || die 1 "refusing to replace $out: not empty and not an earlier build"
+	fi
+fi
+
+parent="$(dirname -- "$out")"
+mkdir -p -- "$parent"
+stage="$(mktemp -d "$parent/.build-plugin.XXXXXX")"
+old=""
+cleanup() {
+	[ -z "$stage" ] || rm -rf -- "$stage"
+	[ -z "$old" ] || rm -rf -- "$old"
+}
+trap cleanup EXIT
+# A failed staging command must exit 1, including a failure inside a
+# function. Without errtrace the ERR trap is not inherited, so jq (2, 3
+# or 5) and xargs (123) would keep their own status. die still exits 2,
+# because exit does not raise ERR.
+set -o errtrace
+trap 'exit 1' ERR
+
+copy_tree() { # copy_tree SRC DEST
+	local src="$1" dest="$2"
+	[ -d "$src" ] || die 1 "missing $src"
+	mkdir -p -- "$dest"
+	cp -a -- "$src"/. "$dest"/
+	find "$dest" -type d -name __pycache__ -print0 | xargs -0 -r rm -rf --
+	find "$dest" -type f -name '*.pyc' -delete
+}
+
+stage_plugin() { # stage_plugin DEST
+	local dest="$1" path
+	copy_tree "$ROOT/skills" "$dest/skills"
+	copy_tree "$ROOT/hooks" "$dest/hooks"
+	copy_tree "$ROOT/scripts" "$dest/scripts"
+	copy_tree "$ROOT/rules" "$dest/rules"
+	copy_tree "$ROOT/tools" "$dest/tools"
+	cp -- "$ROOT/README.md" "$dest/README.md"
+	cp -- "$ROOT/LICENSE" "$ROOT/NOTICE" "$dest/"
+	printf '%s\n' "$version" >"$dest/VERSION"
+	find "$dest" -type d -exec chmod 0755 {} +
+	find "$dest" -type f -exec chmod 0644 {} +
+	for path in scripts/agent-practice-sprawl hooks/grok/install_grok_hooks.sh; do
+		chmod 0755 "$dest/$path"
+	done
+}
+
+with_version() { # with_version SRC DEST
+	jq --arg v "$version" '. + {version: $v}' "$1" >"$2"
+	chmod 0644 "$2"
+}
+
+json_file() { # json_file DEST
+	jq -n --arg name "$MARKETPLACE" --arg plugin "$PLUGIN" "$2" >"$1"
+	chmod 0644 "$1"
+}
+
+claude_root="$stage/claude/plugins/$PLUGIN"
+stage_plugin "$claude_root"
+mkdir -p "$claude_root/.claude-plugin" "$stage/claude/.claude-plugin"
+with_version "$ROOT/.claude-plugin/plugin.json" "$claude_root/.claude-plugin/plugin.json"
+# shellcheck disable=SC2016 # a jq filter; $name and $plugin are jq variables
+json_file "$stage/claude/.claude-plugin/marketplace.json" '{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  name: $name,
+  description: "Local agent-practice-sprawl plugin marketplace.",
+  owner: {name: "sengine-team"},
+  plugins: [{
+    name: $plugin,
+    source: ("./plugins/" + $plugin),
+    description: "Catch code growth that outruns a repo'\''s declared limits.",
+    author: {name: "sengine-team"}
+  }]
+}'
+
+codex_root="$stage/codex/plugins/$PLUGIN"
+stage_plugin "$codex_root"
+mkdir -p "$codex_root/.codex-plugin" "$stage/codex/.agents/plugins"
+with_version "$ROOT/.codex-plugin/plugin.json" "$codex_root/.codex-plugin/plugin.json"
+# shellcheck disable=SC2016 # a jq filter; $name and $plugin are jq variables
+json_file "$stage/codex/.agents/plugins/marketplace.json" '{
+  name: $name,
+  interface: {displayName: "Agent Practice Sprawl Local"},
+  plugins: [{
+    name: $plugin,
+    source: {source: "local", path: ("./plugins/" + $plugin)},
+    policy: {installation: "AVAILABLE", authentication: "ON_INSTALL"},
+    category: "Developer Tools"
+  }]
+}'
+
+agy_root="$stage/agy/plugins/$PLUGIN"
+stage_plugin "$agy_root"
+mkdir -p "$agy_root/.antigravity-plugin"
+with_version "$ROOT/.antigravity-plugin/plugin.json" "$agy_root/.antigravity-plugin/plugin.json"
+cp -- "$ROOT/hooks/agy/hooks.json" "$agy_root/hooks.json"
+chmod 0644 "$agy_root/hooks.json"
+# Antigravity reads hooks.json at the plugin root and warns on hooks/hooks.json.
+rm -f -- "$agy_root/hooks/hooks.json"
+command -v python3 >/dev/null 2>&1 || die 1 "python3 is required"
+python3 -I - "$agy_root/skills/$PLUGIN/SKILL.md" <<'PY' || die 1 "could not fit the Antigravity skill"
+import pathlib
+import sys
+
+path = pathlib.Path(sys.argv[1])
+text = path.read_text(encoding="utf-8")
+marker = "\n---\n"
+end = text.find(marker, 4)
+if not text.startswith("---\n") or end < 0:
+    sys.exit("build-plugin: agy skill is missing frontmatter")
+front = text[: end + len(marker)]
+body = text[end + len(marker) :]
+limit = 24000
+
+
+def move_section(source: str, heading: str, ref_name: str) -> str:
+    if source.startswith(heading):
+        start = 0
+    else:
+        found = source.find("\n" + heading)
+        if found < 0:
+            sys.exit(f"build-plugin: agy skill is missing {heading.strip()}")
+        start = found + 1
+    rest = source[start + len(heading) :]
+    rel = rest.find("\n## ")
+    end_at = len(source) if rel < 0 else start + len(heading) + rel
+    chunk = source[start:end_at].rstrip() + "\n"
+    after = "" if rel < 0 else source[end_at + 1 :]
+    pointer = heading + "\nRead references/" + ref_name + " beside this skill.\n"
+    if after:
+        pointer += "\n"
+    ref = path.parent / "references" / ref_name
+    ref.parent.mkdir(exist_ok=True)
+    ref.write_text("# agent-practice-sprawl skill\n\n" + chunk, encoding="utf-8")
+    ref.chmod(0o644)
+    return source[:start] + pointer + after
+
+
+if len(body.encode()) > limit:
+    body = move_section(body, "## Read each finding kind\n", "finding-kinds.md")
+    body = move_section(body, "## Run the command\n", "commands.md")
+size = len(body.encode())
+if size > limit:
+    sys.exit(f"build-plugin: agy skill body is {size} bytes; the limit is {limit}")
+path.write_text(front + body, encoding="utf-8")
+PY
+
+printf 'agent-practice-sprawl plugin build %s\n' "$version" >"$stage/$MARKER"
+find "$stage" -type d -exec chmod 0755 {} +
+chmod 0644 "$stage/$MARKER"
+
+if [ -e "$out" ]; then
+	old="$(mktemp -d "$parent/.build-plugin-old.XXXXXX")"
+	mv -- "$out" "$old/previous"
+fi
+if ! mv -- "$stage" "$out"; then
+	if [ -n "$old" ] && ! mv -- "$old/previous" "$out"; then
+		printf 'build-plugin: the previous build is kept in %s\n' "$old/previous" >&2
+		old=""
+	fi
+	die 1 "cannot move the build to $out"
+fi
+stage=""
+printf '%s\n' "$out"

@@ -1,0 +1,19 @@
+{
+  "name": "agent-practice-sprawl",
+  "version": "0.2.0",
+  "description": "Catch code growth that outruns a repo's declared module budgets, complexity limit, clone limit and boundaries.",
+  "author": { "name": "sengine-team" },
+  "license": "Apache-2.0",
+  "keywords": ["agent-practice-sprawl", "growth", "complexity", "budgets", "baseline"],
+  "skills": "./skills/",
+  "hooks": "./hooks/codex/hooks.json",
+  "interface": {
+    "displayName": "Agent Practice Sprawl",
+    "shortDescription": "Check a repo against its agent-practice-sprawl.toml limits.",
+    "longDescription": "Read agent-practice-sprawl.toml from a repo, measure module size, function complexity, duplicated code and import boundaries, and compare them with a committed baseline so growth is a visible decision.",
+    "developerName": "sengine-team",
+    "category": "Developer Tools",
+    "capabilities": ["Interactive"],
+    "defaultPrompt": ["Check this repo against its agent-practice-sprawl.toml limits."]
+  }
+}

@@ -1,0 +1,49 @@
+# A function, type, trait or module whose name ends in a version or copy
+# marker, such as `parse_v2`. `vec2`, `sha2` and `log2` do not match.
+# Names inside a `#[cfg(test)]` module are test code and are skipped.
+# $STEM is the name without `_new`, `_old`, `_copy` or `_<digits>`; when it
+# differs from $NAME the consumer counts the match only if a function named
+# $STEM is defined in the same file.
+# A name that is only the marker, such as `_fixed` or `_v2`, does not match:
+# something other than underscores must come before it. $VERSION_BASE is the
+# name without `_v<digits>`; the consumer leaves out a versioned name when
+# another name in the same file has the same base and another version, so
+# `encode_v1` beside `encode_v2` does not count (decision 16).
+id: smell-numbered-name-rust
+language: rust
+severity: hint
+message: Numbered or versioned name $NAME
+rule:
+  any: [{kind: identifier}, {kind: type_identifier}]
+  pattern: $NAME
+  regex: '^(.*::)?_*[^_:][^:]*(_v\d+|_new|_old|_final|_fixed|_copy|_\d+)$'
+  inside:
+    any:
+      - {kind: function_item}
+      - {kind: function_signature_item}
+      - {kind: struct_item}
+      - {kind: enum_item}
+      - {kind: union_item}
+      - {kind: trait_item}
+      - {kind: type_item}
+      - {kind: mod_item}
+    field: name
+  not:
+    inside:
+      kind: mod_item
+      stopBy: end
+      follows:
+        kind: attribute_item
+        regex: '^#\[cfg\(test\)\]$'
+        stopBy: {not: {any: [{kind: attribute_item}, {kind: line_comment}, {kind: block_comment}]}}
+transform:
+  STEM:
+    replace:
+      source: $NAME
+      replace: '(_new|_old|_copy|_\d+)$'
+      by: ''
+  VERSION_BASE:
+    replace:
+      source: $NAME
+      replace: '_v\d+$'
+      by: ''

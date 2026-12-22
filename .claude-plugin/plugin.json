@@ -1,0 +1,10 @@
+{
+  "name": "agent-practice-sprawl",
+  "version": "0.2.0",
+  "description": "Catch code growth that outruns a repo's declared module budgets, complexity limit, clone limit and boundaries.",
+  "author": {
+    "name": "sengine-team"
+  },
+  "skills": "./skills/",
+  "license": "Apache-2.0"
+}

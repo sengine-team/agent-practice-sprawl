@@ -1,0 +1,13 @@
+# One match per string entry of a module-level `__all__` list or tuple.
+id: surface-export-python
+language: python
+severity: hint
+message: Python export $NAME
+rule:
+  kind: string
+  has: {kind: string_content, pattern: $NAME}
+  inside:
+    any: [{kind: list}, {kind: tuple}]
+    inside:
+      kind: assignment
+      has: {field: left, regex: '^__all__$'}

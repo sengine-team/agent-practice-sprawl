@@ -1,0 +1,10 @@
+.proof-private/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.venv/
+dist/
+/.env.just
+
+/.docgraph/
+/.agent-practice-docs/
