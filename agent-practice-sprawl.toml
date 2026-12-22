@@ -726,6 +726,7 @@ paths = [
     "scripts/lib/agent_practice_sprawl/files.py",
     "scripts/lib/agent_practice_sprawl/findings.py",
     "scripts/lib/agent_practice_sprawl/lines.py",
+    "scripts/lib/agent_practice_sprawl/perf_config.py",
 ]
 budget_lines = 1250
 reason = "Split from agent_practice_sprawl.core on 2026-12-19 along a new import-linter layer, per expert brief b-20261219-0300-623b and decision b-20261219-0303-3b3c."
@@ -733,7 +734,6 @@ owns = "Holds the config loader, line counting, file helpers and finding types t
 layer = "config"
 parent = ""
 exceptions = [
-  { import = "agent_practice_sprawl.perf_config", reason = "config parses perf budgets until the cycle is turned around", expires = 2027-03-18 },
   { import = "agent_practice_sprawl.reuse.settings", reason = "config parses reuse settings until the cycle is turned around", expires = 2027-03-18 },
 ]
 capabilities = ["subprocess"]
@@ -1462,7 +1462,6 @@ paths = [
     "scripts/lib/agent_practice_sprawl/perf.py",
     "scripts/lib/agent_practice_sprawl/perf_bytes.py",
     "scripts/lib/agent_practice_sprawl/perf_cli.py",
-    "scripts/lib/agent_practice_sprawl/perf_config.py",
     "scripts/lib/agent_practice_sprawl/perf_measure.py",
     "scripts/lib/agent_practice_sprawl/perf_since.py",
 ]

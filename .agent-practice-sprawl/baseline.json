@@ -1,7 +1,6 @@
 {
   "boundary_rule": 1,
   "graph_rule": 1,
-  "identity_origin": "4ebe7d1a0b51133c09c997c25eadfe22f1b8c307",
   "sections": {
     "adr-trace": {},
     "arch-api-break": {},
