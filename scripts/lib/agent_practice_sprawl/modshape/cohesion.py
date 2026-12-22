@@ -22,10 +22,15 @@ from typing import TYPE_CHECKING, Final, cast
 
 from agent_practice_sprawl.config import CHARTERLESS_MODULES
 from agent_practice_sprawl.lines import is_test_module, module_of
-from agent_practice_sprawl.modshape.startup import has_own_code, started_by_name
+from agent_practice_sprawl.modshape.startup import (
+    has_own_code,
+    script_files,
+    started_by_name,
+    used_imports,
+)
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Collection, Iterable, Mapping
+    from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
     from pathlib import Path
 
     from agent_practice_sprawl.config import Config
@@ -87,17 +92,30 @@ def _header_links(files: list[str], includes: set[Pair]) -> set[Pair]:
     return links
 
 
+def _uses(init: str, path: str, used: frozenset[str]) -> bool:
+    """Whether the code of ``init`` reads something it imports from ``path``."""
+    file = PurePosixPath(path)
+    names = {file.parent.name if file.stem == "__init__" else file.stem}
+    folder = PurePosixPath(init).parent
+    if file.is_relative_to(folder):
+        names.add(file.relative_to(folder).with_suffix("").parts[0])
+    return "*" in used or bool(names & used)
+
+
 def _init_links(own: set[Pair], read: Callable[[str], str]) -> set[Pair]:
     """Link the files on either side of an ``__init__.py`` that has its own code.
 
     One that no file of the module imports, or that only re-exports names, does
-    not show that they belong together.
+    not show that they belong together. Nor does a name that it only passes on:
+    of the files it imports, only those its own code reads are joined.
     """
     links: set[Pair] = set()
     for init in {b for _, b in own if PurePosixPath(b).name == "__init__.py"}:
-        if not has_own_code(read(init)):
+        if not has_own_code(text := read(init)):
             continue
-        linked = {a if b == init else b for a, b in own if init in (a, b)}
+        used = used_imports(text)
+        linked = {a for a, b in own if b == init}
+        linked |= {b for a, b in own if a == init and _uses(init, b, used)}
         around = sorted(path for path in linked if not _surface(path))
         links |= {(around[0], other) for other in around[1:]}
     return links
@@ -168,11 +186,17 @@ def _judged(
     edges: Iterable[Edge],
     internal: Mapping[str, set[Pair]],
     read: Callable[[str], str],
+    roots: Sequence[str],
 ) -> list[str]:
     """``files`` without the unimported ones that are started by name."""
     placed = {e.imported for e in edges}
     placed.update(path for own in internal.values() for pair in own for path in pair)
-    return [p for p in files if p in placed or not started_by_name(p, read)]
+    scripts = script_files(read("pyproject.toml"), roots)
+    return [
+        p
+        for p in files
+        if p in placed or not (p in scripts or started_by_name(p, read))
+    ]
 
 
 def module_cohesion(
@@ -185,7 +209,8 @@ def module_cohesion(
     """Every module whose files split apart or link too thinly."""
     edges = [e for e in edges if e.importer not in tests and e.importer != e.imported]
     internal, shared = _links(cfg, edges)
-    members = _members(cfg, _judged(set(files) - set(tests), edges, internal, read))
+    judged = _judged(set(files) - set(tests), edges, internal, read, cfg.python_roots)
+    members = _members(cfg, judged)
     counts: dict[str, int] = {}
     groups: dict[str, list[list[str]]] = {}
     for name, paths in members.items():
