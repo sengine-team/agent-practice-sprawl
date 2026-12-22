@@ -8,7 +8,7 @@ only for the configured SQL callees. Unreadable targets are ``?``.
 Python attribute writes need a binding to a repo module or package, TypeScript
 ones a relative namespace import. A TypeScript filesystem write counts when its
 receiver is Node's fs under any name, or a conventional name never declared. A Rust
-``fs::`` call does not count when ``fs`` is the repo's own module. Rust attribute
+``fs::`` call counts unless ``fs`` is surely the repo's own module. Rust attribute
 writes need a cross-file static in the same Cargo target, C++ writes a variable
 that another file defines.
 """
@@ -28,8 +28,8 @@ from agent_practice_sprawl.writes.lexical import (
     build_lexical,
     is_fs_write,
 )
+from agent_practice_sprawl.writes.own_fs import is_own_fs
 from agent_practice_sprawl.writes.rust_paths import (
-    is_own_fs,
     rust_absolute,
     rust_module,
     rust_target,
@@ -391,6 +391,7 @@ class _Repo:
     python_roots: tuple[str, ...]
     rust_statics: Mapping[tuple[str, str], str]
     cpp_vars: Mapping[str, frozenset[str]]
+    by_path: Mapping[str, Sequence[Match]]
 
 
 def _constants(raw: Mapping[str, str]) -> dict[str, str]:
@@ -439,7 +440,8 @@ def _target(
     if kind == CALL:
         return _call_target(match, context)
     if kind == "fs":
-        if language == "rust" and is_own_fs(match, context.lexical):
+        repo = context.repo
+        if language == "rust" and is_own_fs(match, repo.by_path, repo.files):
             return None
         if language in {"ts", "tsx"} and not is_fs_write(match, context.lexical):
             return None
@@ -462,11 +464,11 @@ def write_sites(
     """Return one site per match, including repeated writes on the same line."""
     files = frozenset(repo_files)
     statics, cpp = rust_statics(matches, files), cpp_variables(matches)
-    repo = _Repo(files, tuple(python_roots), statics, cpp)
     by_path: dict[str, list[Match]] = {}
     for match in sorted(matches, key=repr):  # Fixes the order names resolve in.
         if match.rule.startswith(WRITE_PREFIX) or match.rule == IMPORT_PYTHON:
             by_path.setdefault(match.path, []).append(match)
+    repo = _Repo(files, tuple(python_roots), statics, cpp, by_path)
     sites: list[WriteSite] = []
     for path, path_matches in by_path.items():
         context = None

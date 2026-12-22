@@ -1,22 +1,14 @@
-"""What a Rust path names: files' modules and targets, and the repo's own modules."""
+"""What a Rust path names: a file's module and Cargo target."""
 
 from __future__ import annotations
 
 import posixpath
-from dataclasses import replace
 from typing import TYPE_CHECKING, Final
-
-from agent_practice_sprawl.writes.lexical import MOD, USE
 
 if TYPE_CHECKING:
     from collections.abc import Collection
 
-    from agent_practice_sprawl.astgrep import Match
-    from agent_practice_sprawl.writes.lexical import Lexical
-
 _RUST_ROOTS: Final = frozenset({"lib", "main", "mod"})
-# How many ``use`` items one lookup follows, which also ends a loop of them.
-_MAX_HOPS: Final = 20
 
 
 def rust_module(path: str) -> list[str]:
@@ -73,36 +65,3 @@ def rust_absolute(segments: list[str], here: list[str]) -> list[str]:
     while segments[:1] == ["super"]:
         base, segments = base[:-1] or base, segments[1:]
     return base + segments
-
-
-def is_local_module(lexical: Lexical, match: Match, name: str, depth: int = 0) -> bool:
-    """True when a Rust path starting with ``name`` stays inside this crate.
-
-    That is a ``mod`` item, or a ``use`` of one or of a ``crate``, ``self``
-    or ``super`` path. An import from another crate is not.
-    """
-    # A path head is never a local variable, so look it up as a qualified name.
-    head = replace(match, captures={"OBJ": name})
-    binding = lexical.resolve(head, name) if depth < _MAX_HOPS else None
-    span = match.byte_range
-    if binding is None or span is None:
-        return False
-    kind, value, _ = binding
-    if kind != USE:
-        return kind == MOD
-    root, *rest = value.split("::")
-    around = lexical.scopes.around(span)  # A glob does not rename these roles.
-    inline = next((s for s, role in around if role.startswith("module:")), None)
-    if root == "super" and len(rest) == 1 and inline is not None:
-        # Look the name up just outside the inline module, in this file.
-        outside = replace(match, byte_range=(inline[0] - 1, inline[1]))
-        return is_local_module(lexical, outside, rest[0], depth + 1)
-    if root in {"crate", "self", "super"}:
-        return True
-    return root != name and is_local_module(lexical, match, root, depth + 1)
-
-
-def is_own_fs(match: Match, lexical: Lexical) -> bool:
-    """True when a Rust ``fs::`` call reaches the repo's own ``fs`` module."""
-    callee = match.captures.get("F", "")
-    return callee.startswith("fs::") and is_local_module(lexical, match, "fs")

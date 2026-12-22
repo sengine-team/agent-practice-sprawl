@@ -26,7 +26,6 @@ ALIAS: Final = "alias"
 FSNS: Final = "fsns"
 FLOW: Final = "flow"
 USE: Final = "use"
-MOD: Final = "mod"
 
 _OBJECT: Final = "OBJ"
 _CALLEE: Final = "F"
@@ -347,7 +346,7 @@ def _visible(owned: _Owned, obj: str, end: float, *, hide: bool) -> _Binding | N
             continue
         if kind == "plain" and obj != value and not obj.startswith(f"{value}."):
             hidden = _SHADOW
-        elif kind in {USE, MOD} or position[1] <= end:  # Items are hoisted.
+        elif kind == USE or position[1] <= end:
             return binding
         elif hide:
             hidden = _SHADOW
@@ -393,8 +392,6 @@ def _declarations(match: Match, kind: str) -> dict[str, _Binding]:
     name, module = captures.get(_OBJECT, ""), captures.get("M", "")
     if kind == FSNS:
         return _node_import(match)
-    if kind == MOD:
-        return {name: (MOD, name, "")}
     if kind == USE:
         uses = rust_uses(captures.get("USE", ""))
         if "super::*" in captures.get("USE", ""):

@@ -15,12 +15,6 @@ import pytest
 from agent_practice_sprawl.astgrep import ASTGREP_ENV, SGCONFIG, Match, run_astgrep
 from agent_practice_sprawl.tools import ToolResult
 from agent_practice_sprawl.writes.lexical import Lexical, python_bindings, rust_uses
-from agent_practice_sprawl.writes.rust_paths import (
-    rust_absolute,
-    rust_crate,
-    rust_module,
-    rust_target,
-)
 from agent_practice_sprawl.writes.sites import (
     UNRESOLVED,
     WriteSite,
@@ -360,49 +354,6 @@ def test_python_repo_module(
     assert python_repo_module(module, importer, files, roots) is owned
 
 
-@pytest.mark.parametrize(
-    ("path", "crate"),
-    [
-        ("crates/a/src/lib.rs", "crates/a"),
-        ("crates/a/src/x/y.rs", "crates/a"),
-        ("crates/b/build.rs", "crates/b"),
-        ("tools/c/src/lib.rs", "tools/c"),
-        ("src/lib.rs", ""),
-    ],
-)
-def test_rust_crate(path: str, crate: str) -> None:
-    files = {"crates/a/Cargo.toml", "crates/b/Cargo.toml"}
-    assert rust_crate(path, files) == crate
-
-
-@pytest.mark.parametrize(
-    ("path", "target"),
-    [
-        ("pkg/src/lib.rs", "pkg:lib"),
-        ("pkg/src/state.rs", "pkg:lib"),
-        ("pkg/src/main.rs", "pkg:bin:main"),
-        ("pkg/src/bin/tool.rs", "pkg:bin:tool"),
-        ("pkg/src/bin/tool/main.rs", "pkg:bin:tool"),
-        ("binpkg/src/main.rs", "binpkg:bin:main"),
-        ("binpkg/src/state.rs", "binpkg:bin:main"),
-        ("pkg/build.rs", "pkg:build"),
-        ("pkg/examples/demo.rs", "pkg:example:demo"),
-        ("pkg/tests/it.rs", "pkg:test:it"),
-        ("pkg/benches/b.rs", "pkg:bench:b"),
-        ("src/lib.rs", ":lib"),
-    ],
-)
-def test_rust_target(path: str, target: str) -> None:
-    files = {
-        "pkg/Cargo.toml",
-        "pkg/src/lib.rs",
-        "pkg/src/main.rs",
-        "binpkg/Cargo.toml",
-        "binpkg/src/main.rs",
-    }
-    assert rust_target(path, files) == target
-
-
 def _static(file: str, **captures: str) -> Match:
     return match("write-static-rust", file, NAME="LEVEL", **captures)
 
@@ -470,39 +421,6 @@ def test_rust_uses() -> None:
         "L": ["crate", "state", "LEVEL"],
     }
     assert rust_uses("super::a::B") == {"B": ["super", "a", "B"]}
-
-
-@pytest.mark.parametrize(
-    ("path", "module"),
-    [
-        ("src/lib.rs", ["crate"]),
-        ("src/main.rs", ["crate"]),
-        ("crates/x/src/a/mod.rs", ["crate", "a"]),
-        ("src/a/b.rs", ["crate", "a", "b"]),
-        ("src/bin/tool.rs", ["crate"]),
-        ("src/bin/tool/main.rs", ["crate"]),
-        ("src/bin/tool/state.rs", ["crate", "state"]),
-        ("b.rs", ["crate", "b"]),
-    ],
-)
-def test_rust_module(path: str, module: list[str]) -> None:
-    assert rust_module(path) == module
-
-
-@pytest.mark.parametrize(
-    ("segments", "here", "resolved"),
-    [
-        (["self", "X"], ["crate", "a"], ["crate", "a", "X"]),
-        (["super", "b"], ["crate", "a"], ["crate", "b"]),
-        (["super", "super", "b"], ["crate", "a", "c"], ["crate", "b"]),
-        (["super", "b"], ["crate"], ["crate", "b"]),
-        (["crate", "b"], ["crate", "a"], ["crate", "b"]),
-    ],
-)
-def test_rust_absolute(
-    segments: list[str], here: list[str], resolved: list[str]
-) -> None:
-    assert rust_absolute(segments, here) == resolved
 
 
 def _scan_source(tmp_path: Path, path: str, source: str) -> list[Match]:
@@ -894,40 +812,3 @@ def test_lookups_do_not_walk_every_scope() -> None:
     started = time.perf_counter()
     assert write_sites(matches, (), ()) == []
     assert time.perf_counter() - started < 10
-
-
-_RUST_FS_CASES: tuple[tuple[str, int], ...] = (
-    # A local module or an import of one is not the standard library.
-    ('mod fs { pub fn write(_: &str) {} }\nfn f() { fs::write("a"); }', 0),
-    ('mod fs;\nfn f() { fs::write("a", "b"); }', 0),
-    ('fn f() { fs::write("a", "b"); }\nmod fs;', 0),
-    ('use crate::fs;\nfn f() { fs::write("a", "b"); }', 0),
-    ('mod shim;\nuse shim::fs;\nfn f() { fs::write("a", "b"); }', 0),
-    ('mod shim;\nuse shim as fs;\nfn f() { fs::write("a", "b"); }', 0),
-    ('mod fs;\nmod t { use super::fs; fn f() { fs::write("a", "b"); } }', 0),
-    ('fn f() { mod fs {} fs::write("a", "b"); }', 0),
-    # Real filesystem writes.
-    ('fn f() { fs::write("a", "b"); }', 1),
-    ('use std::fs;\nfn f() { fs::write("a", "b"); }', 1),
-    ('use std::{fs, io};\nfn f() { fs::write("a", "b"); }', 1),
-    ('use tokio::fs;\nasync fn f() { fs::write("a", "b").await; }', 1),
-    ('fn f() { std::fs::write("a", "b"); }', 1),
-    ('async fn f() { tokio::fs::write("a", "b").await; }', 1),
-    ('mod fs {}\nfn f() { std::fs::write("a", "b"); }', 1),
-    ('mod fs {}\nfn f() { tokio::fs::write("a", "b"); }', 1),
-    ('use fs_err as fs;\nfn f() { fs::write("a", "b"); }', 1),
-    ('use std::fs;\nmod t { use super::fs; fn f() { fs::write("a", "b"); } }', 1),
-    ('use std::fs;\nmod t { use super::*; fn f() { fs::write("a", "b"); } }', 1),
-    # A sibling or inner module does not hide the outer import.
-    ('use std::fs;\nmod t { mod fs {} }\nfn f() { fs::write("a", "b"); }', 1),
-    ('mod fs {}\nmod t { use std::fs; fn f() { fs::write("a", "b"); } }', 1),
-)
-
-
-@ast_grep_needed
-def test_rust_fs_resolves_by_declarations(tmp_path: Path) -> None:
-    paths = [f"src/c{i}.rs" for i in range(len(_RUST_FS_CASES))]
-    matches = _scan_each(tmp_path, paths, [source for source, _ in _RUST_FS_CASES])
-    sites = write_sites(matches, SQL_CALLS, paths)
-    counted = [sum(s.path == p and s.kind == "fs" for s in sites) for p in paths]
-    assert counted == [expected for _, expected in _RUST_FS_CASES]

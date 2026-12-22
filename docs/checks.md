@@ -278,6 +278,25 @@ Where assignments copy a name in a circle, such as `fs = fsp` in one function an
 another, only some of the writes through those names may be counted.
 - functions that only `fs-extra` has, such as `remove` and `outputFile`
 
+## Rust filesystem writes: what is left out, and known gaps
+
+A `fs::` call counts as a file write. It is left out only when the same file declares `mod fs`
+without `cfg` or `path`, in scope at the call, with no other `fs` binding, item macro or
+`extern crate` in that file, and the module's body or file has no `pub use`, no `use` of a glob or
+of anything named like `fs`, no item macro and no conditional module. A shim reached through
+`use crate::`, `self::` or `super::` is therefore counted.
+
+These writes are not counted:
+
+- a call through another name for the module: `use std::fs as f; f::write(a, b)`
+- a function imported by name: `use std::fs::write; write(a, b)`
+
+## Module cohesion for C and C++
+
+Files of a module that include the same header, directly or through other headers of the module,
+form one group. A header that every file reaches, such as a common types or logging header,
+therefore makes the whole module one group.
+
 ## Reuse a library before writing one, and check its license first
 
 The reuse checks find code that a library or the standard library already covers, and dependency

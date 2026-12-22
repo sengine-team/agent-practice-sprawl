@@ -12,10 +12,10 @@ rule:
         - has:
             field: function
             pattern: $F
-            regex: '^(((std|tokio)::)?fs::(write|create_dir|create_dir_all|remove_file|remove_dir|remove_dir_all)|(std::fs::)?File::create(_new)?)$'
+            regex: '^((((::)?(std|tokio)::)|r#)?fs::(write|create_dir|create_dir_all|remove_file|remove_dir|remove_dir_all)|((::)?std::fs::)?File::create(_new)?)$'
         - has: {field: arguments, has: {nthChild: 1, pattern: $T}}
     - all:
-        - has: {field: function, pattern: $F, regex: '^((std|tokio)::)?fs::(rename|copy|hard_link)$'}
+        - has: {field: function, pattern: $F, regex: '^(((::)?(std|tokio)::)|r#)?fs::(rename|copy|hard_link)$'}
         - has: {field: arguments, has: {nthChild: 2, pattern: $T}}
     - all:
         - has:
@@ -84,7 +84,7 @@ rule:
               has: {kind: function_modifiers, regex: '\bunsafe\b'}
 ---
 # A `use` declaration: $USE is its argument, such as
-# `crate::state::{COUNTER, LEVEL as L}`.
+# `crate::state::{COUNTER, LEVEL as L}`, and $VIS its `pub`, if it has one.
 id: write-use-rust
 language: rust
 severity: hint
@@ -92,8 +92,11 @@ message: Rust use $USE
 rule:
   kind: use_declaration
   has: {field: argument, pattern: $USE}
+  any:
+    - has: {kind: visibility_modifier, pattern: $VIS}
+    - not: {has: {kind: visibility_modifier}}
 ---
-# A `mod $OBJ` item, which hides a crate or import of the same name.
+# A `mod $OBJ` item.
 id: write-mod-rust
 language: rust
 severity: hint
@@ -101,6 +104,37 @@ message: Rust module $OBJ
 rule:
   kind: mod_item
   has: {field: name, pattern: $OBJ}
+---
+# A `mod` that may not exist, or not in this file's place: one gated by `cfg`
+# or moved by `path`, or a body or file with an inner `cfg`.
+id: write-gate-rust
+language: rust
+severity: hint
+message: Rust conditional module
+rule:
+  any:
+    - kind: mod_item
+      follows:
+        kind: attribute_item
+        regex: '\b(cfg|cfg_attr|path)\b'
+        stopBy:
+          not: {any: [{kind: attribute_item}, {kind: line_comment}, {kind: block_comment}]}
+    - {kind: inner_attribute_item, regex: '\bcfg'}
+---
+# A macro that stands for items, or an `extern crate`: either may import.
+id: write-macro-rust
+language: rust
+severity: hint
+message: Rust item macro
+rule:
+  any:
+    - {kind: extern_crate_declaration}
+    - kind: macro_invocation
+      inside: {any: [{kind: source_file}, {kind: declaration_list}]}
+    - kind: macro_invocation
+      inside:
+        kind: expression_statement
+        inside: {any: [{kind: source_file}, {kind: declaration_list}]}
 ---
 # A `static mut` at file level or directly in an inline `mod $MOD`. Only a
 # `static mut` can be assigned. The reader indexes each by its Cargo target,
