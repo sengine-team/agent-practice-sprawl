@@ -42,11 +42,15 @@ class Generator(Protocol):
 
 
 class Drift(NamedTuple):
-    """Findings, notes, and identity prefixes whose stored entries are kept."""
+    """Findings, notes, and identity prefixes whose stored entries are kept.
+
+    ``restored`` names stored identities to drop even under a kept prefix.
+    """
 
     counts: dict[str, int]
     notes: tuple[str, ...] = ()
     carry: tuple[str, ...] = ()
+    restored: tuple[str, ...] = ()
 
 
 def _git(root: Path, *args: str) -> list[str] | None:

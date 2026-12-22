@@ -41,6 +41,7 @@ def contract_drift(
     found: dict[str, int] = {}
     notes: list[str] = []
     carry: list[str] = []
+    restored: list[str] = []
     if ts_packages and base is None:
         notes.append(NO_BASE)
         carry.extend(f"{package}{ID_SEP}" for package in ts_packages)
@@ -51,6 +52,7 @@ def contract_drift(
         found.update(ts[0])
         notes.extend(ts[1])
         carry.extend(f"{package}{ID_SEP}" for package in ts[2])
+        restored.extend(ts[3])
     for lib in cpp_libraries:
         one = library_drift(root, lib)
         if isinstance(one, ToolResult):
@@ -64,7 +66,7 @@ def contract_drift(
     if isinstance(gen, ToolResult):
         return gen
     found.update(gen.counts)
-    return Drift(found, tuple(notes), (*carry, *gen.carry))
+    return Drift(found, tuple(notes), (*carry, *gen.carry), tuple(restored))
 
 
 def contract_detail(section: str, ident: str) -> str | None:

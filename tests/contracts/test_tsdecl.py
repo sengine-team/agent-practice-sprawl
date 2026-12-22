@@ -8,11 +8,22 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING, NamedTuple
 
 import pytest
+from agent_practice_sprawl.baseline import Baseline, Entry
+from agent_practice_sprawl.config import parse_config
 from agent_practice_sprawl.contracts.check import NO_BASE, Drift, contract_drift
 from agent_practice_sprawl.contracts.tsdecl import compare_exports, file_exports
+from agent_practice_sprawl.sources import (
+    SharedInputs,
+    SourceResult,
+    contract_drift_source,
+)
 from agent_practice_sprawl.tools import ToolResult
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 FAKE_TSC = f"{sys.executable} {Path(__file__).parent / 'fake_tsc.py'}"
 MANIFEST = json.dumps({"name": "lib", "types": "dist/index.d.ts"})
@@ -106,20 +117,13 @@ def test_no_base_skips_typescript_and_carries(repo: Path) -> None:
     assert found == Drift({}, (NO_BASE,), ("pkg::",))
 
 
-def test_failing_tsc_is_unavailable(
-    repo: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("broken", ["FAKE_TSC_EXIT", "AGENT_PRACTICE_SPRAWL_TSC"])
+def test_failing_or_missing_tsc_is_unavailable(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, broken: str
 ) -> None:
     base = commit(repo, package_files(BASE_DTS))
-    monkeypatch.setenv("FAKE_TSC_EXIT", "9")
-    assert not isinstance(contract_drift(repo, ("pkg",), (), base), Drift)  # fmt: skip
-
-
-def test_missing_tsc_is_unavailable(
-    repo: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    base = commit(repo, package_files(BASE_DTS))
-    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_TSC", str(repo / "no-such-tsc"))
-    assert not isinstance(contract_drift(repo, ("pkg",), (), base), Drift)  # fmt: skip
+    monkeypatch.setenv(broken, "9")
+    assert not isinstance(contract_drift(repo, ("pkg",), (), base), Drift)
 
 
 def test_local_export_list_and_default(tmp_path: Path) -> None:
@@ -135,17 +139,6 @@ def test_local_export_list_and_default(tmp_path: Path) -> None:
         "default": "function f(x: string): void;",
     }
     assert compare_exports("p", {"f": "x" * 200}, {"f": "y"})["p::f: changed: " + "x" * 151] == 1  # fmt: skip
-
-
-def test_real_tsc_reports_a_removed_export(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:  # fmt: skip
-    real_tsc(monkeypatch)
-    config = json.dumps({"compilerOptions": {"rootDir": "src", "skipLibCheck": True}, "include": ["src"]})  # fmt: skip
-    files = {"pkg/package.json": MANIFEST, "pkg/tsconfig.json": config}
-    base = commit(repo, files | {"pkg/src/index.ts": "export function a(): void {}\nexport function b(): void {}\n"})  # fmt: skip
-    commit(repo, {"pkg/src/index.ts": "export function a(): void {}\n"})
-    found = contract_drift(repo, ("pkg",), (), base)
-    assert isinstance(found, Drift)
-    assert found.counts == {"pkg::b: removed": 1}
 
 
 def real_tsc(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -164,7 +157,7 @@ def real_tsc(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_TSC", "tsc")
 
 
-def dist_package(exports: dict[str, object], options: dict[str, str]) -> dict[str, str]:
+def built(exports: dict[str, object], options: dict[str, str]) -> dict[str, str]:
     """A built package whose tsconfig also includes stories, so ``src`` is nested."""
     config = {"compilerOptions": {"skipLibCheck": True} | options, "include": ["src", "stories"]}  # fmt: skip
     return {
@@ -177,58 +170,179 @@ def dist_package(exports: dict[str, object], options: dict[str, str]) -> dict[st
     }
 
 
-def entry(name: str) -> dict[str, str]:
-    return {"import": f"./dist/{name}.js", "types": f"./dist/{name}.d.ts"}
-
-
-INTERNAL_GONE = {
-    "pkg/src/internal.ts": "export {};\n",
-    "pkg/stories/demo.ts": "export {};\n",
-}
-
-
 @pytest.mark.parametrize(
     "options",
-    [{"outDir": "dist"}, {"outDir": "dist", "rootDir": "."}, {}],
+    [
+        {"outDir": "dist"},
+        {"outDir": "dist", "rootDir": "."},
+        {"outDir": "dist", "declarationDir": "types"},
+        {},
+    ],
 )
-def test_dist_entries_map_to_source_declarations(
+def test_real_tsc_maps_dist_entries_to_sources(
     repo: Path, monkeypatch: pytest.MonkeyPatch, options: dict[str, str]
 ) -> None:
     real_tsc(monkeypatch)
     exports: dict[str, object] = {
-        ".": entry("index"),
-        "./canvas": entry("canvas"),
-        "./theme.css": "./theme.css",
+        ".": "./dist/index.js",
+        "./canvas": "./dist/canvas.js",
     }
-    base = commit(repo, dist_package(exports, options))
-    commit(repo, INTERNAL_GONE | {"pkg/src/canvas/index.ts": "export {};\n"})
+    base = commit(repo, built(exports, options))
+    gone = ("src/internal.ts", "stories/demo.ts", "src/canvas/index.ts")
+    commit(repo, {f"pkg/{name}": "export {};\n" for name in gone})
     found = contract_drift(repo, ("pkg",), (), base)
     assert isinstance(found, Drift)
     assert (found.counts, found.notes) == ({"pkg::draw: removed": 1}, ())
+    assert not (repo / "pkg" / "types").exists()
 
 
-@pytest.mark.parametrize(
-    ("exports", "extra"),
-    [
-        ({".": entry("index"), "./cli": entry("cli")}, {}),
-        ({".": entry("index")}, {"pkg/src/index.tsx": "export const b = 1;\n"}),
-        ({"./*": "./dist/*.js"}, {}),
-    ],
-    ids=["no-source", "two-sources", "pattern"],
+INDEX = """\
+export declare const a: 1;
+export declare const shared: 1;
+export default a;
+"""
+CANVAS = """\
+export declare const draw: 1;
+export declare const shared: 1;
+export default draw;
+"""
+SERVER = """\
+export declare const a: 1;
+export declare const srv: 1;
+"""
+
+
+def shaped(manifest: Mapping[str, object]) -> dict[str, str]:
+    """A package whose ``types`` folder plays both the sources and ``tsc``'s output."""
+    return {
+        "pkg/package.json": json.dumps({"name": "lib"} | dict(manifest)),
+        "pkg/tsconfig.json": "{}",
+        "pkg/types/index.d.ts": INDEX,
+        "pkg/types/canvas.d.ts": CANVAS,
+        "pkg/types/server.d.ts": SERVER,
+    }
+
+
+INDEX_JS, CANVAS_JS, SERVER_JS = (
+    "./dist/index.js",
+    "./dist/canvas.js",
+    "./dist/server.js",
 )
-def test_unmapped_entry_is_noted_and_keeps_stored_entries(
-    repo: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    exports: dict[str, object],
-    extra: dict[str, str],
-) -> None:
-    real_tsc(monkeypatch)
-    base = commit(repo, dist_package(exports, {"outDir": "dist"}) | extra)
-    commit(repo, INTERNAL_GONE)
+TWO: dict[str, object] = {".": INDEX_JS, "./canvas": CANVAS_JS}
+
+
+class Shape(NamedTuple):
+    """Manifests at the merge-base and HEAD; each offers ``canvas`` at the base."""
+
+    base: Mapping[str, object]
+    head: Mapping[str, object]
+    lost: tuple[str, ...]
+    noted: bool = False
+
+
+def same(manifest: Mapping[str, object], *lost: str, noted: bool = False) -> Shape:
+    return Shape(manifest, manifest, lost, noted)
+
+
+def exp(value: object) -> dict[str, object]:
+    return {"exports": value}
+
+
+def moved(base: object, head: object, *lost: str, noted: bool = False) -> Shape:
+    return Shape(exp(base), exp(head), lost, noted)
+
+
+DTS = "./dist/canvas.d.ts"
+UMD = "./dist/x.umd.cjs"
+BOTH = {"import": CANVAS_JS, "require": CANVAS_JS}
+BOTH_LOST = ("exports . (import)", "exports . (require)")
+NO_CODE = {"./private/*": None, "./LICENSE": "./LICENSE", "./*.css": "./*.css"}
+# fmt: off
+SHAPES = {
+    "string": same(exp(TWO), "exports ./canvas"),
+    "nested": same(exp({".": {"node": {"import": CANVAS_JS}, "default": INDEX_JS}}), "exports . (node.import)"),
+    "versioned": same(exp({".": {"types@>=5": DTS, "types": "./dist/index.d.ts"}}), "exports . (types@>=5)"),
+    "array": same(exp({".": [{"node": CANVAS_JS, "browser": INDEX_JS}, INDEX_JS]}), "exports . (node)"),
+    "null-and-non-code": same(exp(TWO | NO_CODE), "exports ./canvas"),
+    "wildcard": same(exp(TWO | {"./*": "./dist/*.js"}), "exports ./canvas", noted=True),
+    "reordered-subpaths": moved(TWO, {"./canvas": CANVAS_JS, ".": INDEX_JS}, "exports ./canvas"),
+    "reordered-conditions": moved({".": {"node": CANVAS_JS, "default": INDEX_JS}}, {".": {"default": INDEX_JS, "node": CANVAS_JS}}, "exports . (node)"),
+    "variants-added": moved({".": CANVAS_JS}, {".": BOTH}, *BOTH_LOST),
+    "unmappable-variant-added": moved({".": CANVAS_JS}, {".": BOTH | {"require": UMD}}, *BOTH_LOST, noted=True),
+    "variants-removed": moved({".": BOTH}, {".": CANVAS_JS}, "exports ."),
+    "types-beside-javascript": same(exp({".": {"types": DTS, "require": UMD}}), "exports ."),
+    "types-versions": same({"typesVersions": {">=5": {"canvas": [DTS]}}}, "typesVersions >=5 ./canvas"),
+}
+# fmt: on
+def without(text: str, name: str) -> str:
+    """``text`` with ``name`` still declared but no longer exported."""
+    return text.replace(f"export declare const {name}:", f"declare const {name}:")
+
+
+EXTRA_NAME = "export declare const extra: 1;\n"
+CHANGES = {
+    "unchanged": {},
+    "removal": {"pkg/types/canvas.d.ts": without(CANVAS, "draw")},
+    "addition": {"pkg/types/canvas.d.ts": CANVAS + EXTRA_NAME},
+    # A second ``canvas`` source makes the entry ambiguous.
+    "lost-mapping": {"pkg/types/canvas.ts": "export {};\n"},
+}  # fmt: skip
+
+
+@pytest.mark.parametrize("change", CHANGES)
+@pytest.mark.parametrize("shape", SHAPES.values(), ids=SHAPES)
+def test_manifest_shape(repo: Path, shape: Shape, change: str) -> None:
+    base = commit(repo, shaped(shape.base))
+    commit(repo, shaped(shape.head) | CHANGES[change])
     found = contract_drift(repo, ("pkg",), (), base)
     assert isinstance(found, Drift)
-    assert (found.counts, found.carry) == ({}, ("pkg::",))
-    assert "covered for pkg: cannot map exports " in found.notes[0]
+    expected = {
+        "removal": {"pkg::draw: removed"},
+        "lost-mapping": {f"pkg::{label}: no longer maps to one source file" for label in shape.lost},
+    }.get(change, set[str]())  # fmt: skip
+    assert set(found.counts) == expected
+    noted = shape.noted or change == "lost-mapping"
+    assert (bool(found.notes), found.carry) == (noted, ("pkg::",) if noted else ())
+
+
+LOST = "no longer maps to one source file"
+ARRAY = {".": [{"browser": INDEX_JS, "node": SERVER_JS}, INDEX_JS]}
+PLAIN = {".": INDEX_JS}
+# fmt: off
+EDITS = {
+    "fallback-array": (ARRAY, ARRAY, "server", "srv", {"srv: removed"}),
+    "one-condition-drops": (ARRAY, ARRAY, "server", "a", {"a: removed"}),
+    "one-subpath-drops": (TWO, TWO, "canvas", "shared", {"shared: removed"}),
+    "replaced-partly": (PLAIN, {".": {"import": INDEX_JS, "require": UMD}}, "index", "a", {"a: removed"}),
+    "replaced-wholly": (PLAIN, {".": {"node": "./dist/x.js"}}, "index", "a", {f"exports . (node): {LOST}"}),
+    "narrower-variant": (PLAIN, {".": {"default": INDEX_JS, "node": SERVER_JS}}, "index", "", {"shared: removed", "default: removed"}),
+}
+# fmt: on
+
+
+@pytest.mark.parametrize("edit", EDITS.values(), ids=EDITS)
+def test_manifest_edit(
+    repo: Path,
+    edit: tuple[dict[str, object], dict[str, object], str, str, set[str]],
+) -> None:
+    before, after, source, dropped, expected = edit
+    base = commit(repo, shaped(exp(before)))
+    files = shaped(exp(after))
+    path = f"pkg/types/{source}.d.ts"
+    commit(repo, files | ({path: without(files[path], dropped)} if dropped else {}))
+    found = contract_drift(repo, ("pkg",), (), base)
+    assert isinstance(found, Drift)
+    assert set(found.counts) == {f"pkg::{finding}" for finding in expected}
+
+
+def test_restored_export_drops_its_stored_removal(repo: Path) -> None:
+    commit(repo, shaped(exp(TWO | {"./*": "./dist/*.js"})))
+    config = parse_config('[contracts]\nts_packages = ["pkg"]\n')
+    stored = {"pkg::a: removed": Entry(1), "pkg::zz: removed": Entry(1)}
+    shared = SharedInputs([], [], baseline=Baseline({"contract-drift": stored}))
+    found = contract_drift_source(repo, config, shared)
+    assert isinstance(found, SourceResult)
+    assert set(found.counts["contract-drift"]) == {"pkg::zz: removed"}
 
 
 def test_drift_ignores_inherited_git_dir(
@@ -270,123 +384,3 @@ def test_comments_inside_an_export_list_do_not_hide_names(tmp_path: Path) -> Non
         "C": "C from icons",
         "Url": 'type Url = "http://x//y";',
     }
-
-
-def drift_between(
-    repo: Path, files: dict[str, str], change: dict[str, str], gone: str = ""
-) -> Drift:
-    base = commit(repo, files)
-    if gone:
-        (repo / gone).unlink()
-    commit(repo, change)
-    found = contract_drift(repo, ("pkg",), (), base)
-    assert isinstance(found, Drift)
-    return found
-
-
-def built(exports: dict[str, object]) -> dict[str, str]:
-    files = dist_package(exports, {"outDir": "dist", "rootDir": "."})
-    return files | {"pkg/src/server.ts": "export function srv(): void {}\n"}
-
-
-@pytest.mark.parametrize(
-    "root_export",
-    [
-        {"browser": "./dist/index.js", "node": "./dist/node/entry.js"},
-        {
-            "browser": {"types": "./dist/index.d.ts"},
-            "node": {"types": "./dist/node/entry.d.ts"},
-        },
-    ],
-    ids=["javascript", "types"],
-)
-def test_each_condition_that_does_not_map_is_noted(
-    repo: Path, monkeypatch: pytest.MonkeyPatch, root_export: dict[str, object]
-) -> None:
-    real_tsc(monkeypatch)
-    change = {"pkg/src/index.ts": "export {};\n", "pkg/src/server.ts": "export {};\n"}
-    found = drift_between(repo, built({".": root_export}), change)
-    assert found.counts == {"pkg::a: removed": 1}
-    assert found.carry == ("pkg::",)
-    assert "partly covered for pkg: cannot map exports . (node" in found.notes[0]
-
-
-def test_types_condition_answers_for_its_javascript(
-    repo: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    real_tsc(monkeypatch)
-    root_export = {"types": "./dist/index.d.ts", "require": "./dist/index.umd.cjs"}
-    found = drift_between(repo, built({".": root_export}), INTERNAL_GONE)
-    assert (found.counts, found.notes, found.carry) == ({}, (), ())
-
-
-LOST = "no longer maps to one source file"
-
-
-@pytest.mark.parametrize(
-    ("change", "gone", "label"),
-    [
-        ({}, "pkg/src/canvas/index.ts", "exports ./canvas"),
-        ({"pkg/src/index.tsx": "export const b = 1;\n"}, "", "exports ."),
-    ],
-    ids=["source-deleted", "second-source"],
-)
-def test_entry_that_stops_mapping_is_a_finding(
-    *,
-    repo: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    change: dict[str, str],
-    gone: str,
-    label: str,
-) -> None:
-    real_tsc(monkeypatch)
-    exports: dict[str, object] = {".": entry("index"), "./canvas": entry("canvas")}
-    found = drift_between(repo, built(exports), change, gone)
-    assert found.counts == {f"pkg::{label}: {LOST}": 1}
-
-
-def test_entry_restructured_into_an_unmappable_one_is_a_finding(
-    repo: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    real_tsc(monkeypatch)
-    after = built({".": {"node": "./dist/node/entry.js"}})
-    found = drift_between(repo, built({".": entry("index")}), after)
-    assert found.counts == {f"pkg::exports . (node): {LOST}": 1}
-
-
-def test_new_wildcard_does_not_hide_a_removal(
-    repo: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    real_tsc(monkeypatch)
-    after = built({".": entry("index"), "./*": "./dist/*.js"})
-    after["pkg/src/index.ts"] = "export {};\n"
-    found = drift_between(repo, built({".": entry("index")}), after)
-    assert found.counts == {"pkg::a: removed": 1}
-    assert "exports ./* -> dist/*.js" in found.notes[0]
-
-
-def test_non_code_targets_need_no_note(
-    repo: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    real_tsc(monkeypatch)
-    exports: dict[str, object] = {
-        ".": entry("index"),
-        "./LICENSE": "./LICENSE",
-        "./package.json": "./package.json",
-        "./*.css": "./theme/*.css",
-    }
-    after = built(exports) | {"pkg/src/index.ts": "export {};\n"}
-    found = drift_between(repo, built(exports), after)
-    assert (found.counts, found.notes) == ({"pkg::a: removed": 1}, ())
-
-
-def test_declaration_dir_does_not_write_into_the_checkout(
-    repo: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    real_tsc(monkeypatch)
-    options = {"outDir": "dist", "declarationDir": "types"}
-    files = dist_package({".": entry("index")}, options)
-    change = {"pkg/src/index.ts": "export {};\n"}
-    found = drift_between(repo, files, change)
-    assert found.counts == {"pkg::a: removed": 1}
-    assert not (repo / "pkg" / "types").exists()
