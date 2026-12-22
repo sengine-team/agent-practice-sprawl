@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from datetime import date
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from agent_practice_sprawl.edgecheck.cargo import crate_edges
 from agent_practice_sprawl.edgecheck.edges import Edge
 from agent_practice_sprawl.edgecheck.findings import boundary_findings
 from agent_practice_sprawl.edgecheck.rust import dot_edges, parse_dot, rust_edges
+from agent_practice_sprawl.edgecheck.rustsource import code_only
 from agent_practice_sprawl.tools import ToolResult
 
 DOT = Path(__file__).with_name("modules.dot")
@@ -183,6 +185,8 @@ def test_a_serde_path_key_is_a_use(tmp_path: Path, key: str) -> None:
         '#[cfg_attr(feature = "s", serde(with = "serde::x"))]',
         '#[cfg_attr(all(unix, a), derive(B), serde(default = "serde::x"))]',
         '#[serde(\n    // why\n    with = "serde::x"\n)]',
+        '#[serde(with = /* why */ "serde::x")]',
+        '#[serde(with = // why\n    "serde::x")]',
     ],
 )
 def test_a_path_attribute_form_is_a_use(tmp_path: Path, attribute: str) -> None:
@@ -207,6 +211,15 @@ def test_a_path_attribute_form_is_a_use(tmp_path: Path, attribute: str) -> None:
 )
 def test_an_ordinary_attribute_string_is_not_a_use(tmp_path: Path, text: str) -> None:
     assert _serde_users(tmp_path, f"{text}\nfn f() {{}}\n") == ["crates/app/src/lib.rs"]
+
+
+def test_one_huge_attribute_is_read_in_linear_time() -> None:
+    keys = 3000
+    text = f"#[serde({'with = "a::b", ' * keys})]\nstruct A;\n"
+    started = time.process_time()
+    assert code_only(text).count("a::b") == keys
+    # Linear work takes milliseconds; rereading the attribute per key takes minutes.
+    assert time.process_time() - started < 10
 
 
 def _serde_users(root: Path, text: str) -> list[str]:
