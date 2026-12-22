@@ -102,7 +102,7 @@ from agent_practice_sprawl.leftovers import ArchInputs, leftover_counts
 from agent_practice_sprawl.literals import literal_counts
 from agent_practice_sprawl.modshape.cohesion import GROUPS_KEY as COHESION_GROUPS
 from agent_practice_sprawl.modshape.cohesion import SECTION as MODULE_COHESION
-from agent_practice_sprawl.modshape.cohesion import module_cohesion
+from agent_practice_sprawl.modshape.cohesion import module_cohesion, repo_text
 from agent_practice_sprawl.modshape.fan import FAN_IN, FAN_OUT, module_fan
 from agent_practice_sprawl.modshape.fan import NOTES_KEY as MODSHAPE_NOTES
 from agent_practice_sprawl.modshape.shallow import REASONS_KEY as SHALLOW_REASONS
@@ -544,12 +544,14 @@ def module_fan_source(
 
 
 def module_cohesion_source(
-    _root: Path, cfg: Config, shared: SharedInputs
+    root: Path, cfg: Config, shared: SharedInputs
 ) -> SourceResult | ToolResult:
     """Section ``module-cohesion``, over graphed files; see ``modshape.cohesion``."""
     edges = [*(shared.edges or []), *shared.structural_edges]
     files = shared.graphed | {e.importer for e in edges} | {e.imported for e in edges}
-    found = module_cohesion(cfg, files, edges, set(shared.test_files))
+    found = module_cohesion(
+        cfg, files, edges, set(shared.test_files), lambda path: repo_text(root, path)
+    )
     extra: dict[str, object] = {COHESION_GROUPS: found.groups} if found.groups else {}
     return SourceResult(counts={MODULE_COHESION: found.counts}, extra=extra)
 

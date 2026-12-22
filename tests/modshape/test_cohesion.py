@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import pytest
@@ -90,6 +91,13 @@ def test_two_files_with_different_consumers_are_reported() -> None:
     assert module_cohesion(_cfg(), _m("a", "b"), edges, set()).counts == {"m": 2}
 
 
+def _read(texts: dict[str, str]) -> Callable[[str], str]:
+    return lambda path: texts.get(path, "")
+
+
+_MAIN = 'if __name__ == "__main__":\n    main()\n'
+
+
 def test_files_nothing_imports_are_not_groups() -> None:
     """A script, a tool's config file or a worker started by name stands alone."""
     files = [*_m("a", "b", "script"), "src/m/vite.config.ts", "src/m/env.d.ts"]
@@ -99,8 +107,45 @@ def test_files_nothing_imports_are_not_groups() -> None:
         E("tests/test_script.py", "src/m/script.py"),
     ]
     tests = {"tests/test_script.py"}
-    assert module_cohesion(_cfg(), files, edges, tests).counts == {}
-    assert module_cohesion(_cfg(), _m("train", "evaluate"), [], set()).counts == {}
+    read = _read({"src/m/script.py": "#!/usr/bin/env python3\n"})
+    assert module_cohesion(_cfg(), files, edges, tests, read).counts == {}
+    workers = _read(dict.fromkeys(_m("train", "evaluate"), _MAIN))
+    found = module_cohesion(_cfg(), _m("train", "evaluate"), [], set(), workers)
+    assert found.counts == {}
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "__main__.py",
+        "conftest.py",
+        "setup.py",
+        "manage.py",
+        "vite.config.mts",
+        "e.d.ts",
+    ],
+)
+def test_a_known_file_name_is_started_by_name(name: str) -> None:
+    files = [*_m("a", "b"), f"src/m/{name}"]
+    assert module_cohesion(_cfg(), files, [_e("a", "b")], set()).counts == {}
+
+
+def test_unrelated_unimported_files_are_reported() -> None:
+    files = _m(*(f"cmd{n}" for n in range(5)))
+    edges = [E(path, "src/o/x.py") for path in files]
+    assert module_cohesion(_cfg(), files, edges, set()).counts == {"m": 5}
+
+
+def test_a_dead_file_that_imports_only_outside_is_reported() -> None:
+    edges = [_e("a", "b"), E("src/m/dead.py", "src/o/x.py")]
+    found = module_cohesion(_cfg(), _m("a", "b", "dead"), edges, set())
+    assert found.counts == {"m": 2}
+
+
+def test_cpp_files_with_another_modules_headers_are_kept() -> None:
+    files = _cpp("a.cpp", "b.cpp", "c.cpp")
+    edges = [E(path, path.replace("src/m", "src/o")[:-3] + "h") for path in files]
+    assert module_cohesion(_cfg(), files, edges, set()).counts == {"m": 3}
 
 
 def test_a_file_nothing_imports_still_links_what_it_imports() -> None:
@@ -121,9 +166,42 @@ def test_package_code_in_init_joins_the_files_it_links() -> None:
         E("src/o/x.py", "src/m/command.py"),
     ]
     files = _m("__init__", "command", "measure", "rows")
-    assert module_cohesion(_cfg(), files, edges, set()).counts == {}
+    read = _read({"src/m/__init__.py": "def run() -> None: ...\n"})
+    assert module_cohesion(_cfg(), files, edges, set(), read).counts == {}
     nested = _e("__init__", "a/__init__")  # Sorts before every other linked file.
-    assert module_cohesion(_cfg(), files, [*edges, nested], set()).counts == {}
+    assert module_cohesion(_cfg(), files, [*edges, nested], set(), read).counts == {}
+
+
+@pytest.mark.parametrize(
+    "init",
+    [
+        "from m.a import A\n",
+        '__version__ = "1.0"\n__all__ = ["A"]\n',
+        "def __getattr__(name: str) -> object: ...\n",
+        "def broken(:\n",
+    ],
+    ids=["reexport", "constant", "lazy", "syntax-error"],
+)
+@pytest.mark.parametrize("user", ["d", "cli"])
+def test_an_init_without_code_of_its_own_joins_nothing(init: str, user: str) -> None:
+    names = ("a", "b", "c", "d")
+    edges = [_e("__init__", n) for n in names] + [_e(user, "__init__")]
+    files = _m("__init__", *names, user)
+    read = _read({"src/m/__init__.py": init})
+    counts = module_cohesion(_cfg(), set(files), edges, set(), read).counts
+    assert counts == {"m": len(set(files)) - 1}
+
+
+@pytest.mark.parametrize(
+    "init",
+    ["class A: ...\n", "try:\n    async def f() -> None: ...\nexcept E: ...\n"],
+    ids=["class", "nested"],
+)
+def test_an_init_with_code_of_its_own_joins(init: str) -> None:
+    edges = [_e("__init__", "a"), _e("__init__", "b"), _e("b", "__init__")]
+    read = _read({"src/m/__init__.py": init})
+    files = _m("__init__", "a", "b")
+    assert module_cohesion(_cfg(), files, edges, set(), read).counts == {}
 
 
 def test_an_init_that_only_exports_joins_nothing() -> None:

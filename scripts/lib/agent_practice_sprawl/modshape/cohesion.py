@@ -2,15 +2,16 @@
 
 Files join when one imports the other, when both include a header of their
 module, directly or through its other headers, when both are linked to an
-``__init__.py`` that a file of the module imports, or when one outside module
+``__init__.py`` that has code of its own and that a file of the module imports,
+or when one outside module
 imports both. The value is the number of joined groups. Cohesion is distinct internal
 edges over ``n - 1``, capped at 1. A module fires when its files
 split into two or more groups, or when three or more files have cohesion below
 ``[modshape] min_cohesion``.
 ``__init__.py`` files and headers are the module's surface and are left out.
-So is a file that no other file imports and that imports none of its module:
-a script, a tool's config file or a worker is started by name, so the graph
-cannot say where it belongs. A module with fewer than two other files is skipped.
+So is a file that no other file imports, that imports none of its module and
+that is started by name (see ``modshape.startup``): the graph cannot say where it
+belongs. A module with fewer than two other files is skipped.
 """
 
 from __future__ import annotations
@@ -21,9 +22,11 @@ from typing import TYPE_CHECKING, Final, cast
 
 from agent_practice_sprawl.config import CHARTERLESS_MODULES
 from agent_practice_sprawl.lines import is_test_module, module_of
+from agent_practice_sprawl.modshape.startup import has_own_code, started_by_name
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Iterable, Mapping
+    from collections.abc import Callable, Collection, Iterable, Mapping
+    from pathlib import Path
 
     from agent_practice_sprawl.config import Config
     from agent_practice_sprawl.modshape.fan import Edge
@@ -41,6 +44,12 @@ class Cohesion:
 
     counts: dict[str, int]
     groups: dict[str, list[list[str]]]
+
+
+def repo_text(root: Path, path: str) -> str:
+    """The text of a repo file, or nothing for a name that is not one."""
+    file = root / path
+    return file.read_text(encoding="utf-8", errors="replace") if file.is_file() else ""
 
 
 def _surface(path: str) -> bool:
@@ -78,24 +87,28 @@ def _header_links(files: list[str], includes: set[Pair]) -> set[Pair]:
     return links
 
 
-def _init_links(own: set[Pair]) -> set[Pair]:
-    """Link the files on either side of an ``__init__.py`` the module itself uses.
+def _init_links(own: set[Pair], read: Callable[[str], str]) -> set[Pair]:
+    """Link the files on either side of an ``__init__.py`` that has its own code.
 
-    An ``__init__.py`` that no file of the module imports may only re-export
-    names, which does not show that they belong together.
+    One that no file of the module imports, or that only re-exports names, does
+    not show that they belong together.
     """
     links: set[Pair] = set()
     for init in {b for _, b in own if PurePosixPath(b).name == "__init__.py"}:
+        if not has_own_code(read(init)):
+            continue
         linked = {a if b == init else b for a, b in own if init in (a, b)}
         around = sorted(path for path in linked if not _surface(path))
         links |= {(around[0], other) for other in around[1:]}
     return links
 
 
-def _own_links(files: list[str], own: set[Pair]) -> set[Pair]:
+def _own_links(
+    files: list[str], own: set[Pair], read: Callable[[str], str]
+) -> set[Pair]:
     """Every link between ``files`` that the module makes itself."""
     known = set(files)
-    links = {(min(p), max(p)) for p in own | _init_links(own) if set(p) <= known}
+    links = {(min(p), max(p)) for p in own | _init_links(own, read) if set(p) <= known}
     return links | _header_links(files, own)
 
 
@@ -150,20 +163,34 @@ def _members(cfg: Config, files: Iterable[str]) -> dict[str, list[str]]:
     return {name: paths for name, paths in members.items() if len(paths) > 1}
 
 
+def _judged(
+    files: Collection[str],
+    edges: Iterable[Edge],
+    internal: Mapping[str, set[Pair]],
+    read: Callable[[str], str],
+) -> list[str]:
+    """``files`` without the unimported ones that are started by name."""
+    placed = {e.imported for e in edges}
+    placed.update(path for own in internal.values() for pair in own for path in pair)
+    return [p for p in files if p in placed or not started_by_name(p, read)]
+
+
 def module_cohesion(
-    cfg: Config, files: Iterable[str], edges: Iterable[Edge], tests: Collection[str]
+    cfg: Config,
+    files: Iterable[str],
+    edges: Iterable[Edge],
+    tests: Collection[str],
+    read: Callable[[str], str] = lambda _: "",
 ) -> Cohesion:
     """Every module whose files split apart or link too thinly."""
     edges = [e for e in edges if e.importer not in tests and e.importer != e.imported]
     internal, shared = _links(cfg, edges)
-    placed = {e.imported for e in edges}
-    placed.update(path for own in internal.values() for pair in own for path in pair)
-    members = _members(cfg, placed & (set(files) - set(tests)))
+    members = _members(cfg, _judged(set(files) - set(tests), edges, internal, read))
     counts: dict[str, int] = {}
     groups: dict[str, list[list[str]]] = {}
     for name, paths in members.items():
         known = set(paths)
-        links = _own_links(paths, internal.get(name, set()))
+        links = _own_links(paths, internal.get(name, set()), read)
         joined = _groups(
             paths, [*links, *(p for p in shared.get(name, []) if set(p) <= known)]
         )
