@@ -332,6 +332,7 @@ LOST = "no longer maps to one source file"
     ids=["source-deleted", "second-source"],
 )
 def test_entry_that_stops_mapping_is_a_finding(
+    *,
     repo: Path,
     monkeypatch: pytest.MonkeyPatch,
     change: dict[str, str],
