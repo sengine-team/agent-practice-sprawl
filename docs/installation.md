@@ -199,9 +199,12 @@ The first check after this upgrade can report different Rust findings without an
   counted once for the crate's root file. An identity such as `src/lib.rs -> dep` can become
   `src/user.rs -> dep`, and one can become several. An exception or acceptance limited to the old
   file stops matching: point it at the files that use the dependency, or move the use. A finding
-  also goes away when every file that uses the dependency is in a module allowed to import it.
-- `write-capability` and `write-ownership` counts can rise, because `File::create`, `DirBuilder`
-  and Unix `symlink` calls are now found. The code made these writes before.
+  also goes away when every file that uses the dependency is in a module allowed to import it, or
+  is a test or belongs to no module.
+- `write-capability` and `write-ownership` counts can rise, because `DirBuilder`, Unix `symlink`
+  and imported forms such as `fs::File::create` and `tokio::fs::File::create` are now found.
+  `File::create` and `std::fs::File::create` were already counted. The code made these writes
+  before.
 
 Run `agent-practice-sprawl check --full --no-update` and read each new finding before accepting
 any of them into the baseline.
