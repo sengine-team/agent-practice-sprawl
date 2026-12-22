@@ -33,8 +33,9 @@ MEASURE_ENV: Final = "AGENT_PRACTICE_SPRAWL_SCORECARD_MEASURE"
 MEASURE_TIMEOUT: Final = 1800.0
 BASELINE_PATH: Final = f"{STATE}/baseline.json"
 UNPACKAGED: Final = "graph_unpackaged_python"
-FAN_IN: Final = "module-fan-in"
-FAN_OUT: Final = "module-fan-out"
+MAX_IN_KEY: Final = "max_module_fan_in"
+MAX_OUT_KEY: Final = "max_module_fan_out"
+GATE: Final = ("just", "ci")
 _BOOT: Final = (
     "import sys; sys.path.insert(0, sys.argv.pop(1)); "
     "from agent_practice_sprawl.cli import main; sys.exit(main(sys.argv[1:]))"
@@ -60,11 +61,6 @@ def _ints(value: object) -> list[int]:
     return [v for v in value.values() if isinstance(v, int) and not isinstance(v, bool)]
 
 
-def _max(value: object) -> int | None:
-    found = _ints(value)
-    return max(found) if found else None
-
-
 def _baseline(path: Path) -> tuple[int, dict[str, int]] | str:
     """Seeded baseline items at ``HEAD`` and the ``perf`` values, or an error."""
     shown = run_git(("show", f"HEAD:{BASELINE_PATH}"), path)
@@ -77,6 +73,14 @@ def _baseline(path: Path) -> tuple[int, dict[str, int]] | str:
     perf = {ident: e.value for ident, e in b.sections.get("perf", {}).items()}
     items = sum(len(ids) for name, ids in b.sections.items() if name != "perf")
     return items, perf
+
+
+def _gate_baseline_ms(cfg: Config, perf: dict[str, int]) -> int | None:
+    """The committed mean of the ``just ci`` wall budget, which is in microseconds."""
+    for budget in cfg.perf:
+        if budget.kind == "wall" and budget.command == GATE and budget.name in perf:
+            return round(perf[budget.name] / 1000)
+    return None
 
 
 def dated_exceptions(cfg: Config) -> int:
@@ -143,6 +147,7 @@ def scorecard_row(
     exceptions = dated_exceptions(cfg)
     row |= {"baseline_items": items, "dated_exceptions": exceptions}
     row |= {"seeded_debt": items + exceptions, "perf_values": perf}
+    row["gate_baseline_ms"] = _gate_baseline_ms(cfg, perf)
     result = measure(path)
     data: object = None
     if result.ok:
@@ -156,8 +161,21 @@ def scorecard_row(
     return row | _measurement_fields(data)
 
 
+def _module_sizes(data: Json) -> tuple[list[int], list[int]]:
+    """Source lines and test lines per module, leaving out modules with none."""
+    total, source = data.get("module_lines"), data.get("module_source_lines")
+    if not is_object(total) or not is_object(source):
+        return [], []
+    tests = [
+        n - s
+        for name, n in total.items()
+        if isinstance(n, int) and isinstance(s := source.get(name, 0), int)
+    ]
+    return [n for n in _ints(source) if n], [n for n in tests if n]
+
+
 def _measurement_fields(data: Json) -> Json:
-    lines = _ints(data.get("module_lines"))
+    source, tests = _module_sizes(data)
     extra = data.get("extra")
     counts = data.get("counts")
     unavailable = data.get("unavailable")
@@ -167,10 +185,11 @@ def _measurement_fields(data: Json) -> Json:
         "claimed_test_lines_pct": _share(extra, "claimed_test_lines", "test_lines"),
         "architecture_counts": _signals(counts),
         "unavailable_sources": sorted(unavailable) if is_object(unavailable) else [],
-        "largest_module_lines": max(lines) if lines else 0,
-        "median_module_lines": round(median(lines)) if lines else 0,
-        "max_fan_in": _max(counts.get(FAN_IN)) if is_object(counts) else None,
-        "max_fan_out": _max(counts.get(FAN_OUT)) if is_object(counts) else None,
+        "largest_module_lines": max(source, default=0),
+        "median_module_lines": round(median(source)) if source else 0,
+        "largest_test_module_lines": max(tests, default=0),
+        "max_fan_in": extra.get(MAX_IN_KEY) if is_object(extra) else None,
+        "max_fan_out": extra.get(MAX_OUT_KEY) if is_object(extra) else None,
     }
 
 
@@ -230,12 +249,13 @@ COLUMNS: Final = (
     ("seeded_debt_delta", "Weekly change"),
     ("largest_module_lines", "Largest module"),
     ("median_module_lines", "Median module"),
+    ("largest_test_module_lines", "Largest test module"),
     ("max_fan_in", "Max fan-in"),
     ("max_fan_out", "Max fan-out"),
-    ("perf_values", "Perf baseline"),
     ("graph_coverage_pct", "Graph coverage %"),
     ("claimed_test_lines_pct", "Claimed test lines %"),
     ("selected_runs_pct", "Selective runs %"),
+    ("gate_baseline_ms", "CI baseline ms"),
     ("gate_mean_ms", "CI mean ms"),
     ("gate_variance_ms2", "CI variance ms²"),
     ("gate_samples", "CI samples"),
@@ -255,4 +275,18 @@ def scorecard_lines(snapshot: Json) -> list[str]:
     body = [
         "| " + " | ".join(_cell(r.get(key)) for key, _ in COLUMNS) + " |" for r in items
     ]
-    return [head, rule, *body]
+    return [head, rule, *body, *_debt_not_falling(items)]
+
+
+def _debt_not_falling(rows: Sequence[Json]) -> list[str]:
+    """Name each repo with seeded debt that is no lower than in the last earlier week."""
+    held = [
+        f"{row.get('repo')} ({delta:+d})"
+        for row in rows
+        if isinstance(delta := row.get("seeded_debt_delta"), int)
+        and delta >= 0
+        and row.get("seeded_debt")
+    ]
+    if not held:
+        return []
+    return ["", f"Seeded debt must fall each week. It did not in: {', '.join(held)}."]

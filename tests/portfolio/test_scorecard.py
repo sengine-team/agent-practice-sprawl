@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import subprocess
 from datetime import date
 from typing import TYPE_CHECKING
 
@@ -12,6 +13,7 @@ from agent_practice_sprawl.portfolio.scorecard import (
     scorecard_lines,
     scorecard_row,
 )
+from agent_practice_sprawl.score_evidence import record_selection, record_wall, weekly
 from agent_practice_sprawl.tools import ToolResult, failed
 from test_command import commit_repo
 
@@ -46,9 +48,13 @@ BASELINE = {
     },
 }
 MEASURED = {
-    "module_lines": {"core": 40, "app": 10, "agent-practice-sprawl": 25},
-    "counts": {"module-fan-in": {"core": 3}, "module-fan-out": {"app": 2}},
-    "extra": {"graph_unpackaged_python": 4},
+    "module_lines": {"core": 90, "app": 10, "agent-practice-sprawl": 25},
+    "module_source_lines": {"core": 40, "app": 10, "agent-practice-sprawl": 25},
+    "extra": {
+        "graph_unpackaged_python": 4,
+        "max_module_fan_in": 3,
+        "max_module_fan_out": 2,
+    },
     "unavailable": {"module-cycles": "timed out", "scope": "timed out"},
 }
 
@@ -130,13 +136,11 @@ def test_lines_render_a_table_or_nothing() -> None:
     row = {"repo": "a", "mode": "observe", "unavailable_sources": [], "perf_values": {}}
     head, rule, body = scorecard_lines({"scorecard": [row]})
     assert head.startswith("| Repo | Mode | Outside graph |")
-    assert rule.count("---") == 19
+    assert rule.count("---") == 20
     assert body.startswith("| a | observe | - | none |")
 
 
 def test_weekly_observations(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    from agent_practice_sprawl.score_evidence import record_selection, record_wall
-
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
     root = _repo(tmp_path, None)
     record_selection(root, True)
@@ -158,3 +162,85 @@ def test_weekly_observations(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
     assert row["claimed_test_lines_pct"] == 25
     assert row["selected_runs_pct"] == 50
     assert row["architecture_counts"] == {"module-cycles": 1}
+
+
+def test_worktrees_share_the_project_evidence(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+    root = _repo(tmp_path, None)
+    tree = root / ".worktrees" / "timing"
+    subprocess.run(
+        ["git", "worktree", "add", "-q", "--detach", str(tree)], cwd=root, check=True
+    )
+    record_wall(tree, [100.0, 300.0])
+    assert weekly(root)["gate_mean_ms"] == 200
+    assert weekly(tree) == weekly(root)
+
+
+def test_a_relative_state_home_is_ignored(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = _repo(tmp_path, None)
+    monkeypatch.chdir(root)
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("XDG_STATE_HOME", "state")
+    record_selection(root, True)
+    assert not (root / "state").exists()
+    assert (tmp_path / "home/.local/state/agent-practice-sprawl/scorecard").is_dir()
+
+
+def test_sizes_leave_out_test_modules_and_empty_ones(tmp_path: Path) -> None:
+    source = {"core": 40, "app": 10, "cli": 20, "unassigned": 0, "tests": 0}
+    total = {**source, "core": 60, "tests": 900}
+    data = {"module_lines": total, "module_source_lines": source}
+    row = scorecard_row(
+        "r", _repo(tmp_path, None), parse_config(CONFIG), lambda _: _measured(data)
+    )
+    assert [row[k] for k in SIZE_KEYS[:2]] == [40, 20]
+    assert row["largest_test_module_lines"] == 900
+
+
+def test_fan_maxima_below_the_limit_are_shown(tmp_path: Path) -> None:
+    data = {
+        "counts": {"module-fan-in": {}, "module-fan-out": {}},
+        "extra": {"max_module_fan_in": 7, "max_module_fan_out": 0},
+    }
+    row = scorecard_row(
+        "r", _repo(tmp_path, None), parse_config(CONFIG), lambda _: _measured(data)
+    )
+    assert (row["max_fan_in"], row["max_fan_out"]) == (7, 0)
+
+
+def test_the_committed_ci_time_is_shown_in_milliseconds(tmp_path: Path) -> None:
+    config = CONFIG.replace('command = ["true"]', 'command = ["just", "ci"]')
+    baseline = {"version": 1, "sections": {"perf": {"gate": {"value": 171_820_400}}}}
+    row = scorecard_row(
+        "r",
+        _repo(tmp_path, json.dumps(baseline)),
+        parse_config(config),
+        lambda _: _measured({}),
+    )
+    assert row["gate_baseline_ms"] == 171_820
+    other = scorecard_row(
+        "r",
+        _repo(tmp_path / "b", json.dumps(BASELINE)),
+        parse_config(CONFIG),
+        lambda _: _measured({}),
+    )
+    assert other["gate_baseline_ms"] is None
+
+
+def test_debt_that_did_not_fall_is_named() -> None:
+    rows = [
+        {"repo": "fell", "seeded_debt": 3, "seeded_debt_delta": -1},
+        {"repo": "rose", "seeded_debt": 9, "seeded_debt_delta": 2},
+        {"repo": "flat", "seeded_debt": 4, "seeded_debt_delta": 0},
+        {"repo": "clean", "seeded_debt": 0, "seeded_debt_delta": 0},
+        {"repo": "new", "seeded_debt": 5, "seeded_debt_delta": None},
+    ]
+    assert scorecard_lines({"scorecard": rows})[-2:] == [
+        "",
+        "Seeded debt must fall each week. It did not in: rose (+2), flat (+0).",
+    ]
+    assert scorecard_lines({"scorecard": rows[:1]})[-1].startswith("| fell |")
