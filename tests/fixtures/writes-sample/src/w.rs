@@ -22,4 +22,5 @@ fn more_writes(name: &str) {
     fs::DirBuilder::new().mode(0o700).create("made-dir").unwrap();
     std::os::unix::fs::symlink(name, "link").unwrap();
     fs::File::open("read.txt").unwrap();
+    unix::fs::symlink(name, "short-link").unwrap();
 }

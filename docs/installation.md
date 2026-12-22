@@ -191,6 +191,21 @@ Update the checkout to the new tag or tested commit, then run `sh ./install.sh` 
 
 A repository set up by an earlier release, with `sprawl.toml`, `growth.toml` or `agentic-sprawl.toml`, needs its files renamed. Follow the [migration guide](cut-over.md).
 
+### Rust repositories: boundary and write counts change
+
+The first check after this upgrade can report different Rust findings without any code change.
+
+- `boundary-edges-full` now counts a crate dependency once for each file that names it, where it
+  counted once for the crate's root file. An identity such as `src/lib.rs -> dep` can become
+  `src/user.rs -> dep`, and one can become several. An exception or acceptance limited to the old
+  file stops matching: point it at the files that use the dependency, or move the use. A finding
+  also goes away when every file that uses the dependency is in a module allowed to import it.
+- `write-capability` and `write-ownership` counts can rise, because `File::create`, `DirBuilder`
+  and Unix `symlink` calls are now found. The code made these writes before.
+
+Run `agent-practice-sprawl check --full --no-update` and read each new finding before accepting
+any of them into the baseline.
+
 ## Uninstall
 
 From the checkout, run:

@@ -49,8 +49,11 @@ from agent_practice_sprawl.library_search.search_terms import (
 from agent_practice_sprawl.reuse.license_table import load_table
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    import argparse
+    from collections.abc import Callable, Sequence
     from typing import NoReturn
+
+    from agent_practice_sprawl.library_search.fetching import Fetch
 
 FIXTURES = Path(__file__).parent / "fixtures" / "search"
 DEPS = "https://api.deps.dev/v3/"
@@ -461,6 +464,20 @@ def test_the_stop_hook_and_check_never_search(
         raise urllib.error.URLError("no network in tests")
 
     monkeypatch.setattr(urllib.request.OpenerDirector, "open", refuse)
+    searched: list[str] = []
+    real_search = search_command.search
+
+    def record(
+        terms: str, ecosystems: Sequence[str], fetch: Fetch
+    ) -> library_search.Found:
+        searched.append(terms)
+        return real_search(terms, ecosystems, fetch)
+
+    # The one function every library search goes through, local ones included.
+    monkeypatch.setattr(search_command, "search", record)
+    entered: list[argparse.Namespace] = []
+    # A call of the subcommand itself, which may fail before it searches.
+    monkeypatch.setattr(search_command, "cli_main", entered.append)
     for name in ("LIZARD", "JSCPD", "GRIMP", "DEPCRUISE"):
         monkeypatch.setenv(f"AGENT_PRACTICE_SPRAWL_{name}", "/nonexistent")
     monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_ASTGREP", "true")
@@ -468,10 +485,13 @@ def test_the_stop_hook_and_check_never_search(
     for command in ("init", "check", "update"):
         assert main([command, "--root", str(root)]) == 0
     assert asked == []
+    assert searched == []
+    assert entered == []
     # The same guard does see a real search.
     options = ["--roots", str(tmp_path), "--ecosystems", "npm", "--out", str(tmp_path / "r")]  # fmt: skip
     main(["library-search", "--root", str(root), "--terms", "retry", *options])
     assert asked
+    assert searched == ["retry"]
 
 
 def test_default_cli_ecosystems_leave_github_out() -> None:

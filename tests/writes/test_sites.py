@@ -82,6 +82,7 @@ EXPECTED: tuple[tuple[str, int, str, str], ...] = (
     ("src/w.rs", 21, "fs", "made.txt"),
     ("src/w.rs", 22, "fs", "made-dir"),
     ("src/w.rs", 23, "fs", "link"),
+    ("src/w.rs", 25, "fs", "short-link"),
     ("src/w.sh", 2, "fs", "log.txt"),
     ("src/w.sh", 3, "fs", "?"),
     ("src/w.sh", 5, "fs", "build/cache"),

@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, NamedTuple
 
 from agent_practice_sprawl.edgecheck.edges import Edge
+from agent_practice_sprawl.edgecheck.rustsource import crate_sources
 from agent_practice_sprawl.jsonshape import is_list, is_object
 
 if TYPE_CHECKING:
@@ -36,17 +37,6 @@ def _relative(root: Path, path: str) -> str | None:
     return (
         resolved.relative_to(base).as_posix() if resolved.is_relative_to(base) else None
     )
-
-
-def _sources(root: Path, root_file: str) -> dict[str, str]:
-    """The text of each Rust file beside or below ``root_file``, without ``//`` comments."""
-    texts: dict[str, str] = {}
-    for path in sorted((root / root_file).parent.rglob("*.rs")):
-        name = path.relative_to(root).as_posix()
-        if "target" not in path.relative_to(root).parts and path.is_file():
-            text = path.read_text(encoding="utf-8", errors="replace")
-            texts[name] = re.sub(r"//.*", "", text)
-    return texts
 
 
 def _users(sources: Mapping[str, str], root_file: str, crate: str) -> list[str]:
@@ -103,7 +93,7 @@ def _crate(root: Path, package: object) -> Crate:
     if not is_list(targets) or not targets or not is_list(deps):
         raise ValueError("package has no targets")
     root_file, target, crate_name = _root_target(root, name, targets)
-    sources = _sources(root, root_file)
+    sources = crate_sources(root, root_file, Path(manifest).parent)
     edges = [e for dep in deps for e in _dependency(root, root_file, sources, dep)]
     return Crate(name, manifest, root_file, target, edges, crate_name)
 

@@ -294,17 +294,27 @@ These writes are not counted:
 - a procedural attribute on `mod fs` that changes what the module holds
 - a constant that names the standard function: `pub const write = std::fs::write`
 - the standard library under another name: `use std as s`
+- a `DirBuilder` held in a variable: `let mut b = fs::DirBuilder::new(); b.create(path)`. The
+  one-expression form, `fs::DirBuilder::new().create(path)`, is counted
 - a `#[path]` file when both candidate `fs.rs` files exist
 
 ## Which files count toward module cohesion
 
-A file that no other file imports, and that imports nothing from its own module, is not counted.
-Scripts, tool config files such as `vite.config.ts`, and workers started with `python -m` are
-started by name, so the import graph cannot say which module they belong to. An import from a test
-does not count.
+A file that no other file imports, and that imports nothing from its own module, is still counted
+unless something shows that it is started by name. The import graph cannot say
+which module a file started by name belongs to, so such a file is left out. The evidence is:
 
-An `__init__.py` joins the files it imports only when a file of the module imports that
-`__init__.py`. One that only re-exports names joins nothing.
+- a `#!` first line
+- a Python `if __name__ == "__main__":` guard
+- the name `__main__.py`, `conftest.py`, `setup.py`, `manage.py`, `noxfile.py`, `asgi.py` or
+  `wsgi.py`
+- a tool config name such as `vite.config.ts`, or a TypeScript `.d.ts` declaration file
+
+An import from a test does not count.
+
+An `__init__.py` joins the files linked to it only when a file of the module imports it and it
+defines a function or class of its own. Imports, constants such as `__version__` or `__all__`, and
+a module-level `__getattr__` or `__dir__` join nothing.
 
 ## Module cohesion for C and C++
 
