@@ -9,7 +9,7 @@ import time
 from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
-from unittest.mock import Mock
+from unittest.mock import patch
 
 import pytest
 from agent_practice_sprawl.astgrep import ASTGREP_ENV, SGCONFIG, Match, run_astgrep
@@ -870,15 +870,14 @@ function use() { fs.rm("a"); fsp.rm("b"); }
 
 
 @ts_grammars
-def test_repeated_destructures_check_require_once(
-    tmp_path: Path, suffix: str, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    check = Mock(return_value=False)
-    monkeypatch.setattr(Lexical, "_from_own_require", check)
+def test_repeated_destructures_check_require_once(tmp_path: Path, suffix: str) -> None:
     source = 'var { rm } = require("fs"); rm("a");\n' * 3
     matches = _scan_source(tmp_path, f"app.{suffix}", source)
-    assert len(write_sites(matches, (), ())) == 3
-    assert check.call_count == 1
+    spy = patch.object(Lexical, "resolve_ts", autospec=True, side_effect=Lexical.resolve_ts)  # fmt: skip
+    with spy as resolved:
+        assert len(write_sites(matches, (), ())) == 3
+    # Once for each of the three declarations, not again for each call.
+    assert [c.args[2:] for c in resolved.call_args_list].count(("require", 1)) == 3
 
 
 def test_lookups_do_not_walk_every_scope() -> None:
