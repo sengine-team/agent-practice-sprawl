@@ -18,7 +18,7 @@ from __future__ import annotations
 import posixpath
 import re
 import shlex
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.writes.lexical import (
@@ -87,12 +87,17 @@ _TS_SUFFIXES: Final = (".d.ts", ".tsx", ".jsx", *_JS_SUFFIXES)
 
 @dataclass(frozen=True, order=True)
 class WriteSite:
-    """One write: its file, 1-based line, kind and target, or ``?`` for the target."""
+    """One write: its file, 1-based line, kind and target, or ``?`` for the target.
+
+    ``defined`` is the file that declares a Rust static, whose target is a module
+    path that names no file.
+    """
 
     path: str
     line: int
     kind: str
     target: str
+    defined: str = field(default="", compare=False)
 
 
 def rule_parts(rule: str) -> tuple[str, str] | None:
@@ -259,7 +264,10 @@ def _python_owner(match: Match, context: _FileContext) -> str | None:
     return owner if known else None
 
 
-def _rust_owner(match: Match, obj: str, name: str, context: _FileContext) -> str | None:
+def _rust_owner(
+    match: Match, obj: str, name: str, context: _FileContext
+) -> tuple[str, str] | None:
+    """The module and the declaring file of another file's static."""
     segments = [*obj.split("::"), name] if obj else [name]
     if segments[0] not in {"crate", "self", "super"}:
         binding = context.lexical.resolve(match, segments[0])
@@ -276,7 +284,8 @@ def _rust_owner(match: Match, obj: str, name: str, context: _FileContext) -> str
     declared = context.repo.rust_statics.get((target, "::".join(segments)))
     if declared is None or declared == context.path:
         return None
-    return "::".join(segments[:-1]) or None
+    module = "::".join(segments[:-1])
+    return (module, declared) if module else None
 
 
 def attr_target(match: Match, language: str, context: _FileContext) -> str | None:
@@ -290,8 +299,6 @@ def attr_target(match: Match, language: str, context: _FileContext) -> str | Non
         if binding is None or binding[0] != NSIMPORT:
             return None
         return _ts_module(binding[1], match.path, context.repo.files)
-    if language == "rust":
-        return _rust_owner(match, obj, attribute, context)
     if language == "cpp":
         qualified = f"{obj}::{attribute}" if obj else attribute
         definers = context.repo.cpp_vars.get(qualified, frozenset())
@@ -455,6 +462,21 @@ def _target(
     return attr_target(match, language, context)
 
 
+def _resolved(
+    match: Match,
+    kind: str,
+    language: str,
+    context: _FileContext,
+    sql_calls: Collection[str],
+) -> tuple[str, str] | None:
+    """A site's target and, for a Rust static, the file that declares it."""
+    if kind == "attr" and language == "rust":
+        obj = match.captures.get(_OBJECT, "")
+        return _rust_owner(match, obj, match.captures.get(_ATTRIBUTE, ""), context)
+    target = _target(match, kind, language, context, sql_calls)
+    return None if target is None else (target, "")
+
+
 def write_sites(
     matches: Sequence[Match],
     sql_calls: Collection[str],
@@ -478,8 +500,8 @@ def write_sites(
                 continue
             if context is None:
                 context = _context(path, path_matches, repo)
-            target = _target(match, parts[0], parts[1], context, sql_calls)
-            if target is not None:
+            found = _resolved(match, parts[0], parts[1], context, sql_calls)
+            if found is not None:
                 kind = "fs" if parts[0] == CALL else parts[0]
-                sites.append(WriteSite(path, match.line, kind, target))
+                sites.append(WriteSite(path, match.line, kind, *found))
     return sorted(sites)

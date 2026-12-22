@@ -149,7 +149,9 @@ class _Judge:
         """The module owning the site's target; ``""`` when it is ignored."""
         if site.kind == "attr":
             roots = tuple(self.cfg.python_roots)
-            found = _attr_file(site.target, site.path, self.files, roots)
+            found = site.defined or _attr_file(
+                site.target, site.path, self.files, roots
+            )
             return None if found is None else self.module_name(found)
         if site.target == UNRESOLVED:
             return None

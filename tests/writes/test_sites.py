@@ -483,7 +483,10 @@ mod inner { use super::state::LEVEL as L; fn bump() { unsafe { L = 5;
     matches += _scan_source(tmp_path, path, source)
     expected = [WriteSite(path, line, "attr", "crate::state") for line in (2, 4, 5)]
     expected.append(WriteSite(path, 6, "attr", "crate::inner::state"))
-    assert write_sites(matches, (), files) == expected
+    found = write_sites(matches, (), files)
+    assert found == expected
+    declared = ["src/state.rs"] * 3 + ["src/inner/state.rs"]
+    assert [s.defined for s in found] == declared
     for missing, survivors in (("self::state", 3), ("inner", 0)):
         incomplete = [
             replace(m, byte_range=None) if missing in m.captures.values() else m
