@@ -207,8 +207,10 @@ The first check after this upgrade can report different Rust findings without an
   before.
 - `write-ownership` can gain findings for Rust statics. A write to a static that another file
   declares is now judged by the module of that file.
-- A path in an attribute string, such as `#[serde(with = "dep::module")]`, now counts as a use of
-  the dependency, so a Rust dependency finding can move to the file with the attribute.
+- A path that `serde` or `schemars` takes as a string, such as `#[serde(with = "dep::module")]`,
+  now counts as a use of the dependency. A correct use like this can newly fail `boundary`, which
+  blocks by default, because the import now belongs to the file with the attribute. Allow the
+  import for that file's module, or move the type. A finding can also move to that file.
 - `module-cohesion` can change. Test setup files and `[project.scripts]` targets that nothing
   imports are left out. An `__init__.py` with its own code no longer joins names it only re-exports,
   so a module can gain groups.

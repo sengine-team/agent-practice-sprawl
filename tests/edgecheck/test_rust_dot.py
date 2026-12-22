@@ -126,17 +126,8 @@ def test_a_renamed_dependency_is_found_by_its_local_name(tmp_path: Path) -> None
         'let q = \'"\'; serde::to(); let r = "";\n',
         "let q = '\\''; serde::to(); // x\n",
         "fn f<'a>(x: &'a str) { serde::to(x, \"\") }\n",
-        'struct A { #[serde(with = "serde::x")] a: u8 }\n',
-        '#[serde(default, rename = "b", deserialize_with = "::serde::x::de")]\n',
     ],
-    ids=[
-        "slashes-in-string",
-        "quote-char",
-        "escaped-char",
-        "lifetime",
-        "attribute-path",
-        "later-attribute-path",
-    ],
+    ids=["slashes-in-string", "quote-char", "escaped-char", "lifetime"],
 )
 def test_a_use_after_a_literal_is_found(tmp_path: Path, text: str) -> None:
     assert _serde_users(tmp_path, text) == ["crates/app/src/wire.rs"]
@@ -161,6 +152,61 @@ def test_a_use_after_a_literal_is_found(tmp_path: Path, text: str) -> None:
 )
 def test_a_name_in_a_comment_or_string_is_not_a_use(tmp_path: Path, text: str) -> None:
     assert _serde_users(tmp_path, text) == ["crates/app/src/lib.rs"]
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        "with",
+        "serialize_with",
+        "deserialize_with",
+        "default",
+        "skip_serializing_if",
+        "crate",
+        "remote",
+        "getter",
+        "from",
+        "try_from",
+        "into",
+    ],
+)
+def test_a_serde_path_key_is_a_use(tmp_path: Path, key: str) -> None:
+    text = f'struct A {{ #[serde(rename = "b", {key} = "serde::x")] a: u8 }}\n'
+    assert _serde_users(tmp_path, text) == ["crates/app/src/wire.rs"]
+
+
+@pytest.mark.parametrize(
+    "attribute",
+    [
+        '#[schemars(schema_with = "serde::x")]',
+        '#[schemars(with = "::serde::x::Y")]',
+        '#[cfg_attr(feature = "s", serde(with = "serde::x"))]',
+        '#[cfg_attr(all(unix, a), derive(B), serde(default = "serde::x"))]',
+        '#[serde(\n    // why\n    with = "serde::x"\n)]',
+    ],
+)
+def test_a_path_attribute_form_is_a_use(tmp_path: Path, attribute: str) -> None:
+    assert _serde_users(tmp_path, f"{attribute}\nstruct A;\n") == [
+        "crates/app/src/wire.rs"
+    ]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        '#[serde(rename = "serde::entry")]',
+        '#[instrument(target = "serde::client")]',
+        '#[should_panic(expected = "serde::x")]',
+        '#[expect(dead_code, reason = "serde::y")]',
+        '#[cfg_attr(docsrs, doc = "serde::y")]',
+        '#[other(with = "serde::y")]',
+        '#[serde(bound(serialize = "serde::y"))]',
+        '#[serde(default)]\nconst default: &str = "serde::y";',
+        '// #[serde(\nlet default = "serde::y";',
+    ],
+)
+def test_an_ordinary_attribute_string_is_not_a_use(tmp_path: Path, text: str) -> None:
+    assert _serde_users(tmp_path, f"{text}\nfn f() {{}}\n") == ["crates/app/src/lib.rs"]
 
 
 def _serde_users(root: Path, text: str) -> list[str]:
