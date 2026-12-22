@@ -21,6 +21,8 @@ import shlex
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Final
 
+from agent_practice_sprawl.astgrep import split_top_level
+
 if TYPE_CHECKING:
     from collections.abc import Collection, Iterable, Mapping, Sequence
 
@@ -270,19 +272,6 @@ def _python_owner(match: Match, context: _FileContext) -> str | None:
     return owner if known else None
 
 
-def _split_top(text: str) -> list[str]:
-    """Split on the commas outside braces."""
-    items: list[str] = []
-    depth, start = 0, 0
-    for index, char in enumerate(text):
-        depth += {"{": 1, "}": -1}.get(char, 0)
-        if char == "," and depth == 0:
-            items.append(text[start:index])
-            start = index + 1
-    items.append(text[start:])
-    return items
-
-
 def rust_uses(argument: str) -> dict[str, list[str]]:
     """Resolve nested Rust use trees, including aliases and self, but not globs."""
     bound: dict[str, list[str]] = {}
@@ -292,7 +281,7 @@ def rust_uses(argument: str) -> dict[str, list[str]]:
         if tree.endswith("}"):
             head, _, body = tree.partition("{")
             base = prefix + [p for p in head.split("::") if p.strip()]
-            for item in _split_top(body[:-1]):
+            for item in split_top_level(body[:-1]):
                 walk(base, item)
             return
         path, _, alias = tree.partition(" as ")

@@ -281,7 +281,7 @@ def prefix_matches(module: str, prefix: str) -> bool:
     return module.startswith(prefix) and module[len(prefix)] in PREFIX_SEPARATORS
 
 
-def _split_top_level(text: str) -> list[str]:
+def split_top_level(text: str) -> list[str]:
     """Split ``text`` on the commas that are not inside ``{...}``."""
     parts: list[str] = []
     depth = 0
@@ -314,7 +314,7 @@ def expand_rust_use(path: str) -> list[str]:
     parent = head.removesuffix("::")
     return [
         parent if item == "self" else head + item
-        for part in _split_top_level(inner)
+        for part in split_top_level(inner)
         for item in expand_rust_use(part)
     ]
 
