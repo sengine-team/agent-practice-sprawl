@@ -5,7 +5,8 @@ The farm folder holds the repo's files at ``HEAD``, copied outside every repo;
 bundled: a missing one gives ``tool-unavailable`` data, never an exception.
 
 The scan sends the package names and versions in the staged lockfiles to
-osv.dev (owner decision 41, 2026-11-24). ``--no-resolve`` keeps manifests from
+osv.dev (owner decision 41, 2026-11-24), unless portfolio.toml sets
+``vulnerability_lookup = false``. ``--no-resolve`` keeps manifests from
 being resolved through deps.dev, so nothing else leaves the machine. A run that
 cannot reach osv.dev is reported unavailable, with that reason. library-search
 still sends repo-derived text (search terms) over the network, and ``uvx`` and

@@ -13,13 +13,14 @@ from typing import TYPE_CHECKING
 
 import pytest
 from agent_practice_sprawl.config import parse_config
-from agent_practice_sprawl.portfolio import osv, supply
+from agent_practice_sprawl.portfolio import osv, scan, supply
+from agent_practice_sprawl.portfolio.command import Outcome, run_portfolio
 from agent_practice_sprawl.portfolio.osv import (
     Advisory,
     stage_lockfiles,
     vulnerabilities,
 )
-from agent_practice_sprawl.portfolio.repos import discover
+from agent_practice_sprawl.portfolio.repos import Repo, discover
 from agent_practice_sprawl.portfolio.scancache import (
     MAX_SCAN_ERRORS,
     ScanCache,
@@ -613,3 +614,52 @@ def test_a_spent_budget_hashes_and_stages_nothing(
     assert isinstance(result, ToolResult)
     assert "no time left" in result.error
     assert sorted(p.name for p in tmp_path.iterdir()) == ["smoke"]
+
+
+def lookup_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, setting: str
+) -> tuple[Outcome, bool, list[str]]:
+    """A portfolio run with a recording ``osv-scanner`` on PATH, and what it staged."""
+    make_repo(tmp_path / "src" / "alpha", {"uv.lock": "version = 1\n"})
+    config = tmp_path / "portfolio.toml"
+    config.write_text(f'roots = ["{tmp_path / "src"}"]\n{setting}', encoding="utf-8")
+    fake, mark = tmp_path / "bin" / "osv-scanner", tmp_path / "called"
+    fake.parent.mkdir()
+    script = f"""#!/bin/sh\n: >'{mark}'\necho '{{"results": []}}'\n"""
+    fake.write_text(script, encoding="utf-8")
+    fake.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{fake.parent}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.delenv(osv.OSV_ENV, raising=False)
+    for tool in ("JSCPD", "GIT_SIZER", "SCANCODE", "ASTGREP"):
+        monkeypatch.setenv(f"AGENT_PRACTICE_SPRAWL_{tool}", "no-such-tool-here")
+    staged: list[str] = []
+
+    def stage(repo: Repo, folder: Path) -> list[str] | ToolResult:
+        staged.append(repo.name)
+        return stage_lockfiles(repo, folder)
+
+    monkeypatch.setattr(scan, "stage_lockfiles", stage)
+    outcome = run_portfolio(config=config, state=tmp_path / "state", day=NOW.date())
+    return outcome, mark.exists(), staged
+
+
+posix = pytest.mark.skipif(os.name != "posix", reason="needs fcntl and a shell fake")
+
+
+@posix
+@pytest.mark.parametrize(("setting", "runs"), [("", True), ("vulnerability_lookup = false\n", False)])  # fmt: skip
+def test_the_lookup_setting_controls_osv_scanner(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, setting: str, runs: bool
+) -> None:
+    _, called, staged = lookup_run(tmp_path, monkeypatch, setting)
+    assert (called, staged) == (runs, ["alpha"] if runs else [])
+
+
+@posix
+def test_the_report_says_the_lookup_is_off(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    outcome, _, _ = lookup_run(tmp_path, monkeypatch, "vulnerability_lookup = false\n")
+    assert "- vulnerability lookup turned off in portfolio.toml" in outcome.markdown
+    assert "osv-scanner" not in outcome.markdown
+    assert outcome.snapshot["scanned"]["vulnerabilities"] is False

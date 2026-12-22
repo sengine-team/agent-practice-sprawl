@@ -62,7 +62,7 @@ LAZY_FETCH_VARIABLE: Final = "GIT_NO_LAZY_FETCH"
 """Set to ``1`` for every git process the scan starts. A partial clone would
 otherwise fetch each missing object on first read, writing packs inside the
 scanned repo."""
-CONFIG_KEYS: Final = frozenset({"roots", "exclude"})
+CONFIG_KEYS: Final = frozenset({"roots", "exclude", "vulnerability_lookup"})
 MID_OPERATION_PATHS: Final = ("rebase-merge", "rebase-apply", "MERGE_HEAD")
 LANGUAGES: Final[dict[str, str]] = {
     ".py": "python",
@@ -103,6 +103,7 @@ class PortfolioConfigError(ConfigError):
 class PortfolioConfig:
     roots: tuple[Path, ...]
     exclude: frozenset[str]
+    vulnerability_lookup: bool = True
 
 
 @dataclass(frozen=True)
@@ -140,7 +141,7 @@ def _string_list(data: dict[str, object], key: str) -> list[str]:
 
 
 def load_portfolio_config(path: Path) -> PortfolioConfig:
-    """Read ``portfolio.toml``: ``roots`` (folders) and ``exclude`` (repo names)."""
+    """Read ``portfolio.toml``: ``roots``, ``exclude`` and ``vulnerability_lookup``."""
     try:
         data: dict[str, object] = tomllib.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError) as error:
@@ -153,9 +154,13 @@ def load_portfolio_config(path: Path) -> PortfolioConfig:
     roots = tuple(Path(item).expanduser() for item in _string_list(data, "roots"))
     if not roots:
         raise PortfolioConfigError("portfolio.toml: roots must name a folder")
-    return PortfolioConfig(
-        roots=roots, exclude=frozenset(_string_list(data, "exclude"))
-    )
+    lookup = data.get("vulnerability_lookup", True)
+    if not isinstance(lookup, bool):
+        raise PortfolioConfigError(
+            "portfolio.toml: vulnerability_lookup must be true or false"
+        )
+    exclude = frozenset(_string_list(data, "exclude"))
+    return PortfolioConfig(roots, exclude, lookup)
 
 
 def git_environ() -> dict[str, str]:

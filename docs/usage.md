@@ -253,9 +253,10 @@ For a plan with a `## Units` table, list each affected Python test module in the
    ```toml
    roots = ["~/projects"]
    exclude = []
+   vulnerability_lookup = true
    ```
 
-   Every Git repository directly under a root with a commit in the last 60 days is scanned. `exclude` names folders to leave out.
+   Every Git repository directly under a root with a commit in the last 60 days is scanned. `exclude` names folders to leave out. `vulnerability_lookup` is optional and `true` by default.
 
 2. Run it, ideally once a week:
 
@@ -267,7 +268,7 @@ For a plan with a `## Units` table, list each affected Python test module in the
    ...
    ```
 
-The report also goes to `~/.local/state/agent-practice-sprawl/portfolio/<date>.md`, with a `<date>.json` snapshot beside it. `--format json` prints the snapshot instead, `--config` reads another config file, and `--date YYYY-MM-DD` sets the report date. The vulnerability lookup sends lockfile data to osv.dev. On Windows, run `portfolio` in WSL.
+The report also goes to `~/.local/state/agent-practice-sprawl/portfolio/<date>.md`, with a `<date>.json` snapshot beside it. `--format json` prints the snapshot instead, `--config` reads another config file, and `--date YYYY-MM-DD` sets the report date. The vulnerability lookup sends the package names and versions in lockfiles to osv.dev. Set `vulnerability_lookup = false` to turn it off: `osv-scanner` is not started, no lockfile is copied for it, and the report says the lookup is off. That says nothing about whether your packages have known vulnerabilities. The setting covers only this lookup. The scorecard runs `measure` in each repository that has a charter, which runs that repository's `[[boundary]]` commands, and those can send data anywhere. On Windows, run `portfolio` in WSL.
 
 ### Read the scorecard
 

@@ -543,6 +543,7 @@ def scan(
     clock: Clock,
     *,
     owners: Mapping[Path, str] | None = None,
+    vulnerability_lookup: bool = True,
 ) -> Json:
     """Scan ``repos`` and return the snapshot body, without date or timings.
 
@@ -574,7 +575,9 @@ def scan(
     history = _history(run)
     cache_path = farm_dir.parent / CACHE_NAME
     copies = _copies(run, configs, ScanCache(cache_path, SCANCODE_VERSION))
-    advisories = _advisories(run)
+    if not vulnerability_lookup:
+        run.failed.add("vulnerabilities")  # not scanned, which is not "none found"
+    advisories = _advisories(run) if vulnerability_lookup else []
     scorecard = _scorecard(run, configs)
     return {
         "repos": [_repo_json(name, repo) for name, repo in named.items()],
@@ -591,6 +594,7 @@ def scan(
         "history": history,
         "copied_files": copies,
         "vulnerabilities": advisories,
+        "vulnerability_lookup": vulnerability_lookup,
         "scorecard": scorecard,
         "unavailable": [_unavailable_json(item) for item in run.unavailable],
         "scanned": run.scanned(),

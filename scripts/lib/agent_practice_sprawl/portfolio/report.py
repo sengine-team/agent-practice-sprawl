@@ -628,6 +628,8 @@ def _notes(snapshot: Snapshot) -> list[str]:
             for s in _items(snapshot, "skipped")
         ]
     )
+    if snapshot.get("vulnerability_lookup") is False:
+        notes.append("- vulnerability lookup turned off in portfolio.toml")
     notes.extend(_capped(_unreadable_lines(snapshot)))
     notes.extend(
         _capped(

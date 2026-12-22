@@ -141,6 +141,15 @@ def test_load_portfolio_config(tmp_path: Path) -> None:
         load_portfolio_config(tmp_path / "missing.toml")
 
 
+def test_vulnerability_lookup_must_be_a_boolean(tmp_path: Path) -> None:
+    path = tmp_path / "portfolio.toml"
+    path.write_text('roots = ["/a"]\n', encoding="utf-8")
+    assert load_portfolio_config(path).vulnerability_lookup is True
+    path.write_text('roots = ["/a"]\nvulnerability_lookup = "no"\n', encoding="utf-8")
+    with pytest.raises(PortfolioConfigError, match="must be true or false"):
+        load_portfolio_config(path)
+
+
 def test_snapshots_newest_first(tmp_path: Path) -> None:
     state = tmp_path / "state"
     for day in ("2026-11-02", "2026-11-16", "2026-11-09"):

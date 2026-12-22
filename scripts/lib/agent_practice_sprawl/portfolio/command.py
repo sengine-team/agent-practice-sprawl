@@ -171,7 +171,14 @@ def _scan_in_farm(
     remove_leftover_farms(state)
     farm = Path(tempfile.mkdtemp(prefix=FARM_PREFIX, dir=state))
     try:
-        snapshot = scan(found.repos, now, farm, clock, owners=found.owners)
+        snapshot = scan(
+            found.repos,
+            now,
+            farm,
+            clock,
+            owners=found.owners,
+            vulnerability_lookup=cfg.vulnerability_lookup,
+        )
     except BaseException as error:
         _remove_after_failure(farm, error)
         raise
