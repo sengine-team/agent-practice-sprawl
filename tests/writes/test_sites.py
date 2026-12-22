@@ -812,3 +812,26 @@ def test_lookups_do_not_walk_every_scope() -> None:
     started = time.perf_counter()
     assert write_sites(matches, (), ()) == []
     assert time.perf_counter() - started < 10
+
+
+@ast_grep_needed
+@pytest.mark.parametrize(
+    ("path", "first", "second", "use"),
+    [
+        ("a.py", 'OUT = "old"', 'OUT = "new"', 'open(OUT, "w")'),
+        ("a.py", 'OUT = "old"', 'OUT = "new"', 'os.environ[OUT] = "1"'),
+        (
+            "src/lib.rs",
+            'mod a { const OUT: &str = "old"; }',
+            'const OUT: &str = "new";',
+            'fn f() { std::fs::write(OUT, "x"); }',
+        ),
+    ],
+    ids=["python path", "python env", "rust const"],
+)
+def test_the_later_constant_wins_across_line_digits(
+    tmp_path: Path, path: str, first: str, second: str, use: str
+) -> None:
+    source = "\n" * 8 + f"{first}\n{second}\n{use}\n"
+    matches = _scan_source(tmp_path, path, source)
+    assert [s.target for s in write_sites(matches, (), (path,))] == ["new"]

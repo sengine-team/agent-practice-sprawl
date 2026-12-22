@@ -5,8 +5,6 @@ from __future__ import annotations
 import posixpath
 from typing import TYPE_CHECKING, Final
 
-from agent_practice_sprawl.writes.lexical import rust_uses
-
 if TYPE_CHECKING:
     from collections.abc import Collection, Mapping, Sequence
 
@@ -68,13 +66,18 @@ def _fs_body(
     return [] if target is None else by_path.get(target, [])
 
 
+def _may_bind_fs(use: str) -> bool:
+    """True when a ``use`` text could bring in ``fs``, however it is written."""
+    return "*" in use or "fs" in use
+
+
 def _may_import_fs(match: Match) -> bool:
     """True for anything that could make a module's ``fs`` functions another's."""
     if match.rule in {"write-macro-rust", "write-gate-rust"}:
         return True
     argument = match.captures.get("USE", "")
     return match.rule == "write-use-rust" and (
-        "VIS" in match.captures or "*" in argument or "fs" in argument
+        "VIS" in match.captures or _may_bind_fs(argument)
     )
 
 
@@ -93,9 +96,10 @@ def is_own_fs(
     mods = [
         m for m in here if m.rule == "write-mod-rust" and m.captures.get("OBJ") == "fs"
     ]
-    # An item macro or ``extern crate`` here could bind ``fs`` unseen.
+    # Any ``use`` of a glob or of something like ``fs``, an item macro or an
+    # ``extern crate`` here could bind ``fs``.
     imported = any(
-        m.rule == "write-macro-rust" or "fs" in rust_uses(m.captures.get("USE", ""))
+        m.rule == "write-macro-rust" or _may_bind_fs(m.captures.get("USE", ""))
         for m in here
     )
     if len(mods) != 1 or imported or not _visible(mods[0], call, here):

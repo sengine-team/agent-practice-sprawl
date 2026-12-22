@@ -273,10 +273,10 @@ not counted:
 - a copy of an `fs` binding used as the receiver: `const c = d; c.rmSync(x)`
 - a receiver followed by `!`, a comment or a bracketed member: `d!.writeFileSync(x)`,
   `d /* c */ .writeFileSync(x)`, `d["writeFileSync"](x)`
+- functions that only `fs-extra` has, such as `remove` and `outputFile`
 
 Where assignments copy a name in a circle, such as `fs = fsp` in one function and `fsp = fs` in
 another, only some of the writes through those names may be counted.
-- functions that only `fs-extra` has, such as `remove` and `outputFile`
 
 ## Rust filesystem writes: what is left out, and known gaps
 
@@ -290,6 +290,11 @@ These writes are not counted:
 
 - a call through another name for the module: `use std::fs as f; f::write(a, b)`
 - a function imported by name: `use std::fs::write; write(a, b)`
+- a macro called inside the function that expands to `use std::fs`
+- a procedural attribute on `mod fs` that changes what the module holds
+- a constant that names the standard function: `pub const write = std::fs::write`
+- the standard library under another name: `use std as s`
+- a `#[path]` file when both candidate `fs.rs` files exist
 
 ## Module cohesion for C and C++
 

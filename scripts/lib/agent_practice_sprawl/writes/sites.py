@@ -465,7 +465,7 @@ def write_sites(
     files = frozenset(repo_files)
     statics, cpp = rust_statics(matches, files), cpp_variables(matches)
     by_path: dict[str, list[Match]] = {}
-    for match in sorted(matches, key=repr):  # Fixes the order names resolve in.
+    for match in sorted(matches, key=lambda m: (m.path, m.byte_range or (), repr(m))):
         if match.rule.startswith(WRITE_PREFIX) or match.rule == IMPORT_PYTHON:
             by_path.setdefault(match.path, []).append(match)
     repo = _Repo(files, tuple(python_roots), statics, cpp, by_path)

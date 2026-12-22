@@ -193,6 +193,21 @@ _WRITES: dict[str, Mapping[str, str]] = {
 }
 
 
+def _used(use: str) -> Mapping[str, str]:
+    """An own ``mod fs``, and ``use`` inside the function that writes."""
+    return {"src/lib.rs": f"mod fs {{}}\nfn f() {{ {use} {_W[9:]}"}
+
+
+_WRITES |= {
+    "glob": _used("use std::*;"),
+    "other glob": _used("use other::*;"),
+    "block comment": _used("use std::{ /* real */ fs };"),
+    "line comment": _used("use std::{ // real\n fs };"),
+    "raw import": _used("use std::r#fs;"),
+    "raw alias": _used("use std::fs as r#fs;"),
+}
+
+
 def _fs_sites(root: Path, tree: Mapping[str, str]) -> int:
     for path, source in tree.items():
         (root / path).parent.mkdir(parents=True, exist_ok=True)
