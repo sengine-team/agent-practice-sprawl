@@ -134,6 +134,18 @@ consumers = []
     ]
 
 
+def test_no_tests_needed_is_not_counted_as_a_selective_run(
+    git_repo: Callable[[dict[str, str]], Path], tmp_path: Path
+) -> None:
+    toml = TOML.replace("[growth]", '[growth]\nuntested = ["*.md"]')
+    root = git_repo({"agent-practice-sprawl.toml": toml})
+    (root / "a.md").write_text("x", encoding="utf-8")
+    env = {**os.environ, "XDG_STATE_HOME": str(tmp_path / "state")}
+    args = ("--base", "HEAD", "--format", "pytest", "--record-selection")
+    assert _run(root, *args, env=env).stdout == "none\n"
+    assert not list((tmp_path / "state").rglob("*.jsonl"))
+
+
 def test_missing_glob_cannot_partially_select(
     git_repo: Callable[[dict[str, str]], Path],
 ) -> None:

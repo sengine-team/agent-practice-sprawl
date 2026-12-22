@@ -283,7 +283,7 @@ The report ends with a scorecard: one row for each scanned repository that has a
 | Largest test module | The most test lines in one module. A dash means some test lines belong to no module. |
 | Max fan-in, Max fan-out | The most charter modules that import one module, and the most that one module imports, tests excluded. |
 | Claimed test lines % | Test lines that belong to a named module, not to the catch-all `tests` module. |
-| Selective runs % | This week's `just test-changed` runs that ran selected tests instead of the full suite. |
+| Selective runs % | This week's `just test-changed` runs that ran selected tests instead of the full suite. Runs that needed no tests (`none`) are left out. |
 | CI baseline ms | The committed mean of the `[[perf]]` wall budget that runs `just ci`. |
 | CI mean ms, CI variance ms², CI samples | This week's timed `just ci` runs, taken by `agent-practice-sprawl perf`. They can come from any branch or worktree. |
 
@@ -322,7 +322,7 @@ just agent-practice-sprawl --no-update
 | `adr-lint` | Lints decision records in `docs/adr/`. |
 | `perf` | Runs the `[[perf]]` budgets and ratchets them. `check` never runs them. |
 | `library-search` | Searches package registries for a library before you write one. See [Checks](checks.md#reuse-a-library-before-writing-one-and-check-its-license-first). |
-| `test-select --base REV` | Prints the test globs for `git diff --name-only REV`, using each changed module's `tests` and one hop of `consumers`. A changed test file (`test_*.py` or `*_test.py`) that only a source module's `tests` claims leaves that module's consumers out. With `--format pytest`, a changed non-source Python file also picks the test files that import it, at any depth. A path that no module claims and `[growth] untested` matches selects nothing; when that is every changed path, `--format pytest` prints `none`, which is not a pytest path. Prints `full` and a reason when any other path matches no module, a selected module has no `tests`, or `agent-practice-sprawl.toml` changed. This does not replace `just ci`. |
+| `test-select --base REV` | Prints the test globs for `git diff --name-only REV`, using each changed module's `tests` and one hop of `consumers`. A changed test file keeps its module's consumers. In every format, a changed or removed non-source Python file also adds the test files that import it, at any depth, and their modules. That search reads plain `import` statements, so it only adds tests. A path that no module claims and `[growth] untested` matches selects nothing; when that is every changed path, `--format pytest` prints `none`, which is not a pytest path. A recipe that passes the output to pytest must handle `none` before the repository adds `untested`: run no tests, or only the docs check. Prints `full` and a reason when any other path matches no module, a selected module has no `tests`, or `agent-practice-sprawl.toml` changed. This does not replace `just ci`. |
 | `sh-scan` | Lists each shell script's sources, functions and calls. |
 | `radar [repo...]` | Warns about exceptions and accepted regressions that expire within the window, and about modules above 90% of a hard line ceiling. `--format json` prints a summary another tool can scan. |
 

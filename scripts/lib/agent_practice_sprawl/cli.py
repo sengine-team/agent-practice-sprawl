@@ -894,23 +894,19 @@ def _test_select(args: argparse.Namespace) -> int:
     paths = _diff_names(root, base)
     if target.state_root != root:
         paths = (*paths, CONFIG)
+    listed = ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "."]
+    inventory = _git_stdout(root, listed, Deadline(30), "ls-files").split("\0")
     if style != "pytest":
-        sys.stdout.write(test_select.render(cfg, paths, style))
+        sys.stdout.write(
+            test_select.render(cfg, paths, style, root=root, inventory=inventory)
+        )
     else:
-        inventory = _git_stdout(
-            root,
-            ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "."],
-            Deadline(30),
-            "ls-files",
-        )
-        files, reason = test_select.pytest_files(
-            root, cfg, paths, inventory.split("\0")
-        )
+        files, reason = test_select.pytest_files(root, cfg, paths, inventory)
         if not files:
             print(f"test-select: full suite: {reason}", file=sys.stderr)
         else:
             print("\n".join(files))
-        if args.record_selection:
+        if args.record_selection and files != [test_select.NOTHING]:
             record_selection(root, bool(files))
     return EXIT_OK
 

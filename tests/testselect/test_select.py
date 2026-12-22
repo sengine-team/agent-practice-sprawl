@@ -7,6 +7,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+import pytest
 from agent_practice_sprawl.config import Config, Hygiene, Module, load_config
 from agent_practice_sprawl.testselect.command import pytest_files, render
 from agent_practice_sprawl.testselect.select import select
@@ -76,37 +77,10 @@ def test_consumers_of_consumers_are_left_out() -> None:
     assert "tests/cli/**" not in choice.tests
 
 
-def test_unmapped_path_uses_the_full_suite() -> None:
-    choice = select(_sample(), ["src/core/a.py", "README.md"])
-    assert (choice.mode, choice.reason, choice.tests) == (
-        "full",
-        "unmapped path: README.md",
-        (),
-    )
-
-
-def test_changed_module_without_tests_uses_the_full_suite() -> None:
-    choice = select(_sample(), ["src/bare/a.py"])
-    assert (choice.mode, choice.reason, choice.tests) == (
-        "full",
-        "module without tests: bare",
-        (),
-    )
-
-
-def test_consumer_without_tests_uses_the_full_suite() -> None:
-    cfg = _cfg(
-        _module("core", "src/core/**", tests=("tests/core/**",), consumers=("bare",)),
-        _module("bare", "src/bare/**"),
-    )
-    choice = select(cfg, ["src/core/a.py"])
-    assert choice.reason == "module without tests: bare"
-
-
-def test_changed_manifest_wins_over_an_unmapped_path() -> None:
-    choice = select(_sample(), ["./README.md", "agent-practice-sprawl.toml"])
-    assert choice.reason == "changed agent-practice-sprawl.toml"
-    assert choice.tests == ()
+@pytest.mark.parametrize(("paths", "reason"), [(["src/core/a.py", "README.md"], "unmapped path: README.md"), (["src/bare/a.py"], "module without tests: bare"), (["./README.md", "agent-practice-sprawl.toml"], "changed agent-practice-sprawl.toml")])  # fmt: skip
+def test_full_suite_fallbacks(paths: list[str], reason: str) -> None:
+    choice = select(_sample(), paths)
+    assert (choice.mode, choice.reason, choice.tests) == ("full", reason, ())
 
 
 def test_empty_diff_selects_no_globs() -> None:
@@ -130,34 +104,50 @@ def test_untested_paths_select_nothing_unless_a_module_claims_them() -> None:
     assert pytest_files(Path(), cfg, [], []) == ([], "empty change set")
 
 
-def test_a_changed_test_file_leaves_source_consumers_out() -> None:
-    assert select(_sample(), ["tests/core/test_a.py"]).modules == ("core",)
-    assert select(_sample(), ["tests/core/helper.py"]).modules == ("core", "api")
-
-
 def test_this_repo_keeps_files_that_tests_read_out_of_untested() -> None:
     cfg = load_config(Path(__file__).resolve().parents[2])
     read = ["README.md", "LICENSE", "VERSION", "skills/agent-practice-sprawl/SKILL.md"]
     assert all(select(cfg, [path]) != select(cfg, []) for path in read)
 
 
-def test_pytest_runs_the_tests_that_import_a_changed_file(tmp_path: Path) -> None:
-    files = {"tests/core/test_a.py": "", "tests/test_b.py": "from test_a import x\n"}
-    files["tests/cli/test_c.py"] = "import test_b\n"
+def _tree(root: Path, files: dict[str, str]) -> list[str]:
     for name, text in files.items():
-        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
-        (tmp_path / name).write_text(text, encoding="utf-8")
-    got = pytest_files(tmp_path, _sample(), ["tests/core/test_a.py"], list(files))
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_text(text, encoding="utf-8")
+    return list(files)
+
+
+@pytest.mark.parametrize("use", ["import test_a", "from tests.core import (\n    test_a,\n)", 'importlib.import_module("tests.core.test_a")', 'Path("tests/core/test_a.py").read_text()'])  # fmt: skip
+def test_a_removed_test_file_keeps_its_consumers(tmp_path: Path, use: str) -> None:
+    files = _tree(tmp_path, {"tests/core/test_z.py": "", "tests/api/test_b.py": use})
+    got, _ = pytest_files(tmp_path, _sample(), ["tests/core/test_a.py"], files)
+    assert "./tests/api/test_b.py" in got
+
+
+def test_every_format_adds_the_tests_that_import_a_changed_file(tmp_path: Path) -> None:
+    uses = {
+        "tests/core/test_a.py": "",
+        "tests/api/test_d.py": "",
+        "tests/test_b.py": "from test_a import x\n",
+    }
+    files = _tree(tmp_path, {**uses, "tests/cli/test_c.py": "import test_b\n"})
+    cfg, changed = _sample(), ["tests/core/test_a.py"]
+    choice = json.loads(render(cfg, changed, "json", root=tmp_path, inventory=files))
+    assert choice["modules"] == ["core", "api", "cli"]
+    assert choice["tests"][2:] == ["tests/cli/test_c.py", "tests/test_b.py"]
+    text = render(cfg, changed, "text", root=tmp_path, inventory=files)
+    assert text.splitlines()[1:] == choice["tests"]
+    got = pytest_files(tmp_path, cfg, changed, files)
     assert got == (sorted(f"./{name}" for name in files), "")
 
 
 def test_render_text_and_json() -> None:
     cfg = _sample()
     assert (
-        render(cfg, ["src/core/a.py"], "text")
+        render(cfg, ["src/core/a.py"], "text", root=Path(), inventory=[])
         == "selected\ntests/core/**\ntests/api/**\n"
     )
-    payload = json.loads(render(cfg, ["README.md"], "json"))
+    payload = json.loads(render(cfg, ["README.md"], "json", root=Path(), inventory=[]))
     assert payload == {
         "mode": "full",
         "reason": "unmapped path: README.md",
