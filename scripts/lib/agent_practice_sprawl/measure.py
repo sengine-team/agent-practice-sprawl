@@ -222,6 +222,7 @@ def measurement_to_json(m: Measurement) -> dict[str, object]:
     hidden = {PRESENT_KEY, EDGE_IMPORTERS, UNPARSED_PATHS}
     return {
         "module_lines": m.module_lines,
+        "module_source_lines": m.module_source_lines,
         "counts": m.counts,
         "extra": {key: value for key, value in m.extra.items() if key not in hidden},
         "large_files": m.large_files,

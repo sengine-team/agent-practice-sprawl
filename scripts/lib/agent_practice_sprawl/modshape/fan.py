@@ -22,6 +22,8 @@ if TYPE_CHECKING:
 FAN_IN: Final = "module-fan-in"
 FAN_OUT: Final = "module-fan-out"
 NOTES_KEY: Final = "modshape_notes"
+MAX_IN_KEY: Final = "max_module_fan_in"
+MAX_OUT_KEY: Final = "max_module_fan_out"
 
 
 class Edge(Protocol):
@@ -35,11 +37,23 @@ class Edge(Protocol):
 
 @dataclass(frozen=True)
 class Fan:
-    """Over-limit counts per section, and static hub notes."""
+    """Over-limit counts per section, static hub notes and the highest counts.
+
+    ``max_in`` and ``max_out`` cover every charter module, within its limit or not.
+    """
 
     fan_in: dict[str, int]
     fan_out: dict[str, int]
     notes: tuple[str, ...]
+    max_in: int = 0
+    max_out: int = 0
+
+    def extra(self) -> dict[str, object]:
+        """The measurement extras: the highest counts, and any notes."""
+        found: dict[str, object] = {MAX_IN_KEY: self.max_in, MAX_OUT_KEY: self.max_out}
+        if self.notes:
+            found[NOTES_KEY] = list(self.notes)
+        return found
 
 
 def module_links(
@@ -66,12 +80,14 @@ def module_fan(cfg: Config, edges: Iterable[Edge], tests: Collection[str]) -> Fa
     fan_in: dict[str, int] = {}
     fan_out: dict[str, int] = {}
     notes: list[str] = []
+    max_in = max_out = 0
     for module in cfg.modules:
         name = module.name
         if name in CHARTERLESS_MODULES or is_test_module(name):
             continue
         count_in = len(importers.get(name, ()))
         count_out = len(imported.get(name, ()))
+        max_in, max_out = max(max_in, count_in), max(max_out, count_out)
         limit_in = module.max_fan_in if module.max_fan_in is not None else cfg.modshape.max_fan_in  # fmt: skip
         limit_out = module.max_fan_out if module.max_fan_out is not None else cfg.modshape.max_fan_out  # fmt: skip
         if count_out and count_in > limit_in:
@@ -80,7 +96,7 @@ def module_fan(cfg: Config, edges: Iterable[Edge], tests: Collection[str]) -> Fa
             fan_out[name] = count_out
         if count_in * 2 > limit_in and count_out * 2 > limit_out:
             notes.append(f"static hub {name}: fan-in {count_in} of {limit_in}, fan-out {count_out} of {limit_out}")  # fmt: skip
-    return Fan(fan_in, fan_out, tuple(notes))
+    return Fan(fan_in, fan_out, tuple(notes), max_in, max_out)
 
 
 def fan_detail(

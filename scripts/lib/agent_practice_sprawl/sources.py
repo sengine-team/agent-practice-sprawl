@@ -104,7 +104,6 @@ from agent_practice_sprawl.modshape.cohesion import GROUPS_KEY as COHESION_GROUP
 from agent_practice_sprawl.modshape.cohesion import SECTION as MODULE_COHESION
 from agent_practice_sprawl.modshape.cohesion import module_cohesion
 from agent_practice_sprawl.modshape.fan import FAN_IN, FAN_OUT, module_fan
-from agent_practice_sprawl.modshape.fan import NOTES_KEY as MODSHAPE_NOTES
 from agent_practice_sprawl.modshape.shallow import REASONS_KEY as SHALLOW_REASONS
 from agent_practice_sprawl.modshape.shallow import SECTION as MODULE_SHALLOW
 from agent_practice_sprawl.modshape.shallow import Scan, module_shallow
@@ -535,11 +534,8 @@ def module_fan_source(
     found = module_fan(
         cfg, [*(shared.edges or []), *shared.structural_edges], set(shared.test_files)
     )
-    extra: dict[str, object] = (
-        {MODSHAPE_NOTES: list(found.notes)} if found.notes else {}
-    )
     return SourceResult(
-        counts={FAN_IN: found.fan_in, FAN_OUT: found.fan_out}, extra=extra
+        counts={FAN_IN: found.fan_in, FAN_OUT: found.fan_out}, extra=found.extra()
     )
 
 

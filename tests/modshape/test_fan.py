@@ -72,6 +72,15 @@ def test_static_hub_note() -> None:
     )
 
 
+def test_maxima_cover_modules_below_their_limit_and_stable_bases() -> None:
+    edges = [_e("a", "b"), _e("c", "b"), _e("d", "b"), _e("a", "c")]
+    found = module_fan(_cfg("entry = true\n"), edges, set())
+    assert (found.max_in, found.max_out) == (3, 2)
+    assert found.extra() == {"max_module_fan_in": 3, "max_module_fan_out": 2}
+    empty = module_fan(_cfg(), [], set())
+    assert (empty.max_in, empty.max_out) == (0, 0)
+
+
 def test_detail_and_ratchet() -> None:
     cfg = _cfg()
     assert fan_detail(FAN_OUT, "a", 3, "none", cfg) is not None

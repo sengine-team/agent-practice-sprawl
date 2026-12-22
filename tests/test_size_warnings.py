@@ -166,6 +166,7 @@ def test_measure_json_carries_large_test_files(
     data = json.loads(json.dumps(measurement_to_json(m)))
     assert data["large_test_files"] == {"tests/test_big.py": 12}
     assert data["large_files"] == {}
+    assert data["module_source_lines"] == m.module_source_lines
 
 
 @pytest.mark.parametrize("key", ["folder_warn_files", "test_folder_warn_files"])
