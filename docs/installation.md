@@ -205,6 +205,13 @@ The first check after this upgrade can report different Rust findings without an
   and imported forms such as `fs::File::create` and `tokio::fs::File::create` are now found.
   `File::create` and `std::fs::File::create` were already counted. The code made these writes
   before.
+- `write-ownership` can gain findings for Rust statics. A write to a static that another file
+  declares is now judged by the module of that file.
+- A path in an attribute string, such as `#[serde(with = "dep::module")]`, now counts as a use of
+  the dependency, so a Rust dependency finding can move to the file with the attribute.
+- `module-cohesion` can change. Test setup files and `[project.scripts]` targets that nothing
+  imports are left out. An `__init__.py` with its own code no longer joins names it only re-exports,
+  so a module can gain groups.
 
 Run `agent-practice-sprawl check --full --no-update` and read each new finding before accepting
 any of them into the baseline.
