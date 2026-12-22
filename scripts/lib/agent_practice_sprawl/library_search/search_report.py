@@ -13,7 +13,8 @@ if TYPE_CHECKING:
     from datetime import date
 
     from agent_practice_sprawl.library_search.library_search import Candidate, Found
-    from agent_practice_sprawl.reuse.license_table import LicenseTable, Ship
+    from agent_practice_sprawl.reuse.license_table import LicenseTable
+    from agent_practice_sprawl.reuse_config import Ship
 
 _SOURCE_NAMES: Final = {
     "pypi": "pypi (search.ecosyste.ms)",

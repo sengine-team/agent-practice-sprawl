@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import glob
 import subprocess
 import time
 from pathlib import PurePosixPath
@@ -7,7 +8,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 from agent_practice_sprawl.config import Config, Hygiene, Module
-from agent_practice_sprawl.files import _glob_pattern, matches, tracked_files
+from agent_practice_sprawl.files import matches, tracked_files
 from agent_practice_sprawl.lines import (
     count_lines,
     large_files,
@@ -54,13 +55,30 @@ def test_counts_non_blank_lines(
     assert count_lines(root, ["a.py"]) == {"a.py": 2}
 
 
-def test_first_matching_module_wins() -> None:
+def count_translations(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Record each glob that is translated to a regular expression."""
+    seen: list[str] = []
+    translate = glob.translate
+
+    def record(
+        pattern: str, *, recursive: bool, include_hidden: bool, seps: str
+    ) -> str:
+        seen.append(pattern)
+        return translate(
+            pattern, recursive=recursive, include_hidden=include_hidden, seps=seps
+        )
+
+    monkeypatch.setattr(glob, "translate", record)
+    return seen
+
+
+def test_first_matching_module_wins(monkeypatch: pytest.MonkeyPatch) -> None:
     cfg = make_cfg(modules=(module("a", "a/**"), module("rest", "**")))
     assert module_of(cfg, "a/x.py") == "a"
     assert module_of(cfg, "b/x.py") == "rest"
-    many = make_cfg(modules=tuple(module(f"m{i}", f"pkg{i}/**") for i in range(600)))
+    many = make_cfg(modules=tuple(module(f"m{i}", f"wins{i}/**") for i in range(600)))
     paths = tuple(f"other/{i}/file.py" for i in range(200))
-    _glob_pattern.cache_clear()
+    translated = count_translations(monkeypatch)
     started = time.perf_counter()
     assert all(module_of(many, path) == "unassigned" for path in paths)
     first = time.perf_counter() - started
@@ -69,9 +87,7 @@ def test_first_matching_module_wins() -> None:
     second = time.perf_counter() - started
     assert first < 3.0
     assert second < 1.0
-    info = _glob_pattern.cache_info()
-    assert info.misses == 600
-    assert info.hits == (len(paths) - 1) * 600
+    assert translated == [f"wins{i}/**" for i in range(600)]
 
 
 def test_tests_globs_excluded(git_repo: Callable[[dict[str, str]], Path]) -> None:
@@ -124,7 +140,7 @@ def test_binary_counts_zero(git_repo: Callable[[dict[str, str]], Path]) -> None:
     assert count_lines(root, ["b.bin"]) == {"b.bin": 0}
 
 
-def test_matches_and_large_files() -> None:
+def test_matches_and_large_files(monkeypatch: pytest.MonkeyPatch) -> None:
     assert matches("a/b/c.py", ("a/**",))
     assert not matches("a/b/c.py", ("b/**",))
     assert large_files({"a": 11, "b": 10, "c": 5}, 10) == {"a": 11}
@@ -141,18 +157,16 @@ def test_matches_and_large_files() -> None:
         ("src/foo.py", "src/*.py", True),
         ("src/a/foo.py", "src/*.py", False),
     )
-    for path, glob, expected in cases:
-        assert PurePosixPath(path).full_match(glob) is expected
-        assert matches(path, (glob,)) is expected
-    globs = tuple(f"pkg{i}/**/*.py" for i in range(600))
+    for path, pattern, expected in cases:
+        assert PurePosixPath(path).full_match(pattern) is expected
+        assert matches(path, (pattern,)) is expected
+    globs = tuple(f"large{i}/**/*.py" for i in range(600))
     paths = tuple(f"other/{i}/file.txt" for i in range(200))
-    _glob_pattern.cache_clear()
+    translated = count_translations(monkeypatch)
     started = time.perf_counter()
     assert not any(matches(path, globs) for path in paths)
     assert time.perf_counter() - started < 3.0
-    info = _glob_pattern.cache_info()
-    assert info.misses == len(globs)
-    assert info.hits == len(paths) * len(globs) - len(globs)
+    assert translated == list(globs)
 
 
 def test_git_failure_raises(tmp_path: Path) -> None:

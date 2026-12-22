@@ -16,7 +16,8 @@ from typing import TYPE_CHECKING, Final, final
 from agent_practice_sprawl.reuse.license_table import VERDICTS, Judgement
 
 if TYPE_CHECKING:
-    from agent_practice_sprawl.reuse.license_table import LicenseTable, Ship, Verdict
+    from agent_practice_sprawl.reuse.license_table import LicenseTable, Verdict
+    from agent_practice_sprawl.reuse_config import Ship
 
 _TOKEN: Final = re.compile(r"\(|\)|[^\s()]+")
 _SUFFIXES: Final = ("-only", "-or-later")

@@ -161,6 +161,7 @@ class Lexical:
     missing: set[str]
     missing_scope: bool
     apis: dict[_Span, set[str]] = field(default_factory=dict[_Span, set[str]])
+    own_requires: dict[object, bool] = field(default_factory=dict[object, bool])
     skip: _Span | None = None  # A callback scope, while reading what it is passed.
 
     def _around(self, span: _Span | None, name: str) -> _Scopes | None:
@@ -228,14 +229,17 @@ class Lexical:
 
     def _from_own_require(self, owned: _Owned, depth: int) -> bool:
         """True when a destructured name is loaded by the file's own ``require``."""
-        named = {at for at, binding in owned if binding[0] == FSIMPORT}
-        return depth < _MAX_ALIASES and any(
-            at in named
-            and kind == FLOW
-            and "require" in _WORD.findall(text)
-            and self.resolve_ts(at, "require", depth + 1) is not None
-            for at, (kind, text, _) in owned
-        )
+        # ``owned`` is one name's declarations in one scope, so its id is that pair.
+        if (key := (id(owned), self.skip)) not in self.own_requires:
+            named = {at for at, binding in owned if binding[0] == FSIMPORT}
+            self.own_requires[key] = depth < _MAX_ALIASES and any(
+                at in named
+                and kind == FLOW
+                and "require" in _WORD.findall(text)
+                and self.resolve_ts(at, "require", depth + 1) is not None
+                for at, (kind, text, _) in owned
+            )
+        return self.own_requires[key]
 
     def imported_fs_name(self, span: _Span | None, callee: str) -> str | None:
         """The ``fs`` function a bare call reaches through a named import."""

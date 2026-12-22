@@ -264,7 +264,53 @@ not counted:
 - a `require` cast in parentheses or angle brackets, with a non-null `!`, or to a union or
   generic type: `(require("fs") as any).rm(x)`, `<any>require("fs")`
 - a cast on a single member: `const rm = require("fs").rm as any`
+- a `require` of a template string, with a comment inside, or split over lines with a trailing
+  comma: ``require(`fs`)``, `require(/* c */ "fs")`
+- the default export of a dynamic import: `(await import("fs")).default`
+- an `import()` handled with `then`: `import("fs").then((d) => d.rm(x))`
+- an assignment after a bare declaration, under a name other than `fs`, `fsp`, `fsPromises` or
+  `promises`: `let d; d = require("fs")`
+- a copy of an `fs` binding used as the receiver: `const c = d; c.rmSync(x)`
+- a receiver followed by `!`, a comment or a bracketed member: `d!.writeFileSync(x)`,
+  `d /* c */ .writeFileSync(x)`, `d["writeFileSync"](x)`
 - functions that only `fs-extra` has, such as `remove` and `outputFile`
+
+Where assignments copy a name in a circle, such as `fs = fsp` in one function and `fsp = fs` in
+another, only some of the writes through those names may be counted.
+
+## Rust filesystem writes: what is left out, and known gaps
+
+A `fs::` call counts as a file write. It is left out only when the same file declares `mod fs`
+without `cfg` or `path`, in scope at the call, with no other `fs` binding, item macro or
+`extern crate` in that file, and the module's body or file has no `pub use`, no `use` of a glob or
+of anything named like `fs`, no item macro and no conditional module. A shim reached through
+`use crate::`, `self::` or `super::` is therefore counted.
+
+These writes are not counted:
+
+- a call through another name for the module: `use std::fs as f; f::write(a, b)`
+- a function imported by name: `use std::fs::write; write(a, b)`
+- a macro called inside the function that expands to `use std::fs`
+- a procedural attribute on `mod fs` that changes what the module holds
+- a constant that names the standard function: `pub const write = std::fs::write`
+- the standard library under another name: `use std as s`
+- a `#[path]` file when both candidate `fs.rs` files exist
+
+## Which files count toward module cohesion
+
+A file that no other file imports, and that imports nothing from its own module, is not counted.
+Scripts, tool config files such as `vite.config.ts`, and workers started with `python -m` are
+started by name, so the import graph cannot say which module they belong to. An import from a test
+does not count.
+
+An `__init__.py` joins the files it imports only when a file of the module imports that
+`__init__.py`. One that only re-exports names joins nothing.
+
+## Module cohesion for C and C++
+
+Files of a module that include the same header, directly or through other headers of the module,
+form one group. A header that every file reaches, such as a common types or logging header,
+therefore makes the whole module one group.
 
 ## Reuse a library before writing one, and check its license first
 

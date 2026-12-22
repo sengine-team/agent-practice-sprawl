@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime
+import hashlib
 import json
 import subprocess
 from typing import TYPE_CHECKING
@@ -21,6 +22,7 @@ from agent_practice_sprawl.guardrails import (
     parse_approval_grants,
     weakening_digest,
 )
+from agent_practice_sprawl.guardrails.exact import validated
 from agent_practice_sprawl.guardrails.weakening import weakening_findings
 from agent_practice_sprawl.names import APPROVAL_CONTEXT_ENV, APPROVAL_ROOT_ENV
 
@@ -860,6 +862,38 @@ def test_tightening_modshape_thresholds_is_not_a_weakening(git_repo: GitRepo) ->
     assert _identities(root) == {}
 
 
+def _write_candidate(root: Path, key: str, candidate: str, file: str) -> str:
+    """Write the candidate charter and return the exact grant that covers it."""
+    name = "agent-practice-sprawl.toml"
+    parent, blob = subprocess.check_output(
+        ["git", "rev-parse", "HEAD", f"HEAD:{name}"], cwd=root, text=True
+    ).splitlines()
+    (root / name).write_text(candidate)
+    digest = hashlib.sha256(candidate.encode()).hexdigest()
+    day = datetime.date.today().isoformat()
+    return f"exact:{key} parent={parent} charter={name}@{blob} importers={file} review_by={day} candidate={digest}=practice"
+
+
+def test_check_honours_an_exact_grant_only_for_a_named_checkout(
+    git_repo: GitRepo,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _stub_tools(tmp_path, monkeypatch)
+    before = BASE_TOML.replace("[growth]", '[growth]\ntests = ["tests/**"]')
+    root = _setup_repo(git_repo, before)
+    after = before.replace('["tests/**"]', '["tests/**", "src/a.py"]')
+    token = _write_candidate(root, "growth.tests", after, "src/a.py")
+    monkeypatch.setenv(APPROVAL_CONTEXT_ENV, token)
+    argv = ["check", "--root", str(root), "--no-update"]
+    assert main(argv) == 1
+    assert "FAIL limit-weakening growth.tests" in capsys.readouterr().out
+    monkeypatch.setenv(APPROVAL_ROOT_ENV, str(root))
+    assert main(argv) == 0
+    assert "approved by practice" in capsys.readouterr().out
+
+
 @pytest.mark.parametrize(
     "key",
     [
@@ -871,13 +905,7 @@ def test_tightening_modshape_thresholds_is_not_a_weakening(git_repo: GitRepo) ->
         "module.sibling_path.paths",
     ],
 )
-def test_exact_checkout_grant(
-    git_repo: GitRepo, monkeypatch: pytest.MonkeyPatch, key: str
-) -> None:
-    import hashlib
-
-    from agent_practice_sprawl.cli import _approval_context
-
+def test_exact_checkout_grant(git_repo: GitRepo, key: str) -> None:
     name = "agent-practice-sprawl.toml"
     original = BASE_TOML.replace("[growth]", '[growth]\ntests = ["tests/**"]')
     if "sibling_path" in key:
@@ -890,9 +918,6 @@ def test_exact_checkout_grant(
     (root / "src/a.py").write_text("import helper\n")
     _git(root, "add", ".")
     _git(root, "commit", "-qm", "sources")
-    parent, blob = subprocess.check_output(
-        ["git", "rev-parse", "HEAD", f"HEAD:{name}"], cwd=root, text=True
-    ).splitlines()
     day = datetime.date.today().isoformat()
     file = "src/a.py"
     if key == "growth.tests":
@@ -910,26 +935,21 @@ def test_exact_checkout_grant(
         )
     if "sibling" in key:
         candidate = candidate.replace('name="child"', f'name="{key.split(".")[1]}"')
-    (root / name).write_text(candidate)
-    digest = hashlib.sha256(candidate.encode()).hexdigest()
-    token = f"exact:{key} parent={parent} charter={name}@{blob} importers={file} review_by={day} candidate={digest}=practice"
-    monkeypatch.setenv(APPROVAL_ROOT_ENV, str(root))
-    monkeypatch.setenv(APPROVAL_CONTEXT_ENV, token)
+    token = _write_candidate(root, key, candidate, file)
+    parent = token.partition("parent=")[2][:40]
     if "sibling" in key:
-        assert not _approval_context(root)
+        assert validated(token, root, root) == ""
         return
-    assert _approval_context(root) == {f"limit-weakening:{key}": "practice"}
+    assert validated(token, root, root) == f"limit-weakening:{key}=practice"
     for invalid in (
         token.replace(day, "2000-01-01"),
         token.replace(parent, "0" * 40),
         token.replace(file, "src/__init__.py"),
     ):
-        monkeypatch.setenv(APPROVAL_CONTEXT_ENV, invalid)
-        assert not _approval_context(root)
-    monkeypatch.setenv(APPROVAL_CONTEXT_ENV, token)
+        assert validated(invalid, root, root) == ""
     (root / name).write_text(candidate + "# edited\n")
-    assert not _approval_context(root)
+    assert validated(token, root, root) == ""
     if "exceptions" in key:
         (root / name).write_text(candidate)
         (root / "src/b.py").write_text("import helper\n")
-        assert not _approval_context(root)
+        assert validated(token, root, root) == ""

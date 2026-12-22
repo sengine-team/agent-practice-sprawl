@@ -16,3 +16,10 @@ fn writes(conn: &Connection, name: &str) {
     conn.execute("SELECT 1", []).unwrap();
     unsafe { crate::state::COUNTER = 1; }
 }
+
+fn more_writes(name: &str) {
+    fs::File::create("made.txt").unwrap();
+    fs::DirBuilder::new().mode(0o700).create("made-dir").unwrap();
+    std::os::unix::fs::symlink(name, "link").unwrap();
+    fs::File::open("read.txt").unwrap();
+}

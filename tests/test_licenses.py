@@ -24,11 +24,11 @@ from agent_practice_sprawl.reuse.license_parsers import (
     parse_license_checker,
     parse_pip_licenses,
 )
-from agent_practice_sprawl.reuse.license_policy import LicensePolicy
-from agent_practice_sprawl.reuse.license_table import SHIPS, load_table
+from agent_practice_sprawl.reuse.license_table import load_table
 from agent_practice_sprawl.reuse.licenses import build_report, license_rows
-from agent_practice_sprawl.reuse.manifests import ECOSYSTEMS, direct_dependencies
+from agent_practice_sprawl.reuse.manifests import direct_dependencies
 from agent_practice_sprawl.reuse.spdx import judge, verdict
+from agent_practice_sprawl.reuse_config import ECOSYSTEMS, SHIPS, LicensePolicy
 from agent_practice_sprawl.sources import REGISTRY, SharedInputs
 from agent_practice_sprawl.tools import ToolResult
 

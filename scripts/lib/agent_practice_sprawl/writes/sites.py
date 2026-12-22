@@ -7,7 +7,8 @@ only for the configured SQL callees. Unreadable targets are ``?``.
 
 Python attribute writes need a binding to a repo module or package, TypeScript
 ones a relative namespace import. A TypeScript filesystem write counts when its
-receiver is Node's fs under any name, or a conventional name never declared. Rust
+receiver is Node's fs under any name, or a conventional name never declared. A Rust
+``fs::`` call counts unless ``fs`` is surely the repo's own module. Rust attribute
 writes need a cross-file static in the same Cargo target, C++ writes a variable
 that another file defines.
 """
@@ -26,6 +27,12 @@ from agent_practice_sprawl.writes.lexical import (
     binding_kinds,
     build_lexical,
     is_fs_write,
+)
+from agent_practice_sprawl.writes.own_fs import is_own_fs
+from agent_practice_sprawl.writes.rust_paths import (
+    rust_absolute,
+    rust_module,
+    rust_target,
 )
 
 if TYPE_CHECKING:
@@ -74,7 +81,6 @@ _SECOND: Final = "U"
 _FS_1: Final = "writeFile|appendFile|mkdir|mkdtemp|rm|rmdir|unlink|createWriteStream"
 _FS_FIRST: Final = re.compile(f"{_FS_1}|truncate")
 _FS_SECOND: Final = frozenset({"rename", "copyFile", "cp", "symlink", "link"})
-_RUST_ROOTS: Final = frozenset({"lib", "main", "mod"})
 _JS_SUFFIXES: Final = tuple(f".{m}{x}s" for m in ("", "c", "m") for x in "jt")
 _TS_SUFFIXES: Final = (".d.ts", ".tsx", ".jsx", *_JS_SUFFIXES)
 
@@ -253,62 +259,6 @@ def _python_owner(match: Match, context: _FileContext) -> str | None:
     return owner if known else None
 
 
-def rust_module(path: str) -> list[str]:
-    """The module a Rust file is, from its path under the last ``src``."""
-    parts = path.removesuffix(".rs").split("/")
-    if "src" in parts:
-        parts = parts[len(parts) - parts[::-1].index("src") :]
-    if len(parts) >= 2 and parts[0] == "bin":
-        parts = parts[2:]
-    if parts and parts[-1] in _RUST_ROOTS:
-        parts = parts[:-1]
-    return ["crate", *parts]
-
-
-def rust_crate(path: str, files: Collection[str]) -> str:
-    """Prefer the nearest Cargo.toml, then the parent of the last src directory."""
-    folder = posixpath.dirname(path)
-    while folder:
-        if posixpath.join(folder, "Cargo.toml") in files:
-            return folder
-        folder = posixpath.dirname(folder)
-    if "Cargo.toml" in files:
-        return ""
-    return path.rpartition("/src/")[0]
-
-
-def rust_target(path: str, files: Collection[str]) -> str:
-    """Distinguish library statics from main, build, binary and auxiliary targets."""
-    package = rust_crate(path, files)
-    prefix = f"{package}/" if package else ""
-    rel = path.removeprefix(prefix)
-    parts = rel.split("/")
-    if parts[:2] == ["src", "bin"] and len(parts) >= 3:
-        return f"{package}:bin:{parts[2].removesuffix('.rs')}"
-    if rel == "build.rs":
-        return f"{package}:build"
-    if parts[0] in {"examples", "tests", "benches"} and len(parts) >= 2:
-        kind = {"examples": "example", "tests": "test", "benches": "bench"}[parts[0]]
-        return f"{package}:{kind}:{parts[1].removesuffix('.rs')}"
-    lib = f"{prefix}src/lib.rs" in files
-    main = f"{prefix}src/main.rs" in files
-    if rel == "src/main.rs" or (not lib and main and parts[:1] == ["src"]):
-        return f"{package}:bin:main"
-    return f"{package}:lib"
-
-
-def rust_absolute(segments: list[str], here: list[str]) -> list[str]:
-    """Resolve a leading ``self`` or ``super`` against this file's module."""
-    if segments[:1] == ["self"]:
-        return here + segments[1:]
-    if segments[:1] != ["super"]:
-        return segments
-    base = here
-    while segments[:1] == ["super"]:
-        base, segments = base[:-1] or base, segments[1:]
-    return base + segments
-
-
 def _rust_owner(match: Match, obj: str, name: str, context: _FileContext) -> str | None:
     segments = [*obj.split("::"), name] if obj else [name]
     if segments[0] not in {"crate", "self", "super"}:
@@ -441,6 +391,7 @@ class _Repo:
     python_roots: tuple[str, ...]
     rust_statics: Mapping[tuple[str, str], str]
     cpp_vars: Mapping[str, frozenset[str]]
+    by_path: Mapping[str, Sequence[Match]]
 
 
 def _constants(raw: Mapping[str, str]) -> dict[str, str]:
@@ -489,6 +440,9 @@ def _target(
     if kind == CALL:
         return _call_target(match, context)
     if kind == "fs":
+        repo = context.repo
+        if language == "rust" and is_own_fs(match, repo.by_path, repo.files):
+            return None
         if language in {"ts", "tsx"} and not is_fs_write(match, context.lexical):
             return None
         return fs_target(match, language, context.constants)
@@ -510,11 +464,11 @@ def write_sites(
     """Return one site per match, including repeated writes on the same line."""
     files = frozenset(repo_files)
     statics, cpp = rust_statics(matches, files), cpp_variables(matches)
-    repo = _Repo(files, tuple(python_roots), statics, cpp)
     by_path: dict[str, list[Match]] = {}
-    for match in matches:
+    for match in sorted(matches, key=lambda m: (m.path, m.byte_range or (), repr(m))):
         if match.rule.startswith(WRITE_PREFIX) or match.rule == IMPORT_PYTHON:
             by_path.setdefault(match.path, []).append(match)
+    repo = _Repo(files, tuple(python_roots), statics, cpp, by_path)
     sites: list[WriteSite] = []
     for path, path_matches in by_path.items():
         context = None

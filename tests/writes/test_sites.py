@@ -3,29 +3,31 @@
 from __future__ import annotations
 
 import os
+import random
 import shutil
 import time
 from dataclasses import replace
 from pathlib import Path
+from typing import TYPE_CHECKING
+from unittest.mock import patch
 
 import pytest
 from agent_practice_sprawl.astgrep import ASTGREP_ENV, SGCONFIG, Match, run_astgrep
 from agent_practice_sprawl.tools import ToolResult
-from agent_practice_sprawl.writes.lexical import python_bindings, rust_uses
+from agent_practice_sprawl.writes.lexical import Lexical, python_bindings, rust_uses
 from agent_practice_sprawl.writes.sites import (
     UNRESOLVED,
     WriteSite,
     path_value,
     python_repo_module,
     rule_parts,
-    rust_absolute,
-    rust_crate,
-    rust_module,
-    rust_target,
     sql_table,
     string_literal,
     write_sites,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 SAMPLE = Path(__file__).parent.parent / "fixtures" / "writes-sample"
 REPO_FILES = tuple(
@@ -77,6 +79,9 @@ EXPECTED: tuple[tuple[str, int, str, str], ...] = (
     ("src/w.rs", 14, "env", "?"),
     ("src/w.rs", 15, "sql", "runs"),
     ("src/w.rs", 17, "attr", "crate::state"),
+    ("src/w.rs", 21, "fs", "made.txt"),
+    ("src/w.rs", 22, "fs", "made-dir"),
+    ("src/w.rs", 23, "fs", "link"),
     ("src/w.sh", 2, "fs", "log.txt"),
     ("src/w.sh", 3, "fs", "?"),
     ("src/w.sh", 5, "fs", "build/cache"),
@@ -164,6 +169,13 @@ def _scan(root: Path, paths: list[str]) -> list[Match]:
 @pytest.fixture(scope="module")
 def sample_matches() -> list[Match]:
     return _scan(SAMPLE, list(FILES))
+
+
+def _scan_each(root: Path, paths: list[str], sources: Sequence[str]) -> list[Match]:
+    for path, source in zip(paths, sources, strict=True):
+        (root / path).parent.mkdir(exist_ok=True)
+        (root / path).write_text(source, encoding="utf-8")
+    return _scan(root, paths)
 
 
 @ast_grep_needed
@@ -345,49 +357,6 @@ def test_python_repo_module(
     assert python_repo_module(module, importer, files, roots) is owned
 
 
-@pytest.mark.parametrize(
-    ("path", "crate"),
-    [
-        ("crates/a/src/lib.rs", "crates/a"),
-        ("crates/a/src/x/y.rs", "crates/a"),
-        ("crates/b/build.rs", "crates/b"),
-        ("tools/c/src/lib.rs", "tools/c"),
-        ("src/lib.rs", ""),
-    ],
-)
-def test_rust_crate(path: str, crate: str) -> None:
-    files = {"crates/a/Cargo.toml", "crates/b/Cargo.toml"}
-    assert rust_crate(path, files) == crate
-
-
-@pytest.mark.parametrize(
-    ("path", "target"),
-    [
-        ("pkg/src/lib.rs", "pkg:lib"),
-        ("pkg/src/state.rs", "pkg:lib"),
-        ("pkg/src/main.rs", "pkg:bin:main"),
-        ("pkg/src/bin/tool.rs", "pkg:bin:tool"),
-        ("pkg/src/bin/tool/main.rs", "pkg:bin:tool"),
-        ("binpkg/src/main.rs", "binpkg:bin:main"),
-        ("binpkg/src/state.rs", "binpkg:bin:main"),
-        ("pkg/build.rs", "pkg:build"),
-        ("pkg/examples/demo.rs", "pkg:example:demo"),
-        ("pkg/tests/it.rs", "pkg:test:it"),
-        ("pkg/benches/b.rs", "pkg:bench:b"),
-        ("src/lib.rs", ":lib"),
-    ],
-)
-def test_rust_target(path: str, target: str) -> None:
-    files = {
-        "pkg/Cargo.toml",
-        "pkg/src/lib.rs",
-        "pkg/src/main.rs",
-        "binpkg/Cargo.toml",
-        "binpkg/src/main.rs",
-    }
-    assert rust_target(path, files) == target
-
-
 def _static(file: str, **captures: str) -> Match:
     return match("write-static-rust", file, NAME="LEVEL", **captures)
 
@@ -455,39 +424,6 @@ def test_rust_uses() -> None:
         "L": ["crate", "state", "LEVEL"],
     }
     assert rust_uses("super::a::B") == {"B": ["super", "a", "B"]}
-
-
-@pytest.mark.parametrize(
-    ("path", "module"),
-    [
-        ("src/lib.rs", ["crate"]),
-        ("src/main.rs", ["crate"]),
-        ("crates/x/src/a/mod.rs", ["crate", "a"]),
-        ("src/a/b.rs", ["crate", "a", "b"]),
-        ("src/bin/tool.rs", ["crate"]),
-        ("src/bin/tool/main.rs", ["crate"]),
-        ("src/bin/tool/state.rs", ["crate", "state"]),
-        ("b.rs", ["crate", "b"]),
-    ],
-)
-def test_rust_module(path: str, module: list[str]) -> None:
-    assert rust_module(path) == module
-
-
-@pytest.mark.parametrize(
-    ("segments", "here", "resolved"),
-    [
-        (["self", "X"], ["crate", "a"], ["crate", "a", "X"]),
-        (["super", "b"], ["crate", "a"], ["crate", "b"]),
-        (["super", "super", "b"], ["crate", "a", "c"], ["crate", "b"]),
-        (["super", "b"], ["crate"], ["crate", "b"]),
-        (["crate", "b"], ["crate", "a"], ["crate", "b"]),
-    ],
-)
-def test_rust_absolute(
-    segments: list[str], here: list[str], resolved: list[str]
-) -> None:
-    assert rust_absolute(segments, here) == resolved
 
 
 def _scan_source(tmp_path: Path, path: str, source: str) -> list[Match]:
@@ -639,8 +575,7 @@ remove("after-scope");
         WriteSite(path, 34, "fs", "next"),
         WriteSite(path, 35, "fs", "after-scope"),
     ]
-    for order in (matches, list(reversed(matches))):
-        assert write_sites(order, (), ("state.ts",)) == expected
+    assert write_sites(matches, (), ("state.ts",)) == expected
 
 
 @ts_grammars
@@ -730,8 +665,7 @@ def test_ts_default_fs_imports(
     source = f'import {clause} from "{module}";\nfs.{call}("real");'
     matches = _scan_source(tmp_path, path, source)
     expected = [WriteSite(path, 2, "fs", "real")] if runtime else []
-    for order in (matches, list(reversed(matches))):
-        assert write_sites(order, (), ()) == expected
+    assert write_sites(matches, (), ()) == expected
 
 
 @ts_grammars
@@ -769,8 +703,7 @@ def test_node_fs_runtime_receivers(tmp_path: Path, suffix: str) -> None:
         (tmp_path / paths[-1]).write_text(source)
     matches = _scan(tmp_path, paths)
     expected = [WriteSite(path, 2, "fs", "file") for path in paths]
-    for order in (matches, list(reversed(matches)), matches[::2] + matches[1::2]):
-        assert write_sites(order, (), ()) == expected
+    assert write_sites(matches, (), ()) == expected
 
 
 @ts_grammars
@@ -798,8 +731,7 @@ move("old", "moved");
 @pytest.mark.parametrize("source", _sources("unrelated.txt"))
 def test_invalid_node_receivers(tmp_path: Path, suffix: str, source: str) -> None:
     matches = _scan_source(tmp_path, f"app.{suffix}", source)
-    for order in (matches, matches[::-1], matches[::2] + matches[1::2]):
-        assert not write_sites(order, (), ())
+    assert not write_sites(matches, (), ())
 
 
 @ts_grammars
@@ -826,9 +758,7 @@ def test_receivers_passed_as_arguments(tmp_path: Path, suffix: str) -> None:
         f"{fs}const o = local; ((fs) => {{ const o = fs; {rm}; }})(o);",
     )
     paths = [f"case{i:02}.{suffix}" for i in range(len(kept + dropped))]
-    for path, source in zip(paths, kept + dropped, strict=True):
-        (tmp_path / path).write_text(source, encoding="utf-8")
-    sites = write_sites(_scan(tmp_path, paths), (), ())
+    sites = write_sites(_scan_each(tmp_path, paths, kept + dropped), (), ())
     assert sites == [WriteSite(path, 1, "fs", "x") for path in paths[: len(kept)]]
 
 
@@ -846,6 +776,31 @@ def test_unreadable_fs_target(tmp_path: Path, suffix: str) -> None:
     assert [s.target for s in write_sites(matches, (), ())] == [UNRESOLVED]
 
 
+@ts_grammars
+def test_match_order_does_not_change_sites(tmp_path: Path, suffix: str) -> None:
+    source = """let fs, fsp;
+function a() { fs = fsp; } function b() { fsp = fs; }
+function c() { fsp = require("fs"); }
+function use() { fs.rm("a"); fsp.rm("b"); }
+"""
+    matches = _scan_source(tmp_path, f"app.{suffix}", source)
+    expected = write_sites(matches, (), ())
+    for seed in range(50):
+        shuffled = random.Random(seed).sample(matches, len(matches))
+        assert write_sites(shuffled, (), ()) == expected
+
+
+@ts_grammars
+def test_repeated_destructures_check_require_once(tmp_path: Path, suffix: str) -> None:
+    source = 'var { rm } = require("fs"); rm("a");\n' * 3
+    matches = _scan_source(tmp_path, f"app.{suffix}", source)
+    spy = patch.object(Lexical, "resolve_ts", autospec=True, side_effect=Lexical.resolve_ts)  # fmt: skip
+    with spy as resolved:
+        assert len(write_sites(matches, (), ())) == 3
+    # Once for each of the three declarations, not again for each call.
+    assert [c.args[2:] for c in resolved.call_args_list].count(("require", 1)) == 3
+
+
 def test_lookups_do_not_walk_every_scope() -> None:
     """A walk of all 20,000 scopes for each of 20,000 calls takes over a minute."""
 
@@ -860,3 +815,26 @@ def test_lookups_do_not_walk_every_scope() -> None:
     started = time.perf_counter()
     assert write_sites(matches, (), ()) == []
     assert time.perf_counter() - started < 10
+
+
+@ast_grep_needed
+@pytest.mark.parametrize(
+    ("path", "first", "second", "use"),
+    [
+        ("a.py", 'OUT = "old"', 'OUT = "new"', 'open(OUT, "w")'),
+        ("a.py", 'OUT = "old"', 'OUT = "new"', 'os.environ[OUT] = "1"'),
+        (
+            "src/lib.rs",
+            'mod a { const OUT: &str = "old"; }',
+            'const OUT: &str = "new";',
+            'fn f() { std::fs::write(OUT, "x"); }',
+        ),
+    ],
+    ids=["python path", "python env", "rust const"],
+)
+def test_the_later_constant_wins_across_line_digits(
+    tmp_path: Path, path: str, first: str, second: str, use: str
+) -> None:
+    source = "\n" * 8 + f"{first}\n{second}\n{use}\n"
+    matches = _scan_source(tmp_path, path, source)
+    assert [s.target for s in write_sites(matches, (), (path,))] == ["new"]

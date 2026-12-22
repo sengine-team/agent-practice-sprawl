@@ -21,7 +21,6 @@ from agent_practice_sprawl.jsonshape import is_list, is_object
 if TYPE_CHECKING:
     from pathlib import Path
 
-ECOSYSTEMS: Final = ("python", "rust", "npm")
 DEV_EXTRAS: Final = frozenset(
     {"dev", "test", "tests", "testing", "lint", "docs", "typing"}
 )

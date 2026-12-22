@@ -317,11 +317,21 @@ capabilities = []
 consumers = []
 
 [[module]]
+name = "tests.writes_rust_paths"
+paths = []
+tests = ["tests/writes/test_rust_paths.py"]
+budget_lines = 200
+reason = "Split from tests.writes on 2026-12-22 with its budget taken from tests.writes."
+owns = "Tests Rust module paths and which fs:: calls count as file writes."
+capabilities = []
+consumers = []
+
+[[module]]
 name = "tests.writes"
 paths = []
 tests = ["tests/writes/**"]
-budget_lines = 1095
-reason = "Added by plan 2026-12-18-owns-writes-toctou unit U1: the planned 950 test lines plus 15%."
+budget_lines = 895
+reason = "Added by plan 2026-12-18-owns-writes-toctou unit U1: the planned 950 test lines plus 15%. The budget is 895 because 200 lines moved to tests.writes_rust_paths."
 owns = "Tests the write-site, write-ownership and check-then-write checks."
 capabilities = []
 consumers = []
@@ -439,7 +449,7 @@ consumers = []
 [[module]]
 name = "tests.portfolio_tools"
 paths = []
-tests = ["tests/portfolio/test_partial_clone.py", "tests/portfolio/test_placement.py", "tests/portfolio/test_repos.py"]
+tests = ["tests/portfolio/test_blobstream.py", "tests/portfolio/test_partial_clone.py", "tests/portfolio/test_placement.py", "tests/portfolio/test_repos.py"]
 budget_lines = 1029
 reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
 owns = "Tests the portfolio scan base: repo snapshots, partial clones, sizing and split placement."
@@ -449,7 +459,7 @@ consumers = []
 [[module]]
 name = "tests.portfolio_reuse"
 paths = []
-tests = ["tests/portfolio/test_clones.py", "tests/portfolio/test_helpers.py"]
+tests = ["tests/portfolio/test_clones.py", "tests/portfolio/test_helpers.py", "tests/portfolio/test_links.py"]
 budget_lines = 521
 reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
 owns = "Tests the cross-repo clone and helper-group detection."
@@ -716,6 +726,7 @@ consumers = [
     "agent_practice_sprawl.shscan",
     "agent_practice_sprawl.smells",
     "agent_practice_sprawl.testselect",
+    "agent_practice_sprawl.reuse_config",
 ]
 may_import = []
 
@@ -734,9 +745,6 @@ reason = "Split from agent_practice_sprawl.core on 2026-12-19 along a new import
 owns = "Holds the config loader, line counting, file helpers and finding types that every check reads."
 layer = "config"
 parent = ""
-exceptions = [
-  { import = "agent_practice_sprawl.reuse.settings", reason = "config parses reuse settings until the cycle is turned around", expires = 2027-03-18 },
-]
 capabilities = ["subprocess"]
 consumers = [
     "agent-practice-sprawl",
@@ -774,6 +782,23 @@ consumers = [
     "agent_practice_sprawl.smells",
     "agent_practice_sprawl.testselect",
     "agent_practice_sprawl.writes_check",
+]
+may_import = ["agent_practice_sprawl.core", "agent_practice_sprawl.reuse_config"]
+
+[[module]]
+name = "agent_practice_sprawl.reuse_config"
+tests = ["tests/test_config.py", "tests/test_licenses.py"]
+paths = ["scripts/lib/agent_practice_sprawl/reuse_config.py"]
+budget_lines = 137
+reason = "Parsing moved out of the reuse check on 2026-12-22 to end the config, readers and reuse cycle: 130 non-blank lines plus 5%, taken from the reuse budget."
+owns = "Parses the [reuse] and [licenses] tables and holds the ship and ecosystem names."
+layer = "config"
+parent = ""
+capabilities = []
+consumers = [
+    "agent_practice_sprawl.config",
+    "agent_practice_sprawl.library_search",
+    "agent_practice_sprawl.reuse",
 ]
 may_import = ["agent_practice_sprawl.core"]
 
@@ -1085,8 +1110,8 @@ paths = [
     "scripts/lib/agent_practice_sprawl/writes/__init__.py",
     "scripts/lib/agent_practice_sprawl/writes/sites.py",
 ]
-budget_lines = 475
-reason = "Added by plan 2026-12-18-owns-writes-toctou unit U1. Name resolution moved to agent_practice_sprawl.writes.lexical on 2026-12-22, and this budget is the 453 lines left plus 5%."
+budget_lines = 415
+reason = "Added by plan 2026-12-18-owns-writes-toctou unit U1. Name resolution moved to agent_practice_sprawl.writes.lexical on 2026-12-22, and this budget is the 453 lines left plus 5%. Rust path rules moved to agent_practice_sprawl.writes.rust_paths on 2026-12-22, leaving 412 lines."
 owns = "Finds write sites in the shared ast-grep scan."
 layer = "analysis"
 parent = ""
@@ -1095,7 +1120,7 @@ consumers = [
     "agent_practice_sprawl.checks",
     "agent_practice_sprawl.writes_check",
 ]
-may_import = ["agent_practice_sprawl.readers", "agent_practice_sprawl.writes.lexical"]
+may_import = ["agent_practice_sprawl.readers", "agent_practice_sprawl.writes.lexical", "agent_practice_sprawl.writes.rust_paths", "agent_practice_sprawl.writes.own_fs"]
 
 [[module]]
 name = "agent_practice_sprawl.writes.lexical"
@@ -1107,15 +1132,41 @@ owns = "Resolves Python, Rust and TypeScript names to imports and Node fs bindin
 layer = "analysis"
 parent = ""
 capabilities = []
-consumers = ["agent_practice_sprawl.writes"]
+consumers = ["agent_practice_sprawl.writes", "agent_practice_sprawl.writes.own_fs"]
 may_import = ["agent_practice_sprawl.readers"]
+
+[[module]]
+name = "agent_practice_sprawl.writes.rust_paths"
+tests = ["tests/writes/**"]
+paths = ["scripts/lib/agent_practice_sprawl/writes/rust_paths.py"]
+budget_lines = 58
+reason = "Split from agent_practice_sprawl.writes on 2026-12-22, taken from the writes, writes_toctou and writes_check budgets."
+owns = "Says what a Rust path names: a file's module and Cargo target."
+layer = "analysis"
+parent = ""
+capabilities = []
+consumers = ["agent_practice_sprawl.writes"]
+may_import = []
+
+[[module]]
+name = "agent_practice_sprawl.writes.own_fs"
+tests = ["tests/writes/**"]
+paths = ["scripts/lib/agent_practice_sprawl/writes/own_fs.py"]
+budget_lines = 92
+reason = "New on 2026-12-22 to keep writes.rust_paths within budget: 88 non-blank lines and a small margin, taken from the writes.rust_paths and reuse budgets."
+owns = "Decides whether a Rust fs:: call surely reaches the repo's own fs module."
+layer = "analysis"
+parent = ""
+capabilities = []
+consumers = ["agent_practice_sprawl.writes"]
+may_import = ["agent_practice_sprawl.readers", "agent_practice_sprawl.writes.lexical"]
 
 [[module]]
 name = "agent_practice_sprawl.writes_check"
 tests = ["tests/writes/**"]
 paths = ["scripts/lib/agent_practice_sprawl/writes/check.py"]
-budget_lines = 209
-reason = "Split from the agent-practice-sprawl catch-all by owns-writes U3 (b-20261219-1102-d61d, review d-20261219-1107-aadb): 181 non-blank lines plus 15%, rounded up."
+budget_lines = 203
+reason = "Split from the agent-practice-sprawl catch-all by owns-writes U3 (b-20261219-1102-d61d, review d-20261219-1107-aadb): 181 non-blank lines plus 15%, rounded up. 6 unused lines moved to agent_practice_sprawl.writes.rust_paths on 2026-12-22."
 owns = "Judges write sites against each charter's owns_writes and reports write-capability and write-ownership findings."
 layer = "analysis"
 parent = ""
@@ -1127,8 +1178,8 @@ may_import = ["agent_practice_sprawl.config", "agent_practice_sprawl.writes"]
 name = "agent_practice_sprawl.writes_toctou"
 tests = ["tests/writes/**"]
 paths = ["scripts/lib/agent_practice_sprawl/writes/toctou.py"]
-budget_lines = 240
-reason = "Split from agent_practice_sprawl.writes by owns-writes U5 (b-20261219-0356-9b4d, review b-20261219-0356-198e): 208 non-blank lines plus 15%."
+budget_lines = 214
+reason = "Split from agent_practice_sprawl.writes by owns-writes U5 (b-20261219-0356-9b4d, review b-20261219-0356-198e): 208 non-blank lines plus 15%. 26 unused lines moved to agent_practice_sprawl.writes.rust_paths on 2026-12-22."
 owns = "Reports check-then-write findings: a path tested for existence and then written."
 layer = "analysis"
 parent = ""
@@ -1262,6 +1313,7 @@ may_import = [
     "agent_practice_sprawl.portfolio",
     "agent_practice_sprawl.portfolio_tools",
     "agent_practice_sprawl.reuse",
+    "agent_practice_sprawl.reuse_config",
 ]
 
 [[module]]
@@ -1309,12 +1361,13 @@ consumers = [
     "agent_practice_sprawl.writes",
     "agent_practice_sprawl.writes.lexical",
     "agent_practice_sprawl.writes_toctou",
+    "agent_practice_sprawl.writes.own_fs",
 ]
 may_import = ["agent_practice_sprawl.config", "agent_practice_sprawl.core"]
 
 [[module]]
 name = "agent_practice_sprawl.portfolio_tools"
-tests = ["tests/portfolio/test_partial_clone.py", "tests/portfolio/test_placement.py", "tests/portfolio/test_repos.py"]
+tests = ["tests/portfolio/test_blobstream.py", "tests/portfolio/test_partial_clone.py", "tests/portfolio/test_placement.py", "tests/portfolio/test_repos.py"]
 paths = [
     "scripts/lib/agent_practice_sprawl/portfolio/blobstream.py",
     "scripts/lib/agent_practice_sprawl/portfolio/farm.py",
@@ -1346,7 +1399,7 @@ may_import = [
 
 [[module]]
 name = "agent_practice_sprawl.portfolio_reuse"
-tests = ["tests/portfolio/test_clones.py", "tests/portfolio/test_helpers.py"]
+tests = ["tests/portfolio/test_clones.py", "tests/portfolio/test_helpers.py", "tests/portfolio/test_links.py"]
 paths = [
     "scripts/lib/agent_practice_sprawl/portfolio/clones.py",
     "scripts/lib/agent_practice_sprawl/portfolio/helper_groups.py",
@@ -1419,8 +1472,8 @@ may_import = [
 name = "agent_practice_sprawl.reuse"
 tests = ["tests/test_licenses.py", "tests/test_reuse_internals.py", "tests/test_reuse_offline.py", "tests/test_reuse_rules.py"]
 paths = ["scripts/lib/agent_practice_sprawl/reuse/**"]
-budget_lines = 1640
-reason = "Set by the init command on 2026-11-27: current size plus 15%. Owner to review."
+budget_lines = 1445
+reason = "Set by the init command on 2026-11-27: current size plus 15%. Owner to review. 137 lines moved to agent_practice_sprawl.reuse_config and 58 to agent_practice_sprawl.writes.own_fs on 2026-12-22."
 owns = "Judges reliance on dependencies: licenses, reimplemented libraries, vendored code and forks."
 layer = "check"
 parent = ""
@@ -1430,6 +1483,7 @@ may_import = [
     "agent_practice_sprawl.config",
     "agent_practice_sprawl.core",
     "agent_practice_sprawl.readers",
+    "agent_practice_sprawl.reuse_config",
 ]
 
 [[module]]
