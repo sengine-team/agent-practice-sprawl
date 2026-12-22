@@ -75,6 +75,7 @@ Every key is optional. `init` writes `mode`, `source`, `tests`, `generated`, `ve
 | `source` | `["**"]` | Globs of the files that count as source. |
 | `tests` | `[]` | Globs of test files. By default their lines count toward a shared `tests` module, as [below](#init-can-measure-part-of-a-monorepo). |
 | `generated`, `vendor` | `[]` | Globs left out of every signal. |
+| `untested` | `[]` | Globs of files that no test reads. [`test-select`](usage.md) selects nothing for one, unless a module claims it. List a file here only after checking that no test opens or imports it. |
 | `cyclomatic_limit` | `15` | A function above this cyclomatic complexity is a `functions` entry. |
 | `warn_lines` | `800` | A source file above this many lines gives a `large-file` warning. |
 | `test_warn_lines` | `2000` | A test file above this many lines gives a `large-file` warning, `N lines (test file, warn above 2000)`. Generated and vendor files are skipped. |

@@ -322,7 +322,7 @@ just agent-practice-sprawl --no-update
 | `adr-lint` | Lints decision records in `docs/adr/`. |
 | `perf` | Runs the `[[perf]]` budgets and ratchets them. `check` never runs them. |
 | `library-search` | Searches package registries for a library before you write one. See [Checks](checks.md#reuse-a-library-before-writing-one-and-check-its-license-first). |
-| `test-select --base REV` | Prints the test globs for `git diff --name-only REV`, using each changed module's `tests` and one hop of `consumers`. Prints `full` and a reason when a path matches no module, a selected module has no `tests`, or `agent-practice-sprawl.toml` changed. This does not replace `just ci`. |
+| `test-select --base REV` | Prints the test globs for `git diff --name-only REV`, using each changed module's `tests` and one hop of `consumers`. A changed test file (`test_*.py` or `*_test.py`) that only a source module's `tests` claims leaves that module's consumers out. With `--format pytest`, a changed non-source Python file also picks the test files that import it, at any depth. A path that no module claims and `[growth] untested` matches selects nothing; when that is every changed path, `--format pytest` prints `none`, which is not a pytest path. Prints `full` and a reason when any other path matches no module, a selected module has no `tests`, or `agent-practice-sprawl.toml` changed. This does not replace `just ci`. |
 | `sh-scan` | Lists each shell script's sources, functions and calls. |
 | `radar [repo...]` | Warns about exceptions and accepted regressions that expire within the window, and about modules above 90% of a hard line ceiling. `--format json` prints a summary another tool can scan. |
 

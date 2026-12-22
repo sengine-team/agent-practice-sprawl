@@ -47,7 +47,7 @@ The library is split into modules by responsibility. The `[[module]]` entries in
 | Responsibility | `[[module]]` entries | Main files | What it does |
 | --- | --- | --- | --- |
 | Command line | `agent-practice-sprawl` | `cli.py`, `report.py` | Parses the subcommands, prints text or JSON, and returns the exit code. |
-| Test selection | `agent_practice_sprawl.testselect` | `testselect/` | Maps changed paths to module `tests` globs and one hop of `consumers`. `test-select` prints `full` when a path is unmapped, a selected module has no tests, or `agent-practice-sprawl.toml` changed. |
+| Test selection | `agent_practice_sprawl.testselect` | `testselect/` | Maps changed paths to module `tests` globs and one hop of `consumers`. A path matching `[growth] untested` that no module claims selects nothing. `test-select` prints `full` when a path is unmapped, a selected module has no tests, or `agent-practice-sprawl.toml` changed. |
 | Check runner | `agent_practice_sprawl.checks` | `measure.py`, `sources.py`, `compare.py`, `seeding.py`, `exceptions.py`, `unparsed.py` | Runs the measuring sources in parallel, follows renames, seeds new sections and compares with the baseline. |
 | Config and baseline | `agent_practice_sprawl.core`, `.config` | `config.py`, `perf_config.py`, `baseline.py`, `findings.py`, `records.py`, `names.py`, `root.py` | Loads the TOML, reads and writes the baseline, and defines a finding. Everything else builds on this layer. |
 | Tool readers | `agent_practice_sprawl.readers` | `tools.py`, `functions.py`, `duplication.py`, `graph.py`, `astgrep.py`, `history.py`, `gitcalls.py` | Runs one measuring tool each and parses its output. |

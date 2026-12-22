@@ -7,6 +7,8 @@ source = ["**/*.mjs", "**/*.py", "**/*.sh"]
 tests = ["tests/**", "**/tests/**", "**/test_*.py", "**/*_test.py", "**/*.test.*", "**/*.spec.*"]
 generated = []
 vendor = []
+# No test reads these, so test-select runs only the docs check for them.
+untested = ["docs/**", "AGENTS.md", "CLAUDE.md", "AGENT-PRACTICE-DOCS.md", "agent-practice-docs.toml"]
 
 [sections.module-budget]
 severity = "warn"

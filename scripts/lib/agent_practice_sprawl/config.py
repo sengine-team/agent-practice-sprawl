@@ -358,6 +358,7 @@ class Config:
     perf: tuple[PerfBudget, ...] = ()
     exceptions: tuple[ImportException, ...] = ()
     layers: tuple[str, ...] = ()
+    untested: tuple[str, ...] = ()
     guardrails: Guardrails = field(default_factory=Guardrails)
     hard_limits: HardLimits = field(default_factory=HardLimits)
     graph_timeout_seconds: int | None = None
@@ -1054,6 +1055,7 @@ def parse_config(text: str) -> Config:
         module_warn_lines=_int(growth, "module_warn_lines", "[growth]", DEFAULT_MODULE_WARN_LINES),
         folder_warn_files=DEFAULT_FOLDER_WARN_FILES if folder_warn is None else folder_warn,
         test_folder_warn_files=DEFAULT_TEST_FOLDER_WARN_FILES if test_folder_warn is None else test_folder_warn,
+        untested=_strs(growth, "untested", "[growth]", ()),
         base=_base(growth), smells=_smells(data.get("smells", {})),
         python_roots=_python_roots(graph), loose_python=_strs(graph, "loose", "[graph]", ()),
         plan_globs=plan_globs, plan_new_modules=plan_new_modules, reconcile_tolerance=reconcile_tolerance,

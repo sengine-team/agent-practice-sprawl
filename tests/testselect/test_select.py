@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
+from pathlib import Path
 from typing import TYPE_CHECKING
 
-from agent_practice_sprawl.config import Config, Hygiene, Module
-from agent_practice_sprawl.testselect.command import render
+from agent_practice_sprawl.config import Config, Hygiene, Module, load_config
+from agent_practice_sprawl.testselect.command import pytest_files, render
 from agent_practice_sprawl.testselect.select import select
 
 if TYPE_CHECKING:
@@ -117,6 +119,36 @@ def test_duplicate_paths_keep_first_module_order() -> None:
     choice = select(_sample(), [r"src\api\a.py", "src/api/a.py", "src/core/a.py"])
     assert choice.modules == ("api", "core", "cli")
     assert choice.tests == ("tests/api/**", "tests/core/**", "tests/cli/**")
+
+
+def test_untested_paths_select_nothing_unless_a_module_claims_them() -> None:
+    cfg = replace(_sample(), untested=("docs/**", "tests/**"))
+    assert select(cfg, ["docs/a.md"]) == select(cfg, [])
+    assert select(cfg, ["docs/a.md", "src/cli/a.py"]).modules == ("cli",)
+    assert select(cfg, ["tests/core/a.md"]).modules == ("core", "api")
+    assert pytest_files(Path(), cfg, ["docs/a.md"], []) == (["none"], "")
+    assert pytest_files(Path(), cfg, [], []) == ([], "empty change set")
+
+
+def test_a_changed_test_file_leaves_source_consumers_out() -> None:
+    assert select(_sample(), ["tests/core/test_a.py"]).modules == ("core",)
+    assert select(_sample(), ["tests/core/helper.py"]).modules == ("core", "api")
+
+
+def test_this_repo_keeps_files_that_tests_read_out_of_untested() -> None:
+    cfg = load_config(Path(__file__).resolve().parents[2])
+    read = ["README.md", "LICENSE", "VERSION", "skills/agent-practice-sprawl/SKILL.md"]
+    assert all(select(cfg, [path]) != select(cfg, []) for path in read)
+
+
+def test_pytest_runs_the_tests_that_import_a_changed_file(tmp_path: Path) -> None:
+    files = {"tests/core/test_a.py": "", "tests/test_b.py": "from test_a import x\n"}
+    files["tests/cli/test_c.py"] = "import test_b\n"
+    for name, text in files.items():
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text(text, encoding="utf-8")
+    got = pytest_files(tmp_path, _sample(), ["tests/core/test_a.py"], list(files))
+    assert got == (sorted(f"./{name}" for name in files), "")
 
 
 def test_render_text_and_json() -> None:
