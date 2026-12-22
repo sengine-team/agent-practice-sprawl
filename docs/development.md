@@ -77,7 +77,7 @@ in use stays until a later cleanup. Pytest retains no `tmp_path` directories fro
   the reuse sections, `licenses.py`, `license_inventory.py`,
   `license_parsers.py`, `cargo_licenses.py`, `license_table.py` and `spdx.py` for the license
   check. `reuse/` makes no network calls.
-  `reuse_config.py`, in the config module, parses the `[reuse]` and `[licenses]` tables.
+  `reuse_config.py`, its own module, parses the `[reuse]` and `[licenses]` tables.
 - `testselect/` holds module-scoped test selection: `select.py` maps changed paths to `tests` globs and one hop of `consumers`, and `command.py` prints the text or JSON report. `cli.py` runs `git diff --name-only` for `test-select`, because this package's charter has no `subprocess` capability.
 - `library_search/` holds the `library-search` command: `library_search.py`, `search_command.py`,
   `search_terms.py`, `search_report.py`, `fetching.py` and `depsdev.py`. It is the only package whose
