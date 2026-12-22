@@ -448,7 +448,7 @@ consumers = []
 [[module]]
 name = "tests.portfolio_tools"
 paths = []
-tests = ["tests/portfolio/test_partial_clone.py", "tests/portfolio/test_placement.py", "tests/portfolio/test_repos.py"]
+tests = ["tests/portfolio/test_blobstream.py", "tests/portfolio/test_partial_clone.py", "tests/portfolio/test_placement.py", "tests/portfolio/test_repos.py"]
 budget_lines = 1029
 reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
 owns = "Tests the portfolio scan base: repo snapshots, partial clones, sizing and split placement."
@@ -458,7 +458,7 @@ consumers = []
 [[module]]
 name = "tests.portfolio_reuse"
 paths = []
-tests = ["tests/portfolio/test_clones.py", "tests/portfolio/test_helpers.py"]
+tests = ["tests/portfolio/test_clones.py", "tests/portfolio/test_helpers.py", "tests/portfolio/test_links.py"]
 budget_lines = 521
 reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
 owns = "Tests the cross-repo clone and helper-group detection."
@@ -1366,7 +1366,7 @@ may_import = ["agent_practice_sprawl.config", "agent_practice_sprawl.core"]
 
 [[module]]
 name = "agent_practice_sprawl.portfolio_tools"
-tests = ["tests/portfolio/test_partial_clone.py", "tests/portfolio/test_placement.py", "tests/portfolio/test_repos.py"]
+tests = ["tests/portfolio/test_blobstream.py", "tests/portfolio/test_partial_clone.py", "tests/portfolio/test_placement.py", "tests/portfolio/test_repos.py"]
 paths = [
     "scripts/lib/agent_practice_sprawl/portfolio/blobstream.py",
     "scripts/lib/agent_practice_sprawl/portfolio/farm.py",
@@ -1398,7 +1398,7 @@ may_import = [
 
 [[module]]
 name = "agent_practice_sprawl.portfolio_reuse"
-tests = ["tests/portfolio/test_clones.py", "tests/portfolio/test_helpers.py"]
+tests = ["tests/portfolio/test_clones.py", "tests/portfolio/test_helpers.py", "tests/portfolio/test_links.py"]
 paths = [
     "scripts/lib/agent_practice_sprawl/portfolio/clones.py",
     "scripts/lib/agent_practice_sprawl/portfolio/helper_groups.py",

@@ -15,8 +15,6 @@ from agent_practice_sprawl.portfolio.farm import build_farm
 from agent_practice_sprawl.portfolio.links import (
     LinkScan,
     Unresolved,
-    _identity,
-    _owner,
     undeclared_links,
 )
 from agent_practice_sprawl.portfolio.repos import Repo, discover, find_repos
@@ -352,11 +350,6 @@ def test_dangling_symlink_is_counted_unresolved(tmp_path: Path) -> None:
     scan = scan_of(find_repos(cfg(root), NOW), tmp_path)
     assert scan.links == []
     assert scan.unresolved == [Unresolved("alpha", "gone", None, "../beta/missing")]
-
-
-def test_path_with_nul_byte_is_not_a_repo_path() -> None:
-    assert _identity(Path("a\0b")) is None
-    assert _owner(Path("a\0b"), {(1, 2): "beta"}) is None
 
 
 @pytest.mark.slow

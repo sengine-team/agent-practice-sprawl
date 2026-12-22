@@ -7,7 +7,6 @@ HTTP layer is driven through a fake opener.
 from __future__ import annotations
 
 import http.client
-import inspect
 import io
 import json
 import urllib.error
@@ -19,7 +18,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
 import pytest
-from agent_practice_sprawl import cli, hook
+from agent_practice_sprawl import hook
 from agent_practice_sprawl.cli import main
 from agent_practice_sprawl.library_search import (
     fetching,
@@ -445,14 +444,34 @@ def test_command_rejects_an_unknown_ecosystem(tmp_path: Path) -> None:
     assert code == 2
 
 
-def test_the_stop_hook_and_check_never_search() -> None:
+def test_the_stop_hook_and_check_never_search(
+    git_repo: Callable[[dict[str, str]], Path],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     scripts = Path(__file__).parents[1] / "scripts" / "lib" / "agent_practice_sprawl"
     for name in (Path(hook.__file__).name, "compare.py", "sources.py", "measure.py"):
         text = (scripts / name).read_text(encoding="utf-8")
         assert "library_search" not in text
         assert "search_command" not in text
-    for handler in (cli._check, cli._init, cli._update):
-        assert "search" not in inspect.getsource(handler)
+    asked: list[str] = []
+
+    def refuse(_opener: object, request: urllib.request.Request, **_: object) -> None:
+        asked.append(request.full_url)
+        raise urllib.error.URLError("no network in tests")
+
+    monkeypatch.setattr(urllib.request.OpenerDirector, "open", refuse)
+    for name in ("LIZARD", "JSCPD", "GRIMP", "DEPCRUISE"):
+        monkeypatch.setenv(f"AGENT_PRACTICE_SPRAWL_{name}", "/nonexistent")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_ASTGREP", "true")
+    root = git_repo({"src/a.py": "x = 1\n", "AGENTS.md": "# a\n"})
+    for command in ("init", "check", "update"):
+        assert main([command, "--root", str(root)]) == 0
+    assert asked == []
+    # The same guard does see a real search.
+    options = ["--roots", str(tmp_path), "--ecosystems", "npm", "--out", str(tmp_path / "r")]  # fmt: skip
+    main(["library-search", "--root", str(root), "--terms", "retry", *options])
+    assert asked
 
 
 def test_default_cli_ecosystems_leave_github_out() -> None:

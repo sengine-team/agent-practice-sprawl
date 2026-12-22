@@ -27,7 +27,7 @@ from agent_practice_sprawl.graph import FileEdge, edge_id
 from agent_practice_sprawl.records import Measurement, SourceResult
 from agent_practice_sprawl.report import render_text
 from agent_practice_sprawl.sources import REGISTRY, SharedInputs, Source
-from agent_practice_sprawl.tools import _launcher, _windows_argv
+from agent_practice_sprawl.tools import platform_argv, run_tool
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -609,24 +609,33 @@ def test_check_never_runs_a_perf_command(
     assert marker.exists()
 
 
+@pytest.fixture
+def windows(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sys, "platform", "win32")
+
+
+@pytest.mark.usefixtures("windows")
 def test_windows_argv_runs_a_python_shebang(tmp_path: Path) -> None:
     script = tmp_path / "tool"
     script.write_text(f"#!{sys.executable}\n", encoding="utf-8")
-    assert _windows_argv([str(script), "a"]) == [sys.executable, str(script), "a"]
+    assert platform_argv([str(script), "a"]) == [sys.executable, str(script), "a"]
 
 
+@pytest.mark.usefixtures("windows")
 def test_windows_argv_runs_env_python(tmp_path: Path) -> None:
     script = tmp_path / "tool"
     script.write_text("#!/usr/bin/env python3\n", encoding="utf-8")
-    assert _windows_argv([str(script)]) == [sys.executable, str(script)]
+    assert platform_argv([str(script)]) == [sys.executable, str(script)]
 
 
+@pytest.mark.usefixtures("windows")
 def test_windows_argv_keeps_flags_after_env(tmp_path: Path) -> None:
     script = tmp_path / "tool"
     script.write_text("#!/usr/bin/env -S python3 -u\n", encoding="utf-8")
-    assert _windows_argv([str(script)]) == [sys.executable, "-u", str(script)]
+    assert platform_argv([str(script)]) == [sys.executable, "-u", str(script)]
 
 
+@pytest.mark.usefixtures("windows")
 def test_windows_argv_finds_an_extensionless_shell_script(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -637,42 +646,42 @@ def test_windows_argv_finds_an_extensionless_shell_script(
     script = bindir / "valgrind"
     script.write_text(f"#!{shell}\n", encoding="utf-8")
     monkeypatch.setenv("PATH", str(bindir))
-    assert _windows_argv(["valgrind", "--tool=callgrind"]) == [
+    assert platform_argv(["valgrind", "--tool=callgrind"]) == [
         str(shell),
         str(script),
         "--tool=callgrind",
     ]
 
 
+@pytest.mark.usefixtures("windows")
 def test_windows_argv_leaves_a_bare_exe_name(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("PATH", "")
-    assert _windows_argv(["git", "status"]) == ["git", "status"]
+    assert platform_argv(["git", "status"]) == ["git", "status"]
 
 
+@pytest.mark.usefixtures("windows")
+@pytest.mark.parametrize(
+    ("override", "command"),
+    [
+        (
+            r"C:\Tools\python.exe C:\Tools\lizard.py",
+            [r"C:\Tools\python.exe", r"C:\Tools\lizard.py"],
+        ),
+        (
+            r'"C:\Program Files\python.exe" "C:\Tools\lizard.py"',
+            [r"C:\Program Files\python.exe", r"C:\Tools\lizard.py"],
+        ),
+        (r'tool --flag="value"', ["tool", '--flag="value"']),
+    ],
+)
 def test_launcher_keeps_backslashes_on_windows(
-    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, override: str, command: list[str]
 ) -> None:
-    monkeypatch.setattr(sys, "platform", "win32")
-    monkeypatch.setenv(
-        "AGENT_PRACTICE_SPRAWL_LIZARD", r"C:\Tools\python.exe C:\Tools\lizard.py"
-    )
-    assert _launcher("AGENT_PRACTICE_SPRAWL_LIZARD", ("lizard",)) == [
-        r"C:\Tools\python.exe",
-        r"C:\Tools\lizard.py",
-    ]
-    monkeypatch.setenv(
-        "AGENT_PRACTICE_SPRAWL_LIZARD",
-        r'"C:\Program Files\python.exe" "C:\Tools\lizard.py"',
-    )
-    assert _launcher("AGENT_PRACTICE_SPRAWL_LIZARD", ("lizard",)) == [
-        r"C:\Program Files\python.exe",
-        r"C:\Tools\lizard.py",
-    ]
-    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_LIZARD", r'tool --flag="value"')
-    assert _launcher("AGENT_PRACTICE_SPRAWL_LIZARD", ("lizard",)) == [
-        "tool",
-        '--flag="value"',
-    ]
+    run = Mock(return_value=subprocess.CompletedProcess([], 0, b"", b""))
+    monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_LIZARD", override)
+    assert run_tool("AGENT_PRACTICE_SPRAWL_LIZARD", ("lizard",), [], tmp_path, 5).ok
+    assert run.call_args.args == (command,)
 
 
 @pytest.mark.parametrize("suffix", ["py", "ts"])
