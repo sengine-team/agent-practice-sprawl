@@ -214,6 +214,10 @@ The first check after this upgrade can report different Rust findings without an
 - `module-cohesion` can change. Test setup files and `[project.scripts]` targets that nothing
   imports are left out. An `__init__.py` with its own code no longer joins names it only re-exports,
   so a module can gain groups.
+- `contract-drift` now compares only what a package's `package.json` entry points export, each entry
+  on its own. Findings for internal files, stories and tests go away. Moving an export to another
+  subpath is now a removal. A package whose entries cannot all be mapped is noted as
+  `partly covered` or `not covered`.
 
 Run `agent-practice-sprawl check --full --no-update` and read each new finding before accepting
 any of them into the baseline.
