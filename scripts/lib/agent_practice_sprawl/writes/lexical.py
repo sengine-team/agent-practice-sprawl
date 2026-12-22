@@ -9,13 +9,14 @@ from __future__ import annotations
 
 import math
 import re
+from bisect import bisect_right
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.astgrep import split_top_level
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Iterable, Iterator
 
     from agent_practice_sprawl.astgrep import Match
 
@@ -102,14 +103,52 @@ _MAX_ALIASES: Final = 20
 _IMPORT_RANK: Final = {FSNS: 0, NSIMPORT: 2, "foreign": 3, FSIMPORT: 4}
 
 
-def encloses(scope: _Span, span: _Span) -> bool:
+def _encloses(scope: _Span, span: _Span) -> bool:
     return scope[0] <= span[0] and span[1] <= scope[1]
+
+
+@dataclass(frozen=True)
+class _ScopeTree:
+    """A file's scopes, indexed so a lookup visits only the enclosing ones.
+
+    Scopes are syntax nodes, so two of them nest or do not overlap.
+    """
+
+    # Ordered by start, an outer scope before the scopes inside it.
+    nodes: _Scopes
+    starts: list[int]
+    parents: list[int]  # The index of the enclosing node, or -1.
+
+    def around(self, span: _Span) -> Iterator[tuple[_Span, str]]:
+        """Yield the scopes that enclose ``span``, inner first."""
+        at = bisect_right(self.starts, span[0]) - 1
+        while at >= 0:
+            if _encloses(self.nodes[at][0], span):
+                yield self.nodes[at]
+            at = self.parents[at]
+
+
+def _scope_tree(scopes: _Scopes) -> _ScopeTree:
+    # Among equal spans the first one given is the innermost.
+    order = sorted(
+        range(len(scopes)),
+        key=lambda i: (scopes[i][0][0], -scopes[i][0][1], -i),
+    )
+    nodes = [scopes[i] for i in order]
+    parents: list[int] = []
+    unclosed: list[int] = []
+    for at, (span, _) in enumerate(nodes):
+        while unclosed and not _encloses(nodes[unclosed[-1]][0], span):
+            unclosed.pop()
+        parents.append(unclosed[-1] if unclosed else -1)
+        unclosed.append(at)
+    return _ScopeTree(nodes, [span[0] for span, _ in nodes], parents)
 
 
 @dataclass(frozen=True)
 class Lexical:
     # Spans identify scopes within this file. None denotes the file scope.
-    scopes: _Scopes
+    scopes: _ScopeTree
     declarations: dict[str, _ScopedBindings]
     missing: set[str]
     missing_scope: bool
@@ -124,8 +163,8 @@ class Lexical:
         globs = self.declarations.get("*", {})
         return [
             (scope, "scope" if scope in globs else role)
-            for scope, role in self.scopes
-            if encloses(scope, span) and scope != self.skip
+            for scope, role in self.scopes.around(span)
+            if scope != self.skip
         ]
 
     def resolve(self, match: Match, name: str, *, obj: str = "") -> _Binding | None:
@@ -309,15 +348,15 @@ def _declarations(match: Match, kind: str) -> dict[str, _Binding]:
 
 
 def _owner(
-    scopes: _Scopes, span: _Span, role: str, declared: _ScopedBindings
+    scopes: _ScopeTree, span: _Span, role: str, declared: _ScopedBindings
 ) -> _Span | None:
-    for scope, kind in scopes:
+    for scope, kind in scopes.around(span):
         rules = {
             "outer": span != scope,
             "VAR": kind == "function",
             "SET": scope in declared,
         }
-        if encloses(scope, span) and rules.get(role, True):
+        if rules.get(role, True):
             return scope
     return None
 
@@ -328,8 +367,8 @@ def build_lexical(tagged: list[tuple[Match, str]]) -> Lexical:
         for m, kind in tagged
         if kind in {"function", "scope"} or kind.startswith("module:")
     ]
-    scopes = [(span, role) for span, role in scope_matches if span is not None]
-    scopes.sort(key=lambda item: item[0][1] - item[0][0])
+    spanned = [(span, role) for span, role in scope_matches if span is not None]
+    scopes = _scope_tree(spanned)
     declarations: dict[str, _ScopedBindings] = {}
     missing: set[str] = set()
     # Read global directives first and assignments last. Both need an owner.
@@ -348,7 +387,7 @@ def build_lexical(tagged: list[tuple[Match, str]]) -> Lexical:
             if kind in _PYTHON_IMPORTS and "global" in directives:
                 owner = None
             by_scope.setdefault(owner, []).append((span, binding))
-    return Lexical(scopes, declarations, missing, len(scopes) != len(scope_matches))
+    return Lexical(scopes, declarations, missing, len(spanned) != len(scope_matches))
 
 
 def binding_kinds(match: Match, kind: str) -> tuple[str, ...]:

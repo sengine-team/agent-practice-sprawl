@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import time
 from dataclasses import replace
 from pathlib import Path
 
@@ -843,3 +844,19 @@ def test_unreadable_fs_target(tmp_path: Path, suffix: str) -> None:
     source = 'import * as d from "fs"; d.rm(folder + "x");'
     matches = _scan_source(tmp_path, f"app.{suffix}", source)
     assert [s.target for s in write_sites(matches, (), ())] == [UNRESOLVED]
+
+
+def test_lookups_do_not_walk_every_scope() -> None:
+    """A walk of all 20,000 scopes for each of 20,000 calls takes over a minute."""
+
+    def match(rule: str, at: int, size: int, **captures: str) -> Match:
+        return Match(rule, "big.ts", 1, captures, byte_range=(at, at + size))
+
+    matches: list[Match] = []
+    for at in range(0, 2_000_000, 100):
+        matches.append(match("write-scope-ts", at, 90, FUN="f"))
+        matches.append(match("write-local-ts", at + 1, 1, OBJ="a"))
+        matches.append(match("write-fs-ts", at + 10, 9, F="a.link", T="'x'"))
+    started = time.perf_counter()
+    assert write_sites(matches, (), ()) == []
+    assert time.perf_counter() - started < 10

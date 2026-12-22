@@ -25,7 +25,6 @@ from agent_practice_sprawl.writes.lexical import (
     USE,
     binding_kinds,
     build_lexical,
-    encloses,
     is_fs_write,
 )
 
@@ -320,11 +319,8 @@ def _rust_owner(match: Match, obj: str, name: str, context: _FileContext) -> str
     span = match.byte_range
     if (span is None or context.lexical.missing_scope) and segments[0] != "crate":
         return None
-    inline = [
-        role[7:]
-        for scope, role in reversed(context.lexical.scopes)
-        if role.startswith("module:") and span and encloses(scope, span)
-    ]
+    around = [*context.lexical.scopes.around(span)] if span else []
+    inline = [role[7:] for _, role in reversed(around) if role.startswith("module:")]
     segments = rust_absolute(segments, [*rust_module(context.path), *inline])
     target = rust_target(context.path, context.repo.files)
     declared = context.repo.rust_statics.get((target, "::".join(segments)))
