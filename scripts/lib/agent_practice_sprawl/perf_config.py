@@ -23,9 +23,16 @@ PERF_DEFAULT_TOLERANCE_PCT: Final = 2
 """Default ``tolerance_pct`` of an ``instructions`` budget; the others use 0."""
 
 
+WALL_COUNTS: Final = {"runs": (2, 100), "warmup": (0, 10)}
+"""The least and most of each hyperfine count a ``wall`` budget may set."""
+
+
 @dataclass(frozen=True)
 class PerfBudget:
-    """One ``[[perf]]`` entry. ``command`` is an argv list; ``bytes`` uses ``paths``."""
+    """One ``[[perf]]`` entry. ``command`` is an argv list; ``bytes`` uses ``paths``.
+
+    ``runs`` of ``None`` leaves the count to hyperfine, which takes at least 10.
+    """
 
     name: str
     kind: PerfKind
@@ -33,6 +40,8 @@ class PerfBudget:
     paths: tuple[str, ...]
     tolerance_pct: int
     reason: str
+    runs: int | None = None
+    warmup: int = 1
 
 
 def _perf_kind(item: Table, where: str) -> PerfKind:
@@ -41,6 +50,18 @@ def _perf_kind(item: Table, where: str) -> PerfKind:
         if kind == known:
             return known
     raise ConfigError(f"{where}: kind must be one of {', '.join(PERF_KINDS)}")
+
+
+def _wall_count(item: Table, key: str, kind: PerfKind, where: str) -> int | None:
+    if key not in item:
+        return None
+    if kind != "wall":
+        raise ConfigError(f"{where}: only a wall budget takes {key}")
+    low, high = WALL_COUNTS[key]
+    count = read_int(item, key, where, low)
+    if not low <= count <= high:
+        raise ConfigError(f"{where}: {key} must be from {low} to {high}")
+    return count
 
 
 def parse_perf(raw: object) -> tuple[PerfBudget, ...]:
@@ -60,5 +81,18 @@ def parse_perf(raw: object) -> tuple[PerfBudget, ...]:
         if tolerance < 0:
             raise ConfigError(f"{where}: tolerance_pct must not be negative")
         reason = read_str(item, "reason", where)
-        result.append(PerfBudget(name, kind, command, paths, tolerance, reason))
+        runs = _wall_count(item, "runs", kind, where)
+        warmup = _wall_count(item, "warmup", kind, where)
+        result.append(
+            PerfBudget(
+                name,
+                kind,
+                command,
+                paths,
+                tolerance,
+                reason,
+                runs,
+                1 if warmup is None else warmup,
+            )
+        )
     return tuple(result)

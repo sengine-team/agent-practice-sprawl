@@ -50,6 +50,11 @@ def _unit(b: PerfBudget) -> str:
     return " us" if b.kind == "wall" else ""
 
 
+def _runs(b: PerfBudget) -> str:
+    """Return how a ``wall`` budget with its own run count was measured."""
+    return "" if b.runs is None else f", {b.runs} runs after {b.warmup} warmup"
+
+
 def _owned(b: PerfBudget, base: Mapping[str, Entry]) -> set[str]:
     """Return the baseline identities that belong to budget ``b``."""
     prefix = f"{b.name}."
@@ -106,7 +111,7 @@ def judge_perf(
         if entry is not None and _over(value, entry.value, b.tolerance_pct):
             detail = (
                 f"{round(value)}{unit} (baseline {entry.value}{unit}, "
-                f"tolerance {b.tolerance_pct}%)"
+                f"tolerance {b.tolerance_pct}%{_runs(b)})"
             )
             findings.append(Finding(PERF_SECTION, identity(b, key), detail, severity))
     return [*findings, *_coverage(now, base, b)]
@@ -159,6 +164,8 @@ def measure_perf(
             continue
         got = {identity(b, key): round(v) for key, v in result.items()}
         values.update(got)
-        seeded.update({i: f"{v}{_unit(b)}" for i, v in got.items() if i not in base})
+        seeded.update(
+            {i: f"{v}{_unit(b)}{_runs(b)}" for i, v in got.items() if i not in base}
+        )
         findings.extend(judge_perf(result, base, b))
     return PerfRun(values, unavailable, findings, seeded)

@@ -549,6 +549,26 @@ agent-practice-sprawl-perf:
     agent-practice-sprawl perf
 ```
 
+A `wall` budget may set how many times hyperfine runs its command:
+
+```toml
+[[perf]]
+name = "just-ci"
+kind = "wall"
+command = ["just", "ci"]
+runs = 5
+warmup = 1
+reason = "Track full CI wall time"
+```
+
+- `runs` is a whole number from 2 to 100. Without it, hyperfine takes at least 10 timed runs, and more for a very short command.
+- `warmup` is a whole number from 0 to 10 and defaults to 1. Warmup runs are not timed.
+- Other kinds reject both keys. Releases without these keys ignore them and take at least 10 runs after 1 warmup.
+
+One budget may take 1,800 seconds in all, warmup included. The default 11 runs therefore allow about 163 seconds each. Fewer runs keep the whole limit, so 5 runs and 1 warmup allow 300 seconds each. Above 11 runs the limit grows in proportion. A budget that passes the limit is reported as unavailable.
+
+When `runs` is set, `perf` prints both counts beside the time. The baseline stores only the mean, so commit a change to `runs` or `warmup` together with a new baseline measurement. `check` reports the changed keys as `config-change` warnings.
+
 ## Moved files keep their findings
 
 Findings are keyed by path, so `check` follows the files moved since the baseline's commit, the

@@ -25,6 +25,8 @@ if TYPE_CHECKING:
     from agent_practice_sprawl.perf_config import PerfBudget
 
 TIMEOUT_S: Final = 1800.0
+DEFAULT_CALLS: Final = 11
+"""Ten timed runs and one warmup: what ``TIMEOUT_S`` allows for by default."""
 MICROSECONDS: Final = 1_000_000
 NO_OVERRIDE: Final = ""
 """An environment variable name that is never set, so ``run_tool`` runs the command as given."""
@@ -32,8 +34,8 @@ SUMMARY: Final = re.compile(r"^summary:\s*(\d+)", re.MULTILINE)
 Values = dict[str, float]
 
 
-def _run(root: Path, command: Sequence[str]) -> ToolResult:
-    return run_tool(NO_OVERRIDE, (command[0],), command[1:], root, TIMEOUT_S)
+def _run(root: Path, command: Sequence[str], timeout: float = TIMEOUT_S) -> ToolResult:
+    return run_tool(NO_OVERRIDE, (command[0],), command[1:], root, timeout)
 
 
 def _instructions(root: Path, b: PerfBudget) -> Values | ToolResult:
@@ -125,6 +127,10 @@ def _wall_times(text: str) -> tuple[float, list[float]]:
 
 
 def _wall(root: Path, b: PerfBudget) -> Values | ToolResult:
+    runs = [] if b.runs is None else ["--runs", str(b.runs)]
+    calls = b.warmup + (b.runs or DEFAULT_CALLS - 1)
+    # Fewer calls keep the whole limit, so each may take longer.
+    timeout = TIMEOUT_S * max(1, calls / DEFAULT_CALLS)
     with tempfile.TemporaryDirectory(prefix="agent-practice-sprawl-perf-") as scratch:
         out = Path(scratch) / "hyperfine.json"
         result = _run(
@@ -134,9 +140,11 @@ def _wall(root: Path, b: PerfBudget) -> Values | ToolResult:
                 "--export-json",
                 str(out),
                 "--warmup",
-                "1",
+                str(b.warmup),
+                *runs,
                 shlex.join(b.command),
             ],
+            timeout,
         )
         if not result.ok:
             return result

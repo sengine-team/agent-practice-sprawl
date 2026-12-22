@@ -530,7 +530,8 @@ Stop hook never run it, because budget commands are slow. Kinds:
   `<name>.<key>`. Tolerance 0%.
 - `bytes`: total size of the `paths` globs, with symlinks skipped and each file counted once.
   Tolerance 0%.
-- `wall`: hyperfine's mean, stored in microseconds. A rise only warns.
+- `wall`: hyperfine's mean, stored in microseconds. A rise only warns. `runs` and `warmup` set
+  the run counts.
 
 A missing valgrind or hyperfine, a nonzero exit or unparseable output is reported per budget as
 unavailable and makes `perf` exit 1. It is never a pass. Raise a baseline with

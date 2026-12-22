@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+from agent_practice_sprawl import perf_measure
 from agent_practice_sprawl.baseline import Baseline, Entry, load_baseline, save_baseline
 from agent_practice_sprawl.cli import main
 from agent_practice_sprawl.compare import AcceptError, accept
@@ -16,12 +17,13 @@ from agent_practice_sprawl.config import ConfigError, parse_config
 from agent_practice_sprawl.perf import judge_perf, orphan_findings, ratchet_perf
 from agent_practice_sprawl.perf_measure import run_budget
 from agent_practice_sprawl.records import Measurement
-from agent_practice_sprawl.tools import ToolResult
+from agent_practice_sprawl.tools import ToolResult, failed
 
 if TYPE_CHECKING:
     from agent_practice_sprawl.perf_config import PerfBudget
 
 REASON = "the owner agreed this stays for now"
+WALL = '[[perf]]\nname = "w"\nkind = "wall"\ncommand = ["prog"]\nreason = "r"\n'
 
 
 def budget(
@@ -66,12 +68,7 @@ def only_path(monkeypatch: pytest.MonkeyPatch, bin_dir: Path) -> None:
 
 
 def fake_count(path: Path, last_line: str, noise: str = "") -> tuple[str, ...]:
-    script(
-        path,
-        f"print({noise!r})\nprint({last_line!r})\n"
-        if noise
-        else f"print({last_line!r})\n",
-    )
+    script(path, f"print({noise!r})\nprint({last_line!r})\n")
     return (str(path),)
 
 
@@ -134,21 +131,37 @@ def test_bytes_counts_hardlink_once_skips_symlinks(tmp_path: Path) -> None:
     assert run_budget(tmp_path / "elsewhere", absolute) == {"titles": 15}
 
 
-def test_wall_only_warns(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    bin_dir = tmp_path / "bin"
-    script(
-        bin_dir / "hyperfine",
-        "import json, sys\n"
-        "out = sys.argv[sys.argv.index('--export-json') + 1]\n"
-        "json.dump({'results': [{'mean': 0.25}]}, open(out, 'w'))\n",
-    )
-    only_path(monkeypatch, bin_dir)
-    b = budget("wall", name="slow", command=("prog", "--x"))
-    now = run_budget(tmp_path, b)
-    assert now == {"slow": 250_000}
-    assert isinstance(now, dict)
-    findings = judge_perf(now, {"slow": Entry(100_000)}, b)
-    assert [(f.identity, f.severity) for f in findings] == [("slow", "warn")]
+@pytest.mark.parametrize(
+    ("counts", "args", "stop"),
+    [
+        ("", ["--warmup", "1"], 1800),
+        ("runs = 5\nwarmup = 0\n", ["--warmup", "0", "--runs", "5"], 1800),
+        ("runs = 23\nwarmup = 10\n", ["--warmup", "10", "--runs", "23"], 5400),
+    ],
+)
+def test_wall_run_counts_reach_hyperfine_and_scale_its_time_limit(
+    monkeypatch: pytest.MonkeyPatch, counts: str, args: list[str], stop: int
+) -> None:
+    calls: list[tuple[list[str], float]] = []
+
+    def record(_env: str, _tool: object, args: list[str], _cwd: Path, limit: float):
+        calls.append((args[2:-1], limit))
+        return failed("not run")
+
+    monkeypatch.setattr(perf_measure, "run_tool", record)
+    b = parse_config(WALL + counts).perf[0]
+    assert run_budget(Path(), b) == failed("not run")
+    assert calls == [(args, stop)]
+
+
+@pytest.mark.parametrize(
+    "bad", ["runs = 1", "runs = 101", "warmup = -1", "warmup = 11"]
+)
+def test_config_bounds_wall_run_counts(bad: str) -> None:
+    with pytest.raises(ConfigError, match="must be from"):
+        parse_config(WALL + bad)
+    with pytest.raises(ConfigError, match="only a wall budget"):
+        parse_config(WALL.replace("wall", "count") + bad)
 
 
 def test_noisy_prefix_lines_last_line_json(tmp_path: Path) -> None:
@@ -179,16 +192,17 @@ def test_accept_raises_perf_baseline() -> None:
         accept(base, m, "perf", "p.zzz", REASON, datetime.date(2026, 11, 23))
 
 
-def perf_repo(tmp_path: Path, command: tuple[str, ...]) -> Path:
+def repo(tmp_path: Path, toml: str) -> Path:
     root = tmp_path / "repo"
     root.mkdir()
-    (root / "agent-practice-sprawl.toml").write_text(
-        '[growth]\nmode = "enforce"\n'
-        f'[[perf]]\nname = "p"\nkind = "count"\ncommand = {json.dumps(list(command))}\nreason = "r"\n'
-        f'[[perf]]\nname = "q"\nkind = "count"\ncommand = {json.dumps(list(command))}\nreason = "r"\n',
-        encoding="utf-8",
-    )
+    (root / "agent-practice-sprawl.toml").write_text(toml, encoding="utf-8")
     return root
+
+
+def perf_repo(tmp_path: Path, command: tuple[str, ...]) -> Path:
+    body = f'kind = "count"\ncommand = {json.dumps(list(command))}\nreason = "r"\n'
+    budgets = [f'[[perf]]\nname = "{name}"\n{body}' for name in ("p", "q")]
+    return repo(tmp_path, '[growth]\nmode = "enforce"\n' + "".join(budgets))
 
 
 def test_cli_perf_name_seeds_judges_and_improves(tmp_path: Path) -> None:
@@ -237,12 +251,8 @@ def test_cli_accept_perf_measures_each_selected_budget_once(tmp_path: Path) -> N
 
 
 def bytes_repo(tmp_path: Path, paths: str) -> Path:
-    root = tmp_path / "repo"
-    root.mkdir()
-    (root / "agent-practice-sprawl.toml").write_text(
-        f'[[perf]]\nname = "t"\nkind = "bytes"\npaths = [{json.dumps(paths)}]\nreason = "r"\n',
-        encoding="utf-8",
-    )
+    toml = f'[[perf]]\nname = "t"\nkind = "bytes"\npaths = [{json.dumps(paths)}]\nreason = "r"\n'
+    root = repo(tmp_path, toml)
     save_baseline(root, Baseline(sections={"perf": {"t": Entry(100)}}))
     return root
 
@@ -344,7 +354,7 @@ def test_cli_perf_output_seeded_prefix_unit_and_orphans(
     assert load_baseline(root).sections["perf"]["dead"].value == 1
 
 
-def test_cli_perf_wall_shows_microseconds(
+def test_cli_perf_wall_shows_microseconds_and_only_warns(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     bin_dir = tmp_path / "bin"
@@ -355,18 +365,13 @@ def test_cli_perf_wall_shows_microseconds(
         "json.dump({'results': [{'mean': 0.25}]}, open(out, 'w'))\n",
     )
     only_path(monkeypatch, bin_dir)
-    root = tmp_path / "repo"
-    root.mkdir()
-    (root / "agent-practice-sprawl.toml").write_text(
-        '[[perf]]\nname = "w"\nkind = "wall"\ncommand = ["prog"]\nreason = "r"\n',
-        encoding="utf-8",
-    )
+    root = repo(tmp_path, f'[growth]\nmode = "enforce"\n{WALL}runs = 5\n')
     assert main(["perf", "--root", str(root)]) == 0
-    assert "seeded w at 250000 us" in capsys.readouterr().out
+    assert "seeded w at 250000 us, 5 runs after 1 warmup\n" in capsys.readouterr().out
     save_baseline(root, Baseline(sections={"perf": {"w": Entry(100_000)}}))
     assert main(["perf", "--root", str(root)]) == 0
     assert (
-        "WARN perf w: 250000 us (baseline 100000 us, tolerance 0%)"
+        "WARN perf w: 250000 us (baseline 100000 us, tolerance 0%, 5 runs after 1 warmup)"
         in capsys.readouterr().out
     )
 
