@@ -331,8 +331,11 @@ change and writes nothing. `--charters FILE` reads the charters from a proposed 
 Agent Practice Sprawl also checks edges itself. The fast check reads Python, TypeScript and shell edges
 from the import graph, ast-grep and `agent-practice-sprawl sh-scan`. `check --full` adds Rust module edges from
 cargo-modules' `dependencies` output, since stable Rust has no way to forbid a sibling import.
-Each dependency in a crate's `Cargo.toml` counts as an import by the files that name it. If no file
-names it, it counts as an import by the crate's root file.
+Each dependency in a crate's `Cargo.toml` counts as an import by the files that name it in code.
+Comments and string literals do not count, and neither do hidden folders, the crate's `tests`,
+`benches` and `examples` folders, or a folder with its own `Cargo.toml`. If no file names it, it
+counts as an import by the crate's root file. [Upgrade](installation.md#upgrade) describes what
+this changes for an existing baseline.
 
 Only `check --full` runs the native tools and the `rules-stale` comparison. A fast `check` and
 the Stop hook do not report `rules-stale`.
