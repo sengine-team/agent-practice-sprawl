@@ -12,9 +12,24 @@ from statistics import mean, pvariance
 from agent_practice_sprawl.jsonshape import is_list, is_object
 
 
+def _project(root: Path) -> Path:
+    """The main checkout of ``root``, so every linked worktree shares its evidence."""
+    root = root.resolve()
+    try:
+        link = (root / ".git").read_text(encoding="utf-8")
+        gitdir = root / link.removeprefix("gitdir:").strip()
+        shared = (gitdir / "commondir").read_text(encoding="utf-8").strip()
+    except (OSError, UnicodeError):
+        return root
+    common = (gitdir / shared).resolve()
+    return common.parent if common.name == ".git" else common
+
+
 def _file(root: Path) -> Path:
-    state = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
-    key = hashlib.sha256(os.fsencode(root.resolve())).hexdigest()
+    state = Path(os.environ.get("XDG_STATE_HOME", ""))
+    if not state.is_absolute():
+        state = Path.home() / ".local/state"
+    key = hashlib.sha256(os.fsencode(_project(root))).hexdigest()
     return (
         state
         / "agent-practice-sprawl"
