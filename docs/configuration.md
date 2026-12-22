@@ -408,7 +408,7 @@ In `enforce` mode, `check` compares `agent-practice-sprawl.toml` and `.agent-pra
 against `HEAD`. Any edit that weakens a limit — raising `budget_lines`, raising `cyclomatic_limit`
 or other `[growth]` limits, raising `[guardrails]` or `[hard_limits]` ceilings (including removing
 a stricter per-language hard limit), downgrading `mode = "enforce"` to `"observe"`, lowering a
-section or smell severity, widening a module charter, adding `[[exception]]` or extending an
+section or smell severity, widening a module charter, adding a `[growth] untested`, `tests`, `generated` or `vendor` glob, adding `[[exception]]` or extending an
 expiry date, or adding/raising baseline entries — fails with `FAIL limit-weakening` and a
 deterministic 12-character hex digest of the exact weakening set. Downgrading `mode` from
 `enforce` to `observe` or setting `[guardrails] max_expiry_days` above 90 (even in `observe` mode,

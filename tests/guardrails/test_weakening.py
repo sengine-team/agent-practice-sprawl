@@ -610,6 +610,13 @@ ALLOW = (
 )
 
 
+def test_widening_untested_is_a_weakening(git_repo: GitRepo) -> None:
+    root = _setup_repo(git_repo)
+    toml = BASE_TOML.replace("[growth]", '[growth]\nuntested = ["**"]')
+    (root / "agent-practice-sprawl.toml").write_text(toml, encoding="utf-8")
+    assert _identities(root)["growth.untested"] == ("none", "added **")
+
+
 def test_adding_a_cycles_allowed_entry_is_a_weakening(git_repo: GitRepo) -> None:
     root = _setup_repo(git_repo, PAIR)
     after = PAIR.replace('reason = "r"\n', 'reason = "r"\n' + ALLOW, 1)

@@ -172,6 +172,7 @@ def _compare_lists(head: Config, cur: Config, out: list[Weakening]) -> None:
         ("growth.generated", head.generated, cur.generated),
         ("growth.vendor", head.vendor, cur.vendor),
         ("growth.tests", head.tests, cur.tests),
+        ("growth.untested", head.untested, cur.untested),
         (
             "hygiene.root_source_allow",
             head.hygiene.root_source_allow,
