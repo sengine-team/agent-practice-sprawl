@@ -309,12 +309,17 @@ which module a file started by name belongs to, so such a file is left out. The 
 - the name `__main__.py`, `conftest.py`, `setup.py`, `manage.py`, `noxfile.py`, `asgi.py` or
   `wsgi.py`
 - a tool config name such as `vite.config.ts`, or a TypeScript `.d.ts` declaration file
+- a test setup file: `setup` in a `test`, `tests` or `__tests__` folder, or `setupTests`, as
+  `.js`, `.ts`, `.jsx`, `.tsx` or their module forms
+- a `[project.scripts]` or `[project.gui-scripts]` target in the root `pyproject.toml`
 
 An import from a test does not count.
 
 An `__init__.py` joins the files linked to it only when a file of the module imports it and it
 defines a function or class of its own. Imports, constants such as `__version__` or `__all__`, and
-a module-level `__getattr__` or `__dir__` join nothing.
+a module-level `__getattr__` or `__dir__` join nothing. Of the files it imports, it joins only
+those whose imported names its own code reads, so one small function does not join everything the
+file re-exports.
 
 ## Module cohesion for C and C++
 

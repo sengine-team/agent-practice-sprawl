@@ -130,6 +130,54 @@ def test_a_known_file_name_is_started_by_name(name: str) -> None:
     assert module_cohesion(_cfg(), files, [_e("a", "b")], set()).counts == {}
 
 
+@pytest.mark.parametrize(
+    "path",
+    ["test/setup.ts", "tests/setup.js", "__tests__/setup.mts", "setupTests.tsx"],
+)
+def test_a_test_setup_file_is_started_by_name(path: str) -> None:
+    files = [*_m("a", "b"), f"src/m/{path}"]
+    assert module_cohesion(_cfg(), files, [_e("a", "b")], set()).counts == {}
+
+
+def test_a_setup_module_outside_a_test_folder_is_counted() -> None:
+    files = [*_m("a", "b"), "src/m/setup.ts"]
+    found = module_cohesion(_cfg(), files, [_e("a", "b")], set())
+    assert found.counts == {"m": 2}
+
+
+def test_a_declared_script_entry_point_is_started_by_name() -> None:
+    files = _m("a", "b", "serve", "dead")
+    pyproject = '[project.scripts]\nserve = "m.serve:main"\n'
+    read = _read({"pyproject.toml": pyproject})
+    found = module_cohesion(_cfg(), files, [_e("a", "b")], set(), read)
+    assert found.groups["m"] == [_m("a", "b"), _m("dead")]
+
+
+@pytest.mark.parametrize(
+    "pyproject",
+    ["[project\n", "project = 1\n", '[project.scripts]\nx = "serve:main"\n'],
+    ids=["broken", "not-a-table", "shorter-name"],
+)
+def test_an_unmatched_script_entry_leaves_the_file_counted(pyproject: str) -> None:
+    read = _read({"pyproject.toml": pyproject})
+    files = _m("a", "b", "serve")
+    found = module_cohesion(_cfg(), files, [_e("a", "b")], set(), read)
+    assert found.counts == {"m": 2}
+
+
+def test_an_init_with_a_small_definition_joins_only_what_it_uses() -> None:
+    init = (
+        "from m.a import A\nfrom .b import run\nfrom . import c\n"
+        '__all__ = ["A", "run", "c", "version"]\n'
+        "def version() -> str:\n    return c.VERSION\n"
+    )
+    edges = [_e("__init__", n) for n in "abc"] + [_e("d", "__init__")]
+    read = _read({"src/m/__init__.py": init})
+    files = _m("__init__", "a", "b", "c", "d")
+    found = module_cohesion(_cfg(), files, edges, set(), read)
+    assert found.groups["m"] == [_m("a"), _m("b"), _m("c", "d")]
+
+
 def test_unrelated_unimported_files_are_reported() -> None:
     files = _m(*(f"cmd{n}" for n in range(5)))
     edges = [E(path, "src/o/x.py") for path in files]
@@ -166,7 +214,11 @@ def test_package_code_in_init_joins_the_files_it_links() -> None:
         E("src/o/x.py", "src/m/command.py"),
     ]
     files = _m("__init__", "command", "measure", "rows")
-    read = _read({"src/m/__init__.py": "def run() -> None: ...\n"})
+    code = (
+        "from m import measure\nfrom .rows import Row\nfrom .a import deep\n"
+        "def run() -> Row:\n    return measure.go(deep)\n"
+    )
+    read = _read({"src/m/__init__.py": code})
     assert module_cohesion(_cfg(), files, edges, set(), read).counts == {}
     nested = _e("__init__", "a/__init__")  # Sorts before every other linked file.
     assert module_cohesion(_cfg(), files, [*edges, nested], set(), read).counts == {}
@@ -194,7 +246,11 @@ def test_an_init_without_code_of_its_own_joins_nothing(init: str, user: str) -> 
 
 @pytest.mark.parametrize(
     "init",
-    ["class A: ...\n", "try:\n    async def f() -> None: ...\nexcept E: ...\n"],
+    [
+        "from m import a, b\nclass A(a.Base, b.Base): ...\n",
+        "import m.a\nfrom m.b import x\n"
+        "try:\n    async def f() -> None:\n        m.a.go(x)\nexcept E: ...\n",
+    ],
     ids=["class", "nested"],
 )
 def test_an_init_with_code_of_its_own_joins(init: str) -> None:

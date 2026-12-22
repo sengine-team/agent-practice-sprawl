@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from agent_practice_sprawl.config import parse_config
@@ -119,6 +120,16 @@ def test_attr_write_across_modules_fires() -> None:
         "cli -> core: attr:src.core.state": 1,
         "cli -> core: attr:src/core/state": 1,
     }
+
+
+def test_rust_static_write_is_judged_by_its_declaring_file() -> None:
+    site = WriteSite(
+        "src/cli/main.py", 1, "attr", "crate::state", defined="src/core/state.py"
+    )
+    own = replace(site, path="src/core/state.py")
+    _, ownership, notes = _run(site, own)
+    assert ownership == {"cli -> core: attr:crate::state": 1}
+    assert notes == ()
 
 
 def test_attr_owner_found_through_a_submodule_attribute() -> None:
