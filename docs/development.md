@@ -27,7 +27,8 @@ everything. `just test-agreement BASE` runs the picked files and the full suite,
 `TEST_AGREEMENT_LOG` (default `~/.local/state/agent-practice-sprawl/test-agreement.tsv`), and fails
 when the full suite fails or the two results differ. The nightly workflow
 `.github/workflows/nightly.yml` runs it against the last 24 hours of commits and writes the row to
-the job summary.
+the job summary. The [pilot plan](plans/2026-12-22-scorecard-and-charter-pilot.md) lists what
+is still open.
 
 Tests, the plugin checks and the wheel smoke run under `scripts/with-build-scratch`. When the
 ignored `.env.just` sets `BUILD_SCRATCH_ROOT`, each run gets its own locked directory there as

@@ -16,7 +16,7 @@ follow the workflow's [verified delegation for the specific decision](checks.md#
 - **Kind:** reference
 - **Status:** active
 - **Read when:** setting up Agent Practice Sprawl in a repository, running checks, handling a finding, choosing observe or enforce mode, turning on the Stop hook, linting a plan, or running the portfolio scan.
-- **Search terms:** agent-practice-sprawl, init, check, status, update, accept, baseline, observe, enforce, exit codes, Stop hook, opt-in marker, plan-lint, test-select, portfolio, doc-sprawl, radar, sidecar, sidecar.toml, AGENT_PRACTICE_SIDECAR, just
+- **Search terms:** agent-practice-sprawl, init, check, status, update, accept, baseline, observe, enforce, exit codes, Stop hook, opt-in marker, plan-lint, test-select, portfolio, scorecard, doc-sprawl, radar, sidecar, sidecar.toml, AGENT_PRACTICE_SIDECAR, just
 
 ## Adopt Sprawl in a repository
 
@@ -268,6 +268,26 @@ For a plan with a `## Units` table, list each affected Python test module in the
    ```
 
 The report also goes to `~/.local/state/agent-practice-sprawl/portfolio/<date>.md`, with a `<date>.json` snapshot beside it. `--format json` prints the snapshot instead, `--config` reads another config file, and `--date YYYY-MM-DD` sets the report date. The vulnerability lookup sends lockfile data to osv.dev. On Windows, run `portfolio` in WSL.
+
+### Read the scorecard
+
+The report ends with a scorecard: one row for each scanned repository that has an `agent-practice-sprawl.toml`. The snapshot holds the same rows under `scorecard`. A dash means the value is unknown.
+
+| Column | What it shows |
+| --- | --- |
+| Mode | `enforce` or `observe`. An observe repository can have failures and still pass. |
+| Outside graph, Graph coverage % | Source files whose imports Sprawl cannot see, and the share it can see. |
+| Sources not run | The fast sources that were unavailable. `check --strict` fails on each of them. |
+| Seeded debt, Weekly change | Baseline entries plus dated exceptions, and the difference from the last earlier week. A line below the table names each repository whose debt did not fall. |
+| Largest module, Median module | Source lines, without tests. Modules with no source are left out. |
+| Largest test module | The most test lines in one module. |
+| Max fan-in, Max fan-out | The most modules that import one module, and the most that one module imports. |
+| Claimed test lines % | Test lines that belong to a named module, not to the catch-all `tests` module. |
+| Selective runs % | This week's `just test-changed` runs that ran selected tests instead of the full suite. |
+| CI baseline ms | The committed mean of the `[[perf]]` wall budget that runs `just ci`. |
+| CI mean ms, CI variance ms², CI samples | This week's timed `just ci` runs, taken by `agent-practice-sprawl perf`. |
+
+The weekly runs and times are kept outside the repository, under `~/.local/state/agent-practice-sprawl/scorecard/`. Every worktree of a repository adds to the same record.
 
 ## Preview Markdown cleanup
 
