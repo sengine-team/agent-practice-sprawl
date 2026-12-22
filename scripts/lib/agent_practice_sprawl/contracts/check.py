@@ -4,7 +4,7 @@ A ``full`` source that warns by default. A new identity is a finding; a gone
 one tightens the baseline. A gate that cannot run makes the whole section
 ``tool-unavailable``, never a pass. With no merge-base, the TypeScript
 packages are skipped with a note and their stored entries are carried. So is a
-package whose entry points do not map to sources.
+package with any entry point that does not map to a source.
 """
 
 from __future__ import annotations
