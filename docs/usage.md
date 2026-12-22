@@ -278,16 +278,18 @@ The report ends with a scorecard: one row for each scanned repository that has a
 | Mode | `enforce` or `observe`. An observe repository can have failures and still pass. |
 | Outside graph, Graph coverage % | Source files whose imports Sprawl cannot see, and the share it can see. |
 | Sources not run | The fast sources that were unavailable. `check --strict` fails on each of them. |
-| Seeded debt, Weekly change | Baseline entries plus dated exceptions, and the difference from the last earlier week. A line below the table names each repository whose debt did not fall. |
+| Seeded debt, Weekly change | Baseline entries plus dated exceptions, and the difference from the last earlier week. Lines below the table name each repository whose debt did not fall and each whose change is unknown. |
 | Largest module, Median module | Source lines, without tests. Modules with no source are left out. |
-| Largest test module | The most test lines in one module. |
-| Max fan-in, Max fan-out | The most modules that import one module, and the most that one module imports. |
+| Largest test module | The most test lines in one module. A dash means some test lines belong to no module. |
+| Max fan-in, Max fan-out | The most charter modules that import one module, and the most that one module imports, tests excluded. |
 | Claimed test lines % | Test lines that belong to a named module, not to the catch-all `tests` module. |
 | Selective runs % | This week's `just test-changed` runs that ran selected tests instead of the full suite. |
 | CI baseline ms | The committed mean of the `[[perf]]` wall budget that runs `just ci`. |
-| CI mean ms, CI variance ms², CI samples | This week's timed `just ci` runs, taken by `agent-practice-sprawl perf`. |
+| CI mean ms, CI variance ms², CI samples | This week's timed `just ci` runs, taken by `agent-practice-sprawl perf`. They can come from any branch or worktree. |
 
-The weekly runs and times are kept outside the repository, under `~/.local/state/agent-practice-sprawl/scorecard/`. Every worktree of a repository adds to the same record.
+The weekly runs and times are kept outside the repository, under `~/.local/state/agent-practice-sprawl/scorecard/`. Worktrees of a repository add to the same record only when `agent-practice-sprawl.toml` is at the repository root.
+
+The table leaves out other `[[perf]]` baselines, because their units differ. The snapshot lists them all under `perf_values` in each row.
 
 ## Preview Markdown cleanup
 

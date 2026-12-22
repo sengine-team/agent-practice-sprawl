@@ -174,6 +174,14 @@ def _module_sizes(data: Json) -> tuple[list[int], list[int]]:
     return [n for n in _ints(source) if n], [n for n in tests if n]
 
 
+def _largest_test_module(extra: object, tests: list[int]) -> int | None:
+    """The most test lines in a module, or ``None`` when some belong to no module."""
+    total = extra.get("test_lines") if is_object(extra) else None
+    if isinstance(total, int) and total > sum(tests):
+        return None
+    return max(tests, default=0)
+
+
 def _measurement_fields(data: Json) -> Json:
     source, tests = _module_sizes(data)
     extra = data.get("extra")
@@ -187,7 +195,7 @@ def _measurement_fields(data: Json) -> Json:
         "unavailable_sources": sorted(unavailable) if is_object(unavailable) else [],
         "largest_module_lines": max(source, default=0),
         "median_module_lines": round(median(source)) if source else 0,
-        "largest_test_module_lines": max(tests, default=0),
+        "largest_test_module_lines": _largest_test_module(extra, tests),
         "max_fan_in": extra.get(MAX_IN_KEY) if is_object(extra) else None,
         "max_fan_out": extra.get(MAX_OUT_KEY) if is_object(extra) else None,
     }
@@ -279,7 +287,7 @@ def scorecard_lines(snapshot: Json) -> list[str]:
 
 
 def _debt_not_falling(rows: Sequence[Json]) -> list[str]:
-    """Name each repo with seeded debt that is no lower than in the last earlier week."""
+    """Name each repo whose seeded debt did not fall, or whose change is unknown."""
     held = [
         f"{row.get('repo')} ({delta:+d})"
         for row in rows
@@ -287,6 +295,16 @@ def _debt_not_falling(rows: Sequence[Json]) -> list[str]:
         and delta >= 0
         and row.get("seeded_debt")
     ]
-    if not held:
-        return []
-    return ["", f"Seeded debt must fall each week. It did not in: {', '.join(held)}."]
+    unknown = [
+        str(row.get("repo"))
+        for row in rows
+        if row.get("seeded_debt_delta") is None and row.get("seeded_debt") != 0
+    ]
+    lines: list[str] = []
+    if held:
+        text = "Seeded debt must fall each week. It did not in"
+        lines += ["", f"{text}: {', '.join(held)}."]
+    if unknown:
+        text = "The weekly change in seeded debt is unknown for"
+        lines += ["", f"{text}: {', '.join(unknown)}."]
+    return lines

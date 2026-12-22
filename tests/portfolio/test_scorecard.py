@@ -134,7 +134,7 @@ def test_weekly_delta_uses_newest_earlier_week() -> None:
 def test_lines_render_a_table_or_nothing() -> None:
     assert scorecard_lines({}) == []
     row = {"repo": "a", "mode": "observe", "unavailable_sources": [], "perf_values": {}}
-    head, rule, body = scorecard_lines({"scorecard": [row]})
+    head, rule, body, *_ = scorecard_lines({"scorecard": [row]})
     assert head.startswith("| Repo | Mode | Outside graph |")
     assert rule.count("---") == 20
     assert body.startswith("| a | observe | - | none |")
@@ -199,6 +199,12 @@ def test_sizes_leave_out_test_modules_and_empty_ones(tmp_path: Path) -> None:
     )
     assert [row[k] for k in SIZE_KEYS[:2]] == [40, 20]
     assert row["largest_test_module_lines"] == 900
+    for test_lines, shown in ((920, 900), (921, None)):
+        full = {**data, "extra": {"test_lines": test_lines}}
+        row = scorecard_row(
+            "r", tmp_path / "repo", parse_config(CONFIG), lambda _, d=full: _measured(d)
+        )
+        assert row["largest_test_module_lines"] == shown
 
 
 def test_fan_maxima_below_the_limit_are_shown(tmp_path: Path) -> None:
@@ -238,9 +244,12 @@ def test_debt_that_did_not_fall_is_named() -> None:
         {"repo": "flat", "seeded_debt": 4, "seeded_debt_delta": 0},
         {"repo": "clean", "seeded_debt": 0, "seeded_debt_delta": 0},
         {"repo": "new", "seeded_debt": 5, "seeded_debt_delta": None},
+        {"repo": "failed", "error": "no baseline", "seeded_debt_delta": None},
     ]
-    assert scorecard_lines({"scorecard": rows})[-2:] == [
+    assert scorecard_lines({"scorecard": rows})[-4:] == [
         "",
         "Seeded debt must fall each week. It did not in: rose (+2), flat (+0).",
+        "",
+        "The weekly change in seeded debt is unknown for: new, failed.",
     ]
     assert scorecard_lines({"scorecard": rows[:1]})[-1].startswith("| fell |")
