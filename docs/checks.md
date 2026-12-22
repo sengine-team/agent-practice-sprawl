@@ -251,6 +251,21 @@ To change a severity, set `[sections.<name>] severity`, for example
 catalogue only. The `[architecture]` table holds `seams`, `literal_allowlist` and
 `public_packages` for the later architecture checks; `config_changes` reports every edit to it.
 
+## TypeScript filesystem writes: known gaps
+
+The `write-capability` and `write-ownership` sections count a TypeScript or TSX call as a file
+write when it reaches Node's `fs`, `fs/promises`, `fs-extra` or `graceful-fs`. These forms are
+not counted:
+
+- a name destructured from `fs` in two steps, as a nested pattern, with a default value or by
+  assignment: `const { promises: p } = d; p.rm(x)`, `const { promises: { rm } } = d`,
+  `const { rm = y } = d`, `({ rm } = d)`
+- a name destructured from a copy of an `fs` binding: `const c = d; const { rm } = c`
+- a `require` cast in parentheses or angle brackets, with a non-null `!`, or to a union or
+  generic type: `(require("fs") as any).rm(x)`, `<any>require("fs")`
+- a cast on a single member: `const rm = require("fs").rm as any`
+- functions that only `fs-extra` has, such as `remove` and `outputFile`
+
 ## Reuse a library before writing one, and check its license first
 
 The reuse checks find code that a library or the standard library already covers, and dependency

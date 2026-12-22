@@ -91,13 +91,21 @@ _FS_MODULE: Final = re.compile(
 # Receivers taken for fs when this file never says what they are.
 _CONVENTIONAL: Final = frozenset({"fs", "fsp", "fsPromises", "promises"})
 # A declaration that is nothing but Node's fs, not text that merely mentions it.
+# An annotation or a cast on the require changes only its type.
+_CAST: Final = r"(?:\s+(?:as|satisfies)\s+(?:typeof\s+import\s*\([^()]*\)|[\w$.]+))?"
 _LOADS_FS: Final = re.compile(
-    r"""(?:import\b[^=]*|[\w$]+\s*)=\s*(?:await\s+import|require)\s*"""
-    r"""\(\s*["'](?:node:)?fs(?:/promises)?["']\s*\)(?:\.promises)?;?"""
+    r"""(?:import\b[^=]*|[\w$]+\s*(?::[^=]*)?)=\s*(?:await\s+import|require)\s*"""
+    r"""\(\s*["'](?:node:)?(?:fs(?:/promises)?|fs-extra|graceful-fs)["']\s*\)"""
+    rf"""(?:\.promises)?{_CAST};?"""
+)
+# ``{ rm, cp: copy } = d`` and ``= d.promises``.
+_DESTRUCTURE: Final = re.compile(
+    r"\{(?P<names>[^{}]*)\}\s*(?::[^=]*)?=\s*(?P<source>[\w$]+)"
+    r"(?P<promises>\s*\??\.\s*promises)?\s*;?"
 )
 # A name, but not a member after a single dot.
 _WORD: Final = re.compile(r"(?<![\w$])(?:(?<=\.\.\.)|(?<!\.))[A-Za-z_$][\w$]*")
-_PROMISES: Final = re.compile(r"\.promises\W*$")
+_PROMISES: Final = re.compile(rf"\.promises{_CAST}\W*$")
 _MAX_ALIASES: Final = 20
 # Local declarations rank 1. A foreign import comes from another module.
 _IMPORT_RANK: Final = {FSNS: 0, NSIMPORT: 2, "foreign": 3, FSIMPORT: 4}
@@ -193,13 +201,13 @@ class Lexical:
         end: float = span[0]
         for scope, role in [*scopes, (None, "")]:
             if owned := self.declarations.get(name, {}).get(scope):
-                return self._ts_value(name, scope, owned, end, depth)
+                return self._ts_value(name, scope, owned, end=end, depth=depth)
             if role == "function":
                 end = math.inf  # The function may run after any later statement.
         return None
 
     def _ts_value(
-        self, name: str, scope: _Span | None, owned: _Owned, end: float, depth: int
+        self, name: str, scope: _Span | None, owned: _Owned, *, end: float, depth: int
     ) -> _Binding | None:
         if fixed := [b for _, b in owned if b[0] != FLOW]:
             best = min(fixed, key=lambda b: _IMPORT_RANK.get(b[0], 1))
@@ -237,7 +245,26 @@ class Lexical:
         # An inner `const rm = fs.rm` hides the import but still writes.
         imported = self.declarations.get(callee, {}).get(None, [])
         found = [binding, *(b for _, b in imported)]
-        return next((b[1] for b in found if b[0] == FSIMPORT), None)
+        named = next((b[1] for b in found if b[0] == FSIMPORT), None)
+        if named is None and binding[0] == FSNS:
+            return self._destructured_name(span, callee)
+        return named
+
+    def _destructured_name(self, span: _Span | None, callee: str) -> str | None:
+        """The export that ``callee`` was destructured from, off a name bound to fs."""
+        if span is None:
+            return None
+        declared = self.declarations.get(callee, {})
+        around = [*(scope for scope, _ in self.scopes.around(span)), None]
+        owned = declared.get(next((s for s in around if s in declared), None), [])
+        for at, (_, text, _) in owned:
+            if (found := _DESTRUCTURE.fullmatch(text)) is None:
+                continue
+            source = self.resolve_ts(at, found["source"]) or _SHADOW
+            module = _destructured_module(source, promised=bool(found["promises"]))
+            if module and (export := _export_named(found["names"], module, callee)):
+                return export
+        return None
 
     def _node_apis(self, name: str, at: _Span, text: str, depth: int) -> set[str]:
         """List the Node APIs that a declaration or assignment mentions."""
@@ -257,6 +284,25 @@ class Lexical:
             elif kind == FSIMPORT or _FS_MODULE.search(value):
                 apis.add("fs")  # A named or type-only import still names the API.
         return {"fs/promises"} if apis and _PROMISES.search(text) else apis
+
+
+def _destructured_module(source: _Binding, *, promised: bool) -> str | None:
+    """The fs module a destructure reads, when ``source`` is surely bound to one."""
+    kind, value, how = source
+    imported = kind == FSIMPORT and value in {"promises", "default"}
+    if not imported and (kind != FSNS or how == FLOW):
+        return None
+    promised = promised or value in {"promises", "fs/promises"}
+    return "fs/promises" if promised else "fs"
+
+
+def _export_named(names: str, module: str, local_name: str) -> str | None:
+    """The ``module`` export that a destructure's ``names`` bind to ``local_name``."""
+    for item in names.split(","):
+        export, _, local = (part.strip() for part in item.partition(":"))
+        if (local or export) == local_name and _node_member(module, export):
+            return export
+    return None
 
 
 def _assigned(apis: set[str], bindings: Iterable[_Binding]) -> _Binding:

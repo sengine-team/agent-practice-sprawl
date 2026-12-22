@@ -17,3 +17,21 @@ async function f() { const d = await import("node:fs/promises"); d.rm("x") }
 async function f() { const { rm } = await import("fs/promises"); rm("x") }
 const { default: d } = require("fs"); d.rm("x");
 function require(a: string): any {} import { rm } from "fs"; rm("x");
+const { writeFile } = require("fs").promises; writeFile("x", "");
+const { rm: d } = require("node:fs").promises; d("x");
+async function f() { const { rm } = (await import("fs")).promises; rm("x") }
+import d from "fs"; const { rm } = d; rm("x");
+import * as d from "node:fs"; const { rmSync: e } = d; e("x");
+import d from "fs"; const { rm } = d.promises; rm("x");
+const d = require("fs"); function f() { const { rm } = d; rm("x") }
+const d: typeof import("fs") = require("fs"); d.rm("x");
+const d = require("fs") as typeof import("fs"); d.rm("x");
+const d = require("fs").promises as any; d.rm("x");
+const d = require("fs") satisfies object; d.rm("x");
+const { rm }: any = require("fs"); rm("x");
+const { rm } = require("fs") as typeof import("fs"); rm("x");
+const d = require("fs-extra"); d.rm("x");
+const d = require("graceful-fs"); d.rmSync("x");
+const { writeFile: d } = require("graceful-fs"); d("x");
+const { writeFile: d } = require("fs-extra"); d("x", "");
+import { rm } from "fs-extra"; rm("x");

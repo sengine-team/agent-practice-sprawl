@@ -36,3 +36,11 @@ function f(require: any) { const { rm } = require("fs"); rm("bad") }
 const require = mock; const { writeFile: d } = require("fs"); d("bad");
 function f(require: any) { const d = require("fs").rm; d("bad") }
 const { require } = require("fs"); const { rm } = require("fs"); rm("bad");
+import * as d from "./disk"; const { rm } = d; rm("bad");
+import "fs"; const { rm } = store; rm("bad");
+import d from "fs"; function f(d: Disk) { const { rm } = d; rm("bad") }
+import d from "fs"; const { rm } = d.other; rm("bad");
+import d from "fs"; const { rmSync } = d.promises; rmSync("bad");
+import d from "fs"; const { readFile: rm } = d; rm("bad");
+const d: typeof import("fs") = require("./disk"); d.rm("bad");
+const d = require("./disk") as typeof import("fs"); d.rm("bad");

@@ -104,7 +104,7 @@ rule:
       inside:
         kind: import_statement
         stopBy: end
-        has: {field: source, has: {kind: string_fragment, regex: '^(node:)?fs(/promises)?$'}}
+        has: {field: source, has: {kind: string_fragment, regex: '^(node:)?(fs(/promises)?|fs-extra|graceful-fs)$'}}
       has: {field: name, pattern: $NAME}
       any:
         - has: {field: alias, pattern: $OBJ}
@@ -112,9 +112,9 @@ rule:
             - not: {has: {field: alias, kind: identifier}}
             - has: {field: name, pattern: $OBJ}
     # const { rm } = require("fs") and const rm = (await import("fs")).rm forms.
-    - {kind: shorthand_property_identifier_pattern, pattern: $OBJ, all: [{pattern: $NAME}], inside: &destructured {kind: object_pattern, inside: {kind: variable_declarator, field: name, has: {field: value, any: &loads [{kind: call_expression}, {kind: await_expression}], regex: &fs '^(await\s+import|require)\s*\(\s*["''](node:)?fs(/promises)?["'']\s*\)$'}}}}
+    - {kind: shorthand_property_identifier_pattern, pattern: $OBJ, all: [{pattern: $NAME}], inside: &destructured {kind: object_pattern, inside: {kind: variable_declarator, field: name, has: {field: value, any: [{kind: call_expression}, {kind: await_expression}, {kind: member_expression}, {kind: as_expression}, {kind: satisfies_expression}], regex: '^\(?\s*(await\s+import|require)\s*\(\s*["''](node:)?(fs(/promises)?|fs-extra|graceful-fs)["'']\s*\)\s*\)?(\s*\.\s*promises)?(\s+(as|satisfies)\s[^?|&;]+)?$'}}}}
     - {kind: identifier, pattern: $OBJ, inside: {kind: pair_pattern, field: value, has: {field: key, pattern: $NAME}, inside: *destructured}}
-    - {kind: identifier, pattern: $OBJ, inside: {kind: variable_declarator, field: name, has: {field: value, kind: member_expression, all: [{has: {field: object, any: *loads, regex: *fs}}, {has: {field: property, pattern: $NAME, not: {regex: '^(promises|default)$'}}}]}}}
+    - {kind: identifier, pattern: $OBJ, inside: {kind: variable_declarator, field: name, has: {field: value, kind: member_expression, all: [{has: {field: object, any: [{kind: call_expression}, {kind: await_expression}], regex: '^(await\s+import|require)\s*\(\s*["''](node:)?(fs(/promises)?|fs-extra|graceful-fs)["'']\s*\)$'}}, {has: {field: property, pattern: $NAME, not: {regex: '^(promises|default)$'}}}]}}}
 ---
 # A bare call in a file importing Node fs. The reader uses the named import
 # to decide whether the call writes to its first ($T) or second ($U) argument.
@@ -137,7 +137,7 @@ rule:
       inside:
         kind: program
         stopBy: end
-        regex: '["''](node:)?fs(/promises)?["'']'
+        regex: '["''](node:)?(fs(/promises)?|fs-extra|graceful-fs)["'']'
 ---
 id: write-scope-tsx
 language: tsx
