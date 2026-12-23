@@ -635,6 +635,11 @@ def _accept(args: argparse.Namespace) -> int:
             "accountable overseer. Rerun agent-practice-sprawl check --no-update. See the "
             "Sprawl checkout's docs/configuration.md#module-budgets-and-ceilings"
         )
+    if section == "module-weight":
+        raise CliError(
+            "module-weight cannot be accepted; split the module or reduce its "
+            "decisions/lines, and rerun agent-practice-sprawl check --no-update"
+        )
     if section == "hard-limit":
         raise GuardrailError("hard-limit findings are un-overridable ceilings and cannot be accepted")  # fmt: skip
     if not identities and section != EXCEPTION_SECTION:

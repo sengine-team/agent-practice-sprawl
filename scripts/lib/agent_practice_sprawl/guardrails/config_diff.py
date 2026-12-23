@@ -125,6 +125,15 @@ def _compare_numeric_limits(head: Config, cur: Config, out: list[Weakening]) -> 
                 str(cur.plan_new_modules),
             )
         )
+    if _opt_int_raised(head.module_decision_limit, cur.module_decision_limit):
+        after = cur.module_decision_limit
+        out.append(
+            Weakening(
+                "growth.module_decision_limit",
+                str(head.module_decision_limit),
+                "unset" if after is None else str(after),
+            )
+        )
     if cur.reconcile_tolerance > head.reconcile_tolerance:
         out.append(
             Weakening(

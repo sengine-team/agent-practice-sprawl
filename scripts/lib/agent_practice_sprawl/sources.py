@@ -107,6 +107,8 @@ from agent_practice_sprawl.modshape.fan import FAN_IN, FAN_OUT, module_fan
 from agent_practice_sprawl.modshape.shallow import REASONS_KEY as SHALLOW_REASONS
 from agent_practice_sprawl.modshape.shallow import SECTION as MODULE_SHALLOW
 from agent_practice_sprawl.modshape.shallow import Scan, module_shallow
+from agent_practice_sprawl.modshape.weight import SECTION as MODULE_WEIGHT
+from agent_practice_sprawl.modshape.weight import module_weight
 from agent_practice_sprawl.passthroughs import passthroughs
 from agent_practice_sprawl.privacy.access import SECTION as PRIVATE_ACCESS
 from agent_practice_sprawl.privacy.access import private_access
@@ -565,6 +567,15 @@ def module_shallow_source(
     return SourceResult(counts={MODULE_SHALLOW: found.counts}, extra=extra)
 
 
+def module_weight_source(
+    root: Path, cfg: Config, shared: SharedInputs
+) -> SourceResult:
+    counts = module_weight(
+        root, cfg, shared.functions or (), shared.files, shared.test_files
+    )
+    return SourceResult(counts={MODULE_WEIGHT: counts}, extra={})
+
+
 def toctou_source(
     _root: Path, _cfg: Config, shared: SharedInputs
 ) -> SourceResult | ToolResult:
@@ -857,6 +868,9 @@ REGISTRY: Final[list[Source]] = [
         module_shallow_source,
         (MODULE_SHALLOW,),
         ("astgrep", "lizard", "graph"),
+    ),
+    Source(
+        "module-weight", "fast", module_weight_source, (MODULE_WEIGHT,), ("lizard",)
     ),
     Source("deprecations", "fast", deprecations_source, DEPRECATIONS, ("astgrep",)),
     Source("toctou", "fast", toctou_source, (TOCTOU,), ("astgrep",)),

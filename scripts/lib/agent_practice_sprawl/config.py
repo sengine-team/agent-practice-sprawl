@@ -346,6 +346,7 @@ class Config:
     vendor: tuple[str, ...] = ()
     test_warn_lines: int = DEFAULT_TEST_WARN_LINES
     module_warn_lines: int = DEFAULT_MODULE_WARN_LINES
+    module_decision_limit: int | None = None
     base: str | None = None
     smells: dict[str, SmellOverride] = field(default_factory=dict[str, SmellOverride])
     python_roots: tuple[str, ...] = ()
@@ -1053,6 +1054,7 @@ def parse_config(text: str) -> Config:
         generated=_strs(growth, "generated", "[growth]", ()), vendor=_strs(growth, "vendor", "[growth]", ()),
         test_warn_lines=_int(growth, "test_warn_lines", "[growth]", DEFAULT_TEST_WARN_LINES),
         module_warn_lines=_int(growth, "module_warn_lines", "[growth]", DEFAULT_MODULE_WARN_LINES),
+        module_decision_limit=_opt_limit(growth, "module_decision_limit", "[growth]"),
         folder_warn_files=DEFAULT_FOLDER_WARN_FILES if folder_warn is None else folder_warn,
         test_folder_warn_files=DEFAULT_TEST_FOLDER_WARN_FILES if test_folder_warn is None else test_folder_warn,
         untested=_strs(growth, "untested", "[growth]", ()),
