@@ -847,6 +847,10 @@ def _init_notes(
         "the first check --full seeds its section"
         for name in later
     ]
+    lines.append(
+        "note: run 'agent-practice-sprawl audit' (read-only) to review "
+        "per-language base standards and integration-point complexity"
+    )
     return "".join(f"{line}\n" for line in lines)
 
 
