@@ -259,6 +259,9 @@ def _compare_hygiene_and_licenses(
 ) -> None:
     if head.hygiene.pytest_timeout and not cur.hygiene.pytest_timeout:
         out.append(Weakening("hygiene.pytest_timeout", "true", "false"))
+    h_max, c_max = head.hygiene.max_files_per_dir, cur.hygiene.max_files_per_dir
+    if h_max > 0 and (c_max == 0 or c_max > h_max):
+        out.append(Weakening("hygiene.max_files_per_dir", str(h_max), str(c_max)))
     for key, before, after in (
         (
             "hygiene.max_unpushed_commits",

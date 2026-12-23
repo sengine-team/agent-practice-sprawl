@@ -177,6 +177,9 @@ class Boundary:
     command: tuple[str, ...]
 
 
+DEFAULT_MAX_FILES_PER_DIR: Final = 25
+
+
 @dataclass(frozen=True)
 class Hygiene:
     require_files: tuple[str, ...]
@@ -184,6 +187,8 @@ class Hygiene:
     max_unpushed_commits: int | None
     max_root_source_files: int | None = None
     root_source_allow: tuple[str, ...] = ()
+    max_files_per_dir: int = DEFAULT_MAX_FILES_PER_DIR
+    allowed_top_dirs: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -821,9 +826,13 @@ def _hygiene(raw: object) -> Hygiene:
         raise ConfigError("[hygiene]: pytest_timeout must be a boolean")
     unpushed = _int(table, "max_unpushed_commits", "[hygiene]", 0) if "max_unpushed_commits" in table else None  # fmt: skip
     root_src = _int(table, "max_root_source_files", "[hygiene]", 0) if "max_root_source_files" in table else None  # fmt: skip
+    max_files = _int(table, "max_files_per_dir", "[hygiene]", DEFAULT_MAX_FILES_PER_DIR)
+    if max_files < 0:
+        raise ConfigError("[hygiene]: max_files_per_dir must be >= 0")
     return Hygiene(
         _strs(table, "require_files", "[hygiene]", ()), timeout, unpushed,
         root_src, _strs(table, "root_source_allow", "[hygiene]", ()),
+        max_files, _strs(table, "allowed_top_dirs", "[hygiene]", ()),
     )  # fmt: skip
 
 

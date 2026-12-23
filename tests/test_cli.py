@@ -45,6 +45,7 @@ FAST_SOURCES = {
     "charters",
     "deprecations",
     "exceptions",
+    "folder-sprawl",
     "graph",
     "jscpd",
     "lines",
@@ -385,6 +386,7 @@ def test_check_verbose_prints_each_sources_runtime(
         "source charters",
         "source deprecations",
         "source exceptions",
+        "source folder-sprawl",
         "source graph",
         "source jscpd",
         "source lines",
@@ -409,9 +411,9 @@ def test_check_verbose_prints_each_sources_runtime(
     ]
     # The smell producers need lizard for the enclosing function of each place.
     assert lines[-3].endswith("(unavailable: needs lizard)")
-    assert re.fullmatch(r"source jscpd: \d+\.\d\d s \(ok\)", lines[8])
-    assert re.fullmatch(r"source graph: \d+\.\d\d s \(ok\)", lines[7])
-    assert re.fullmatch(r"source lizard: \d+\.\d\d s \(unavailable: .+\)", lines[11])
+    assert re.fullmatch(r"source jscpd: \d+\.\d\d s \(ok\)", lines[9])
+    assert re.fullmatch(r"source graph: \d+\.\d\d s \(ok\)", lines[8])
+    assert re.fullmatch(r"source lizard: \d+\.\d\d s \(unavailable: .+\)", lines[12])
     assert out.index("fail, ") < out.index("source adr-trace")
 
 

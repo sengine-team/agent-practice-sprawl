@@ -42,6 +42,7 @@ from agent_practice_sprawl.leftovers import arch_detail, first_seen_changes
 from agent_practice_sprawl.lines import large_modules
 from agent_practice_sprawl.modshape.cohesion import cohesion_detail
 from agent_practice_sprawl.modshape.fan import fan_detail
+from agent_practice_sprawl.modshape.folder_sprawl import folder_sprawl_detail
 from agent_practice_sprawl.modshape.shallow import shallow_detail
 from agent_practice_sprawl.modshape.weight import weight_detail
 from agent_practice_sprawl.names import CONFIG
@@ -267,29 +268,21 @@ def _fixed_detail(section: str, value: int, was: str, limit: int) -> str | None:
 def ratchet_detail(item: RatchetValue, m: Measurement, cfg: Config) -> str:
     section, ident, value = item.section, item.ident, item.value
     was = "none" if item.base is None else str(item.base)
-    detail = _fixed_detail(section, value, was, cfg.cyclomatic_limit)
-    if detail is None:
-        detail = arch_detail(section, ident, value, was, m.extra)
-    if detail is None:
-        detail = scope_detail(section, ident, value, was, m.extra)
-    if detail is None:
-        detail = cycle_detail(section, ident, value, was, m.extra)
-    if detail is None:
-        detail = fan_detail(section, ident, value, was, cfg)
-    if detail is None:
-        detail = cohesion_detail(section, ident, value, was, m.extra)
-    if detail is None:
-        detail = shallow_detail(section, ident, value, was, m.extra)
-    if detail is None:
-        detail = weight_detail(section, ident, value, was, cfg)
-    if detail is None:
-        detail = toctou_detail(section, ident, value, was)
-    if detail is None:
-        detail = write_detail(section, ident, value, was, cfg)
-    if detail is None:
-        detail = contract_detail(section, ident)
-    if detail is None:
-        detail = reuse_detail(section, ident, value, m.extra, cfg)
+    detail = (
+        _fixed_detail(section, value, was, cfg.cyclomatic_limit)
+        or arch_detail(section, ident, value, was, m.extra)
+        or scope_detail(section, ident, value, was, m.extra)
+        or cycle_detail(section, ident, value, was, m.extra)
+        or fan_detail(section, ident, value, was, cfg)
+        or cohesion_detail(section, ident, value, was, m.extra)
+        or shallow_detail(section, ident, value, was, m.extra)
+        or weight_detail(section, ident, value, was, cfg)
+        or folder_sprawl_detail(section, ident, value, was, cfg)
+        or toctou_detail(section, ident, value, was)
+        or write_detail(section, ident, value, was, cfg)
+        or contract_detail(section, ident)
+        or reuse_detail(section, ident, value, m.extra, cfg)
+    )
     return f"{value} (baseline {was})" if detail is None else detail
 
 

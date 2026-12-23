@@ -104,6 +104,8 @@ from agent_practice_sprawl.modshape.cohesion import GROUPS_KEY as COHESION_GROUP
 from agent_practice_sprawl.modshape.cohesion import SECTION as MODULE_COHESION
 from agent_practice_sprawl.modshape.cohesion import module_cohesion, repo_text
 from agent_practice_sprawl.modshape.fan import FAN_IN, FAN_OUT, module_fan
+from agent_practice_sprawl.modshape.folder_sprawl import SECTION as FOLDER_SPRAWL
+from agent_practice_sprawl.modshape.folder_sprawl import folder_sprawl
 from agent_practice_sprawl.modshape.shallow import REASONS_KEY as SHALLOW_REASONS
 from agent_practice_sprawl.modshape.shallow import SECTION as MODULE_SHALLOW
 from agent_practice_sprawl.modshape.shallow import Scan, module_shallow
@@ -567,9 +569,13 @@ def module_shallow_source(
     return SourceResult(counts={MODULE_SHALLOW: found.counts}, extra=extra)
 
 
-def module_weight_source(
-    root: Path, cfg: Config, shared: SharedInputs
+def folder_sprawl_source(
+    root: Path, cfg: Config, _shared: SharedInputs
 ) -> SourceResult:
+    return SourceResult(counts={FOLDER_SPRAWL: folder_sprawl(root, cfg)}, extra={})
+
+
+def module_weight_source(root: Path, cfg: Config, shared: SharedInputs) -> SourceResult:
     counts = module_weight(
         root, cfg, shared.functions or (), shared.files, shared.test_files
     )
@@ -872,6 +878,7 @@ REGISTRY: Final[list[Source]] = [
     Source(
         "module-weight", "fast", module_weight_source, (MODULE_WEIGHT,), ("lizard",)
     ),
+    Source("folder-sprawl", "fast", folder_sprawl_source, (FOLDER_SPRAWL,)),
     Source("deprecations", "fast", deprecations_source, DEPRECATIONS, ("astgrep",)),
     Source("toctou", "fast", toctou_source, (TOCTOU,), ("astgrep",)),
     Source("writes", "fast", writes_source, WRITE_SECTIONS, ("astgrep",)),
