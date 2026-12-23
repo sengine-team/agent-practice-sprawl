@@ -53,12 +53,13 @@ def _is_counted_source_module(mod: str) -> bool:
     return mod not in CHARTERLESS_MODULES and not is_test_module(mod)
 
 
-def _source_decisions(
+def source_decisions(
     root: Path,
     cfg: Config,
     funcs: Sequence[Func],
     source_files: Sequence[str],
 ) -> Counter[str]:
+    """Return total decision count per non-test, non-charterless source module."""
     decisions: Counter[str] = Counter()
     source_set = set(source_files)
     for fn in funcs:
@@ -98,7 +99,7 @@ def module_weight(
     limit = cfg.module_decision_limit
     if limit is None:
         return {}
-    decisions = _source_decisions(root, cfg, funcs, source_files)
+    decisions = source_decisions(root, cfg, funcs, source_files)
     test_totals = _test_code_lines(root, cfg, test_files)
     counts: dict[str, int] = {
         mod: total for mod, total in decisions.items() if total > limit

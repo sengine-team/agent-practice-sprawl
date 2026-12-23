@@ -15,7 +15,7 @@ from pathlib import Path
 from threading import TIMEOUT_MAX
 from typing import TYPE_CHECKING, Final, NoReturn, override
 
-from agent_practice_sprawl import doc_sprawl
+from agent_practice_sprawl import audit, doc_sprawl
 from agent_practice_sprawl.adrlint import adr_findings, lint_adrs
 from agent_practice_sprawl.architecture import warm_symbols
 from agent_practice_sprawl.baseline import (
@@ -240,6 +240,13 @@ def _build_parser() -> argparse.ArgumentParser:
     check.add_argument("--verbose", action="store_true", help="show every WARN and source runtimes")  # fmt: skip
     status = cmd("status", "show resolved app/sidecar roots, config mode and baseline")
     status.add_argument("--format", choices=("text", "json"), default="text")
+    audit_cmd = cmd(
+        "audit", "audit repo against per-language base standards (read-only)"
+    )
+    audit_cmd.add_argument("--format", choices=("text", "json"), default="text")
+    audit_cmd.add_argument(
+        "--top", type=int, default=10, help="maximum hotspots/findings to display"
+    )
     cmd("update", "tighten the baseline only")
     prune = cmd("prune-edges", "remove stale baseline import edges only")
     prune.add_argument(
@@ -926,9 +933,21 @@ def _test_select(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _audit(args: argparse.Namespace) -> int:
+    target = _target(args)
+    cfg = _load(target.state_root)
+    report = audit.run_audit(target.app_root, cfg, top=args.top)
+    if args.format == "json":
+        sys.stdout.write(json.dumps(audit.audit_to_dict(report), indent=2) + "\n")
+    else:
+        sys.stdout.write(audit.format_audit_text(report, top=args.top))
+    return EXIT_OK
+
+
 _COMMANDS: Final = {
     "init": _init,
     "check": _check,
+    "audit": _audit,
     "status": _status,
     "update": _update,
     "prune-edges": _prune_edges,
