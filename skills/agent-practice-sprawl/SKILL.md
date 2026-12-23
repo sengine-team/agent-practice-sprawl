@@ -46,14 +46,14 @@ Two forms. Use the first until the console script is installed. Use the second a
 
 Every command takes `--root PATH` (default: current folder) and `--sidecar DIR` (override sidecar config/state directory).
 
-Use `check --no-update --all-warnings` to expand the text warning summary. `--verbose`
+Use `check --all-warnings` to expand the text warning summary. `--verbose`
 also prints source runtimes. JSON output always includes every finding.
 
 | Command | What it does |
 | --- | --- |
 | `agent-practice-sprawl init` | Writes `agent-practice-sprawl.toml` in observe mode with `dup_min_lines = 8` (the smallest copied block counted; the built-in default is 12 when the key is absent) and a first baseline, measured with the slow sources too. A slow source that fails or is skipped does not stop init; the first `check --full` seeds its section. Each module's budget is its current size plus 15%, including `unassigned`. Test files get their own shared `tests` module, which comes first; a module's `tests` key can claim its own tests later. Every other module gets a charter with `owns = ""` and the capabilities and consumers init detected. It prints a justfile recipe and a pre-commit hook to add, then the commands to commit `agent-practice-sprawl.toml` and `.agent-practice-sprawl/`. It refuses to overwrite an existing `agent-practice-sprawl.toml`. When a fast source that owns sections, or a smell producer, cannot run, init still writes the config and the baseline of every other source, names that source as not seeded, and exits 0. The first `check` that can run it seeds its sections. A slow source is unchanged: the first `check --full` seeds its section. `--paths GLOB...` measures only those folders: each glob is a folder, a glob of folders such as `plugins/*`, or ends in `/**`, such as `plugins/x/**`, and the written `source` and `tests` globs stay inside them. A glob another one covers is dropped; nested folders, such as `plugins/**` with `plugins/x/**`, are an error. Modules: one per first-level folder (under `--paths`, named `<folder>-<subfolder>`, such as `x-hooks`), plus one each for a Python package, its subpackages (`pkg.sub`) and `hooks/` folders inside it, when they hold 3 or more source files. Smaller ones stay in the module around them, and a folder left with fewer than 3 files of its own goes to its largest inner module. Module order matters: a file counts in the first module whose paths match. `tests` comes first and overlaps the others on purpose; each other module takes `<folder>/**` and comes before the module around it, so a folder added later counts there, not in `unassigned`. |
-| `agent-practice-sprawl check` | Measures the repo and compares it with the baseline. It also lowers baseline values that improved and drops entries that are gone. `--no-update` skips that write. `--format json` prints `{"findings": [...], "measurement": {...}}`. `--full` also runs the slow sources: co-change and the architecture history smells (`arch-history`) from git history, ESLint smells, public API breaks (`api-break`), and dead code and unused dependencies (`dead-code`). When the history is too short or shallow, an `INFO` line says co-change and the history smells were skipped and their baseline entries stay. When reading the history times out, `history` is a `tool-unavailable` warning and so are `cochange` and `arch-history`, with the reason `needs history`; their entries stay. `--verbose` also prints each source's runtime (text format; JSON always has `measurement.runtimes`). `--strict` exits 1, in any mode, when a fast source is unavailable or timed out, and prints `strict: sources unavailable: <name> (<reason>)` on stderr; use it in a gate such as `make test`, which would otherwise pass with a tool missing. Without it nothing changes, and the Stop hook never uses it. |
-| `agent-practice-sprawl update` | Only tightens the baseline. It never raises a value. |
+| `agent-practice-sprawl check` | Measures the repo and compares it with the baseline without modifying `.agent-practice-sprawl/baseline.json` (read-only by default). Pass `--update` to tighten improved values and seed new sections/modules in place; `--no-update` is kept as a backwards-compatible no-op (passing both `--update` and `--no-update` is an error). `--format json` prints `{"findings": [...], "measurement": {...}}`. `--full` also runs the slow sources: co-change and the architecture history smells (`arch-history`) from git history, ESLint smells, public API breaks (`api-break`), and dead code and unused dependencies (`dead-code`). When the history is too short or shallow, an `INFO` line says co-change and the history smells were skipped and their baseline entries stay. When reading the history times out, `history` is a `tool-unavailable` warning and so are `cochange` and `arch-history`, with the reason `needs history`; their entries stay. `--verbose` also prints each source's runtime (text format; JSON always has `measurement.runtimes`). `--strict` exits 1, in any mode, when a fast source is unavailable or timed out, and prints `strict: sources unavailable: <name> (<reason>)` on stderr; use it in a gate such as `make test`, which would otherwise pass with a tool missing. Without it nothing changes, and the Stop hook never uses it. |
+| `agent-practice-sprawl update` | Tightens and seeds `.agent-practice-sprawl/baseline.json` in place. It never raises a value. |
 | `agent-practice-sprawl accept SECTION IDENTITY --reason '...'` | Raises one baseline entry to its current value and records the reason and date. |
 | `agent-practice-sprawl plan-lint [--all]` | Lints plan files (`[plans] globs`, default `docs/**/plans/*.md`) that differ from `HEAD`, are untracked, or were added or changed in commits on the branch since its merge base with the base branch (the same base `diff-size` uses); `--all` lints every plan. It says which base it used (`plan-lint: linted plans changed since <sha> (<base>)`, on stderr for `plan-lint`, an INFO line in `check`). A stale `origin/HEAD` lints old plans as branch changes, so set `[growth] base`. A plan renamed on the branch is linted under its new name; a deleted one is not. With no base branch found it lints only what differs from `HEAD` and says so; when git takes over 5 s in all it lints nothing, says to run `--all`, and `check` shows a `plan plan-lint` warning so the run never reads as a pass. `--all` looks up no base. `check` finds the merge base once for `diff-size` and plan-lint. Prints one `<plan>: <problem>` line per problem and exits 1 when any exists, in any mode. `check` runs the same lint. See [when terminal plans skip test impact and module budgets](https://github.com/sengine-team/agent-practice-sprawl/blob/master/docs/checks.md#terminal-plans-can-skip-test-impact-and-module-budgets). |
 | `agent-practice-sprawl adr-lint` | Lints decision records in `docs/adr/` (`NNNN-kebab-title.md`, unique numbers, `status` and `date` front matter). Prints one `<record>: <problem>` line per problem and exits 1 when any exists, in any mode. `check` runs the same lint whenever `docs/adr/` exists. |
@@ -204,7 +204,7 @@ directory check supplies the evidence for this design choice.
 ## Verify implementation without updating the baseline
 
 Run the repo's required checks. For a direct Agent Practice Sprawl gate, run
-`agent-practice-sprawl check --root <repo> --no-update --strict`. Use the checkout or plugin command above
+`agent-practice-sprawl check --root <repo> --strict`. Use the checkout or plugin command above
 when the console script is unavailable. Read the findings and the exit status together:
 
 - `plan-lint` exits 1 for plan problems in either mode. In `check`, those same findings
@@ -593,13 +593,13 @@ agent-practice-sprawl *ARGS:
     agent-practice-sprawl check {{ARGS}}
 ```
 
-A repo that uses agent-verify names a recipe in `agent-verify.toml` under `[inner]`. That recipe
-must not rewrite files, and `check` tightens the baseline, so give agent-verify its own recipe
-with `--no-update`:
+A repo that uses agent-verify names a recipe in `agent-verify.toml` under `[inner]`. `check`
+is read-only by default, so it never rewrites `.agent-practice-sprawl/baseline.json` unless
+`--update` is passed (`--no-update` remains accepted as a compatibility no-op):
 
 ```just
 agent-practice-sprawl-verify:
-    agent-practice-sprawl check --no-update
+    agent-practice-sprawl check
 ```
 
 ```toml

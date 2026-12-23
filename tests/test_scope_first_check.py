@@ -93,7 +93,7 @@ def test_first_check_warns_once_and_never_fails(
     git(root, "commit", "-q", "-m", "agent-practice-sprawl")
     write_prices(root)
     add_module(root, "prices")
-    code, out = run_cli(capsys, "check", "--root", str(root))
+    code, out = run_cli(capsys, "check", "--update", "--root", str(root))
     assert code == 0
     assert "FAIL" not in out
     assert (

@@ -193,7 +193,7 @@ def test_update_never_raises(
     assert "FAIL functions src/a.py::f" in out
 
 
-def test_check_tightens_baseline_after_improvement(
+def test_check_is_readonly_by_default(
     repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     set_functions(tmp_path, f=20)
@@ -201,6 +201,29 @@ def test_check_tightens_baseline_after_improvement(
     set_functions(tmp_path, f=16)
     code, _, _ = go(capsys, "check", "--root", str(repo))
     assert code == 0
+    assert load_baseline(repo).sections["functions"]["src/a.py::f"].value == 20
+
+
+def test_check_update_tightens_baseline_after_improvement(
+    repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    set_functions(tmp_path, f=20)
+    go(capsys, "init", "--root", str(repo))
+    set_functions(tmp_path, f=16)
+    code, _, _ = go(capsys, "check", "--update", "--root", str(repo))
+    assert code == 0
+    assert load_baseline(repo).sections["functions"]["src/a.py::f"].value == 16
+
+
+def test_update_command_tightens_baseline_after_improvement(
+    repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    set_functions(tmp_path, f=20)
+    go(capsys, "init", "--root", str(repo))
+    set_functions(tmp_path, f=16)
+    code, out, _ = go(capsys, "update", "--root", str(repo))
+    assert code == 0
+    assert "baseline tightened" in out
     assert load_baseline(repo).sections["functions"]["src/a.py::f"].value == 16
 
 
@@ -210,8 +233,18 @@ def test_no_update_leaves_baseline(
     set_functions(tmp_path, f=20)
     go(capsys, "init", "--root", str(repo))
     set_functions(tmp_path, f=16)
-    go(capsys, "check", "--no-update", "--root", str(repo))
+    code, _, _ = go(capsys, "check", "--no-update", "--root", str(repo))
+    assert code == 0
     assert load_baseline(repo).sections["functions"]["src/a.py::f"].value == 20
+
+
+def test_check_rejects_update_and_no_update_together(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    go(capsys, "init", "--root", str(repo))
+    code, _, err = go(capsys, "check", "--update", "--no-update", "--root", str(repo))
+    assert code == 2
+    assert "not allowed with argument" in err
 
 
 def test_accept_records_reason_in_baseline(

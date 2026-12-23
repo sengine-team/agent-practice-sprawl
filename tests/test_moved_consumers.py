@@ -219,7 +219,7 @@ def _split_repo(
     own module ``split`` in a committed agent-practice-sprawl.toml change."""
     root = git_repo({**files, "agent-practice-sprawl.toml": toml(LIB, OLD, OTHER)})
     fake_tools(tmp_path, monkeypatch, [[USER, UTIL]])
-    main(["check", "--root", str(root)])
+    main(["check", "--update", "--root", str(root)])
     capsys.readouterr()
     git(root, "add", "-A")
     git(root, "commit", "-qm", "baseline")

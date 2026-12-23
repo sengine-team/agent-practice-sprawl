@@ -521,7 +521,7 @@ def _seeded(
     root = git_repo(dict(files))
     _tools(tmp_path, monkeypatch)
     _measures(tmp_path, USER, [UTIL])
-    main(["check", "--root", str(root)])
+    main(["check", "--update", "--root", str(root)])
     capsys.readouterr()
     return root
 
@@ -681,7 +681,7 @@ def test_check_reports_a_moved_file_importing_what_another_old_file_imported(
     root = git_repo(files)
     _tools(tmp_path, monkeypatch)
     _measures(tmp_path, USER, [], (STAYS, UTIL))
-    main(["check", "--root", str(root)])
+    main(["check", "--update", "--root", str(root)])
     _committed(root)
     git(root, "mv", USER, MOVED)
     (root / MOVED).write_text("from app.lib import util\n" + BODY, encoding="utf-8")

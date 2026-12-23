@@ -82,7 +82,7 @@ def _setup(
 
 
 def _check(root: Path, capsys: pytest.CaptureFixture[str]) -> tuple[int, list[str]]:
-    code = main(["check", "--root", str(root)])
+    code = main(["check", "--update", "--root", str(root)])
     lines = capsys.readouterr().out.splitlines()
     return code, lines
 

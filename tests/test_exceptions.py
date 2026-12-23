@@ -175,7 +175,7 @@ def split(
     user = f"{PKG}/old/user.py"
     edges = [[user, f"{PKG}/old/stays.py"], [user, f"{PKG}/lib/util.py"]]
     fake_tools(tmp_path, monkeypatch, edges)
-    _ = run(capsys, "check", "--root", str(root))
+    _ = run(capsys, "check", "--update", "--root", str(root))
     git(root, "add", "-A")
     git(root, "commit", "-qm", "baseline")
     (root / "agent-practice-sprawl.toml").write_text(AFTER, encoding="utf-8")

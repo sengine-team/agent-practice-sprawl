@@ -135,7 +135,7 @@ docs:
 
 # Check this repo with the checkout's own command against agent-practice-sprawl.toml. Forwards arguments, such as --strict or --format json.
 agent-practice-sprawl *args:
-    scripts/agent-practice-sprawl check --no-update "$@"
+    scripts/agent-practice-sprawl check "$@"
 
 # Run lint, format, shell checks, types, the import contract, the tests, the docs and the self-check.
 check: lint format lint-sh format-check-sh typecheck import-contract test plugin-tests wheel-smoke docs (agent-practice-sprawl "--strict")

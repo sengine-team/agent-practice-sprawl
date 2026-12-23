@@ -866,7 +866,7 @@ def test_plan_one_baseline_is_seeded_once(
     save_baseline(root, old)
     git(root, "add", "-A")
     git(root, "commit", "-q", "-m", "plan 1 baseline")
-    _, out = run_cli(capsys, "check", "--all-warnings", "--root", str(root))
+    _, out = run_cli(capsys, "check", "--update", "--all-warnings", "--root", str(root))
     seeded = [line for line in out.splitlines() if "seeded section" in line]
     assert sorted(seeded) == sorted(
         f"WARN baseline {s}: seeded section {s} "
@@ -909,7 +909,7 @@ def test_new_module_is_seeded_not_refactor_due(
         export("prices/c.py"),
     ]
     monkeypatch.setattr(sources, "run_astgrep", lambda *_a, **_kw: found)
-    _, out = run_cli(capsys, "check", "--all-warnings", "--root", str(root))
+    _, out = run_cli(capsys, "check", "--update", "--all-warnings", "--root", str(root))
     assert "WARN scope prices: seeded new module prices" in out
     assert "refactor-due prices" not in out
     assert "module-capability prices" not in out

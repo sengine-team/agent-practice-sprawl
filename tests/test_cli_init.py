@@ -112,7 +112,7 @@ def test_init_with_unavailable_source_writes_the_rest_then_check_seeds_it(
     assert "functions" not in baseline.sections
     assert "clones" in baseline.sections
     monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_LIZARD", FAKE_TOOL)
-    code, out, err = go(capsys, "check", "--root", str(repo))
+    code, out, err = go(capsys, "check", "--update", "--root", str(repo))
     assert code == 0
     assert err == ""
     assert "baseline functions: seeded section" in out

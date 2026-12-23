@@ -215,9 +215,19 @@ def _build_parser() -> argparse.ArgumentParser:
 
     init = cmd("init", "write agent-practice-sprawl.toml and a baseline")
     init.add_argument("--paths", nargs="+", default=[], metavar="GLOB", help="measure only these folders, such as 'plugins/x/**' (default: all)")  # fmt: skip
-    check = cmd("check", "compare with the baseline")
+    check = cmd("check", "compare with the baseline (read-only by default)")
     check.add_argument("--format", choices=("text", "json"), default="text")
-    check.add_argument("--no-update", action="store_true")
+    update_group = check.add_mutually_exclusive_group()
+    update_group.add_argument(
+        "--update",
+        action="store_true",
+        help="tighten and seed .agent-practice-sprawl/baseline.json in place",
+    )
+    update_group.add_argument(
+        "--no-update",
+        action="store_true",
+        help="read-only check (default; kept for compatibility)",
+    )
     check.add_argument("--full", action="store_true", help="also run full sources")
     check.add_argument(
         "--budget-seconds",
@@ -473,7 +483,7 @@ def _check(args: argparse.Namespace) -> int:
         app, state, cfg, full=args.full, baseline=loaded, budget_s=args.budget_seconds
     )
     prepared, seeded, normalized = _prepared(
-        app, loaded, m, cfg, state_root=state, saved=not args.no_update
+        app, loaded, m, cfg, state_root=state, saved=args.update
     )
     diff_base = branch_base(app, cfg)
     plan_base = diff_base if state == app else branch_base(state, cfg)
@@ -500,7 +510,7 @@ def _check(args: argparse.Namespace) -> int:
         *diff, *budget_guard_findings(state, cfg, m, plan_sha or "HEAD", grants),
     ]  # fmt: skip
     findings = with_fixes([*judged, *changes], m.smell_fixes)
-    if not args.no_update:
+    if args.update:
         _save_improved(app, state, loaded, prepared, m, normalized=normalized)
     effective_mode = "enforce" if guard.force_enforce else cfg.mode
     _emit_check(args, findings, m, effective_mode)
@@ -512,13 +522,13 @@ def _check(args: argparse.Namespace) -> int:
 
 
 def _unsaved_reseed(f: Finding, *, saved: bool) -> Finding:
-    """Fail a first-charter re-seed that ``--no-update`` would never save.
+    """Fail a first-charter re-seed that a read-only check would never save.
 
     Otherwise every gate run would re-seed in memory and accept new crossings.
     """
     if saved or f.kind != "baseline" or not f.detail.startswith(FIRST_CHARTER):
         return f
-    detail = f"{f.detail}; not saved under --no-update: run update to record it"
+    detail = f"{f.detail}; not saved: run update or check --update to record it"
     return replace(f, detail=detail, severity="fail")
 
 
