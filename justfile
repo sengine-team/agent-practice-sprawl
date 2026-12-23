@@ -76,7 +76,7 @@ test-changed base="origin/master" *args:
     if [[ "$selection" == none ]]; then
         echo 'test-changed: no test reads these changes; running the docs and Sprawl checks' >&2
         just docs
-        exec just agent-practice-sprawl --strict
+        exec just sprawl --strict
     fi
     if [[ -n "$selection" ]]; then
         mapfile -t files <<<"$selection"
@@ -134,11 +134,15 @@ docs:
     agent-practice-docs check --strict
 
 # Check this repo with the checkout's own command against agent-practice-sprawl.toml. Forwards arguments, such as --strict or --format json.
-agent-practice-sprawl *args:
+sprawl *args:
     scripts/agent-practice-sprawl check "$@"
 
+# Run read-only Sprawl audit against per-language base standards and integration-point complexity.
+sprawl-audit *args:
+    @scripts/agent-practice-sprawl audit "$@"
+
 # Run lint, format, shell checks, types, the import contract, the tests, the docs and the self-check.
-check: lint format lint-sh format-check-sh typecheck import-contract test plugin-tests wheel-smoke docs (agent-practice-sprawl "--strict")
+check: lint format lint-sh format-check-sh typecheck import-contract test plugin-tests wheel-smoke docs (sprawl "--strict")
 
 # Full local and CI gate.
 ci: check

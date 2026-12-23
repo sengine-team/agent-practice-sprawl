@@ -559,8 +559,8 @@ reason = "Title folders hold text, notes, art and fonts; old proofs go elsewhere
 when a change could move a count:
 
 ```just
-agent-practice-sprawl-perf:
-    agent-practice-sprawl perf
+sprawl-perf *args:
+    agent-practice-sprawl perf "$@"
 ```
 
 For the script pattern behind a `count` budget, see the performance-budgets skill.
