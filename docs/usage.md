@@ -16,7 +16,7 @@ follow the workflow's [verified delegation for the specific decision](checks.md#
 - **Kind:** reference
 - **Status:** active
 - **Read when:** setting up Agent Practice Sprawl in a repository, running checks, handling a finding, choosing observe or enforce mode, turning on the Stop hook, linting a plan, or running the portfolio scan.
-- **Search terms:** agent-practice-sprawl, init, check, status, update, accept, baseline, observe, enforce, exit codes, Stop hook, opt-in marker, plan-lint, test-select, portfolio, scorecard, doc-sprawl, radar, sidecar, sidecar.toml, AGENT_PRACTICE_SIDECAR, audit, just
+- **Search terms:** agent-practice-sprawl, init, check, status, update, accept, baseline, observe, enforce, exit codes, Stop hook, opt-in marker, plan-lint, test-select, portfolio, scorecard, doc-sprawl, radar, sidecar, sidecar.toml, AGENT_PRACTICE_SIDECAR, audit, prune-accepted, just
 
 ## Adopt Sprawl in a repository
 
@@ -316,6 +316,7 @@ just agent-practice-sprawl --no-update
 | Command | What it does |
 | --- | --- |
 | `audit [--format json] [--top N]` | Read-only. Compares the repository with per-language base standards for function complexity, length and parameters, module lines and decisions, and files per folder. It lists configured limits that are looser than or missing from those standards, and import hotspots. `--top` caps each list, default 10. It writes no files and always exits 0. |
+| `prune-accepted --section SECTION [--section SECTION] [--dry-run]` | Removes accepted rows that the current measurement no longer finds. `SECTION` is `smell-cognitive-complexity` or `smell-suppression`; repeat `--section` for both. It needs a clean app checkout, a complete smell measurement with no unparsed paths, and baseline identity history it can verify, so commit or finish pending renames first. It keeps every other entry in `baseline.json` byte for byte and prints each removed row. `--dry-run` prints the rows without writing. Commit the baseline diff. |
 | `status [--format json]` | Prints the resolved `app_root`, `state_root`, sidecar resolution source, config mode, and baseline summary without writing files. |
 | `measure --json` | Prints the full measurement, for example to see which module gained lines after you add a folder. |
 | `warm` | Downloads the parser grammars once for offline use. |
