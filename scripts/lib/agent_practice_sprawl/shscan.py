@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import re
 import shutil
+from dataclasses import replace
 from functools import partial
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Final
@@ -51,10 +52,16 @@ resolve. Present only when some are."""
 
 
 def _inside(base: Path, path: Path) -> str | None:
-    """``path`` as a repo-relative path when it is a file under ``base``."""
+    """``path`` as a repo-relative path when it is a file under ``base``.
+
+    A file outside ``base`` comes back as its absolute path, which
+    ``_parsed`` drops: it is found, so not a graph gap, but not in the repo.
+    """
     path = path.resolve()
-    if not path.is_relative_to(base) or not path.is_file():
+    if not path.is_file():
         return None
+    if not path.is_relative_to(base):
+        return path.as_posix()
     return path.relative_to(base).as_posix()
 
 
@@ -72,9 +79,13 @@ def _resolve(base: Path, script_dir: Path, target: str) -> str | None:
 
 
 def _parsed(root: Path, path: str, data: bytes, text: str) -> ShFile:
+    """Read one script's tree. A source found outside the repo is left out of
+    both ``sources`` and ``unresolved``: the graph covers the repo only."""
     base = root.resolve()
     script_dir = (base / path).parent
-    return read_tree(path, data, json.loads(text), partial(_resolve, base, script_dir))
+    found = read_tree(path, data, json.loads(text), partial(_resolve, base, script_dir))
+    inside = tuple(s for s in found.sources if not PurePosixPath(s).is_absolute())
+    return replace(found, sources=inside)
 
 
 def interpreter(head: bytes) -> str | None:
@@ -133,7 +144,9 @@ def scan_shell(root: Path, paths: Sequence[str]) -> dict[str, ShFile] | ToolResu
 
     A ``source`` or ``.`` whose path is literal, or has a ``# shellcheck
     source=`` directive above it, resolves from the repo root, then from the
-    script's folder; any other goes in ``unresolved`` with its line.
+    script's folder. One that names an existing file outside the repo is left
+    out of both ``sources`` and ``unresolved``; any other goes in
+    ``unresolved`` with its line.
     ``AGENT_PRACTICE_SPRAWL_SHFMT`` replaces the command. A missing or failing ``shfmt``
     gives a failed ``ToolResult``. A script shfmt cannot parse, or a path that
     cannot be read, gives an ``ShFile`` with only its ``error`` set; callers

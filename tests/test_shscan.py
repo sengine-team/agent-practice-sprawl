@@ -224,3 +224,27 @@ def test_binary_source_directive_reaches_only_first_operand(tmp_path: Path) -> N
         (6, '"$next"'),
         (8, '"$nested"'),
     )
+
+
+def test_directive_outside_repo_is_neither_edge_nor_gap(tmp_path: Path) -> None:
+    outside = tmp_path / "host" / "managed-install.sh"
+    outside.parent.mkdir()
+    outside.touch()
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "install.sh").write_text(
+        f"# shellcheck source={outside}\n"
+        'source "$LIB/managed-install.sh"\n'
+        f"source {outside}\n"
+        "# shellcheck source=/no/such/dir/x.sh\n"
+        'source "$LIB/x.sh"\n'
+        'source "$LIB/y.sh"\n',
+        encoding="utf-8",
+    )
+    scan = scan_shell(repo, ["install.sh"])
+    assert not isinstance(scan, ToolResult), scan
+    assert scan["install.sh"].sources == ()
+    assert scan["install.sh"].unresolved == (
+        (5, '"$LIB/x.sh"'),
+        (6, '"$LIB/y.sh"'),
+    )
