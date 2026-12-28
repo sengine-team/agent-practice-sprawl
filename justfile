@@ -76,7 +76,7 @@ test-changed base="origin/master" *args:
     if [[ "$selection" == none ]]; then
         echo 'test-changed: no test reads these changes; running the docs and Sprawl checks' >&2
         just docs
-        exec just sprawl --strict
+        exec just sprawl --no-update --strict
     fi
     if [[ -n "$selection" ]]; then
         mapfile -t files <<<"$selection"
