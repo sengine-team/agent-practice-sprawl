@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+import agent_practice_sprawl.astgrep as astgrep
 import pytest
 from agent_practice_sprawl.astgrep import (
     ASTGREP_DEFAULT,
@@ -656,6 +657,14 @@ def test_large_scans_run_in_batches_and_keep_every_match(
     assert isinstance(split, list)
     assert batches == [names[:2], names[2:4], names[4:]]
     assert sorted(map(repr, split)) == sorted(map(repr, whole))
+
+
+def test_path_batches_respect_the_argument_byte_limit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(astgrep, "_OTHER_PATH_BYTES", 7)
+    monkeypatch.setattr(astgrep, "_WINDOWS_PATH_BYTES", 7)
+    assert list(astgrep._path_batches(["abc", "def", "g"])) == [["abc"], ["def", "g"]]
 
 
 def test_line_separators_inside_source_do_not_break_parsing(tmp_path: Path) -> None:

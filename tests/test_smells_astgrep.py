@@ -278,6 +278,15 @@ def test_returns_count_per_function_over_threshold() -> None:
     assert counts["smell-too-many-returns"] == {"a.py::many": 1}
 
 
+def test_returns_keep_overlapping_functions_separate() -> None:
+    funcs = [
+        FunctionMetric("a.py", "outer", 1, 20, 1, 20),
+        FunctionMetric("a.py", "inner", 1, 20, 2, 21),
+    ]
+    counts = astgrep_smells(returns("a.py", [1, *range(2, 8)]), catalogue(), funcs)
+    assert counts["smell-too-many-returns"] == {}
+
+
 def test_returns_threshold_follows_config() -> None:
     funcs = [FunctionMetric("a.py", "six", 1, 20, 30, 50)]
     cat = catalogue("[growth]\n[smells.too-many-returns]\nthreshold = 5\n")
