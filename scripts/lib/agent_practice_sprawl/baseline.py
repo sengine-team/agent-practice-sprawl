@@ -17,7 +17,7 @@ from agent_practice_sprawl.jsonshape import is_object
 from agent_practice_sprawl.names import STATE
 
 if TYPE_CHECKING:
-    from collections.abc import Generator, Mapping
+    from collections.abc import Callable, Generator, Mapping, Set
 
 BASELINE_NAME: Final = "baseline.json"
 BASELINE_PATH: Final = Path(STATE) / BASELINE_NAME
@@ -261,38 +261,54 @@ def _member_spans(text: str, start: int) -> dict[str, tuple[int, int, int]]:
 
 
 def prune_edge_rows(original: str, live: Mapping[str, int]) -> tuple[str, list[str]]:
+    """Remove edges absent from the measured graph."""
+    held = parse_baseline(original).sections.get("edges", {})
+    return prune_rows(original, {"edges": held.keys() - live.keys()})
+
+
+def prune_rows(original: str, stale: Mapping[str, Set[str]]) -> tuple[str, list[str]]:
     """Return a byte-preserving splice and the source text of each removed row."""
     decoder = json.JSONDecoder(object_pairs_hook=_unique_object)
     raw: object = decoder.decode(original)
     if not is_object(raw) or not is_object(sections := raw.get("sections")):
         raise BaselineError("baseline: sections must be an object")
-    if "edges" not in sections:
-        return original, []
-    edges = sections["edges"]
-    if not is_object(edges):
-        raise BaselineError("baseline: edges must be an object")
-    stale = edges.keys() - live.keys()
-    if not stale:
-        return original, []
-
     root = _member_spans(original, _skip_space(original, 0))
-    _, start, stop = _member_spans(original, root["sections"][1])["edges"]
+    section_spans = _member_spans(original, root["sections"][1])
+    if any(ids and section not in sections for section, ids in stale.items()):
+        raise BaselineError("cannot prune rows from a missing section")
+    parts: list[str] = []
+    removed: list[str] = []
+    cursor = 0
+    for section, (_, start, stop) in section_spans.items():
+        if not (ids := stale.get(section)):
+            continue
+        rows = sections[section]
+        if not is_object(rows) or ids - rows.keys():
+            raise BaselineError(f"cannot prune missing rows from {section}")
+        parts.append(original[cursor : start + 1])
+        parts.append(_splice_rows(original, start, stop, ids, removed))
+        cursor = stop
+        for ident in ids:
+            del rows[ident]
+    candidate = "".join([*parts, original[cursor:]])
+    if decoder.decode(candidate) != raw:
+        raise BaselineError("prune would change data outside stale rows")
+    return candidate, removed
+
+
+def _splice_rows(
+    original: str, start: int, stop: int, stale: Set[str], removed: list[str]
+) -> str:
     spans = _member_spans(original, start)
     kept: list[str] = []
-    removed: list[str] = []
     for key, (member_start, _, end) in spans.items():
         row = original[member_start:end]
         if key in stale:
             removed.append(row[_skip_space(row, 0) :])
-            del edges[key]
         else:
             kept.append(row)
     tail = original[max(end for _, _, end in spans.values()) : stop]
-    prefix, suffix = original[: start + 1], original[stop:]
-    candidate = prefix + ",".join(kept) + tail + suffix
-    if decoder.decode(candidate) != raw:
-        raise BaselineError("prune would change data outside stale edge rows")
-    return candidate, removed
+    return ",".join(kept) + tail
 
 
 def save_baseline(root: Path, b: Baseline) -> None:
@@ -321,15 +337,21 @@ def _baseline_write_lock(directory: Path) -> Generator[None]:
 
 
 def write_baseline_bytes(
-    path: Path, content: bytes, *, expected: bytes | None = None
+    path: Path,
+    content: bytes,
+    *,
+    expected: bytes | None = None,
+    validate: Callable[[], None] | None = None,
 ) -> None:
     """Replace the baseline atomically, checking for edits since it was read."""
-    fd, name = tempfile.mkstemp(dir=path.parent, prefix=".baseline-", suffix=".tmp")
-    tmp = Path(name)
-    try:
-        with os.fdopen(fd, "wb") as handle:
-            handle.write(content)
-        with _baseline_write_lock(path.parent):
+    with _baseline_write_lock(path.parent):
+        if validate is not None:
+            validate()
+        fd, name = tempfile.mkstemp(dir=path.parent, prefix=".baseline-", suffix=".tmp")
+        tmp = Path(name)
+        try:
+            with os.fdopen(fd, "wb") as handle:
+                handle.write(content)
             mode = FILE_MODE
             if expected is not None:
                 current = path.lstat()
@@ -340,6 +362,6 @@ def write_baseline_bytes(
                 mode = stat.S_IMODE(current.st_mode)
             tmp.chmod(mode)
             tmp.replace(path)
-    except BaseException:
-        tmp.unlink(missing_ok=True)
-        raise
+        except BaseException:
+            tmp.unlink(missing_ok=True)
+            raise
