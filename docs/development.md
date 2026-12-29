@@ -58,6 +58,11 @@ in use stays until a later cleanup. Pytest retains no `tmp_path` directories fro
   for renames, untracked moves included, and `moved_edges.py` and `moved_consumers.py` carry
   import edges and consumers through a move or a module split. `checks/unparsed.py` keeps the baseline
   entries of files a Python smell tool could not parse.
+- `checks/registry.py` lists every source. Each `checks/*_sources.py` file holds the functions a group of
+  sources runs and, at its end, the `Source` rows that name them. `readers/tools.py` runs the
+  outside tools for the full gates.
+- Import a name from the file that defines it. The `__init__.py` of `audit/`, `checks/`,
+  `diffsize/` and `ratchet/` re-export nothing, so importing one name loads only the files it needs.
 - `checks/exceptions.py` counts the `[[exception]]` entries and prints proposed ones; `commands/judge.py`
   drops the `edges` findings they name and warns on stale ones.
 - In `inspect/`, `architecture.py` lists definitions and fills the architecture sections; `version_pairs.py`
