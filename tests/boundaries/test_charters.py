@@ -9,7 +9,8 @@ from agent_practice_sprawl.boundaries.charters import (
     charter_findings,
     exception_applies,
 )
-from agent_practice_sprawl.config import ConfigError, Exception_, parse_config
+from agent_practice_sprawl.config import Exception_, parse_config
+from agent_practice_sprawl.sidecar import ConfigError
 
 FILES = ("src/a/one.py", "src/b/two.py", "src/c/three.py")
 

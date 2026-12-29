@@ -13,7 +13,8 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from agent_practice_sprawl.baseline import Baseline
-    from agent_practice_sprawl.config import Config, Target
+    from agent_practice_sprawl.config import Config
+    from agent_practice_sprawl.target import Target
 
 ANYWHERE: Final = ("**/generated/**", "**/*_pb2.py", "**/*_pb2_grpc.py")
 ROOTED: Final = ("dist/**", "build/**", "docs/**/templates/**")

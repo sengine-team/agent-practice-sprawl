@@ -15,17 +15,13 @@ from agent_practice_sprawl.cli import main
 from agent_practice_sprawl.config import parse_config
 from agent_practice_sprawl.judge import compare
 from agent_practice_sprawl.ratchet import follow_moves
+from agent_practice_sprawl.ratchet.commits import baseline_commit
 from agent_practice_sprawl.ratchet.moved_edges import (
     edge_importers,
     edge_origins,
     imports_at,
 )
-from agent_practice_sprawl.ratchet.moves import (
-    OUT_OF_TIME,
-    Moves,
-    baseline_commit,
-    moves_since_baseline,
-)
+from agent_practice_sprawl.ratchet.moves import OUT_OF_TIME, Moves, moves_since_baseline
 from agent_practice_sprawl.ratchet.renames import SKIPPED_DETAIL, renamed_since
 from agent_practice_sprawl.readers import gitcalls
 from agent_practice_sprawl.readers.gitcalls import Deadline

@@ -18,12 +18,8 @@ from agent_practice_sprawl.commands.report import info_notes
 from agent_practice_sprawl.config import parse_config, previous_config_message
 from agent_practice_sprawl.files import TEST_GLOBS, listed_files, matches
 from agent_practice_sprawl.init.excluded import propose_excluded
-from agent_practice_sprawl.init.proposal import (
-    PathsError,
-    parse_paths,
-    propose,
-    resolve_roots,
-)
+from agent_practice_sprawl.init.path_scope import PathsError, parse_paths
+from agent_practice_sprawl.init.proposal import propose
 from agent_practice_sprawl.init.scaffold import (
     Charter,
     agent_practice_sprawl_toml,
@@ -32,11 +28,13 @@ from agent_practice_sprawl.init.scaffold import (
     source_files,
     test_file_paths,
 )
-from agent_practice_sprawl.init.test_modules import propose_test_modules
+from agent_practice_sprawl.init.source_roots import resolve_roots
+from agent_practice_sprawl.init.testing import propose_test_modules
 from agent_practice_sprawl.lines import count_lines
 from agent_practice_sprawl.names import CONFIG
 from agent_practice_sprawl.ratchet import record_first_seen, snapshot_commit
-from agent_practice_sprawl.readers.graph import GRAPH_RULE, python_packages
+from agent_practice_sprawl.readers.graph import GRAPH_RULE
+from agent_practice_sprawl.readers.package_coverage import python_packages
 from agent_practice_sprawl.scope import CAPABILITY_SECTION, CONSUMER_SECTION, module_id
 from agent_practice_sprawl.smells import PRODUCERS
 
@@ -45,7 +43,8 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
     from pathlib import Path
 
-    from agent_practice_sprawl.init.proposal import Layout, PathScope
+    from agent_practice_sprawl.init.path_scope import PathScope
+    from agent_practice_sprawl.init.proposal import Layout
     from agent_practice_sprawl.records import Measurement
 COMMIT_STEP: Final = (
     "\nLast, commit agent-practice-sprawl.toml and .agent-practice-sprawl/ before the first check. Config "

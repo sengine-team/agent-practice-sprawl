@@ -20,18 +20,17 @@ from agent_practice_sprawl.edgecheck import (
     owner_of,
 )
 from agent_practice_sprawl.files import tracked_files
-from agent_practice_sprawl.findings import Finding
-from agent_practice_sprawl.readers.graph import DEPCRUISE_DEFAULT, DEPCRUISE_ENV
-from agent_practice_sprawl.readers.tools import ToolResult, parse_output, run_tool
-from agent_practice_sprawl.rulegen.charter import (
-    ASK_OVERSEER,
-    RULES_DIR,
-    charted,
-    guidance,
+from agent_practice_sprawl.readers.depcruise_graph import (
+    DEPCRUISE_DEFAULT,
+    DEPCRUISE_ENV,
 )
+from agent_practice_sprawl.readers.tool_result import ToolResult, parse_output
+from agent_practice_sprawl.readers.tools import run_tool
+from agent_practice_sprawl.rulegen.charter import RULES_DIR, charted
 from agent_practice_sprawl.rulegen.generate import DENY_DIR, DEPCRUISE, IMPORTLINTER
+from agent_practice_sprawl.rulegen.native_output import judge
 from agent_practice_sprawl.rulegen.pypackages import import_roots, packages
-from agent_practice_sprawl.rulegen.python import UNMATCHED, last_words, only_unmatched
+from agent_practice_sprawl.rulegen.python import UNMATCHED
 from agent_practice_sprawl.rulegen.rust import MANIFEST
 from agent_practice_sprawl.rulegen.typescript import TS_SUFFIXES
 from agent_practice_sprawl.shscan import SHELL_SUFFIXES
@@ -41,6 +40,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from agent_practice_sprawl.config import Config
+    from agent_practice_sprawl.findings import Finding
 
 LINT_ENV: Final = "AGENT_PRACTICE_SPRAWL_LINT_IMPORTS"
 LINTER: Final = "import-linter==2.17"
@@ -57,43 +57,7 @@ TIMEOUT: Final = 120.0
 METADATA: Final = ("metadata", "--format-version", "1", "--no-deps", "--manifest-path")
 METADATA_BAD: Final = "cargo metadata: unparseable output"
 ANY_EXIT: Final = range(256)
-HINT: Final = f"import from an allowed module or a public file, or {ASK_OVERSEER}"
 RUST_WORDS: Final = ("circular dependency", "orphans in crate")
-
-
-def _judge(
-    cfg: Config,
-    tool: tuple[str, str],
-    result: ToolResult,
-    pick: Callable[[str], bool],
-    where: Callable[[str], str | None] = lambda _line: None,
-) -> list[Finding]:
-    """Findings from one ``(language, label)`` run; ``where`` names a line's module."""
-    lang, label = tool
-    if not result.ok:
-        return [Finding("tool-unavailable", lang, f"{label}: {result.error}", "warn")]
-    if result.returncode == 0:
-        return []
-    lines = [_clean(line) for line in result.stdout.splitlines() if pick(line)]
-    if not lines:
-        if only_unmatched(result.stdout):  # the edge check judges stale exceptions
-            return []
-        error = result.error or last_words(result.stdout, f"exit {result.returncode}")
-        return [Finding("tool-unavailable", lang, f"{label}: {error}", "warn")]
-    names = {m.name: m for m in cfg.modules}
-    severity = cfg.section_severity.get("boundary", "fail")
-    return [
-        Finding(
-            "boundary", f"{label}: {line}", f"{label} reports {line}; {fix}", severity
-        )
-        for line in dict.fromkeys(lines)
-        for module in (names.get(where(line) or ""),)
-        for fix in (guidance(module) if module else HINT,)
-    ]
-
-
-def _clean(line: str) -> str:
-    return line.strip().removeprefix("-").strip()
 
 
 def _run(env: str, cmd: tuple[str, ...], args: Sequence[str], root: Path) -> ToolResult:
@@ -122,7 +86,7 @@ def _python(
     def pick(line: str) -> bool:
         return " -> " in line and UNMATCHED not in line
 
-    return _judge(cfg, ("python", "lint-imports"), result, pick, importer)
+    return judge(cfg, ("python", "lint-imports"), result, pick, importer)
 
 
 def _owned(
@@ -149,14 +113,14 @@ def _ts(
     def where(line: str) -> str:
         return owner(line.split(": ", 1)[-1].split(" →")[0])
 
-    return _judge(cfg, ("ts", "depcruise"), result, lambda line: "→" in line, where)
+    return judge(cfg, ("ts", "depcruise"), result, lambda line: "→" in line, where)
 
 
 def _crate(root: Path, cfg: Config, manifest: str, rules_root: Path) -> list[Finding]:
     meta = run_tool(CARGO_ENV, CARGO_DEFAULT, [*METADATA, manifest], root, TIMEOUT)
     found = parse_output(meta, lambda t: crates(t, root), METADATA_BAD)
     if isinstance(found, ToolResult):
-        return _judge(cfg, ("rust", "cargo metadata"), found, bool)
+        return judge(cfg, ("rust", "cargo metadata"), found, bool)
     findings: list[Finding] = []
     module = owner_of(cfg)(manifest)
     for crate in found:
@@ -168,15 +132,15 @@ def _crate(root: Path, cfg: Config, manifest: str, rules_root: Path) -> list[Fin
             args = [*select[:2], "--config", deny_arg, "check", "bans"]
             result = _run(DENY_ENV, DENY_DEFAULT, args, root)
             tool = ("rust", "cargo deny check bans")
-            findings += _judge(cfg, tool, result, _rust_line, lambda _: module)
+            findings += judge(cfg, tool, result, _rust_line, lambda _: module)
         args = ["dependencies", "--acyclic", "--no-externs", "--no-sysroot", *select]
         result = _run(MODULES_ENV, MODULES_DEFAULT, args, root)
         label = "cargo modules dependencies --acyclic"
-        findings += _judge(cfg, ("rust", label), result, _rust_line, lambda _: module)
+        findings += judge(cfg, ("rust", label), result, _rust_line, lambda _: module)
         args = ["orphans", "--deny", *select]
         result = _run(MODULES_ENV, MODULES_DEFAULT, args, root)
         label = "cargo modules orphans --deny"
-        findings += _judge(cfg, ("rust", label), result, _rust_line, lambda _: module)
+        findings += judge(cfg, ("rust", label), result, _rust_line, lambda _: module)
     return findings
 
 
@@ -197,7 +161,7 @@ def _shell(root: Path, cfg: Config, files: Sequence[str]) -> list[Finding]:
         return owner(line.split(":")[0])
 
     tool = ("shell", "shellcheck -x")
-    return _judge(cfg, tool, result, lambda line: "[SC" in line, where)
+    return judge(cfg, tool, result, lambda line: "[SC" in line, where)
 
 
 def native_findings(

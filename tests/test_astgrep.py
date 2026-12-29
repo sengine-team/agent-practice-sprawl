@@ -14,19 +14,21 @@ from agent_practice_sprawl.config import CAPABILITIES
 from agent_practice_sprawl.readers.astgrep import (
     ASTGREP_DEFAULT,
     ASTGREP_ENV,
+    SGCONFIG,
+    run_astgrep,
+)
+from agent_practice_sprawl.readers.capabilities import (
     CAPABILITY_TABLE,
     LANGUAGES,
     RULES_DIR,
-    SGCONFIG,
     CapabilityTableError,
-    Match,
     capabilities_of,
     imported_modules,
     load_capabilities,
-    parse_matches,
-    run_astgrep,
 )
-from agent_practice_sprawl.readers.tools import ToolResult, run_tool
+from agent_practice_sprawl.readers.matches import Match, parse_matches
+from agent_practice_sprawl.readers.tool_result import ToolResult
+from agent_practice_sprawl.readers.tools import run_tool
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence

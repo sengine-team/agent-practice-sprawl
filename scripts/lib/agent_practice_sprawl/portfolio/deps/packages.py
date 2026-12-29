@@ -19,7 +19,7 @@ from agent_practice_sprawl.portfolio.deps.edges import (
     is_excluded,
     is_test_file,
 )
-from agent_practice_sprawl.readers.tools import ToolResult
+from agent_practice_sprawl.readers.tool_result import ToolResult
 from agent_practice_sprawl.scope import module_consumers
 
 if TYPE_CHECKING:

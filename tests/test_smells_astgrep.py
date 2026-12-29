@@ -16,21 +16,20 @@ from agent_practice_sprawl.config import parse_config
 from agent_practice_sprawl.readers.astgrep import (
     ASTGREP_DEFAULT,
     ASTGREP_ENV,
-    RULES_DIR,
     SGCONFIG,
-    Match,
-    parse_matches,
     run_astgrep,
 )
+from agent_practice_sprawl.readers.capabilities import RULES_DIR
 from agent_practice_sprawl.readers.functions import FunctionMetric
-from agent_practice_sprawl.readers.tools import ToolResult
+from agent_practice_sprawl.readers.matches import Match, parse_matches
+from agent_practice_sprawl.readers.tool_result import ToolResult
 from agent_practice_sprawl.smells.astgrep_rules import astgrep_smells
 from agent_practice_sprawl.smells.catalogue import load_catalogue
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
-    from agent_practice_sprawl.smells.catalogue import Smell
+    from agent_practice_sprawl.smells.entries import Smell
 
 CATALOGUE = RULES_DIR / "smells" / "catalogue.toml"
 PACK = RULES_DIR / "smells" / "ast-grep"

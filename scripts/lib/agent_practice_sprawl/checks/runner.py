@@ -17,7 +17,8 @@ from agent_practice_sprawl.checks.registry import REGISTRY, selected_sources
 from agent_practice_sprawl.files import tracked_files
 from agent_practice_sprawl.readers.astgrep import ASTGREP_TIMEOUT
 from agent_practice_sprawl.readers.graph import GRAPH_TIMEOUT
-from agent_practice_sprawl.readers.tools import ToolResult, failed, tool_deadline
+from agent_practice_sprawl.readers.tool_result import ToolResult, failed
+from agent_practice_sprawl.readers.tools import tool_deadline
 from agent_practice_sprawl.records import SourceResult, SourceRun
 from agent_practice_sprawl.smells import CATALOGUE_PATH, load_catalogue
 

@@ -9,12 +9,14 @@ from typing import TYPE_CHECKING
 
 import pytest
 from agent_practice_sprawl.portfolio.snapshot import load_snapshots, write_snapshot
-from agent_practice_sprawl.portfolio.tools.repos import (
+from agent_practice_sprawl.portfolio.tools.repo_config import (
     PortfolioConfig,
     PortfolioConfigError,
+    load_portfolio_config,
+)
+from agent_practice_sprawl.portfolio.tools.repos import (
     discover,
     find_repos,
-    load_portfolio_config,
     origin_name,
 )
 

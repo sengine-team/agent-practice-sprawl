@@ -28,7 +28,7 @@ from agent_practice_sprawl.config.values import (
     read_str,
     read_strs,
 )
-from agent_practice_sprawl.root import ConfigError
+from agent_practice_sprawl.sidecar import ConfigError
 
 if TYPE_CHECKING:
     from collections.abc import Sequence, Set

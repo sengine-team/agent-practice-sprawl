@@ -108,5 +108,7 @@ layers = [
     "agent_practice_sprawl.config : agent_practice_sprawl.files : agent_practice_sprawl.findings : agent_practice_sprawl.lines : agent_practice_sprawl.reuse_config",
     "agent_practice_sprawl.baseline : agent_practice_sprawl.jsonshape : agent_practice_sprawl.records : agent_practice_sprawl.score_evidence",
     "agent_practice_sprawl.names",
+    "agent_practice_sprawl.target",
+    "agent_practice_sprawl.sidecar",
     "agent_practice_sprawl.root",
 ]

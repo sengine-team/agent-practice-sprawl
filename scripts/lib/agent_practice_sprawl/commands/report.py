@@ -34,7 +34,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
     from agent_practice_sprawl.config import Mode
-    from agent_practice_sprawl.ratchet import Finding
+    from agent_practice_sprawl.findings import Finding
     from agent_practice_sprawl.records import Measurement
 
 

@@ -46,7 +46,7 @@ if TYPE_CHECKING:
     from collections.abc import Collection, Sequence
 
     from agent_practice_sprawl.config import Config
-    from agent_practice_sprawl.readers.astgrep import Match
+    from agent_practice_sprawl.readers.matches import Match
 
 LITERAL_PREFIX: Final = "arch-literal-"
 ENVVAR_PREFIX: Final = "arch-envvar-"

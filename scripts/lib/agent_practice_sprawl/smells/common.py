@@ -11,14 +11,15 @@ from agent_practice_sprawl.readers.functions import (
     enclosing,
     function_ids,
 )
-from agent_practice_sprawl.readers.tools import ToolResult, failed
-from agent_practice_sprawl.smells.catalogue import ONLY_IN_TESTS, SECTION_PREFIX
+from agent_practice_sprawl.readers.tool_result import ToolResult, failed
+from agent_practice_sprawl.smells.catalogue import SECTION_PREFIX
+from agent_practice_sprawl.smells.entries import ONLY_IN_TESTS
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Iterator, Mapping, Sequence
 
     from agent_practice_sprawl.readers.functions import FunctionMetric
-    from agent_practice_sprawl.smells.catalogue import Smell
+    from agent_practice_sprawl.smells.entries import Smell
 
 BATCH: Final = 400
 """Files per tool call, so a large repo cannot overflow the argument limit."""

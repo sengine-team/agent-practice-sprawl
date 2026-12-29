@@ -6,7 +6,8 @@ import json
 import subprocess
 from typing import TYPE_CHECKING
 
-from agent_practice_sprawl import audit, cli
+from agent_practice_sprawl import cli
+from agent_practice_sprawl.audit import run
 from agent_practice_sprawl.config import Config, HardLimits, Module
 from agent_practice_sprawl.config.model import Hygiene
 from agent_practice_sprawl.modshape.standards import (
@@ -110,7 +111,7 @@ def test_config_looseness_detection(tmp_path: Path) -> None:
         module_decision_limit=350,
         folder_warn_files=25,
     )
-    strict_report = audit.run_audit(tmp_path, strict_cfg, funcs=(), edges=())
+    strict_report = run.run_audit(tmp_path, strict_cfg, funcs=(), edges=())
     assert strict_report.config_looseness == ()
 
     loose_cfg = _sample_config(
@@ -128,7 +129,7 @@ def test_config_looseness_detection(tmp_path: Path) -> None:
         module_warn_lines=3000,
         hard_max_module_lines=4000,
     )
-    loose_report = audit.run_audit(tmp_path, loose_cfg, funcs=(), edges=())
+    loose_report = run.run_audit(tmp_path, loose_cfg, funcs=(), edges=())
     settings = {item.setting for item in loose_report.config_looseness}
     assert settings == {
         "growth.module_decision_limit",
@@ -199,7 +200,7 @@ def test_function_complexity_against_language_standards(tmp_path: Path) -> None:
             params=9,
         ),
     ]
-    report = audit.run_audit(tmp_path, cfg, funcs=funcs, edges=())
+    report = run.run_audit(tmp_path, cfg, funcs=funcs, edges=())
     names = [f.name for f in report.function_findings]
     assert names == ["bad_ts", "complex_py"]
     py_finding = next(f for f in report.function_findings if f.name == "complex_py")
@@ -272,7 +273,7 @@ def test_integration_point_complexity_and_ranking(tmp_path: Path) -> None:
         FileEdge(importer="hub/hub.py", imported="c/c.py"),
         FileEdge(importer="hub/hub.py", imported="d/d.py"),
     ]
-    report = audit.run_audit(tmp_path, cfg, funcs=funcs, edges=edges, top=5)
+    report = run.run_audit(tmp_path, cfg, funcs=funcs, edges=edges, top=5)
     assert len(report.integration_hotspots) == 1
     top_spot = report.integration_hotspots[0]
     assert top_spot.module == "hub"
@@ -315,7 +316,7 @@ def test_cli_audit_text_and_json_is_read_only(
     baseline_path.write_text(original_baseline, encoding="utf-8")
 
     monkeypatch.setattr(
-        audit,
+        run,
         "run_lizard",
         lambda _root, _paths: [
             FunctionMetric(
@@ -329,7 +330,7 @@ def test_cli_audit_text_and_json_is_read_only(
             )
         ],
     )
-    monkeypatch.setattr(audit, "_collect_edges", lambda _r, _c, _s, _n: [])
+    monkeypatch.setattr(run, "collect_edges", lambda _r, _c, _s, _n: [])
 
     exit_text = cli.main(
         ["audit", "--root", str(tmp_path), "--format", "text", "--top", "5"]

@@ -11,14 +11,15 @@ import sys
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Final
 
-from agent_practice_sprawl.readers.graph import graph_python_files, python_packages
+from agent_practice_sprawl.readers.grimp_graph import graph_python_files
+from agent_practice_sprawl.readers.package_coverage import python_packages
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Sequence
     from pathlib import Path
 
     from agent_practice_sprawl.config import Config
-    from agent_practice_sprawl.readers.astgrep import Match
+    from agent_practice_sprawl.readers.matches import Match
 
 ALIAS_RULE: Final = "internals-alias"
 IMPORT_PYTHON: Final = "import-python"

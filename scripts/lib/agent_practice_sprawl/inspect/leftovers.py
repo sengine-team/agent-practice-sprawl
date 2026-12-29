@@ -32,7 +32,7 @@ from agent_practice_sprawl.inspect.version_pairs import (
 )
 from agent_practice_sprawl.jsonshape import is_object
 from agent_practice_sprawl.readers.functions import MODULE_SCOPE
-from agent_practice_sprawl.readers.tools import ToolResult
+from agent_practice_sprawl.readers.tool_result import ToolResult
 
 if TYPE_CHECKING:
     import datetime
@@ -41,8 +41,8 @@ if TYPE_CHECKING:
 
     from agent_practice_sprawl.baseline import Seen
     from agent_practice_sprawl.inspect.shim_modules import Shim
-    from agent_practice_sprawl.readers.astgrep import Match
     from agent_practice_sprawl.readers.graph import FileEdge
+    from agent_practice_sprawl.readers.matches import Match
 
 
 def shim_counts(found: Sequence[Shim]) -> dict[str, dict[str, int]]:

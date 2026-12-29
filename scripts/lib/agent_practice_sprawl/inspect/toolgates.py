@@ -14,7 +14,8 @@ import shutil
 import subprocess
 from typing import TYPE_CHECKING, Final, NamedTuple
 
-from agent_practice_sprawl.readers.tools import ToolResult, failed, run_tool
+from agent_practice_sprawl.readers.tool_result import ToolResult, failed
+from agent_practice_sprawl.readers.tools import run_tool
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Sequence

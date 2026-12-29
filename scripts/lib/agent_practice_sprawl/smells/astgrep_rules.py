@@ -43,9 +43,9 @@ from agent_practice_sprawl.smells.common import Counts, Tally, tool_rules
 if TYPE_CHECKING:
     from collections.abc import Collection, Mapping, Sequence
 
-    from agent_practice_sprawl.readers.astgrep import Match
     from agent_practice_sprawl.readers.functions import FunctionMetric
-    from agent_practice_sprawl.smells.catalogue import Smell
+    from agent_practice_sprawl.readers.matches import Match
+    from agent_practice_sprawl.smells.entries import Smell
 
 AST_GREP: Final = "ast-grep"
 RULE_PREFIX: Final = "smell-"

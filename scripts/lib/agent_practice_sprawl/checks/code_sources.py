@@ -19,20 +19,21 @@ from agent_practice_sprawl.checks.repo_checks import (
 )
 from agent_practice_sprawl.files import matches as glob_matches
 from agent_practice_sprawl.readers.astgrep import SGCONFIG, run_astgrep
+from agent_practice_sprawl.readers.depcruise_graph import ts_file_edges, ts_read_files
 from agent_practice_sprawl.readers.duplication import run_jscpd
 from agent_practice_sprawl.readers.functions import function_ids, run_lizard
 from agent_practice_sprawl.readers.graph import (
     EDGE_IMPORTERS,
     GRAPH_NOTES,
     FileEdge,
-    graph_python_files,
     module_edges,
-    python_file_edges,
-    python_packages,
-    ts_file_edges,
-    ts_read_files,
 )
-from agent_practice_sprawl.readers.tools import ToolResult
+from agent_practice_sprawl.readers.grimp_graph import (
+    graph_python_files,
+    python_file_edges,
+)
+from agent_practice_sprawl.readers.package_coverage import python_packages
+from agent_practice_sprawl.readers.tool_result import ToolResult
 from agent_practice_sprawl.records import SourceResult
 from agent_practice_sprawl.shscan import (
     UNRESOLVED_KEY,

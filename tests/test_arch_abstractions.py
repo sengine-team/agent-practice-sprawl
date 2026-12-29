@@ -16,22 +16,14 @@ from agent_practice_sprawl.inspect.architecture import (
     PASSTHROUGH,
     SINGLE_IMPL,
 )
+from agent_practice_sprawl.inspect.forwards import argument_names, parameter_names
 from agent_practice_sprawl.inspect.leftovers import arch_detail
-from agent_practice_sprawl.inspect.passthrough_files import (
-    argument_names,
-    middle_men,
-    parameter_names,
-    passthroughs,
-)
+from agent_practice_sprawl.inspect.passthrough_files import middle_men, passthroughs
 from agent_practice_sprawl.inspect.structure import structure_counts
-from agent_practice_sprawl.readers.astgrep import (
-    ASTGREP_ENV,
-    SGCONFIG,
-    Match,
-    run_astgrep,
-)
+from agent_practice_sprawl.readers.astgrep import ASTGREP_ENV, SGCONFIG, run_astgrep
 from agent_practice_sprawl.readers.functions import FunctionMetric
-from agent_practice_sprawl.readers.tools import ToolResult
+from agent_practice_sprawl.readers.matches import Match
+from agent_practice_sprawl.readers.tool_result import ToolResult
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

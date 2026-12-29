@@ -36,8 +36,9 @@ from agent_practice_sprawl.readers.graph import GRAPH_RULE
 if TYPE_CHECKING:
     import argparse
 
-    from agent_practice_sprawl.config import Config, Target
+    from agent_practice_sprawl.config import Config
     from agent_practice_sprawl.records import Measurement
+    from agent_practice_sprawl.target import Target
 
 
 def _require_current_identities(

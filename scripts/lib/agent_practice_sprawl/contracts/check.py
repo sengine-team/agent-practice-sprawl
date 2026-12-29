@@ -15,7 +15,7 @@ from agent_practice_sprawl.baseline import ID_SEP
 from agent_practice_sprawl.contracts.cppabi import library_drift
 from agent_practice_sprawl.contracts.generated import PREFIX, Drift, generated_drift
 from agent_practice_sprawl.contracts.tsdecl import ts_drift
-from agent_practice_sprawl.readers.tools import ToolResult
+from agent_practice_sprawl.readers.tool_result import ToolResult
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

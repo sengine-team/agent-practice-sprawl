@@ -13,7 +13,8 @@ from agent_practice_sprawl.readers.functions import (
     parse_lizard_csv,
     run_lizard,
 )
-from agent_practice_sprawl.readers.tools import ToolResult, run_tool
+from agent_practice_sprawl.readers.tool_result import ToolResult
+from agent_practice_sprawl.readers.tools import run_tool
 
 if TYPE_CHECKING:
     import pytest
@@ -232,13 +233,13 @@ def test_failure_message_on_stdout_is_kept_when_stderr_is_empty(
 def test_windows_npx_uses_node_executable(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from agent_practice_sprawl.readers import tools
+    from agent_practice_sprawl.readers import launching, tools
 
     node = tmp_path / "Node install" / "node.exe"
     npx = node.parent / "node_modules" / "npm" / "bin" / "npx-cli.js"
     npx.parent.mkdir(parents=True)
     npx.touch()
-    monkeypatch.setattr(tools.shutil, "which", lambda name: str(node))
+    monkeypatch.setattr(launching.shutil, "which", lambda name: str(node))
     calls: list[list[str]] = []
 
     def run(command: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:

@@ -10,18 +10,14 @@ from pathlib import Path
 import pytest
 from agent_practice_sprawl.baseline import Baseline, Entry
 from agent_practice_sprawl.checks import REGISTRY, SharedInputs
-from agent_practice_sprawl.config import Config, ConfigError, parse_config
+from agent_practice_sprawl.config import Config, parse_config
 from agent_practice_sprawl.judge import compare
 from agent_practice_sprawl.ratchet import follow_moves
-from agent_practice_sprawl.readers.astgrep import (
-    ASTGREP_ENV,
-    RULES_DIR,
-    SGCONFIG,
-    Match,
-    run_astgrep,
-)
+from agent_practice_sprawl.readers.astgrep import ASTGREP_ENV, SGCONFIG, run_astgrep
+from agent_practice_sprawl.readers.capabilities import RULES_DIR
 from agent_practice_sprawl.readers.functions import FunctionMetric
-from agent_practice_sprawl.readers.tools import ToolResult
+from agent_practice_sprawl.readers.matches import Match
+from agent_practice_sprawl.readers.tool_result import ToolResult
 from agent_practice_sprawl.records import Measurement
 from agent_practice_sprawl.reuse.reimplementation import (
     REIMPLEMENTATION,
@@ -29,6 +25,7 @@ from agent_practice_sprawl.reuse.reimplementation import (
     reimplementation_detail,
     reimplementations,
 )
+from agent_practice_sprawl.sidecar import ConfigError
 
 SAMPLE = Path(__file__).parent / "fixtures" / "purpose-sample"
 PURPOSE_SGCONFIG = RULES_DIR / "purpose" / "sgconfig.yml"

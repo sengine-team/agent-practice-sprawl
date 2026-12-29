@@ -10,8 +10,8 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Final, Literal, get_args
 
-from agent_practice_sprawl.config import ConfigError
-from agent_practice_sprawl.portfolio.tools.repos import load_portfolio_config
+from agent_practice_sprawl.portfolio.tools.repo_config import load_portfolio_config
+from agent_practice_sprawl.sidecar import ConfigError
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence

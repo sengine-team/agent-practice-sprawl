@@ -5,13 +5,8 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Final
 
-from agent_practice_sprawl.plans.markdown import (
-    clean,
-    number,
-    table_rows,
-    unfenced,
-    words,
-)
+from agent_practice_sprawl.plans.markdown import unfenced
+from agent_practice_sprawl.plans.tables import clean, number, table_rows, words
 
 if TYPE_CHECKING:
     from agent_practice_sprawl.plans.markdown import Section

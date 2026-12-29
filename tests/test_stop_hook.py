@@ -12,12 +12,13 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from agent_practice_sprawl import hook
 from agent_practice_sprawl.cli import main as cli_main
-from agent_practice_sprawl.diffsize import budget as diffsize, since_pass
-from agent_practice_sprawl.hook import handle, state_dir
+from agent_practice_sprawl.diffsize import budget as diffsize, scratch, since_pass
+from agent_practice_sprawl.findings import Finding
+from agent_practice_sprawl.hook import entry, report, running
+from agent_practice_sprawl.hook.entry import handle
+from agent_practice_sprawl.hook.state import state_dir
 from agent_practice_sprawl.init.scaffold import snippets
-from agent_practice_sprawl.ratchet import Finding
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -452,7 +453,7 @@ def test_unstartable_check_logged_as_error(
             "/nonexistent/agent-practice-sprawl"
         ], "/nonexistent/agent-practice-sprawl"
 
-    monkeypatch.setattr(hook, "_command", missing)
+    monkeypatch.setattr(running, "_command", missing)
     code, out = run(repo)
     assert code == 0
     assert out is not None
@@ -609,7 +610,7 @@ def test_out_of_time_skips_the_since_pass_check_with_a_note(
 ) -> None:
     enforce(repo)
     run(repo)
-    monkeypatch.setattr(hook, "HOOK_BUDGET", 0.0)
+    monkeypatch.setattr(entry, "HOOK_BUDGET", 0.0)
     add_lines(repo, "new.txt", 1001)
     assert not blocked(run(repo)[1])
     note = reports(repo)[-1]["note"]
@@ -777,7 +778,7 @@ def test_an_earlier_config_reports_the_rename_unprefixed(tmp_path: Path) -> None
     (tmp_path / "sprawl.toml").write_text(
         '[growth]\nmode = "observe"\n', encoding="utf-8"
     )
-    config, result = hook._config_for(tmp_path, [])
+    config, result = entry._config_for(tmp_path, [])
     assert config is None
     assert isinstance(result, str)
     assert result.startswith(
@@ -788,11 +789,11 @@ def test_an_earlier_config_reports_the_rename_unprefixed(tmp_path: Path) -> None
 def test_block_reason_omits_warning_pointer_without_warnings(tmp_path: Path) -> None:
     log = tmp_path / "reports.jsonl"
     fails = [Finding("functions", "src/a.py::big", "40 > 30", "fail")]
-    reason = hook._block_reason(fails, log)
+    reason = report.block_reason(fails, log)
     assert "1 fail, 0 warn" in reason
     assert "The warnings are in" not in reason
     warned = [*fails, Finding("smells", "src/a.py::x", "1 > 0", "warn")]
-    assert f"The warnings are in {log}." in hook._block_reason(warned, log)
+    assert f"The warnings are in {log}." in report.block_reason(warned, log)
 
 
 def test_block_reason_points_module_budget_to_config_not_accept(
@@ -800,11 +801,11 @@ def test_block_reason_points_module_budget_to_config_not_accept(
 ) -> None:
     log = tmp_path / "reports.jsonl"
     budget = Finding("module-budget", "core", "2100 > 2000", "fail")
-    reason = hook._block_reason([budget], log)
+    reason = report.block_reason([budget], log)
     assert "accept <section>" not in reason
     assert "budget_lines" in reason
     mixed = [budget, Finding("functions", "src/a.py::big", "40 > 30", "fail")]
-    reason = hook._block_reason(mixed, log)
+    reason = report.block_reason(mixed, log)
     assert "accept <section>" in reason
     assert "budget_lines" in reason
 
@@ -899,10 +900,10 @@ def test_scratch_dir_routing_and_fallback(tmp_path: Path, monkeypatch: pytest.Mo
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
     monkeypatch.setattr(diffsize.tempfile, "tempdir", str(fb))
     monkeypatch.setenv("TMPDIR", str(custom))
-    assert diffsize.scratch_dir() == custom
+    assert scratch.scratch_dir() == custom
     monkeypatch.setenv("TMPDIR", "/tmp/")
-    assert diffsize.scratch_dir() == c2
+    assert scratch.scratch_dir() == c2
     _ = host.write_text("not toml")
-    assert diffsize.scratch_dir() == fb
+    assert scratch.scratch_dir() == fb
     monkeypatch.setattr(os, "access", lambda _p, _m: False)
-    assert diffsize.scratch_dir() == fb
+    assert scratch.scratch_dir() == fb

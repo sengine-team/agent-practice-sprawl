@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.config import load_config
 from agent_practice_sprawl.names import CONFIG
-from agent_practice_sprawl.plans.markdown import clean, table_rows
+from agent_practice_sprawl.plans.tables import clean, table_rows
 
 if TYPE_CHECKING:
     from pathlib import Path

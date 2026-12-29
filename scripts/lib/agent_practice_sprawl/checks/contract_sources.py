@@ -33,7 +33,7 @@ from agent_practice_sprawl.privacy import (
     private_access,
 )
 from agent_practice_sprawl.readers.gitcalls import merge_base as git_merge_base, run_git
-from agent_practice_sprawl.readers.tools import ToolResult
+from agent_practice_sprawl.readers.tool_result import ToolResult
 from agent_practice_sprawl.records import SourceResult
 from agent_practice_sprawl.writes.check import WRITE_NOTES, write_findings
 from agent_practice_sprawl.writes.sites import write_sites

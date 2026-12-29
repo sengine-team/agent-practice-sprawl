@@ -7,22 +7,20 @@ import shutil
 from pathlib import Path
 
 import pytest
-from agent_practice_sprawl.readers.astgrep import (
-    ASTGREP_ENV,
-    SGCONFIG,
-    Match,
-    run_astgrep,
-)
-from agent_practice_sprawl.readers.tools import ToolResult
-from agent_practice_sprawl.writes.toctou import (
-    FIXES,
-    TOCTOU,
+from agent_practice_sprawl.readers.astgrep import ASTGREP_ENV, SGCONFIG, run_astgrep
+from agent_practice_sprawl.readers.matches import Match
+from agent_practice_sprawl.readers.tool_result import ToolResult
+from agent_practice_sprawl.writes.guarded_calls import (
     normalize,
     operation,
     rule_for,
+    written,
+)
+from agent_practice_sprawl.writes.toctou import (
+    FIXES,
+    TOCTOU,
     toctou_counts,
     toctou_detail,
-    written,
 )
 
 SAMPLE = Path(__file__).parent.parent / "fixtures" / "toctou-sample"

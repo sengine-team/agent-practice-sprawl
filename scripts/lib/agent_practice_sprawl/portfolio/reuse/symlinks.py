@@ -9,12 +9,13 @@ from __future__ import annotations
 import subprocess
 from typing import TYPE_CHECKING, Final
 
-from agent_practice_sprawl.portfolio.tools.repos import (
+from agent_practice_sprawl.portfolio.tools.repo_git import (
     GIT_TIMEOUT,
     git_environ,
     run_git,
 )
-from agent_practice_sprawl.readers.tools import ToolResult, failed, time_left
+from agent_practice_sprawl.readers.tool_result import ToolResult, failed
+from agent_practice_sprawl.readers.tools import time_left
 
 if TYPE_CHECKING:
     from pathlib import Path

@@ -9,8 +9,9 @@ from typing import TYPE_CHECKING
 
 import pytest
 from agent_practice_sprawl.cli import main
-from agent_practice_sprawl.config import ConfigError
-from agent_practice_sprawl.root import SHIM, TOOL_ROOT, resolve_command, resolve_target
+from agent_practice_sprawl.root import SHIM, TOOL_ROOT, resolve_command
+from agent_practice_sprawl.sidecar import ConfigError
+from agent_practice_sprawl.target import resolve_target
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

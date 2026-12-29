@@ -18,7 +18,8 @@ from typing import TYPE_CHECKING, Final, NamedTuple, Protocol
 
 from agent_practice_sprawl.baseline import ID_SEP
 from agent_practice_sprawl.files import matches
-from agent_practice_sprawl.readers.tools import ToolResult, failed, time_left
+from agent_practice_sprawl.readers.tool_result import ToolResult, failed
+from agent_practice_sprawl.readers.tools import time_left
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

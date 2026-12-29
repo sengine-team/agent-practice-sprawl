@@ -19,7 +19,7 @@ from agent_practice_sprawl.portfolio.reuse.clones import (
 )
 from agent_practice_sprawl.portfolio.tools.farm import build_farm
 from agent_practice_sprawl.portfolio.tools.repos import find_repos, repo_names
-from agent_practice_sprawl.readers.tools import ToolResult
+from agent_practice_sprawl.readers.tool_result import ToolResult
 from test_repos import NOW, cfg, git, make_repo
 
 if TYPE_CHECKING:

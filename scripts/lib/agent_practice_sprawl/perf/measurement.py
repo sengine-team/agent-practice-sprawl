@@ -16,7 +16,8 @@ from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.jsonshape import is_list, is_object
 from agent_practice_sprawl.perf.byte_counts import measure_bytes
-from agent_practice_sprawl.readers.tools import ToolResult, failed, parse_text, run_tool
+from agent_practice_sprawl.readers.tool_result import ToolResult, failed, parse_text
+from agent_practice_sprawl.readers.tools import run_tool
 from agent_practice_sprawl.score_evidence import record_wall
 
 if TYPE_CHECKING:

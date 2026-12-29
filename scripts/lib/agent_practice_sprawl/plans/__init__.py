@@ -15,13 +15,9 @@ from agent_practice_sprawl.plans.lint import (
 )
 from agent_practice_sprawl.plans.markdown import (
     Section as Section,
-    clean as clean,
     find_section as find_section,
-    number as number,
     split_sections as split_sections,
-    table_rows as table_rows,
     unfenced as unfenced,
-    words as words,
 )
 from agent_practice_sprawl.plans.modules import (
     MODULE_BUDGETS_HEADING as MODULE_BUDGETS_HEADING,
@@ -29,4 +25,10 @@ from agent_practice_sprawl.plans.modules import (
     git_files as git_files,
     measured_lines as measured_lines,
     plan_units as plan_units,
+)
+from agent_practice_sprawl.plans.tables import (
+    clean as clean,
+    number as number,
+    table_rows as table_rows,
+    words as words,
 )

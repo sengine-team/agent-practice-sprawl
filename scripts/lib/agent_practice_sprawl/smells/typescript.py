@@ -16,8 +16,8 @@ from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.files import relative_posix
 from agent_practice_sprawl.jsonshape import is_list, is_object
-from agent_practice_sprawl.readers.tools import ToolResult, failed, run_tool
-from agent_practice_sprawl.root import TOOL_ROOT
+from agent_practice_sprawl.readers.tool_result import ToolResult, failed
+from agent_practice_sprawl.readers.tools import run_tool
 from agent_practice_sprawl.smells.catalogue import SECTION_PREFIX, rule_index
 from agent_practice_sprawl.smells.common import (
     Counts,
@@ -27,94 +27,29 @@ from agent_practice_sprawl.smells.common import (
     tool_rules,
     unparsed,
 )
+from agent_practice_sprawl.smells.eslint_config import (
+    ESLINT,
+    ESLINT_DEFAULT,
+    config_text,
+    extensions,
+    rule_config,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Sequence
 
     from agent_practice_sprawl.readers.functions import FunctionMetric
-    from agent_practice_sprawl.smells.catalogue import Smell
+    from agent_practice_sprawl.smells.entries import Smell
 
 ESLINT_ENV: Final = "AGENT_PRACTICE_SPRAWL_ESLINT"
-ESLINT_DEFAULT: Final = (
-    "npx",
-    "--yes",
-    "-p",
-    "eslint@10.15.0",
-    "-p",
-    "eslint-plugin-sonarjs@4.2.2",
-    "-p",
-    "typescript-eslint@8.73.0",
-    "eslint",
-)
-PINS: Final = {
-    name: version
-    for name, _, version in (
-        pin.rpartition("@") for pin in ESLINT_DEFAULT if "@" in pin[1:]
-    )
-}
-"""Package name to exact version, read from ``ESLINT_DEFAULT`` so the pins live once."""
 # 180 s leaves room for a cold npx install of the pinned ESLint packages on Windows;
 # run_sources still caps this call with its per-source tool_deadline during check.
 TOOL_TIMEOUT: Final = 180.0
-ESLINT = "eslint"
-TEMPLATE: Final = TOOL_ROOT / "rules" / "smells" / "eslint.config.template.mjs"
-PLACEHOLDER: Final = "__RULES__"
-PINS_PLACEHOLDER: Final = "__PINS__"
 IGNORED_DIR: Final = "node_modules"
-EXTENSIONS: Final = {
-    "typescript": (".ts", ".tsx", ".mts", ".cts"),
-    "javascript": (".js", ".jsx", ".mjs", ".cjs"),
-}
-THRESHOLD_RULES: Final = frozenset({"sonarjs/cognitive-complexity"})
-FLAT_RULES: Final = frozenset({"sonarjs/no-commented-code"})
-NO_EMPTY: Final = "no-empty"
-"""Rules the generated config can enable. None of them needs type information.
-
-A rule the catalogue lists for ESLint that is not here is not run, so its smell
-has no ESLint findings. That is how a rule needing type information is skipped.
-"""
 
 
 class _OutputError(ValueError):
     """ESLint's report does not have the expected shape."""
-
-
-def _rule_config(rule: str, threshold: int | None) -> object | None:
-    """Return the config value for ``rule``, or ``None`` when it cannot run."""
-    if rule in THRESHOLD_RULES:
-        return None if threshold is None else ["error", threshold]
-    if rule == NO_EMPTY:
-        return ["error", {"allowEmptyCatch": False}]
-    if rule in FLAT_RULES:
-        return "error"
-    return None
-
-
-def _config_text(rules: dict[str, str], cat: dict[str, Smell]) -> str | None:
-    """Fill the template with the runnable rules; ``None`` when there are none."""
-    chosen: dict[str, object] = {}
-    for rule, smell_id in sorted(rules.items()):
-        value = _rule_config(rule, cat[smell_id].threshold)
-        if value is not None:
-            chosen[rule] = value
-    if not chosen:
-        return None
-    template = TEMPLATE.read_text(encoding="utf-8")
-    return template.replace(PLACEHOLDER, json.dumps(chosen)).replace(
-        PINS_PLACEHOLDER, json.dumps(PINS)
-    )
-
-
-def _extensions(cat: dict[str, Smell], rules: dict[str, str]) -> tuple[str, ...]:
-    """File suffixes of the languages the enabled ESLint rules cover."""
-    names: set[str] = set()
-    for smell_id in set(rules.values()):
-        for source in cat[smell_id].sources:
-            if source.tool == ESLINT:
-                names.update(source.languages)
-    return tuple(
-        suffix for name in sorted(names) for suffix in EXTENSIONS.get(name, ())
-    )
 
 
 def _messages(text: str, root: Path) -> list[tuple[str, int, str | None, bool]]:
@@ -206,15 +141,15 @@ def ts_smells(
     """
     index = rule_index(cat)
     rules = tool_rules(cat, index, ESLINT)
-    text = _config_text(rules, cat)
+    text = config_text(rules, cat)
     if text is None:
         return {}
     runnable = {
         rule: smell_id
         for rule, smell_id in rules.items()
-        if _rule_config(rule, cat[smell_id].threshold) is not None
+        if rule_config(rule, cat[smell_id].threshold) is not None
     }
-    suffixes = _extensions(cat, runnable)
+    suffixes = extensions(cat, runnable)
     selected = [
         path
         for path in files

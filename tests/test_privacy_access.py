@@ -8,19 +8,11 @@ from pathlib import Path
 
 import pytest
 from agent_practice_sprawl.config import Config, parse_config
-from agent_practice_sprawl.privacy.access import (
-    exempt,
-    private_access,
-    python_file,
-    python_index,
-)
-from agent_practice_sprawl.readers.astgrep import (
-    ASTGREP_ENV,
-    SGCONFIG,
-    Match,
-    run_astgrep,
-)
-from agent_practice_sprawl.readers.tools import ToolResult
+from agent_practice_sprawl.privacy.access import exempt, private_access
+from agent_practice_sprawl.privacy.python_uses import python_file, python_index
+from agent_practice_sprawl.readers.astgrep import ASTGREP_ENV, SGCONFIG, run_astgrep
+from agent_practice_sprawl.readers.matches import Match
+from agent_practice_sprawl.readers.tool_result import ToolResult
 
 SAMPLE = Path(__file__).parent / "fixtures" / "privacy-sample"
 ast_grep_needed = pytest.mark.skipif(

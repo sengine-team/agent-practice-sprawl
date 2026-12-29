@@ -11,19 +11,17 @@ from typing import TYPE_CHECKING
 import pytest
 from agent_practice_sprawl.config import Config, Module, parse_config
 from agent_practice_sprawl.config.model import Hygiene
-from agent_practice_sprawl.readers import graph
-from agent_practice_sprawl.readers.graph import (
-    GRAPH_TIMEOUT,
+from agent_practice_sprawl.readers import depcruise_graph, grimp_graph
+from agent_practice_sprawl.readers.depcruise_graph import ts_file_edges
+from agent_practice_sprawl.readers.graph import GRAPH_TIMEOUT, FileEdge, module_edges
+from agent_practice_sprawl.readers.grimp_graph import (
     GRIMP_DEFAULT,
-    FileEdge,
-    Package,
     graph_python_files,
-    module_edges,
     python_file_edges,
-    python_packages,
-    ts_file_edges,
 )
-from agent_practice_sprawl.readers.tools import ToolResult
+from agent_practice_sprawl.readers.package_coverage import python_packages
+from agent_practice_sprawl.readers.packages import Package
+from agent_practice_sprawl.readers.tool_result import ToolResult
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -114,7 +112,8 @@ def test_graph_timeout_reaches_both_tools(
         calls[env] = timeout
         return failed
 
-    monkeypatch.setattr(graph, "run_tool", run)
+    monkeypatch.setattr(grimp_graph, "run_tool", run)
+    monkeypatch.setattr(depcruise_graph, "run_tool", run)
     cfg = parse_config(config)
     assert python_file_edges(root, cfg) == failed
     assert ts_file_edges(root, cfg) == failed

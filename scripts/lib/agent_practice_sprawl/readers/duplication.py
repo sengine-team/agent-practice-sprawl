@@ -10,7 +10,8 @@ from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.files import relative_posix
 from agent_practice_sprawl.jsonshape import is_list, is_object
-from agent_practice_sprawl.readers.tools import ToolResult, failed, parse_text, run_tool
+from agent_practice_sprawl.readers.tool_result import ToolResult, failed, parse_text
+from agent_practice_sprawl.readers.tools import run_tool
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

@@ -8,10 +8,12 @@ from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.baseline import load_baseline
-from agent_practice_sprawl.config import (
-    load_config,
-    previous_config_message,
-    resolve_target,
+from agent_practice_sprawl.config import load_config, previous_config_message
+from agent_practice_sprawl.guardrails.charter_diff import Weakening
+from agent_practice_sprawl.guardrails.expiry import (
+    GuardrailError,
+    expiry_findings,
+    resolve_expiry,
 )
 from agent_practice_sprawl.guardrails.hard_limits import (
     check_accept_hard_limits,
@@ -21,10 +23,7 @@ from agent_practice_sprawl.guardrails.hard_limits import (
 )
 from agent_practice_sprawl.guardrails.limits import (
     AcceptCheck,
-    GuardrailError,
     cap_findings,
-    expiry_findings,
-    resolve_expiry,
     validate_accept,
 )
 from agent_practice_sprawl.guardrails.radar import (
@@ -32,11 +31,8 @@ from agent_practice_sprawl.guardrails.radar import (
     radar_findings,
     register_cli,
 )
-from agent_practice_sprawl.guardrails.splits import (
-    ModuleSplit,
-    Weakening,
-    format_split_note,
-)
+from agent_practice_sprawl.guardrails.split_check import ModuleSplit
+from agent_practice_sprawl.guardrails.splits import format_split_note
 from agent_practice_sprawl.guardrails.weakening import (
     WeakeningReport,
     detect_weakenings,
@@ -45,6 +41,7 @@ from agent_practice_sprawl.guardrails.weakening import (
     weakening_findings,
 )
 from agent_practice_sprawl.names import APPROVAL_CONTEXT_ENV, CONFIG
+from agent_practice_sprawl.target import resolve_target
 
 if TYPE_CHECKING:
     import argparse

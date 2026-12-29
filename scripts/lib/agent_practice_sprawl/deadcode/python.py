@@ -23,7 +23,7 @@ from agent_practice_sprawl.baseline import ID_SEP
 from agent_practice_sprawl.deadcode.stubs import stub_params
 from agent_practice_sprawl.inspect.toolgates import Spec, no_report, run_gate
 from agent_practice_sprawl.jsonshape import is_list, is_object
-from agent_practice_sprawl.readers.tools import ToolResult, parse_text
+from agent_practice_sprawl.readers.tool_result import ToolResult, parse_text
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Sequence

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import shutil
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from agent_practice_sprawl.config import parse_config
@@ -11,8 +12,11 @@ from agent_practice_sprawl.readers.functions import (
     parse_lizard_csv,
     run_lizard,
 )
-from agent_practice_sprawl.smells.catalogue import Smell, load_catalogue
+from agent_practice_sprawl.smells.catalogue import load_catalogue
 from agent_practice_sprawl.smells.common import function_smells
+
+if TYPE_CHECKING:
+    from agent_practice_sprawl.smells.entries import Smell
 
 CATALOGUE = (
     Path(__file__).resolve().parent.parent / "rules" / "smells" / "catalogue.toml"

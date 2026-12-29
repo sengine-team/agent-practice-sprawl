@@ -1,7 +1,7 @@
 """Judge a measurement against the baseline, and keep the baseline in step."""
 
-from agent_practice_sprawl.findings import Finding as Finding
 from agent_practice_sprawl.ratchet.carry import follow_moves as follow_moves
+from agent_practice_sprawl.ratchet.commits import snapshot_commit as snapshot_commit
 from agent_practice_sprawl.ratchet.moved_consumers import (
     trace as trace,
     with_consumers as with_consumers,
@@ -10,7 +10,6 @@ from agent_practice_sprawl.ratchet.moved_edges import edge_importers as edge_imp
 from agent_practice_sprawl.ratchet.moves import (
     MOVES_NOTES as MOVES_NOTES,
     moves_since_baseline as moves_since_baseline,
-    snapshot_commit as snapshot_commit,
 )
 from agent_practice_sprawl.ratchet.preparation import (
     prepared_baseline as prepared_baseline,

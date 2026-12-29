@@ -6,14 +6,14 @@ from typing import TYPE_CHECKING
 from agent_practice_sprawl.config import Config, Module
 from agent_practice_sprawl.config.model import Hygiene
 from agent_practice_sprawl.readers.graph import FileEdge
-from agent_practice_sprawl.scope.signals import (
+from agent_practice_sprawl.scope.clustering import (
     big_cluster_count,
     cluster_signal,
     clusters,
-    consumers_by_module,
-    prefix_groups,
     trivial_inits,
 )
+from agent_practice_sprawl.scope.prefixes import prefix_groups
+from agent_practice_sprawl.scope.signals import consumers_by_module
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

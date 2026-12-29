@@ -13,22 +13,20 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Final, Literal
 
-from agent_practice_sprawl.portfolio.reuse.helper_groups import Unavailable
-from agent_practice_sprawl.portfolio.reuse.pathexpr import (
-    Scope,
-    expression_path,
-    module_env,
-)
+from agent_practice_sprawl.portfolio.reuse.helper_scan import Unavailable
+from agent_practice_sprawl.portfolio.reuse.path_values import Scope
+from agent_practice_sprawl.portfolio.reuse.pathexpr import expression_path, module_env
 from agent_practice_sprawl.portfolio.reuse.symlinks import committed_symlinks
 from agent_practice_sprawl.portfolio.tools.repos import ABSENT_OBJECT, repo_names
-from agent_practice_sprawl.readers.astgrep import RULES_DIR, run_astgrep
-from agent_practice_sprawl.readers.tools import ToolResult, failed
+from agent_practice_sprawl.readers.astgrep import run_astgrep
+from agent_practice_sprawl.readers.capabilities import RULES_DIR
+from agent_practice_sprawl.readers.tool_result import ToolResult, failed
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
     from agent_practice_sprawl.portfolio.tools.repos import Repo
-    from agent_practice_sprawl.readers.astgrep import Match
+    from agent_practice_sprawl.readers.matches import Match
 
 
 LINKS_SGCONFIG: Final = RULES_DIR / "links" / "sgconfig.yml"

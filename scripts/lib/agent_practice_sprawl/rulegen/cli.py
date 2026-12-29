@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Final, Protocol
 
-from agent_practice_sprawl.config import load_config, parse_config, resolve_target
+from agent_practice_sprawl.config import load_config, parse_config
 from agent_practice_sprawl.files import tracked_files
 from agent_practice_sprawl.findings import Finding
 from agent_practice_sprawl.jsonshape import is_list
@@ -15,6 +15,7 @@ from agent_practice_sprawl.records import SourceResult
 from agent_practice_sprawl.rulegen.charter import RULES_DIR, charted
 from agent_practice_sprawl.rulegen.generate import on_disk, rendered_for, stale_rules
 from agent_practice_sprawl.rulegen.native import native_findings
+from agent_practice_sprawl.target import resolve_target
 
 if TYPE_CHECKING:
     import argparse

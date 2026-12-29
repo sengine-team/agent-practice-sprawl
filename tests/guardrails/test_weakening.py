@@ -259,7 +259,7 @@ def _enable_stop_hook(root: Path) -> None:
 def test_stop_hook_blocks_unapproved_mode_downgrade(
     git_repo: GitRepo, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from agent_practice_sprawl import hook
+    from agent_practice_sprawl.hook import entry
 
     _stub_tools(tmp_path, monkeypatch)
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
@@ -268,7 +268,7 @@ def test_stop_hook_blocks_unapproved_mode_downgrade(
     (root / "agent-practice-sprawl.toml").write_text(
         BASE_TOML.replace('mode = "enforce"', 'mode = "observe"'), encoding="utf-8"
     )
-    code, raw = hook.handle({"cwd": str(root)}, "claude", 1_700_000_000.0)
+    code, raw = entry.handle({"cwd": str(root)}, "claude", 1_700_000_000.0)
     assert code == 0
     reply = json.loads(raw)
     assert reply["decision"] == "block"
@@ -553,7 +553,7 @@ def test_max_expiry_over_90_blocks_even_in_observe_or_committed_until_approved(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    from agent_practice_sprawl import hook
+    from agent_practice_sprawl.hook import entry
 
     _stub_tools(tmp_path, monkeypatch)
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
@@ -566,7 +566,7 @@ def test_max_expiry_over_90_blocks_even_in_observe_or_committed_until_approved(
     assert "FAIL limit-weakening guardrails.max_expiry_days" in out
     assert "hard limit 90" in out
     _enable_stop_hook(root)
-    _, raw = hook.handle({"cwd": str(root)}, "claude", 1_700_000_000.0)
+    _, raw = entry.handle({"cwd": str(root)}, "claude", 1_700_000_000.0)
     assert json.loads(raw)["decision"] == "block"
     report = detect_weakenings(root, load_config(root), Baseline(sections={}))
     assert main([*argv, "--approve-weakening", report.digest]) == 0

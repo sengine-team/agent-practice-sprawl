@@ -28,13 +28,13 @@ from agent_practice_sprawl.edgecheck.findings import (
     EDGE_SECTION_FULL,
     boundary_findings,
     edge_counts,
-    module_langs,
 )
+from agent_practice_sprawl.edgecheck.languages import module_langs
 from agent_practice_sprawl.judge import compare
 from agent_practice_sprawl.ratchet import AcceptError, accept, improve
 from agent_practice_sprawl.ratchet.seeding import seed_baseline
-from agent_practice_sprawl.readers.astgrep import Match
 from agent_practice_sprawl.readers.graph import FileEdge, edge_id, module_edges
+from agent_practice_sprawl.readers.matches import Match
 from agent_practice_sprawl.records import Measurement, SourceResult
 from agent_practice_sprawl.shscan.tree import ShFile
 

@@ -12,7 +12,7 @@ from agent_practice_sprawl.lines import (
     module_of,
     module_of_test,
 )
-from agent_practice_sprawl.plans.markdown import clean, table_rows
+from agent_practice_sprawl.plans.tables import clean, table_rows
 from agent_practice_sprawl.plans.units import UNIT_COLUMNS
 from agent_practice_sprawl.readers.gitcalls import run_git
 

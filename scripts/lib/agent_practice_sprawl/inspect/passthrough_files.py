@@ -32,199 +32,24 @@ pass-through finding already.
 
 from __future__ import annotations
 
-import re
 from collections import Counter, defaultdict
 from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.baseline import ID_SEP
 from agent_practice_sprawl.inspect.abstractions import strip_generics
+from agent_practice_sprawl.inspect.forwards import is_forward
 from agent_practice_sprawl.readers.functions import innermost
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from agent_practice_sprawl.readers.astgrep import Match
     from agent_practice_sprawl.readers.functions import FunctionMetric
+    from agent_practice_sprawl.readers.matches import Match
 
 PASSTHROUGH_PREFIX: Final = "arch-passthrough-"
 METHOD_PREFIX: Final = "arch-method-"
 MIDDLE_MAN_SHARE: Final = 0.5
 MIN_METHODS: Final = 2
-_SELF: Final = frozenset({"self", "cls", "this", "&self", "&mut self", "mut self"})
-_OPENERS: Final = "([{<"
-_CLOSERS: Final = ")]}>"
-_ARROW: Final = re.compile(r"->|=>")
-_IDENT: Final = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
-_CPP_TYPE_WORDS: Final = frozenset(
-    {
-        "auto",
-        "bool",
-        "char",
-        "char8_t",
-        "char16_t",
-        "char32_t",
-        "class",
-        "const",
-        "consteval",
-        "constexpr",
-        "constinit",
-        "double",
-        "enum",
-        "float",
-        "int",
-        "long",
-        "short",
-        "signed",
-        "struct",
-        "typename",
-        "unsigned",
-        "void",
-        "volatile",
-        "wchar_t",
-    }
-)
-_FORWARDED: Final = re.compile(
-    r"^(?:::)?std::(?:forward\s*<.*>|move)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)$"
-)
-_TWO_WORDS: Final = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\s+[A-Za-z_][A-Za-z0-9_]*")
-
-
-def split_list(text: str) -> list[str]:
-    """Split a parameter or argument list on its top-level commas.
-
-    The outer parentheses are removed. ``<`` ``>`` nest too, for Rust and
-    TypeScript generics; a list that nests wrongly just fails to match.
-    """
-    body = text.strip()
-    if body.startswith("(") and body.endswith(")"):
-        body = body[1:-1]
-    parts: list[str] = []
-    depth, start = 0, 0
-    flat = _ARROW.sub("  ", body)
-    for index, char in enumerate(flat):
-        if char in _OPENERS:
-            depth += 1
-        elif char in _CLOSERS:
-            depth -= 1
-        elif char == "," and depth == 0:
-            parts.append(body[start:index].strip())
-            start = index + 1
-    parts.append(body[start:].strip())
-    return [p for p in parts if p]
-
-
-def _bare(text: str) -> str:
-    """Cut an annotation or default: ``a: int = 3`` becomes ``a``.
-
-    A C++ ``::`` qualifier is not an annotation, so it stays for ``_cpp_parameter``.
-    """
-    return re.split(r"\s*(?:(?<!:):(?!:)|=(?!=))", text, maxsplit=1)[0].strip()
-
-
-def _looks_cpp(name: str) -> bool:
-    """True when ``name`` has a C++ type, qualifier, reference, pointer, or two words."""
-    if re.search(r"[&*]|::", name):
-        return True
-    words = _IDENT.findall(name)
-    if any(word in _CPP_TYPE_WORDS for word in words):
-        return True
-    return _TWO_WORDS.fullmatch(name) is not None
-
-
-def _depth0_idents(text: str) -> list[tuple[str, int, int]]:
-    """Identifiers that are outside ``()``, ``[]``, ``{}`` and ``<>``."""
-    depth = 0
-    found: list[tuple[str, int, int]] = []
-    index = 0
-    while index < len(text):
-        char = text[index]
-        if char in _OPENERS:
-            depth += 1
-            index += 1
-            continue
-        if char in _CLOSERS:
-            depth = max(depth - 1, 0)
-            index += 1
-            continue
-        ident = _IDENT.match(text, index)
-        if ident is None:
-            index += 1
-            continue
-        if depth == 0:
-            found.append((ident.group(), ident.start(), ident.end()))
-        index = ident.end()
-    return found
-
-
-def _declarator_name(text: str) -> str:
-    """The last depth-0 identifier that is not a type word or a ``::`` qualifier."""
-    chosen = ""
-    for word, start, end in _depth0_idents(text):
-        if word in _CPP_TYPE_WORDS:
-            continue
-        if text.startswith("::", end) or text.endswith("::", 0, start):
-            continue
-        chosen = word
-    return chosen
-
-
-def _cpp_parameter(name: str) -> str:
-    """Keep the declarator name of a C++ parameter. Other languages stay as they are.
-
-    An unnamed parameter such as ``const int&`` stays whole, so it cannot
-    disappear and match a call with no arguments. Rust ``ref mut x`` and a
-    brace pattern have no C++ type, qualifier, or pointer, so they stay too.
-    """
-    if name in _SELF or name.startswith(("*", "**", "...")) or not _looks_cpp(name):
-        return name
-    return _declarator_name(name) or name
-
-
-def _argument_text(part: str) -> str:
-    """Drop ``this->`` and treat ``std::forward`` or ``std::move`` as the inner name."""
-    text = part.strip()
-    forwarded = _FORWARDED.fullmatch(text)
-    if forwarded is not None:
-        return forwarded.group(1)
-    return re.sub(r"^this\s*->\s*", "", text)
-
-
-def _calls_on_object(callee: str) -> bool:
-    return "." in callee or "->" in callee
-
-
-def parameter_names(text: str) -> list[str]:
-    """The comparable name of each parameter, without self, markers or types."""
-    names: list[str] = []
-    for part in split_list(text):
-        if part in {"*", "/"}:
-            continue
-        name = _bare(part).removesuffix("?")
-        name = re.sub(r"^(mut|readonly)\s+", "", name)
-        name = _cpp_parameter(name)
-        if name:
-            names.append(name)
-    return names[1:] if names and names[0] in _SELF else names
-
-
-def argument_names(text: str) -> list[str]:
-    """The comparable name of each argument; ``a=a`` is ``a``, ``a=b`` is ``a=b``."""
-    names: list[str] = []
-    for part in split_list(text):
-        part = _argument_text(part)
-        keyword, equals, value = part.partition("=")
-        same = equals and not value.startswith("=") and keyword.strip() == value.strip()
-        names.append(keyword.strip() if same else part)
-    return names[1:] if names and names[0] in _SELF else names
-
-
-def is_forward(match: Match) -> bool:
-    """True when the call passes exactly the function's own parameters in order."""
-    params = parameter_names(match.captures.get("PARAMS", ""))
-    args = argument_names(match.captures.get("ARGS", ""))
-    if params != args:
-        return False
-    return bool(params) or _calls_on_object(match.captures.get("CALLEE", ""))
 
 
 def _measured(matches: Sequence[Match], funcs: Sequence[FunctionMetric]) -> list[Match]:

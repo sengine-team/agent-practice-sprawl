@@ -14,7 +14,7 @@ from agent_practice_sprawl.edgecheck.edges import Edge
 from agent_practice_sprawl.edgecheck.findings import boundary_findings
 from agent_practice_sprawl.edgecheck.rust import dot_edges, parse_dot, rust_edges
 from agent_practice_sprawl.edgecheck.rustsource import code_only
-from agent_practice_sprawl.readers.tools import ToolResult
+from agent_practice_sprawl.readers.tool_result import ToolResult
 
 DOT = Path(__file__).with_name("modules.dot")
 """Written in cargo-modules 0.28's ``dependencies`` DOT format, by hand:

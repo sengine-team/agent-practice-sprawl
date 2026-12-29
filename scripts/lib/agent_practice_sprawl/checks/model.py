@@ -27,9 +27,9 @@ if TYPE_CHECKING:
 
     from agent_practice_sprawl.baseline import Baseline, Counts
     from agent_practice_sprawl.config import Config
-    from agent_practice_sprawl.readers.astgrep import Match
     from agent_practice_sprawl.readers.functions import FunctionMetric
-    from agent_practice_sprawl.readers.tools import ToolResult
+    from agent_practice_sprawl.readers.matches import Match
+    from agent_practice_sprawl.readers.tool_result import ToolResult
     from agent_practice_sprawl.records import SourceResult
     from agent_practice_sprawl.smells import Smell
 

@@ -11,9 +11,9 @@ from typing import TYPE_CHECKING
 import pytest
 from agent_practice_sprawl.baseline import Baseline
 from agent_practice_sprawl.checks import REGISTRY, SharedInputs
-from agent_practice_sprawl.config import ConfigError, parse_config
+from agent_practice_sprawl.config import parse_config
 from agent_practice_sprawl.judge import compare
-from agent_practice_sprawl.readers.tools import ToolResult
+from agent_practice_sprawl.readers.tool_result import ToolResult
 from agent_practice_sprawl.records import Measurement, SourceResult
 from agent_practice_sprawl.reuse.cargo_licenses import parse_cargo_metadata
 from agent_practice_sprawl.reuse.license_inventory import (
@@ -31,6 +31,7 @@ from agent_practice_sprawl.reuse.licenses import build_report, license_rows
 from agent_practice_sprawl.reuse.manifests import direct_dependencies
 from agent_practice_sprawl.reuse.spdx import judge, verdict
 from agent_practice_sprawl.reuse_config import ECOSYSTEMS, SHIPS, LicensePolicy
+from agent_practice_sprawl.sidecar import ConfigError
 
 if TYPE_CHECKING:
     from agent_practice_sprawl.config import Config

@@ -16,25 +16,27 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.names import APP
-from agent_practice_sprawl.portfolio.report import (
-    SPLIT_WEEKS,
-    proposals,
-    render_markdown,
+from agent_practice_sprawl.portfolio.repo_proposals import SPLIT_WEEKS
+from agent_practice_sprawl.portfolio.report import proposals, render_markdown
+from agent_practice_sprawl.portfolio.run_state import Clock
+from agent_practice_sprawl.portfolio.scan import scan
+from agent_practice_sprawl.portfolio.score_text import (
+    add_weekly_deltas,
+    scorecard_lines,
 )
-from agent_practice_sprawl.portfolio.scan import Clock, scan
-from agent_practice_sprawl.portfolio.scorecard import add_weekly_deltas, scorecard_lines
 from agent_practice_sprawl.portfolio.snapshot import (
     load_snapshots_since,
     write_report,
     write_snapshot,
 )
-from agent_practice_sprawl.portfolio.tools.repos import discover, load_portfolio_config
+from agent_practice_sprawl.portfolio.tools.repo_config import load_portfolio_config
+from agent_practice_sprawl.portfolio.tools.repos import discover
 
 if TYPE_CHECKING:
     from collections.abc import Generator
 
-    from agent_practice_sprawl.portfolio.report import Proposal
-    from agent_practice_sprawl.portfolio.tools.repos import PortfolioConfig
+    from agent_practice_sprawl.portfolio.proposal import Proposal
+    from agent_practice_sprawl.portfolio.tools.repo_config import PortfolioConfig
 
 CONFIG_NAME: Final = "portfolio.toml"
 STATE_NAME: Final = "portfolio"

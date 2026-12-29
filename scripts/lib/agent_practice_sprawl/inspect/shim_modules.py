@@ -20,8 +20,8 @@ from typing import TYPE_CHECKING, Final
 if TYPE_CHECKING:
     from collections.abc import Collection, Iterable, Sequence
 
-    from agent_practice_sprawl.readers.astgrep import Match
     from agent_practice_sprawl.readers.graph import FileEdge
+    from agent_practice_sprawl.readers.matches import Match
 
 REEXPORT_SHARE: Final = 0.9
 INDEX_NAMES: Final = frozenset(

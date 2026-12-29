@@ -13,7 +13,6 @@ import argparse
 import hashlib
 import json
 import os
-import random
 import resource
 import shutil
 import subprocess
@@ -25,8 +24,8 @@ from typing import Final
 
 from agent_practice_sprawl.diffsize import scratch_candidates
 
-SEED: Final = 20261219
-MIB: Final = 1 << 20
+from diffsize_bench.fixture import MIB, build_fixture
+
 FIXTURE_BYTES: Final = 2600 * MIB
 RUNS: Final = 3
 SLACK: Final = MIB
@@ -44,64 +43,6 @@ def refuse_reason(target: Path) -> str | None:
     return None
 
 
-def _git(root: Path, *args: str) -> None:
-    _ = subprocess.run(
-        ["git", "-c", "user.name=b", "-c", "user.email=b@example.invalid", *args],
-        cwd=root,
-        check=True,
-        capture_output=True,
-    )
-
-
-def _random_file(path: Path, rng: random.Random, size: int, header: bytes) -> None:
-    with path.open("wb") as handle:
-        _ = handle.write(header)
-        left = size - len(header)
-        while left > 0:
-            chunk = min(left, 4 * MIB)
-            _ = handle.write(rng.randbytes(chunk))
-            left -= chunk
-
-
-def build_fixture(repo: Path) -> None:
-    """Seeded fixture: 2000 committed files, 50 edits, 3 deletions, 2 GiB untracked."""
-    rng = random.Random(SEED)
-    repo.mkdir(parents=True)
-    _git(repo, "init", "-q", "-b", "main")
-    src = repo / "src"
-    src.mkdir()
-    for i in range(2000):
-        lines = (f"line {i} {j} {rng.random():.12f}\n" for j in range(260))
-        _ = (src / f"f{i:04}.txt").write_text("".join(lines), encoding="utf-8")
-    for i in range(2):
-        _random_file(repo / f"bin{i}.dat", rng, 100 * 1024, b"\0BIN")
-    _ = (repo / ".gitignore").write_text("*.ignored\n", encoding="utf-8")
-    _git(repo, "add", "-A")
-    _git(repo, "commit", "-q", "-m", "base")
-    for i in range(43):
-        with (src / f"f{i:04}.txt").open("a", encoding="utf-8") as handle:
-            _ = handle.write("".join(f"edit {i} {k}\n" for k in range(10)))
-    for i in range(43, 48):
-        moved = src / f"f{i:04}.txt"
-        target = repo / f"moved{i}.txt"
-        _ = moved.rename(target)
-        with target.open("a", encoding="utf-8") as handle:
-            _ = handle.write("renamed and edited\n")
-    for i in range(2):
-        _random_file(repo / f"bin{i}.dat", rng, 100 * 1024, b"\0BIN2")
-    for i in range(48, 51):
-        (src / f"f{i:04}.txt").unlink()
-    inputs = repo / "inputs"
-    inputs.mkdir()
-    png = b"\x89PNG\r\n\x1a\n"
-    for i in range(190):
-        _random_file(inputs / f"in{i:03}.png", rng, 10 * MIB + 800 * 1024, png)
-    for i in range(10):
-        text = "".join(f"t{i} {k} {rng.random()}\n" for k in range(30000))
-        _ = (inputs / f"notes{i}.txt").write_text(text, encoding="utf-8")
-    _random_file(repo / "huge.ignored", rng, 500 * MIB, b"")
-
-
 def _tree_bytes(folder: Path) -> int:
     total = 0
     for base, _dirs, files in os.walk(folder):
@@ -114,7 +55,8 @@ def _tree_bytes(folder: Path) -> int:
 
 
 def _git_state(repo: Path) -> str:
-    digest = hashlib.sha256((repo / ".git" / "index").read_bytes())
+    with (repo / ".git" / "index").open("rb") as index:
+        digest = hashlib.file_digest(index, "sha256")
     for path in sorted((repo / ".git" / "objects").rglob("*")):
         if path.is_file():
             digest.update(f"{path}:{path.stat().st_size}".encode())
@@ -138,20 +80,20 @@ def _evict(repo: Path) -> None:
 CHILD: Final = """
 import json, sys, time
 from pathlib import Path
-from agent_practice_sprawl import diffsize, since_pass
+from agent_practice_sprawl.diffsize import budget, since_pass, trees
 from agent_practice_sprawl.config import parse_config
 mode, root, objs = sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3])
 cfg = parse_config('')
 if mode == 'old':
-    tree = diffsize.snapshot_tree(root, objects=objs)
-    out = None if tree is None else diffsize.diff_between(
-        root, cfg, 'main', tree, diffsize.ObjectStore(objs))
+    tree = trees.snapshot_tree(root, objects=objs)
+    out = None if tree is None else trees.diff_between(
+        root, cfg, 'main', tree, trees.ObjectStore(objs))
 elif mode == 'new':
-    out = diffsize.diff_size(root, cfg, 'main')
+    out = budget.diff_size(root, cfg, 'main')
 else:
     objs.mkdir(parents=True, exist_ok=True)
     if mode != 'since_capped':
-        diffsize.UNTRACKED_CAP = 4 << 30
+        budget.UNTRACKED_CAP = 4 << 30
     saved = objs / 'base.txt'
     base = saved.read_text() if saved.exists() else None
     deadline = time.monotonic() + 600

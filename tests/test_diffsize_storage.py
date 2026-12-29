@@ -5,17 +5,25 @@ from __future__ import annotations
 
 import hashlib
 import os
+import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
 from agent_practice_sprawl.config import parse_config
-from agent_practice_sprawl.diffsize import budget as diffsize, since_pass
-from agent_practice_sprawl.diffsize.budget import (
+from agent_practice_sprawl.diffsize import (
+    budget,
+    budget as diffsize,
+    orphans,
+    scratch as scratch_folders,
+    since_pass,
+)
+from agent_practice_sprawl.diffsize.trees import (
     ObjectStore,
     diff_between,
     snapshot_tree,
@@ -33,7 +41,8 @@ def scratch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     folder = tmp_path / "scratch"
     folder.mkdir()
     monkeypatch.setenv("TMPDIR", str(folder))
-    monkeypatch.setattr(diffsize, "scratch_candidates", tuple)
+    monkeypatch.setattr(orphans, "scratch_candidates", tuple)
+    monkeypatch.setattr(scratch_folders, "scratch_candidates", tuple)
     return folder
 
 
@@ -56,13 +65,13 @@ def test_large_untracked_file_writes_no_objects(
     add_lines(root, "a.txt", 3)
     objects, index = _object_files(root), _sha(root / ".git" / "index")
     made: list[str] = []
-    real_mkdtemp = diffsize.tempfile.mkdtemp
+    real_mkdtemp = tempfile.mkdtemp
 
     def spy(*args: str | None, **kwargs: str | None) -> str:
         made.append(real_mkdtemp(*args, **kwargs))  # pyright: ignore[reportArgumentType, reportCallIssue]
         return made[-1]
 
-    monkeypatch.setattr(diffsize.tempfile, "mkdtemp", spy)
+    monkeypatch.setattr(tempfile, "mkdtemp", spy)
     assert diffsize.diff_size(root, cfg(), "main") == (3, 2)
     assert len(made) == 1
     assert list(scratch.iterdir()) == []
@@ -227,11 +236,11 @@ def test_kill_9_leaves_no_objects_and_the_next_run_reclaims(tmp_path: Path, scra
     for i in range(3000):
         add_lines(root, f"f{i}.txt", 1)
     code = (
-        "from pathlib import Path; from agent_practice_sprawl import diffsize; "
+        "from pathlib import Path; from agent_practice_sprawl.diffsize import budget; "
         "from agent_practice_sprawl.config import parse_config; "
-        "diffsize.diff_size(Path.cwd(), parse_config(''), 'main')"
+        "budget.diff_size(Path.cwd(), parse_config(''), 'main')"
     )
-    env = {**os.environ, "PYTHONPATH": str(Path(diffsize.__file__).parents[1])}
+    env = {**os.environ, "PYTHONPATH": str(Path(diffsize.__file__).parents[2])}
     proc = subprocess.Popen([sys.executable, "-c", code], cwd=root, env=env)
     for _ in range(200):
         if any(scratch.iterdir()):
@@ -240,8 +249,8 @@ def test_kill_9_leaves_no_objects_and_the_next_run_reclaims(tmp_path: Path, scra
     proc.send_signal(signal.SIGKILL)
     _ = proc.wait()
     left = list(scratch.iterdir())
-    assert all(p.name.startswith(diffsize.INDEX_OWNER_PREFIX) for p in left)
-    assert not any(p.name.startswith(diffsize.OBJECTS_PREFIX) for p in left)
+    assert all(p.name.startswith(orphans.INDEX_OWNER_PREFIX) for p in left)
+    assert not any(p.name.startswith(orphans.OBJECTS_PREFIX) for p in left)
     _ = diffsize.diff_size(root, cfg(), "main")
     assert _wait_empty(scratch) == []
 
@@ -253,22 +262,22 @@ def test_cleanup_reclaims_past_1024_entries_oldest_first(
     folder.mkdir()
     for i in range(1100):
         (folder / f"decoy-{i:04}").mkdir()
-    dead = [folder / f"{diffsize.OBJECTS_OWNER_PREFIX}{i + 1}-dead" for i in range(40)]
+    dead = [folder / f"{orphans.OBJECTS_OWNER_PREFIX}{i + 1}-dead" for i in range(40)]
     for path in dead:
         (path / "objects" / "ab").mkdir(parents=True)
-    dead.append(folder / f"{diffsize.INDEX_OWNER_PREFIX}7-dead")
+    dead.append(folder / f"{orphans.INDEX_OWNER_PREFIX}7-dead")
     dead[-1].mkdir()
     for age, path in enumerate(dead):
         os.utime(path, (1000 + age, 1000 + age))
     removed: list[Path] = []
-    real = diffsize.shutil.rmtree
-    monkeypatch.setattr(diffsize, "_pid_is_alive", lambda _pid: False)
+    real = shutil.rmtree
+    monkeypatch.setattr(orphans, "_pid_is_alive", lambda _pid: False)
     monkeypatch.setattr(
-        diffsize.shutil,
+        shutil,
         "rmtree",
         lambda p, **kw: (removed.append(Path(p)), real(p, **kw)),
     )
-    diffsize.cleanup_orphaned_object_dirs(folder)
+    orphans.cleanup_orphaned_object_dirs(folder)
     assert removed == dead
     assert len(list(folder.iterdir())) == 1100
 
@@ -278,7 +287,7 @@ def test_cleanup_runs_in_a_detached_child(
 ) -> None:
     root = tmp_path / "repo"
     make_repo(root)
-    orphan = scratch / f"{diffsize.OBJECTS_OWNER_PREFIX}999999999-gone"
+    orphan = scratch / f"{orphans.OBJECTS_OWNER_PREFIX}999999999-gone"
     orphan.mkdir()
     started: list[list[str]] = []
     real = subprocess.Popen
@@ -289,7 +298,7 @@ def test_cleanup_runs_in_a_detached_child(
             assert kw["start_new_session"] is True
         return real(argv, **kw)  # pyright: ignore[reportCallIssue, reportArgumentType, reportUnknownVariableType]
 
-    monkeypatch.setattr(diffsize.subprocess, "Popen", spy)
+    monkeypatch.setattr(subprocess, "Popen", spy)
     assert diffsize.diff_size(root, cfg(), "main") == (0, 0)
     assert len(started) == 1
     assert _wait_empty(scratch) == []
@@ -302,7 +311,7 @@ def test_untracked_bytes_over_the_cap_skip_with_a_note(
     make_repo(root)
     add_lines(root, "a.txt", 600)
     assert diffsize.check_diff(root, cfg(), "main")[0] != []
-    monkeypatch.setattr(diffsize, "UNTRACKED_CAP", 100)
+    monkeypatch.setattr(budget, "UNTRACKED_CAP", 100)
     findings, note = diffsize.check_diff(root, cfg(), "main")
     assert findings == []
     assert note is not None

@@ -6,7 +6,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from agent_practice_sprawl.baseline import Baseline, baseline_text, save_baseline
-from agent_practice_sprawl.ratchet.moves import baseline_commit, snapshot_commit
+from agent_practice_sprawl.ratchet.commits import baseline_commit, snapshot_commit
 from agent_practice_sprawl.ratchet.update import improve
 
 if TYPE_CHECKING:

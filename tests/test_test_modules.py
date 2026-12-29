@@ -8,9 +8,10 @@ from typing import TYPE_CHECKING
 from agent_practice_sprawl.cli import main
 from agent_practice_sprawl.config import load_config, parse_config
 from agent_practice_sprawl.files import TEST_GLOBS
-from agent_practice_sprawl.init.proposal import PathScope, ProposedModule, propose
+from agent_practice_sprawl.init.path_scope import PathScope
+from agent_practice_sprawl.init.proposal import ProposedModule, propose
 from agent_practice_sprawl.init.scaffold import agent_practice_sprawl_toml
-from agent_practice_sprawl.init.test_modules import propose_test_modules
+from agent_practice_sprawl.init.testing import propose_test_modules
 from agent_practice_sprawl.lines import module_of_test
 
 if TYPE_CHECKING:

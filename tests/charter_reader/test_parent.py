@@ -3,7 +3,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
-from agent_practice_sprawl.config import ConfigError, load_config
+from agent_practice_sprawl.config import load_config
+from agent_practice_sprawl.sidecar import ConfigError
 
 if TYPE_CHECKING:
     from pathlib import Path

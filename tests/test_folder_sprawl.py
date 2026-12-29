@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 import pytest
 from agent_practice_sprawl.baseline import Baseline, Entry
 from agent_practice_sprawl.checks import section_severity
-from agent_practice_sprawl.config import ConfigError, parse_config
+from agent_practice_sprawl.config import parse_config
 from agent_practice_sprawl.guardrails.config_diff import config_weakenings
 from agent_practice_sprawl.judge import compare
 from agent_practice_sprawl.modshape.folders import (
@@ -17,6 +17,7 @@ from agent_practice_sprawl.modshape.folders import (
     folder_sprawl_detail,
 )
 from agent_practice_sprawl.records import Measurement
+from agent_practice_sprawl.sidecar import ConfigError
 
 if TYPE_CHECKING:
     from pathlib import Path

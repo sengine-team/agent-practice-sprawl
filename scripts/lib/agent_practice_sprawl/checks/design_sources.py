@@ -29,9 +29,9 @@ from agent_practice_sprawl.modshape.cohesion import (
     COHESION_GROUPS,
     MODULE_COHESION,
     module_cohesion,
-    repo_text,
 )
 from agent_practice_sprawl.modshape.fan import FAN_IN, FAN_OUT, module_fan
+from agent_practice_sprawl.modshape.file_links import repo_text
 from agent_practice_sprawl.modshape.folders import FOLDER_SPRAWL, folder_sprawl
 from agent_practice_sprawl.modshape.shallow import (
     MODULE_SHALLOW,
@@ -40,14 +40,14 @@ from agent_practice_sprawl.modshape.shallow import (
     module_shallow,
 )
 from agent_practice_sprawl.modshape.weight import MODULE_WEIGHT, module_weight
-from agent_practice_sprawl.readers.astgrep import (
-    SURFACE_PREFIX,
+from agent_practice_sprawl.readers.astgrep import SURFACE_PREFIX
+from agent_practice_sprawl.readers.capabilities import (
     CapabilityTableError,
     load_capabilities,
 )
 from agent_practice_sprawl.readers.graph import FileEdge
 from agent_practice_sprawl.readers.history import cochange_pairs, commit_file_sets
-from agent_practice_sprawl.readers.tools import ToolResult, failed
+from agent_practice_sprawl.readers.tool_result import ToolResult, failed
 from agent_practice_sprawl.records import SourceResult
 from agent_practice_sprawl.scope import (
     COCHANGE_NOTE_KEY,

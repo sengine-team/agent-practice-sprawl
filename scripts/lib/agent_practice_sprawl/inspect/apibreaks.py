@@ -36,7 +36,7 @@ from agent_practice_sprawl.inspect.toolgates import (
     no_report,
     run_gate,
 )
-from agent_practice_sprawl.readers.tools import ToolResult, failed
+from agent_practice_sprawl.readers.tool_result import ToolResult, failed
 
 if TYPE_CHECKING:
     from pathlib import Path

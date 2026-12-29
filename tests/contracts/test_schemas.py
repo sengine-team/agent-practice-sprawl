@@ -6,6 +6,7 @@ import os
 import shutil
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from agent_practice_sprawl.contracts.schemas import (
@@ -15,13 +16,11 @@ from agent_practice_sprawl.contracts.schemas import (
     normalize,
     shapes,
 )
-from agent_practice_sprawl.readers.astgrep import (
-    ASTGREP_ENV,
-    SGCONFIG,
-    Match,
-    run_astgrep,
-)
-from agent_practice_sprawl.readers.tools import ToolResult
+from agent_practice_sprawl.readers.astgrep import ASTGREP_ENV, SGCONFIG, run_astgrep
+from agent_practice_sprawl.readers.tool_result import ToolResult
+
+if TYPE_CHECKING:
+    from agent_practice_sprawl.readers.matches import Match
 
 SAMPLE = Path(__file__).parent.parent / "fixtures" / "schema-sample"
 FILES = [

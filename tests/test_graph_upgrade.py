@@ -11,7 +11,8 @@ from typing import TYPE_CHECKING
 from agent_practice_sprawl.baseline import BASELINE_PATH, load_baseline
 from agent_practice_sprawl.checks import code_sources
 from agent_practice_sprawl.cli import main
-from agent_practice_sprawl.readers.graph import GRAPH_RULE, PythonPackages
+from agent_practice_sprawl.readers.graph import GRAPH_RULE
+from agent_practice_sprawl.readers.package_coverage import PythonPackages
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable

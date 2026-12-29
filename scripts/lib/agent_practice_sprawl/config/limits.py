@@ -30,7 +30,7 @@ from agent_practice_sprawl.config.values import (
     read_table,
     read_tables,
 )
-from agent_practice_sprawl.root import ConfigError
+from agent_practice_sprawl.sidecar import ConfigError
 
 SEVERITIES: Final[tuple[Severity, ...]] = ("fail", "warn")
 SMELL_SEVERITIES: Final[tuple[SmellSeverity, ...]] = ("fail", "warn", "off")

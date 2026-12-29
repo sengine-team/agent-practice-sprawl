@@ -10,8 +10,8 @@ import sys
 from collections import defaultdict
 from typing import TYPE_CHECKING, Final
 
-from agent_practice_sprawl.config import resolve_target
 from agent_practice_sprawl.files import listed_files
+from agent_practice_sprawl.target import resolve_target
 
 if TYPE_CHECKING:
     from argparse import Namespace

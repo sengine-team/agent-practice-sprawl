@@ -1,7 +1,8 @@
 import pytest
-from agent_practice_sprawl.config import Config, ConfigError, parse_config
+from agent_practice_sprawl.config import Config, parse_config
 from agent_practice_sprawl.config.charters import CHARTER_KEYS
 from agent_practice_sprawl.config.model import Modshape
+from agent_practice_sprawl.sidecar import ConfigError
 
 BASE = """
 [growth]

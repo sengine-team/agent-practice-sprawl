@@ -7,12 +7,14 @@ from typing import TYPE_CHECKING
 
 from agent_practice_sprawl.config import parse_config
 from agent_practice_sprawl.readers.functions import FunctionMetric
-from agent_practice_sprawl.readers.tools import ToolResult
-from agent_practice_sprawl.smells.catalogue import Smell, load_catalogue, rule_index
-from agent_practice_sprawl.smells.python import python_smells, smell_for_code
+from agent_practice_sprawl.readers.tool_result import ToolResult
+from agent_practice_sprawl.smells.catalogue import load_catalogue, rule_index
+from agent_practice_sprawl.smells.python import python_smells
+from agent_practice_sprawl.smells.ruff import smell_for_code
 
 if TYPE_CHECKING:
     import pytest
+    from agent_practice_sprawl.smells.entries import Smell
 
 PLUGIN = Path(__file__).resolve().parent.parent
 CATALOGUE = PLUGIN / "rules" / "smells" / "catalogue.toml"

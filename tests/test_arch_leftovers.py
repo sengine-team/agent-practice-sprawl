@@ -24,7 +24,8 @@ from agent_practice_sprawl.baseline import (
 )
 from agent_practice_sprawl.checks import SharedInputs, code_sources, section_severity
 from agent_practice_sprawl.commands.config_history import config_changes
-from agent_practice_sprawl.config import Config, ConfigError, parse_config
+from agent_practice_sprawl.config import Config, parse_config
+from agent_practice_sprawl.findings import Finding
 from agent_practice_sprawl.inspect.architecture import (
     DEAD_SHIM,
     PAIR_CALLERS_KEY,
@@ -49,18 +50,16 @@ from agent_practice_sprawl.inspect.version_pairs import (
     version_pairs,
 )
 from agent_practice_sprawl.judge import compare
-from agent_practice_sprawl.ratchet import Finding, follow_moves, improve
+from agent_practice_sprawl.ratchet import follow_moves, improve
 from agent_practice_sprawl.ratchet.seeding import record_first_seen
-from agent_practice_sprawl.readers.astgrep import (
-    ASTGREP_ENV,
-    SGCONFIG,
-    Match,
-    run_astgrep,
-)
+from agent_practice_sprawl.readers.astgrep import ASTGREP_ENV, SGCONFIG, run_astgrep
+from agent_practice_sprawl.readers.depcruise_graph import ts_read_files
 from agent_practice_sprawl.readers.duplication import run_jscpd
-from agent_practice_sprawl.readers.graph import FileEdge, ts_read_files
-from agent_practice_sprawl.readers.tools import ToolResult
+from agent_practice_sprawl.readers.graph import FileEdge
+from agent_practice_sprawl.readers.matches import Match
+from agent_practice_sprawl.readers.tool_result import ToolResult
 from agent_practice_sprawl.records import Measurement, SourceResult
+from agent_practice_sprawl.sidecar import ConfigError
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping

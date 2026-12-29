@@ -5,10 +5,12 @@ from __future__ import annotations
 import posixpath
 from typing import TYPE_CHECKING, Final
 
+from agent_practice_sprawl.writes.scopes import encloses
+
 if TYPE_CHECKING:
     from collections.abc import Collection, Mapping, Sequence
 
-    from agent_practice_sprawl.readers.astgrep import Match
+    from agent_practice_sprawl.readers.matches import Match
 
 # Files whose ``mod`` files sit beside them, not in a folder of their name.
 _MOD_ROOTS: Final = frozenset({"lib", "main", "mod"})
@@ -18,9 +20,7 @@ _ROOT_FOLDERS: Final = frozenset({"bin", "examples", "tests", "benches"})
 
 def _encloses(outer: Match, inner: Match) -> bool:
     around, span = outer.byte_range, inner.byte_range
-    if around is None or span is None:
-        return False
-    return around[0] <= span[0] and span[1] <= around[1]
+    return around is not None and span is not None and encloses(around, span)
 
 
 def _visible(mod: Match, call: Match, here: Sequence[Match]) -> bool:

@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 from agent_practice_sprawl.cli import main
-from agent_practice_sprawl.plans import lint as planlint, rules
+from agent_practice_sprawl.plans import rules
 from agent_practice_sprawl.readers import gitcalls
 from test_planlint import OWNER, _commit_all, _git
 from test_planlint_modules import BUDGETS, CROSS, FILES, plan
@@ -226,7 +226,7 @@ def test_unusable_comparison_blob(
             deadline.ran_out = True
         return {"empty": b"", "invalid UTF-8": b"\xff"}.get(result)
 
-    monkeypatch.setattr(planlint, "run_git", run)
+    monkeypatch.setattr(lint, "run_git", run)
     lint(root, "", False)
 
 

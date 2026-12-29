@@ -14,7 +14,7 @@ import threading
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
-from agent_practice_sprawl.portfolio.tools.repos import GIT_TIMEOUT, git_environ
+from agent_practice_sprawl.portfolio.tools.repo_git import GIT_TIMEOUT, git_environ
 
 if TYPE_CHECKING:
     from pathlib import Path

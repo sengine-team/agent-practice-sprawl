@@ -19,7 +19,7 @@ from agent_practice_sprawl.config.values import (
     read_table,
 )
 from agent_practice_sprawl.jsonshape import is_list
-from agent_practice_sprawl.root import ConfigError
+from agent_practice_sprawl.sidecar import ConfigError
 
 CYCLE_ALLOWANCE_KEYS: Final = frozenset({"module", "reason"})
 CHARTER_EXCEPTION_KEYS: Final = frozenset({"import", "reason", "expires", "from"})

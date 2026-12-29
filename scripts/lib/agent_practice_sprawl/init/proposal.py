@@ -18,182 +18,15 @@ from functools import partial
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Final
 
-from agent_practice_sprawl.files import SOURCE_SUFFIXES, matches
+from agent_practice_sprawl.init.folders import SourceFolder, carved_folders, merged
 from agent_practice_sprawl.lines import TESTS_MODULE, UNASSIGNED
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Mapping, Sequence
-    from pathlib import Path
+    from collections.abc import Iterable, Mapping, Sequence
 
-    from agent_practice_sprawl.readers.graph import Package
-
-ALL: Final = "**"
-FOLDER_GLOB_END: Final = "/**"
-MIN_MODULE_FILES: Final = 3
-HOOKS_FOLDER: Final = "hooks"
+    from agent_practice_sprawl.init.path_scope import PathScope
+    from agent_practice_sprawl.readers.packages import Package
 RESERVED_NAMES: Final = frozenset({TESTS_MODULE, UNASSIGNED})
-GLOB_CHARS: Final = frozenset("*?[")
-
-
-class PathsError(ValueError):
-    """A ``--paths`` glob init cannot scope to."""
-
-
-@dataclass(frozen=True)
-class PathScope:
-    """The folder globs init measures, each without its trailing ``/**``.
-
-    An empty ``prefixes`` means the whole repo.
-    """
-
-    prefixes: tuple[str, ...] = ()
-
-    def globs(self) -> tuple[str, ...]:
-        """Return the folder globs, or ``("**",)`` for the whole repo."""
-        if not self.prefixes:
-            return (ALL,)
-        return tuple(f"{prefix}{FOLDER_GLOB_END}" for prefix in self.prefixes)
-
-    def contains(self, path: str) -> bool:
-        """True when ``path`` is inside one of the folders."""
-        return not self.prefixes or matches(path, self.globs())
-
-    def root_of(self, path: str) -> str:
-        """Return the scope root folder holding ``path``; ``""`` is the repo.
-
-        A prefix has no ``**``, so its depth is fixed and the root is the
-        path cut to that depth. The deepest matching prefix wins.
-        """
-        parts = PurePosixPath(path).parts
-        best = ""
-        for prefix in self.prefixes:
-            depth = len(PurePosixPath(prefix).parts)
-            if len(parts) > depth and PurePosixPath(*parts[:depth]).full_match(prefix):
-                candidate = PurePosixPath(*parts[:depth]).as_posix()
-                if len(candidate) > len(best):
-                    best = candidate
-        return best
-
-    def source_globs(self, paths: Sequence[str]) -> list[str]:
-        """Return source globs for the whole repo or suffixes found in scoped folders."""
-        if not self.prefixes:
-            return [f"**/*{suffix}" for suffix in sorted(SOURCE_SUFFIXES)]
-        found: set[str] = set()
-        for path in paths:
-            suffix = PurePosixPath(path).suffix
-            found.update(
-                f"{prefix}/**/*{suffix}"
-                for prefix in self.prefixes
-                if matches(path, (f"{prefix}{FOLDER_GLOB_END}",))
-            )
-        return sorted(found)
-
-    def test_globs(self, base: Sequence[str]) -> tuple[str, ...]:
-        """Return the ``base`` test globs put under each folder.
-
-        ``**/tests/**`` becomes ``<folder>/**/tests/**`` and the root-anchored
-        ``tests/**`` becomes ``<folder>/tests/**``.
-        """
-        if not self.prefixes:
-            return tuple(base)
-        return tuple(f"{prefix}/{glob}" for prefix in self.prefixes for glob in base)
-
-
-def _has_glob(text: str) -> bool:
-    return any(char in GLOB_CHARS for char in text)
-
-
-def _folder_text(root: Path, given: str, text: str) -> str:
-    """Return ``text`` as a folder glob without ``/**``, or raise PathsError.
-
-    A glob ending in ``/**`` is taken as is. A plain path must be a folder. A
-    glob without ``/**``, such as ``plugins/*``, must match only folders.
-    """
-    if text.endswith(FOLDER_GLOB_END):
-        return text.removesuffix(FOLDER_GLOB_END)
-    if not _has_glob(text):
-        target = root / text
-        if not target.exists():
-            raise PathsError(f"--paths {given!r} does not exist")
-        if target.is_dir():
-            return text
-    elif ALL not in PurePosixPath(text).parts:
-        found = list(root.glob(text))
-        if found and all(match.is_dir() for match in found):
-            return text
-    raise PathsError(
-        f"--paths {given!r} must be a folder, a glob that matches only folders, "
-        "or a folder glob ending in /**, such as 'src/**'"
-    )
-
-
-def _prefix(root: Path, given: str) -> str:
-    """Return the folder prefix of one ``--paths`` glob, or raise PathsError."""
-    text = given.strip().removeprefix("./").rstrip("/")
-    if text in {ALL, ""}:
-        return ""
-    path = PurePosixPath(text)
-    if path.is_absolute() or ".." in path.parts:
-        raise PathsError(
-            f"--paths {given!r} must be a folder inside the repo, relative to its root"
-        )
-    path = PurePosixPath(_folder_text(root, given, text))
-    if ALL in path.parts:
-        raise PathsError(f"--paths {given!r} must have no ** before the final /**")
-    return path.as_posix()
-
-
-def parse_paths(root: Path, given: Sequence[str]) -> PathScope:
-    """Return the scope of the ``--paths`` globs; no globs is the whole repo."""
-    prefixes = [_prefix(root, glob) for glob in given]
-    if "" in prefixes:
-        return PathScope()
-    return PathScope(tuple(dict.fromkeys(prefixes)))
-
-
-def _roots_by_prefix(scope: PathScope, files: Iterable[str]) -> dict[str, set[str]]:
-    """Map each prefix to the folders it matches that hold one of ``files``."""
-    found: dict[str, set[str]] = {prefix: set() for prefix in scope.prefixes}
-    for path in files:
-        parts = PurePosixPath(path).parts
-        for prefix in scope.prefixes:
-            depth = len(PurePosixPath(prefix).parts)
-            folder = PurePosixPath(*parts[:depth])
-            if len(parts) > depth and folder.full_match(prefix):
-                found[prefix].add(folder.as_posix())
-    return found
-
-
-def resolve_roots(scope: PathScope, files: Iterable[str]) -> PathScope:
-    """Drop prefixes whose folders another prefix already covers.
-
-    ``plugins/a`` is dropped next to ``plugins/*``; of two prefixes with the
-    same folders, the first given stays. Raises PathsError when a folder of
-    one prefix holds a folder of another, such as ``plugins`` and
-    ``plugins/a``, naming both.
-    """
-    roots = _roots_by_prefix(scope, files)
-    kept: list[str] = []
-    for index, prefix in enumerate(scope.prefixes):
-        mine = roots[prefix]
-        covered = any(
-            other != prefix
-            and mine <= roots[other]
-            and (mine != roots[other] or scope.prefixes.index(other) < index)
-            for other in scope.prefixes
-        )
-        if not covered:
-            kept.append(prefix)
-    for outer_prefix in kept:
-        for inner_prefix in kept:
-            for outer in roots[outer_prefix]:
-                for inner in roots[inner_prefix]:
-                    if _under(inner, outer):
-                        raise PathsError(
-                            f"--paths {outer_prefix}/** and {inner_prefix}/** "
-                            f"overlap: folder {outer} holds {inner}; give only one"
-                        )
-    return PathScope(tuple(kept))
 
 
 @dataclass(frozen=True)
@@ -227,139 +60,10 @@ class Layout:
     test_modules: tuple[ProposedTests, ...] = ()
 
 
-@dataclass(frozen=True)
-class _Folder:
-    """A folder that becomes a module, with the names it may take, best first."""
-
-    path: str
-    names: tuple[str, ...]
-
-
-def _under(path: str, folder: str) -> bool:
-    return path.startswith(f"{folder}/")
-
-
 def _named(lead: str, root: str, folder: str) -> str:
     """Name a folder by its path inside the root, led by the root's ``lead``."""
     inside = PurePosixPath(folder).relative_to(root or ".").parts
     return "-".join((lead, *inside) if lead else inside)
-
-
-def _package_folder(package: Package) -> str:
-    return (PurePosixPath(package.source_root) / package.name).as_posix()
-
-
-def _size(files: Sequence[str], folder: str) -> int:
-    return sum(1 for path in files if _under(path, folder))
-
-
-def _packages(
-    top: str, files: Sequence[str], held: Mapping[str, Package]
-) -> dict[str, tuple[str, set[str]]]:
-    """Map each package folder in ``top`` to its name and its subpackage folders."""
-    found: dict[str, tuple[str, set[str]]] = {}
-    for path in files:
-        package = held.get(path)
-        if package is None:
-            continue
-        folder = _package_folder(package)
-        if folder != top and not _under(folder, top):
-            continue
-        subs = found.setdefault(folder, (package.name, set()))[1]
-        inside = PurePosixPath(path).parent.relative_to(folder).parts
-        if inside:
-            subs.add(f"{folder}/{inside[0]}")
-    return found
-
-
-def _carved(
-    top: _Folder,
-    label: Callable[[str], str],
-    files: Sequence[str],
-    held: Mapping[str, Package],
-) -> tuple[_Folder, list[_Folder]]:
-    """Return the top folder and the folders carved out of it as modules.
-
-    Carved are subpackages, packages (counting the files their carved
-    subpackages leave them) and ``hooks`` folders, each only with
-    ``MIN_MODULE_FILES`` source files or more. A package that is the top
-    folder itself gives the top folder its name.
-    """
-    carved: dict[str, _Folder] = {}
-    for folder, (name, subs) in sorted(_packages(top.path, files, held).items()):
-        kept = [s for s in sorted(subs) if _size(files, s) >= MIN_MODULE_FILES]
-        for sub in kept:
-            sub_name = f"{name}.{PurePosixPath(sub).name}"
-            carved[sub] = _Folder(sub, (sub_name, label(sub)))
-        own = _size(files, folder) - sum(_size(files, sub) for sub in kept)
-        if folder == top.path:
-            top = _Folder(top.path, (name, *top.names))
-        elif own >= MIN_MODULE_FILES:
-            carved[folder] = _Folder(folder, (name, label(folder)))
-    for path in files:
-        parts = PurePosixPath(path).parent.parts
-        for depth in range(len(PurePosixPath(top.path).parts) + 1, len(parts) + 1):
-            folder = PurePosixPath(*parts[:depth]).as_posix()
-            if (
-                parts[depth - 1] == HOOKS_FOLDER
-                and folder not in carved
-                and _size(files, folder) >= MIN_MODULE_FILES
-            ):
-                carved[folder] = _Folder(folder, (label(folder),))
-    return top, [carved[f] for f in sorted(carved)]
-
-
-@dataclass(frozen=True)
-class _Slot:
-    """A module being built: the folder it sits at, names, paths and files."""
-
-    folder: str
-    names: tuple[str, ...]
-    paths: tuple[str, ...]
-    files: tuple[str, ...]
-
-
-def _depth(folder: str) -> int:
-    return len(PurePosixPath(folder).parts)
-
-
-def _merged(
-    parent: _Folder, carved: Sequence[_Folder], files: Sequence[str]
-) -> list[_Slot]:
-    """Return the modules of one top folder, each before any folder holding it.
-
-    Each folder takes ``<folder>/**`` and the files no deeper module takes,
-    which is what ``lines.module_of`` gives in this order. A folder whose own
-    files number under ``MIN_MODULE_FILES`` merges into its largest module
-    child; that module moves to the folder's place and also takes
-    ``<folder>/**``, so a folder added there later still has a module.
-    """
-    folders = sorted([*carved, parent], key=lambda f: (-_depth(f.path), f.path))
-    slots: dict[str, _Slot] = {}
-    for folder in folders:
-        own = tuple(
-            path
-            for path in files
-            if _under(path, folder.path)
-            and not any(_under(path, deeper) for deeper in slots)
-        )
-        children = [
-            key
-            for key in slots
-            if _under(key, folder.path)
-            and not any(_under(key, mid) and _under(mid, folder.path) for mid in slots)
-        ]
-        glob = f"{folder.path}{FOLDER_GLOB_END}"
-        if len(own) < MIN_MODULE_FILES and children:
-            key = min(children, key=lambda c: (-len(slots[c].files), c))
-            child = slots.pop(key)
-            slots[folder.path] = _Slot(
-                folder.path, child.names, (*child.paths, glob), (*child.files, *own)
-            )
-        elif own:
-            slots[folder.path] = _Slot(folder.path, folder.names, (glob,), own)
-    ordered = sorted(slots.values(), key=lambda s: (-_depth(s.folder), s.folder))
-    return [_Slot(s.folder, s.names, s.paths, tuple(sorted(s.files))) for s in ordered]
 
 
 def _unique(names: Sequence[str], taken: set[str]) -> str:
@@ -424,9 +128,9 @@ def propose(
     modules: list[ProposedModule] = []
     for (root, top), files in sorted(groups.items()):
         label = partial(_named, leads[root], root)
-        start = _Folder(top, (label(top), top.replace("/", "-")))
-        parent, carved = _carved(start, label, files, held)
-        for slot in _merged(parent, carved, files):
+        start = SourceFolder(top, (label(top), top.replace("/", "-")))
+        parent, carved = carved_folders(start, label, files, held)
+        for slot in merged(parent, carved, files):
             name = _unique(slot.names, taken)
             modules.append(ProposedModule(name, slot.paths, slot.files))
     return Layout(

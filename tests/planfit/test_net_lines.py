@@ -6,7 +6,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 from agent_practice_sprawl.planfit import ReconcileError, reconcile
-from agent_practice_sprawl.planfit.measure import changed_lines, config_at, net_lines
+from agent_practice_sprawl.planfit.commits import config_at
+from agent_practice_sprawl.planfit.measure import changed_lines, net_lines
 from planfit_repo import Repo, module
 
 if TYPE_CHECKING:

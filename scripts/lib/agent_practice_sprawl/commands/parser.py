@@ -11,7 +11,7 @@ from typing import Final, NoReturn, override
 
 from agent_practice_sprawl.checks import DEFAULT_BUDGET_S
 from agent_practice_sprawl.commands.common import EXIT_ERROR, CliError
-from agent_practice_sprawl.commands.prune_accepted import PRUNABLE_SMELLS
+from agent_practice_sprawl.commands.stale_smells import PRUNABLE_SMELLS
 from agent_practice_sprawl.guardrails import add_arguments as add_guardrail_arguments
 from agent_practice_sprawl.library_search import search_command as search
 from agent_practice_sprawl.planfit import command as plan_reconcile

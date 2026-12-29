@@ -12,12 +12,12 @@ import pytest
 from agent_practice_sprawl.cli import main
 from agent_practice_sprawl.portfolio import command as command_module
 from agent_practice_sprawl.portfolio.command import lookback_start, run_portfolio
-from agent_practice_sprawl.portfolio.scan import head_agent_practice_sprawl_toml
+from agent_practice_sprawl.portfolio.head_configs import head_agent_practice_sprawl_toml
 from agent_practice_sprawl.portfolio.snapshot import (
     load_snapshots_since,
     write_snapshot,
 )
-from agent_practice_sprawl.readers.tools import ToolResult
+from agent_practice_sprawl.readers.tool_result import ToolResult
 from test_clones import BLOCK
 
 if TYPE_CHECKING:

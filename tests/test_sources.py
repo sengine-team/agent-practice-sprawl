@@ -24,14 +24,11 @@ from agent_practice_sprawl.checks.repo_checks import run_boundaries
 from agent_practice_sprawl.config import Config, Module, Severity
 from agent_practice_sprawl.config.model import Boundary, Hygiene
 from agent_practice_sprawl.readers.functions import FunctionMetric
-from agent_practice_sprawl.readers.graph import (
-    EDGE_IMPORTERS,
-    GRAPH_NOTES,
-    FileEdge,
-    Package,
-    PythonPackages,
-)
-from agent_practice_sprawl.readers.tools import ToolResult, run_tool, tool_deadline
+from agent_practice_sprawl.readers.graph import EDGE_IMPORTERS, GRAPH_NOTES, FileEdge
+from agent_practice_sprawl.readers.package_coverage import PythonPackages
+from agent_practice_sprawl.readers.packages import Package
+from agent_practice_sprawl.readers.tool_result import ToolResult
+from agent_practice_sprawl.readers.tools import run_tool, tool_deadline
 from agent_practice_sprawl.records import SourceResult
 
 if TYPE_CHECKING:
@@ -691,7 +688,7 @@ def test_graph_source_skips_a_package_with_an_overdeep_relative_import(
 
 
 def test_cpp_and_python_edges_share_one_cycle(tmp_path: Path) -> None:
-    from agent_practice_sprawl.readers.astgrep import Match
+    from agent_practice_sprawl.readers.matches import Match
 
     for name in ("a", "b"):
         (tmp_path / name).mkdir()

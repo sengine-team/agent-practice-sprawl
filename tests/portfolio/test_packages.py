@@ -20,7 +20,7 @@ from agent_practice_sprawl.portfolio.deps.packages import (
     stable_enough,
 )
 from agent_practice_sprawl.readers.graph import FileEdge
-from agent_practice_sprawl.readers.tools import ToolResult
+from agent_practice_sprawl.readers.tool_result import ToolResult
 
 if TYPE_CHECKING:
     import pytest

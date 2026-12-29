@@ -19,16 +19,21 @@ info note with their count.
 
 from __future__ import annotations
 
-import posixpath
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.config import CHARTERLESS_MODULES
 from agent_practice_sprawl.files import matches
 from agent_practice_sprawl.lines import module_of
+from agent_practice_sprawl.writes.claims import (
+    Claim,
+    attribute_file,
+    claim_owner,
+    module_claims,
+)
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Iterable, Sequence
+    from collections.abc import Collection, Iterable
 
     from agent_practice_sprawl.config import Config, Module
     from agent_practice_sprawl.writes.sites import WriteSite
@@ -38,8 +43,6 @@ OWNERSHIP: Final = "write-ownership"
 WRITE_SECTIONS: Final = (CAPABILITY, OWNERSHIP)
 WRITE_NOTES: Final = "write-notes"
 UNRESOLVED: Final = "?"
-_GLOB_CHARS: Final = frozenset("*?[")
-_TS_SUFFIXES: Final = (".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs")
 
 
 @dataclass(frozen=True)
@@ -48,77 +51,6 @@ class WriteFindings:
 
     counts: dict[str, dict[str, int]]
     notes: tuple[str, ...]
-
-
-@dataclass(frozen=True)
-class _Claim:
-    owner: str
-    kind: str
-    target: str
-
-    def covers(self, kind: str, target: str) -> bool:
-        if kind != self.kind:
-            return False
-        if kind == "fs":
-            return matches(target, (self.target,))
-        if kind == "env" and self.target.endswith("*"):
-            return target.startswith(self.target[:-1])
-        return target == self.target
-
-    def specificity(self) -> int:
-        parts = self.target.split("/")
-        return sum(1 for p in parts if not _GLOB_CHARS & set(p))
-
-
-def _claims(modules: Iterable[Module]) -> list[_Claim]:
-    claims: list[_Claim] = []
-    for module in modules:
-        for entry in module.owns_writes:
-            kind, sep, target = entry.partition(":")
-            if sep:
-                claims.append(_Claim(module.name, kind, target))
-    return claims
-
-
-def _owner(claims: Sequence[_Claim], kind: str, target: str) -> str | None:
-    covering = [c for c in claims if c.covers(kind, target)]
-    best = max(covering, key=_Claim.specificity, default=None)
-    return None if best is None else best.owner
-
-
-def _python_file(
-    target: str, files: Collection[str], roots: Sequence[str]
-) -> str | None:
-    """The repo file of the longest leading part of a dotted module name."""
-    parts = [p for p in target.split(".") if p]
-    for end in range(len(parts), 0, -1):
-        for base in (*roots, "src", ""):
-            stem = posixpath.join(base, *parts[:end])
-            for candidate in (f"{stem}.py", f"{stem}/__init__.py"):
-                if candidate in files:
-                    return candidate
-    return None
-
-
-def _attr_file(
-    target: str, writer_path: str, files: Collection[str], roots: Sequence[str]
-) -> str | None:
-    """The repo file an ``attr`` target names, or ``None`` when no file is known."""
-    if "/" in target:
-        for suffix in _TS_SUFFIXES:
-            for candidate in (f"{target}{suffix}", f"{target}/index{suffix}"):
-                if candidate in files:
-                    return candidate
-        return None
-    if "::" in target:
-        return None
-    if target.startswith("."):
-        name = target.lstrip(".")
-        folder = posixpath.dirname(writer_path)
-        for _ in range(len(target) - len(name) - 1):
-            folder = posixpath.dirname(folder)
-        return _python_file(name, files, (folder,))
-    return _python_file(target, files, (posixpath.dirname(writer_path), *roots))
 
 
 def _bump(counts: dict[str, int], key: str) -> None:
@@ -130,7 +62,7 @@ class _Judge:
     cfg: Config
     files: frozenset[str]
     modules: dict[str, Module]
-    claims: list[_Claim]
+    claims: list[Claim]
     ignored: tuple[str, ...]
     capability: dict[str, int] = field(default_factory=dict[str, int])
     ownership: dict[str, int] = field(default_factory=dict[str, int])
@@ -149,7 +81,7 @@ class _Judge:
         """The module owning the site's target; ``""`` when it is ignored."""
         if site.kind == "attr":
             roots = tuple(self.cfg.python_roots)
-            found = site.defined or _attr_file(
+            found = site.defined or attribute_file(
                 site.target, site.path, self.files, roots
             )
             return None if found is None else self.module_name(found)
@@ -157,7 +89,7 @@ class _Judge:
             return None
         if site.kind == "fs" and matches(site.target, self.ignored):
             return ""
-        return _owner(self.claims, site.kind, site.target) or writer
+        return claim_owner(self.claims, site.kind, site.target) or writer
 
     def judge(self, site: WriteSite, writer: str) -> None:
         kinds = {e.partition(":")[0] for e in self.modules[writer].owns_writes}
@@ -184,7 +116,9 @@ def write_findings(
     """
     ignored = tuple(e.partition(":")[2] for e in cfg.writes.ignore_targets)
     modules = {m.name: m for m in cfg.modules}
-    judge = _Judge(cfg, frozenset(repo_files), modules, _claims(cfg.modules), ignored)
+    judge = _Judge(
+        cfg, frozenset(repo_files), modules, module_claims(cfg.modules), ignored
+    )
     for site in sites:
         writer = judge.module_name(site.path)
         if (

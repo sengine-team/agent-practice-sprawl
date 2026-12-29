@@ -157,4 +157,4 @@ clean:
 
 # Opt-in: benchmark old vs storage-free diff_size on a seeded 2.6 GiB fixture. Pass a folder off your build scratch disk.
 bench-diffsize target:
-    uv run python scripts/bench_diffsize.py "$1"
+    PYTHONPATH=scripts uv run python -m diffsize_bench "$1"

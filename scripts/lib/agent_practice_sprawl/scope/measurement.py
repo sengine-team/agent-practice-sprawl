@@ -34,19 +34,21 @@ from agent_practice_sprawl.config import CHARTERLESS_MODULES
 from agent_practice_sprawl.files import matches as glob_matches
 from agent_practice_sprawl.jsonshape import is_map
 from agent_practice_sprawl.lines import module_of
-from agent_practice_sprawl.readers.astgrep import capabilities_of
+from agent_practice_sprawl.readers.capabilities import capabilities_of
 from agent_practice_sprawl.readers.duplication import pair_id
-from agent_practice_sprawl.scope.signals import (
+from agent_practice_sprawl.scope.clustering import (
     baseline_cluster_signal,
     big_cluster_count,
-    classify_prefix_groups,
     cluster_signal,
     clusters,
+    trivial_inits,
+)
+from agent_practice_sprawl.scope.prefixes import classify_prefix_groups
+from agent_practice_sprawl.scope.signals import (
     consumers_by_module,
     module_capabilities,
     surface,
     surface_signal,
-    trivial_inits,
 )
 
 if TYPE_CHECKING:
@@ -55,9 +57,9 @@ if TYPE_CHECKING:
 
     from agent_practice_sprawl.baseline import Baseline, Counts
     from agent_practice_sprawl.config import Config, Module
-    from agent_practice_sprawl.readers.astgrep import Match
     from agent_practice_sprawl.readers.graph import FileEdge
-    from agent_practice_sprawl.scope.signals import PrefixGroup
+    from agent_practice_sprawl.readers.matches import Match
+    from agent_practice_sprawl.scope.prefixes import PrefixGroup
 
 CLUSTER_SECTION: Final = "module-cluster"
 CAPABILITY_SECTION: Final = "module-capability"

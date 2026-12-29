@@ -11,7 +11,7 @@ from agent_practice_sprawl.readers.duplication import (
     parse_jscpd_report,
     run_jscpd,
 )
-from agent_practice_sprawl.readers.tools import ToolResult
+from agent_practice_sprawl.readers.tool_result import ToolResult
 
 if TYPE_CHECKING:
     import pytest

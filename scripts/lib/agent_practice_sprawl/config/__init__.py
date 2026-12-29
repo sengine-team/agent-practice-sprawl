@@ -33,8 +33,8 @@ from agent_practice_sprawl.config.model import (
     Severity as Severity,
     SmellSeverity as SmellSeverity,
 )
-from agent_practice_sprawl.root import (
-    ConfigError as ConfigError,
+from agent_practice_sprawl.sidecar import ConfigError as ConfigError
+from agent_practice_sprawl.target import (
     Target as Target,
     resolve_target as resolve_target,
 )

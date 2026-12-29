@@ -26,12 +26,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final
 
-from agent_practice_sprawl.readers.tools import (
-    ToolResult,
-    failed,
-    parse_output,
-    run_tool,
-)
+from agent_practice_sprawl.readers.tool_result import ToolResult, failed, parse_output
+from agent_practice_sprawl.readers.tools import run_tool
 from agent_practice_sprawl.reuse.cargo_licenses import parse_cargo_metadata
 from agent_practice_sprawl.reuse.license_parsers import (
     parse_license_checker,

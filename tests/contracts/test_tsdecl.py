@@ -16,8 +16,9 @@ from agent_practice_sprawl.checks import SharedInputs
 from agent_practice_sprawl.checks.contract_sources import contract_drift_source
 from agent_practice_sprawl.config import parse_config
 from agent_practice_sprawl.contracts.check import NO_BASE, Drift, contract_drift
-from agent_practice_sprawl.contracts.tsdecl import compare_exports, file_exports
-from agent_practice_sprawl.readers.tools import ToolResult
+from agent_practice_sprawl.contracts.ts_differences import compare_exports
+from agent_practice_sprawl.contracts.ts_exports import file_exports
+from agent_practice_sprawl.readers.tool_result import ToolResult
 from agent_practice_sprawl.records import SourceResult
 
 if TYPE_CHECKING:

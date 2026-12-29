@@ -1,5 +1,6 @@
 """Module scope: clusters, capabilities, consumers and what to say about them."""
 
+from agent_practice_sprawl.scope.clustering import trivial_inits as trivial_inits
 from agent_practice_sprawl.scope.findings import (
     first_check_detail as first_check_detail,
     scope_findings as scope_findings,
@@ -21,7 +22,4 @@ from agent_practice_sprawl.scope.measurement import (
     scope_counts as scope_counts,
     scope_detail as scope_detail,
 )
-from agent_practice_sprawl.scope.signals import (
-    module_consumers as module_consumers,
-    trivial_inits as trivial_inits,
-)
+from agent_practice_sprawl.scope.signals import module_consumers as module_consumers

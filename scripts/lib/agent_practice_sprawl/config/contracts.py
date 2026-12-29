@@ -21,7 +21,7 @@ from agent_practice_sprawl.config.values import (
     read_table,
     read_tables,
 )
-from agent_practice_sprawl.root import ConfigError
+from agent_practice_sprawl.sidecar import ConfigError
 
 CONTRACTS_KEYS: Final = frozenset({"ts_packages", "cpp_libraries", "rust_required", "generated", "generated_timeout", "schema_sources"})  # fmt: skip
 CPP_LIBRARY_KEYS: Final = frozenset({"name", "lib", "headers"})

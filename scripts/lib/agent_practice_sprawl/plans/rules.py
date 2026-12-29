@@ -17,10 +17,9 @@ from agent_practice_sprawl.plans.markdown import (
     Section,
     find_section,
     split_sections,
-    strip_inline_code,
     unfenced,
-    words,
 )
+from agent_practice_sprawl.plans.tables import strip_inline_code, words
 from agent_practice_sprawl.plans.units import module_names, units_problems
 
 if TYPE_CHECKING:

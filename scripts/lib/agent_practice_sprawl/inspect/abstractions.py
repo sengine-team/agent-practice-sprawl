@@ -34,7 +34,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Collection, Sequence
 
     from agent_practice_sprawl.config import Config
-    from agent_practice_sprawl.readers.astgrep import Match
+    from agent_practice_sprawl.readers.matches import Match
 
 ABSTRACT_PREFIX: Final = "arch-abstract-"
 IMPLEMENTS_PREFIX: Final = "arch-implements-"

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from agent_practice_sprawl.readers.astgrep import Match
+from agent_practice_sprawl.readers.matches import Match
 from agent_practice_sprawl.scope.signals import (
     module_capabilities,
     surface,

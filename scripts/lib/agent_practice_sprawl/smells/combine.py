@@ -39,7 +39,7 @@ if TYPE_CHECKING:
     from collections.abc import Collection, Mapping
 
     from agent_practice_sprawl.baseline import Counts
-    from agent_practice_sprawl.smells.catalogue import Smell
+    from agent_practice_sprawl.smells.entries import Smell
 
 PYTHON_SOURCE: Final = "smells-python"
 ASTGREP_SOURCE: Final = "smells-astgrep"

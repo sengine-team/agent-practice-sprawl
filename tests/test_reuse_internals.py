@@ -10,14 +10,10 @@ from pathlib import Path
 import pytest
 from agent_practice_sprawl.checks import REGISTRY, SharedInputs
 from agent_practice_sprawl.checks.details import RatchetValue, ratchet_detail
-from agent_practice_sprawl.config import Config, ConfigError, parse_config
-from agent_practice_sprawl.readers.astgrep import (
-    ASTGREP_ENV,
-    SGCONFIG,
-    Match,
-    run_astgrep,
-)
-from agent_practice_sprawl.readers.tools import ToolResult
+from agent_practice_sprawl.config import Config, parse_config
+from agent_practice_sprawl.readers.astgrep import ASTGREP_ENV, SGCONFIG, run_astgrep
+from agent_practice_sprawl.readers.matches import Match
+from agent_practice_sprawl.readers.tool_result import ToolResult
 from agent_practice_sprawl.records import Measurement
 from agent_practice_sprawl.reuse.dependencies import (
     count_npm,
@@ -34,6 +30,7 @@ from agent_practice_sprawl.reuse.internals import (
     vendor_counts,
 )
 from agent_practice_sprawl.reuse.third_party import own_packages
+from agent_practice_sprawl.sidecar import ConfigError
 
 SAMPLE = Path(__file__).parent / "fixtures" / "internals-sample"
 

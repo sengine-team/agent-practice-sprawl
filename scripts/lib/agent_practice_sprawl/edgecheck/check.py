@@ -13,10 +13,8 @@ import datetime
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Final, Protocol
 
-from agent_practice_sprawl.boundaries.charters import (
-    charter_findings,
-    has_boundary_charter,
-)
+from agent_practice_sprawl.boundaries.charters import charter_findings
+from agent_practice_sprawl.boundaries.overlaps import has_boundary_charter
 from agent_practice_sprawl.config import CHARTERLESS_MODULES
 from agent_practice_sprawl.edgecheck.edges import (
     cpp_edges,
@@ -30,13 +28,13 @@ from agent_practice_sprawl.edgecheck.findings import (
     EDGE_SECTION_FULL,
     boundary_findings,
     edge_counts,
-    module_langs,
 )
+from agent_practice_sprawl.edgecheck.languages import module_langs
 from agent_practice_sprawl.edgecheck.rules import owner_of
 from agent_practice_sprawl.edgecheck.rust import rust_edges
 from agent_practice_sprawl.findings import Finding
 from agent_practice_sprawl.jsonshape import is_list
-from agent_practice_sprawl.readers.tools import ToolResult
+from agent_practice_sprawl.readers.tool_result import ToolResult
 from agent_practice_sprawl.records import SourceResult
 from agent_practice_sprawl.shscan import scan_shell, shell_files
 
@@ -46,8 +44,8 @@ if TYPE_CHECKING:
 
     from agent_practice_sprawl.config import Config, Severity
     from agent_practice_sprawl.edgecheck.edges import Lang
-    from agent_practice_sprawl.readers.astgrep import Match
     from agent_practice_sprawl.readers.graph import FileEdge
+    from agent_practice_sprawl.readers.matches import Match
     from agent_practice_sprawl.records import Measurement
 
 CHARTER_KEY: Final = "charter-findings"

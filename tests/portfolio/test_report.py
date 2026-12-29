@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from agent_practice_sprawl.portfolio.report import (
-    Proposal,
-    proposals,
-    render_markdown,
-    streak,
-)
+from typing import TYPE_CHECKING
+
+from agent_practice_sprawl.portfolio.report import proposals, render_markdown
+from agent_practice_sprawl.portfolio.snapshot_fields import streak
+
+if TYPE_CHECKING:
+    from agent_practice_sprawl.portfolio.proposal import Proposal
 
 WEEKS = ("2026-11-23", "2026-11-16", "2026-11-09", "2026-11-02")
 

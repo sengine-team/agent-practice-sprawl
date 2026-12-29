@@ -16,7 +16,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final, Literal
 
 from agent_practice_sprawl.jsonshape import is_object
-from agent_practice_sprawl.readers.tools import ToolResult
+from agent_practice_sprawl.readers.tool_result import ToolResult
 from agent_practice_sprawl.reuse.license_inventory import ecosystem_inventory
 from agent_practice_sprawl.reuse.license_table import load_table
 from agent_practice_sprawl.reuse.manifests import direct_dependencies, ident

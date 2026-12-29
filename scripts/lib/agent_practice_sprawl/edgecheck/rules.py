@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from agent_practice_sprawl.boundaries.charters import ASK_OVERSEER
+from agent_practice_sprawl.boundaries.overlaps import ASK_OVERSEER
 from agent_practice_sprawl.config import CHARTERLESS_MODULES, layer_allows
 from agent_practice_sprawl.files import matches
 from agent_practice_sprawl.lines import module_of

@@ -28,8 +28,8 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from agent_practice_sprawl.config import Config
-    from agent_practice_sprawl.readers.astgrep import Match
     from agent_practice_sprawl.readers.functions import FunctionMetric
+    from agent_practice_sprawl.readers.matches import Match
 
 type Matches = Sequence[Match]
 type Functions = Sequence[FunctionMetric]

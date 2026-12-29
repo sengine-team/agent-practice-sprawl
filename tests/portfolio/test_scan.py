@@ -11,14 +11,19 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from agent_practice_sprawl.portfolio import scan as scan_module
+from agent_practice_sprawl.portfolio import (
+    code_steps,
+    supply_steps,
+)
+from agent_practice_sprawl.portfolio.code_steps import commit_history
 from agent_practice_sprawl.portfolio.deps.osv import Advisory
 from agent_practice_sprawl.portfolio.deps.supply import CopiedFile, CopiedScan
 from agent_practice_sprawl.portfolio.reuse.clones import groups_from_pairs
-from agent_practice_sprawl.portfolio.reuse.helper_groups import HelperScan
-from agent_practice_sprawl.portfolio.scan import Clock, commit_history, scan
+from agent_practice_sprawl.portfolio.reuse.helper_scan import HelperScan
+from agent_practice_sprawl.portfolio.run_state import Clock
+from agent_practice_sprawl.portfolio.scan import scan
 from agent_practice_sprawl.portfolio.tools.repos import Portfolio, discover
-from agent_practice_sprawl.readers.tools import ToolResult, failed
+from agent_practice_sprawl.readers.tool_result import ToolResult, failed
 from test_clones import BLOCK
 from test_repos import NOW, cfg, clone, commit_in, git, make_repo
 
@@ -55,10 +60,10 @@ def no_helpers(_farm: Farm, _dest: Path) -> HelperScan:
 @pytest.fixture
 def quiet(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Fast stand-ins for jscpd, the helper scan and git-sizer."""
-    monkeypatch.setattr(scan_module, "cross_repo_groups", shared_pairs)
-    monkeypatch.setattr(scan_module, "scan_helpers", no_helpers)
-    monkeypatch.setattr(scan_module, "copied_files", lambda *_args: CopiedScan([]))
-    monkeypatch.setattr(scan_module, "vulnerabilities", lambda *_args: [])
+    monkeypatch.setattr(code_steps, "cross_repo_groups", shared_pairs)
+    monkeypatch.setattr(code_steps, "scan_helpers", no_helpers)
+    monkeypatch.setattr(supply_steps, "copied_files", lambda *_args: CopiedScan([]))
+    monkeypatch.setattr(supply_steps, "vulnerabilities", lambda *_args: [])
     output = tmp_path / "sizer.json"
     output.write_text(json.dumps(SIZER_JSON), encoding="utf-8")
     monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_GIT_SIZER", FAKE_TOOL)
@@ -145,7 +150,7 @@ def test_commit_history_failure_after_the_count_is_unavailable(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     busy = many_commits(tmp_path / "busy", 21)
-    monkeypatch.setattr(scan_module, "commit_file_sets", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(code_steps, "commit_file_sets", lambda *_args, **_kwargs: None)
     failed = commit_history(busy)
     assert isinstance(failed, ToolResult)
     assert "git log" in failed.error
@@ -157,7 +162,7 @@ def test_split_history_failure_marks_splits_unscanned(
     root = tmp_path / "w"
     many_commits(root / "busy", 21)
     make_repo(root / "young", {"y.py": "y = 1\n"})
-    monkeypatch.setattr(scan_module, "commit_file_sets", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(code_steps, "commit_file_sets", lambda *_args, **_kwargs: None)
     snapshot = run_scan(discover(cfg(root), NOW), tmp_path / "farm")
     scanned = snapshot["scanned"]
     assert isinstance(scanned, dict)
@@ -241,7 +246,7 @@ def test_tsconfig_files_reach_the_farm(
         )
         return []
 
-    monkeypatch.setattr(scan_module, "package_candidates", record)
+    monkeypatch.setattr(code_steps, "package_candidates", record)
     run_scan(discover(cfg(root), NOW), tmp_path / "farm")
     assert seen == [
         {
@@ -269,8 +274,8 @@ def test_supply_findings_are_in_the_snapshot_with_timings(
         assert (folder / "uv.lock").read_text(encoding="utf-8") == "locked\n"
         return [Advisory("PyPI", "jinja2", "3.1.2", "GHSA-1", "bad", "uv.lock")]
 
-    monkeypatch.setattr(scan_module, "copied_files", copies)
-    monkeypatch.setattr(scan_module, "vulnerabilities", advisories)
+    monkeypatch.setattr(supply_steps, "copied_files", copies)
+    monkeypatch.setattr(supply_steps, "vulnerabilities", advisories)
     clock = Clock()
     farm = tmp_path / "farm"
     farm.mkdir()
@@ -301,10 +306,10 @@ def test_failed_supply_tools_pause_instead_of_reset(
     root = tmp_path / "w"
     make_repo(root / "app", {"a.py": "a = 1\n", "uv.lock": "locked\n"})
     monkeypatch.setattr(
-        scan_module, "copied_files", lambda *_args: failed("scancode: timeout")
+        supply_steps, "copied_files", lambda *_args: failed("scancode: timeout")
     )
     monkeypatch.setattr(
-        scan_module, "vulnerabilities", lambda *_args: failed("osv-scanner: not found")
+        supply_steps, "vulnerabilities", lambda *_args: failed("osv-scanner: not found")
     )
     snapshot = run_scan(discover(cfg(root), NOW), tmp_path / "farm")
     scanned = snapshot["scanned"]
@@ -338,8 +343,8 @@ def test_missing_tools_are_tried_once_and_noted_once(
         calls.append(f"osv {folder.name}")
         return failed("osv-scanner: not found")
 
-    monkeypatch.setattr(scan_module, "copied_files", no_scancode)
-    monkeypatch.setattr(scan_module, "vulnerabilities", no_osv)
+    monkeypatch.setattr(supply_steps, "copied_files", no_scancode)
+    monkeypatch.setattr(supply_steps, "vulnerabilities", no_osv)
     snapshot = run_scan(discover(cfg(root), NOW), tmp_path / "farm")
     assert len(calls) == 2
     unavailable = snapshot["unavailable"]
@@ -361,7 +366,7 @@ def test_repo_without_a_lockfile_is_not_sent_to_osv(
     def never(_folder: Path) -> list[Advisory]:
         raise AssertionError("osv-scanner was started for a repo with no lockfile")
 
-    monkeypatch.setattr(scan_module, "vulnerabilities", never)
+    monkeypatch.setattr(supply_steps, "vulnerabilities", never)
     snapshot = run_scan(discover(cfg(root), NOW), tmp_path / "farm")
     assert snapshot["unavailable"] == []
     assert snapshot["vulnerabilities"] == []
@@ -373,7 +378,7 @@ def test_scancode_budget_spent_marks_the_rest_unscanned(
     root = tmp_path / "w"
     for name in ("one", "two"):
         make_repo(root / name, {"a.py": f"a = '{name}'\n"})
-    monkeypatch.setattr(scan_module, "SCANCODE_BUDGET", 0.05)
+    monkeypatch.setattr(supply_steps, "SCANCODE_BUDGET", 0.05)
 
     def slow(folder: Path, *_args: object) -> CopiedScan | ToolResult:
         if folder.name == "one":
@@ -381,7 +386,7 @@ def test_scancode_budget_spent_marks_the_rest_unscanned(
             return CopiedScan([])
         return failed("scancode: timeout, no time left in the source's slice")
 
-    monkeypatch.setattr(scan_module, "copied_files", slow)
+    monkeypatch.setattr(supply_steps, "copied_files", slow)
     snapshot = run_scan(discover(cfg(root), NOW), tmp_path / "farm")
     scanned = snapshot["scanned"]
     assert isinstance(scanned, dict)

@@ -32,18 +32,20 @@ from agent_practice_sprawl.lines import module_of
 from agent_practice_sprawl.privacy.access import (
     defined_names,
     named_uses,
+    ts_uses,
+    user_module,
+)
+from agent_practice_sprawl.privacy.python_uses import (
     python_file,
     python_index,
     split_alias,
-    ts_uses,
-    user_module,
 )
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Sequence
 
     from agent_practice_sprawl.config import Config
-    from agent_practice_sprawl.privacy.access import Match, PythonIndex, Use
+    from agent_practice_sprawl.privacy.python_uses import Match, PythonIndex, Use
 
 CALLERS: Final = "deprecated-callers"
 SHIMS: Final = "shim-without-deprecation"

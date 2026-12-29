@@ -12,22 +12,20 @@ from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.files import matches
-from agent_practice_sprawl.readers.graph import (
-    FileEdge,
+from agent_practice_sprawl.readers.depcruise_graph import ts_file_edges, ts_scan_args
+from agent_practice_sprawl.readers.graph import FileEdge, imported_names
+from agent_practice_sprawl.readers.grimp_graph import (
     graph_python_files,
-    imported_names,
     python_file_edges,
-    python_packages,
-    ts_file_edges,
-    ts_scan_args,
 )
-from agent_practice_sprawl.readers.tools import ToolResult
+from agent_practice_sprawl.readers.package_coverage import python_packages
+from agent_practice_sprawl.readers.tool_result import ToolResult
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
     from agent_practice_sprawl.config import Config
-    from agent_practice_sprawl.readers.graph import PythonPackages
+    from agent_practice_sprawl.readers.package_coverage import PythonPackages
 
 SKIPPED_FOLDERS: Final = frozenset({".git", "node_modules", "__pycache__"})
 TS_SUFFIXES: Final = (".ts", ".tsx")

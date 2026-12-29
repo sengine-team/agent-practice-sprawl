@@ -17,11 +17,11 @@ from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.files import matches
 from agent_practice_sprawl.portfolio.tools.blobstream import Blob, stream
+from agent_practice_sprawl.portfolio.tools.repo_git import run_git
 from agent_practice_sprawl.portfolio.tools.repos import (
     ABSENT_OBJECT,
     LANGUAGES,
     repo_names,
-    run_git,
 )
 
 if TYPE_CHECKING:

@@ -22,7 +22,7 @@ from agent_practice_sprawl.files import matches as glob_matches
 if TYPE_CHECKING:
     from collections.abc import Collection, Iterable, Sequence
 
-    from agent_practice_sprawl.readers.astgrep import Match
+    from agent_practice_sprawl.readers.matches import Match
 
 SCHEMA_COEXISTENCE: Final = "schema-coexistence"
 MAX_MESSAGE: Final = 160

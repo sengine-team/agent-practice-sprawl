@@ -34,7 +34,7 @@ from agent_practice_sprawl.inspect.toolgates import (
     UNUSED_DEPENDENCY,
 )
 from agent_practice_sprawl.judge import compare
-from agent_practice_sprawl.readers.tools import ToolResult
+from agent_practice_sprawl.readers.tool_result import ToolResult
 from agent_practice_sprawl.records import Measurement, SourceResult
 from test_arch_leftovers import make_cfg as severity_cfg
 from test_history import commit, make_cfg

@@ -8,10 +8,10 @@ from typing import TYPE_CHECKING
 
 import pytest
 from agent_practice_sprawl.cli import main
-from agent_practice_sprawl.plans import lint as planlint
+from agent_practice_sprawl.plans import lint, lint as planlint
 from agent_practice_sprawl.plans.lint import changed_plans
-from agent_practice_sprawl.plans.markdown import number
 from agent_practice_sprawl.plans.rules import lint_plan
+from agent_practice_sprawl.plans.tables import number
 from agent_practice_sprawl.readers import gitcalls
 
 if TYPE_CHECKING:
@@ -532,7 +532,7 @@ def test_git_out_of_time_on_the_branch_diff_lints_nothing_with_a_note(
             return None
         return real_git(git_root, *args, deadline=deadline)
 
-    monkeypatch.setattr(planlint, "run_git", slow_diff)
+    monkeypatch.setattr(lint, "run_git", slow_diff)
     assert main(["plan-lint", "--root", str(root)]) == 0
     captured = capsys.readouterr()
     assert captured.out.startswith("plan-lint: warning: git was slow")
@@ -681,7 +681,7 @@ def test_approval_lines_are_read_under_the_shared_deadline(
             budgets.append(None if deadline is None else deadline.left())
         return real_git(git_root, *args, deadline=deadline)
 
-    monkeypatch.setattr(planlint, "run_git", watched)
+    monkeypatch.setattr(lint, "run_git", watched)
     assert main(["plan-lint", "--root", str(root)]) == 1
     assert budgets
     assert all(b is not None and b <= planlint.GIT_SECONDS for b in budgets)

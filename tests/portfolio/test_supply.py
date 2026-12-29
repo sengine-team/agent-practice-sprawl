@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 from agent_practice_sprawl.config import parse_config
-from agent_practice_sprawl.portfolio import scan
+from agent_practice_sprawl.portfolio import supply_steps
 from agent_practice_sprawl.portfolio.command import Outcome, run_portfolio
 from agent_practice_sprawl.portfolio.deps import osv, supply
 from agent_practice_sprawl.portfolio.deps.osv import (
@@ -33,7 +33,8 @@ from agent_practice_sprawl.portfolio.tools.scancache import (
     Seen,
     blob_sha,
 )
-from agent_practice_sprawl.readers.tools import ToolResult, tool_deadline
+from agent_practice_sprawl.readers.tool_result import ToolResult
+from agent_practice_sprawl.readers.tools import tool_deadline
 from test_repos import NOW, cfg, git, make_repo
 
 if TYPE_CHECKING:
@@ -639,7 +640,7 @@ def lookup_run(
         staged.append(repo.name)
         return stage_lockfiles(repo, folder)
 
-    monkeypatch.setattr(scan, "stage_lockfiles", stage)
+    monkeypatch.setattr(supply_steps, "stage_lockfiles", stage)
     outcome = run_portfolio(config=config, state=tmp_path / "state", day=NOW.date())
     return outcome, mark.exists(), staged
 

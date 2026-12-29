@@ -7,7 +7,7 @@ applies_to:
   - scripts/lib/agent_practice_sprawl/judge.py
   - scripts/lib/agent_practice_sprawl/config/**
   - scripts/lib/agent_practice_sprawl/init/scaffold.py
-  - scripts/lib/agent_practice_sprawl/init/test_modules.py
+  - scripts/lib/agent_practice_sprawl/init/testing.py
 enforced_by:
   - test:tests/test_size_warnings.py
   - test:tests/test_test_modules.py

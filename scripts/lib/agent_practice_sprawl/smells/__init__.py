@@ -4,7 +4,6 @@ from agent_practice_sprawl.smells.astgrep_rules import astgrep_smells as astgrep
 from agent_practice_sprawl.smells.catalogue import (
     CATALOGUE_PATH as CATALOGUE_PATH,
     SECTION_PREFIX as SECTION_PREFIX,
-    Smell as Smell,
     load_catalogue as load_catalogue,
     smell_of as smell_of,
 )
@@ -23,11 +22,10 @@ from agent_practice_sprawl.smells.common import (
     Counts as Counts,
     function_smells as function_smells,
 )
-from agent_practice_sprawl.smells.python import (
-    COMPLEXIPY as COMPLEXIPY,
-    PYDOCLINT as PYDOCLINT,
-    RUFF as RUFF,
-    UnparsedFiles as UnparsedFiles,
-    python_smells as python_smells,
-)
+from agent_practice_sprawl.smells.complexipy import COMPLEXIPY as COMPLEXIPY
+from agent_practice_sprawl.smells.entries import Smell as Smell
+from agent_practice_sprawl.smells.pydoclint import PYDOCLINT as PYDOCLINT
+from agent_practice_sprawl.smells.python import python_smells as python_smells
+from agent_practice_sprawl.smells.python_output import UnparsedFiles as UnparsedFiles
+from agent_practice_sprawl.smells.ruff import RUFF as RUFF
 from agent_practice_sprawl.smells.typescript import ts_smells as ts_smells

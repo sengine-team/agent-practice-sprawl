@@ -11,7 +11,7 @@ from agent_practice_sprawl.checks.unparsed import (
     UNPARSED_PATHS,
     restore_unparsed,
 )
-from agent_practice_sprawl.readers.tools import ToolResult, failed
+from agent_practice_sprawl.readers.tool_result import ToolResult, failed
 from agent_practice_sprawl.records import SourceResult
 from agent_practice_sprawl.smells import (
     ASTGREP_SOURCE,

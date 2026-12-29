@@ -30,14 +30,9 @@ from agent_practice_sprawl.cycles.check import (
     MODULE_CYCLES,
     module_cycles,
 )
+from agent_practice_sprawl.findings import Finding
 from agent_practice_sprawl.judge import compare
-from agent_practice_sprawl.ratchet import (
-    AcceptError,
-    Finding,
-    accept,
-    follow_moves,
-    improve,
-)
+from agent_practice_sprawl.ratchet import AcceptError, accept, follow_moves, improve
 from agent_practice_sprawl.readers.graph import GRAPH_RULE, FileEdge
 from agent_practice_sprawl.records import Measurement
 

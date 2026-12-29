@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Final
 from agent_practice_sprawl.baseline import Entry
 from agent_practice_sprawl.findings import Finding
 from agent_practice_sprawl.perf.measurement import run_budget
-from agent_practice_sprawl.readers.tools import ToolResult
+from agent_practice_sprawl.readers.tool_result import ToolResult
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence

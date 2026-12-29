@@ -10,18 +10,21 @@ from typing import TYPE_CHECKING
 import pytest
 from agent_practice_sprawl.config import parse_config
 from agent_practice_sprawl.readers.functions import FunctionMetric
-from agent_practice_sprawl.readers.tools import ToolResult, run_tool
-from agent_practice_sprawl.smells.catalogue import Smell, load_catalogue
-from agent_practice_sprawl.smells.typescript import (
+from agent_practice_sprawl.readers.tool_result import ToolResult
+from agent_practice_sprawl.readers.tools import run_tool
+from agent_practice_sprawl.smells.catalogue import load_catalogue
+from agent_practice_sprawl.smells.eslint_config import (
     PINS,
     PINS_PLACEHOLDER,
     PLACEHOLDER,
     TEMPLATE,
-    ts_smells,
 )
+from agent_practice_sprawl.smells.typescript import ts_smells
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+
+    from agent_practice_sprawl.smells.entries import Smell
 
 PLUGIN = Path(__file__).resolve().parent.parent
 CATALOGUE = PLUGIN / "rules" / "smells" / "catalogue.toml"

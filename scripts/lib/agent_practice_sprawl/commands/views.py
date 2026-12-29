@@ -7,7 +7,7 @@ import json
 import sys
 from typing import TYPE_CHECKING
 
-from agent_practice_sprawl import audit
+from agent_practice_sprawl.audit import audit_to_dict, format_audit_text, run_audit
 from agent_practice_sprawl.baseline import load_baseline
 from agent_practice_sprawl.checks import measurement_to_json, proposed_exceptions
 from agent_practice_sprawl.commands.common import (
@@ -118,9 +118,9 @@ def sh_scan_command(args: argparse.Namespace) -> int:
 def audit_command(args: argparse.Namespace) -> int:
     target = target_of(args)
     cfg = checked_config(target.state_root)
-    report = audit.run_audit(target.app_root, cfg, top=args.top)
+    report = run_audit(target.app_root, cfg, top=args.top)
     if args.format == "json":
-        sys.stdout.write(json.dumps(audit.audit_to_dict(report), indent=2) + "\n")
+        sys.stdout.write(json.dumps(audit_to_dict(report), indent=2) + "\n")
     else:
-        sys.stdout.write(audit.format_audit_text(report, top=args.top))
+        sys.stdout.write(format_audit_text(report, top=args.top))
     return EXIT_OK

@@ -12,23 +12,19 @@ from typing import TYPE_CHECKING
 from unittest.mock import patch
 
 import pytest
-from agent_practice_sprawl.readers.astgrep import (
-    ASTGREP_ENV,
-    SGCONFIG,
-    Match,
-    run_astgrep,
-)
-from agent_practice_sprawl.readers.tools import ToolResult
-from agent_practice_sprawl.writes.lexical import Lexical, python_bindings, rust_uses
-from agent_practice_sprawl.writes.sites import (
+from agent_practice_sprawl.readers.astgrep import ASTGREP_ENV, SGCONFIG, run_astgrep
+from agent_practice_sprawl.readers.matches import Match
+from agent_practice_sprawl.readers.tool_result import ToolResult
+from agent_practice_sprawl.writes.lexical import Lexical
+from agent_practice_sprawl.writes.names import python_bindings, rust_uses
+from agent_practice_sprawl.writes.python_modules import python_repo_module
+from agent_practice_sprawl.writes.sites import WriteSite, write_sites
+from agent_practice_sprawl.writes.targets import (
     UNRESOLVED,
-    WriteSite,
     path_value,
-    python_repo_module,
     rule_parts,
     sql_table,
     string_literal,
-    write_sites,
 )
 
 if TYPE_CHECKING:

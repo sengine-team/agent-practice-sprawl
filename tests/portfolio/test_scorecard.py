@@ -8,12 +8,12 @@ from datetime import date
 from typing import TYPE_CHECKING
 
 from agent_practice_sprawl.config import parse_config
-from agent_practice_sprawl.portfolio.scorecard import (
+from agent_practice_sprawl.portfolio.score_text import (
     add_weekly_deltas,
     scorecard_lines,
-    scorecard_row,
 )
-from agent_practice_sprawl.readers.tools import ToolResult, failed
+from agent_practice_sprawl.portfolio.scorecard import scorecard_row
+from agent_practice_sprawl.readers.tool_result import ToolResult, failed
 from agent_practice_sprawl.score_evidence import record_selection, record_wall, weekly
 from test_command import commit_repo
 

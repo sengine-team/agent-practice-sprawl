@@ -26,7 +26,7 @@ from agent_practice_sprawl.portfolio.tools.sizer import (
     history_size,
 )
 from agent_practice_sprawl.portfolio.tools.splits import split_candidates
-from agent_practice_sprawl.readers.tools import ToolResult
+from agent_practice_sprawl.readers.tool_result import ToolResult
 from test_repos import NOW, cfg, commit_in, git, make_repo
 
 if TYPE_CHECKING:

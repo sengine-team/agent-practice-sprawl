@@ -10,7 +10,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
-from agent_practice_sprawl.readers.tools import ToolResult, parse_output, run_tool
+from agent_practice_sprawl.readers.tool_result import ToolResult, parse_output
+from agent_practice_sprawl.readers.tools import run_tool
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

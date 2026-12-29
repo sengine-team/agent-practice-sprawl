@@ -6,7 +6,7 @@ import datetime
 from typing import Final
 
 from agent_practice_sprawl.jsonshape import is_list, is_object
-from agent_practice_sprawl.root import ConfigError
+from agent_practice_sprawl.sidecar import ConfigError
 
 ISO_DATE_LENGTH: Final = len("YYYY-MM-DD")
 

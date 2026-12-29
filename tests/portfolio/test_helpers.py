@@ -7,17 +7,20 @@ from typing import TYPE_CHECKING
 import pytest
 from agent_practice_sprawl.inspect.architecture import Definition
 from agent_practice_sprawl.portfolio.reuse.helper_groups import (
-    DEFAULT_IGNORE,
-    PURPOSE_SGCONFIG,
     HelperGroup,
     helper_groups,
     normalize,
+)
+from agent_practice_sprawl.portfolio.reuse.helper_scan import (
+    DEFAULT_IGNORE,
+    PURPOSE_SGCONFIG,
     scan_helpers,
 )
 from agent_practice_sprawl.portfolio.tools.farm import build_farm
 from agent_practice_sprawl.portfolio.tools.repos import find_repos
-from agent_practice_sprawl.readers.astgrep import Match, run_astgrep
-from agent_practice_sprawl.readers.tools import ToolResult
+from agent_practice_sprawl.readers.astgrep import run_astgrep
+from agent_practice_sprawl.readers.matches import Match
+from agent_practice_sprawl.readers.tool_result import ToolResult
 from test_repos import NOW, cfg, make_repo
 
 if TYPE_CHECKING:

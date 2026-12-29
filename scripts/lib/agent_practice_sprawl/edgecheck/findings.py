@@ -11,17 +11,15 @@ from __future__ import annotations
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Final
 
-from agent_practice_sprawl.boundaries.charters import (
-    ASK_OVERSEER,
-    exception_applies,
-    has_boundary_charter,
-)
+from agent_practice_sprawl.boundaries.charters import exception_applies
+from agent_practice_sprawl.boundaries.overlaps import ASK_OVERSEER, has_boundary_charter
 from agent_practice_sprawl.config import (
     CHARTERLESS_MODULES,
     declares_public_import,
     residual_pair_id,
 )
 from agent_practice_sprawl.edgecheck.edges import BOUNDARY
+from agent_practice_sprawl.edgecheck.languages import RUST_PREFIX, target_langs
 from agent_practice_sprawl.edgecheck.rules import judged, owner_of, owns
 from agent_practice_sprawl.findings import Finding
 from agent_practice_sprawl.lines import is_declared_import
@@ -36,51 +34,9 @@ if TYPE_CHECKING:
 EDGE_SECTION: Final = "boundary-edges"
 EDGE_SECTION_FULL: Final = "boundary-edges-full"
 EXCEPTION_KIND: Final = "boundary-exception"
-RUST_PREFIX: Final = "crate::"
 STEM_FILES: Final = frozenset({"__init__", "mod"})
 """Files that stand for their folder: ``b/__init__.py`` is ``b``, ``b/mod.rs`` is ``crate::b``."""
 ALL_LANGS: Final[frozenset[Lang]] = frozenset({"python", "ts", "rust", "shell", "cpp"})
-SUFFIX_LANGS: Final[Mapping[str, Lang]] = {
-    ".py": "python",
-    ".ts": "ts",
-    ".tsx": "ts",
-    ".js": "ts",
-    ".mjs": "ts",
-    ".cjs": "ts",
-    ".rs": "rust",
-    ".sh": "shell",
-    ".bash": "shell",
-    **dict.fromkeys((".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx"), "cpp"),
-}
-PACKAGE_LANGS: Final[frozenset[Lang]] = frozenset({"python", "ts", "rust"})
-"""What a bare name such as ``requests`` or ``serde`` may be imported from."""
-
-
-def module_langs(
-    cfg: Config, files: Iterable[str], shell: Iterable[str] = ()
-) -> dict[str, set[Lang]]:
-    """The languages each module's files are written in; ``shell`` adds scripts with no suffix."""
-    owner = owner_of(cfg)
-    found: dict[str, set[Lang]] = {}
-    for path in files:
-        lang = SUFFIX_LANGS.get(PurePosixPath(path).suffix)
-        if lang is not None:
-            found.setdefault(owner(path), set()).add(lang)
-    for path in shell:
-        found.setdefault(owner(path), set()).add("shell")
-    return found
-
-
-def _target_langs(target: str) -> frozenset[Lang]:
-    """The languages an exception's ``import`` can be written for."""
-    if target.startswith(RUST_PREFIX):
-        return frozenset({"rust"})
-    lang = SUFFIX_LANGS.get(PurePosixPath(target).suffix)
-    if lang is not None and "/" in target:
-        return frozenset({lang})
-    if "/" in target and not target.startswith("@"):
-        return frozenset({"ts", "shell"})
-    return frozenset({"python"}) if "." in target else PACKAGE_LANGS
 
 
 def edge_counts(cfg: Config, edges: Iterable[Edge]) -> dict[str, int]:
@@ -176,7 +132,7 @@ def _unmatched(
     found: list[Finding] = []
     for module in cfg.modules:
         for exception in module.exceptions:
-            langs = _target_langs(exception.import_)
+            langs = target_langs(exception.import_)
             if present is not None:
                 langs &= present.get(module.name, set())
             if not langs or not langs <= scanned or (module.name, exception) in used:

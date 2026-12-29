@@ -9,18 +9,14 @@ import stat
 from typing import TYPE_CHECKING
 
 import pytest
+from agent_practice_sprawl.portfolio.code_steps import commit_history
 from agent_practice_sprawl.portfolio.reuse.symlinks import committed_symlinks
-from agent_practice_sprawl.portfolio.scan import commit_history
 from agent_practice_sprawl.portfolio.tools.farm import build_farm
-from agent_practice_sprawl.portfolio.tools.repos import (
-    GIT_ENV,
-    find_repos,
-    lazy_fetch_off,
-    repo_names,
-)
+from agent_practice_sprawl.portfolio.tools.repo_git import GIT_ENV, lazy_fetch_off
+from agent_practice_sprawl.portfolio.tools.repos import find_repos, repo_names
 from agent_practice_sprawl.portfolio.tools.sizer import GIT_SIZER_ENV, history_size
 from agent_practice_sprawl.readers import history
-from agent_practice_sprawl.readers.tools import ToolResult
+from agent_practice_sprawl.readers.tool_result import ToolResult
 from test_repos import NOW, cfg, git, make_repo
 
 if TYPE_CHECKING:

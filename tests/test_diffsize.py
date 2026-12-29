@@ -5,8 +5,8 @@ import subprocess
 from typing import TYPE_CHECKING
 
 from agent_practice_sprawl.config import Config, parse_config
-from agent_practice_sprawl.diffsize import budget as diffsize
-from agent_practice_sprawl.diffsize.budget import (
+from agent_practice_sprawl.diffsize import budget as diffsize, orphans
+from agent_practice_sprawl.diffsize.trees import (
     ObjectStore,
     diff_between,
     snapshot_tree,
@@ -323,16 +323,16 @@ def test_sweep_skips_live_recent_legacy_and_symlinked_object_folders(
 ) -> None:
     scratch = tmp_path / "scratch"
     scratch.mkdir()
-    live = scratch / f"{diffsize.OBJECTS_OWNER_PREFIX}42-current"
-    legacy = scratch / f"{diffsize.OBJECTS_PREFIX}old-format"
+    live = scratch / f"{orphans.OBJECTS_OWNER_PREFIX}42-current"
+    legacy = scratch / f"{orphans.OBJECTS_PREFIX}old-format"
     target = tmp_path / "target"
-    linked = scratch / f"{diffsize.OBJECTS_OWNER_PREFIX}12345-link"
+    linked = scratch / f"{orphans.OBJECTS_OWNER_PREFIX}12345-link"
     for folder in (live, legacy, target):
         folder.mkdir()
     linked.symlink_to(target, target_is_directory=True)
-    monkeypatch.setattr(diffsize, "_pid_is_alive", lambda pid: pid == 42)
+    monkeypatch.setattr(orphans, "_pid_is_alive", lambda pid: pid == 42)
 
-    diffsize.cleanup_orphaned_object_dirs(scratch)
+    orphans.cleanup_orphaned_object_dirs(scratch)
 
     assert live.exists()
     assert legacy.exists()
@@ -343,9 +343,9 @@ def test_sweep_skips_live_recent_legacy_and_symlinked_object_folders(
 def test_sweep_ignores_an_oversized_pid_field(tmp_path: Path) -> None:
     scratch = tmp_path / "scratch"
     scratch.mkdir()
-    malformed = scratch / f"{diffsize.OBJECTS_OWNER_PREFIX}{'9' * 20}-malformed"
+    malformed = scratch / f"{orphans.OBJECTS_OWNER_PREFIX}{'9' * 20}-malformed"
     malformed.mkdir()
 
-    diffsize.cleanup_orphaned_object_dirs(scratch)
+    orphans.cleanup_orphaned_object_dirs(scratch)
 
     assert malformed.exists()

@@ -26,12 +26,14 @@ from agent_practice_sprawl.diffsize.budget import (
     FAIL_LINES,
     WARN_FILES,
     WARN_LINES,
+    untracked_note,
+)
+from agent_practice_sprawl.diffsize.trees import (
     ObjectStore,
     diff_between,
     git_output,
     object_env,
     snapshot_tree,
-    untracked_note,
 )
 from agent_practice_sprawl.findings import Finding
 

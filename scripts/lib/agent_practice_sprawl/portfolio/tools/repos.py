@@ -37,32 +37,22 @@ Edge cases:
 
 from __future__ import annotations
 
-import os
 import re
-import tomllib
-from collections import Counter
-from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Final
 
-from agent_practice_sprawl.config import ConfigError
-from agent_practice_sprawl.jsonshape import is_list
-from agent_practice_sprawl.readers.tools import ToolResult, run_tool
+from agent_practice_sprawl.portfolio.tools.repo_git import git_line, run_git
+from agent_practice_sprawl.portfolio.tools.repo_names import RepoFolder, stable_names
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Generator, Iterable, Sequence
+    from collections.abc import Iterable
+
+    from agent_practice_sprawl.portfolio.tools.repo_config import PortfolioConfig
 
 ACTIVE_DAYS: Final = 60
-GIT_TIMEOUT: Final = 60.0
-GIT_ENV: Final = "AGENT_PRACTICE_SPRAWL_GIT"
 ABSENT_OBJECT: Final = "object not present locally (partial clone)"
-LAZY_FETCH_VARIABLE: Final = "GIT_NO_LAZY_FETCH"
-"""Set to ``1`` for every git process the scan starts. A partial clone would
-otherwise fetch each missing object on first read, writing packs inside the
-scanned repo."""
-CONFIG_KEYS: Final = frozenset({"roots", "exclude", "vulnerability_lookup"})
 MID_OPERATION_PATHS: Final = ("rebase-merge", "rebase-apply", "MERGE_HEAD")
 LANGUAGES: Final[dict[str, str]] = {
     ".py": "python",
@@ -92,20 +82,6 @@ TOOLCHAIN_MARKERS: Final[dict[str, str]] = {
 }
 
 
-class PortfolioConfigError(ConfigError):
-    """Raised when portfolio.toml is missing, unreadable or invalid.
-
-    It is a ``ConfigError``, so ``agent-practice-sprawl`` prints it as one line and exits 2.
-    """
-
-
-@dataclass(frozen=True)
-class PortfolioConfig:
-    roots: tuple[Path, ...]
-    exclude: frozenset[str]
-    vulnerability_lookup: bool = True
-
-
 @dataclass(frozen=True)
 class Repo:
     path: Path
@@ -133,77 +109,9 @@ class Portfolio:
     filter, mapped to its repo's stable name."""
 
 
-def _string_list(data: dict[str, object], key: str) -> list[str]:
-    value = data.get(key, [])
-    if not is_list(value) or not all(isinstance(item, str) for item in value):
-        raise PortfolioConfigError(f"portfolio.toml: {key} must be a list of strings")
-    return [str(item) for item in value]
-
-
-def load_portfolio_config(path: Path) -> PortfolioConfig:
-    """Read ``portfolio.toml``: ``roots``, ``exclude`` and ``vulnerability_lookup``."""
-    try:
-        data: dict[str, object] = tomllib.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError) as error:
-        raise PortfolioConfigError(f"cannot read {path}: {error}") from error
-    except tomllib.TOMLDecodeError as error:
-        raise PortfolioConfigError(f"{path} is not valid TOML: {error}") from error
-    unknown = sorted(set(data) - CONFIG_KEYS)
-    if unknown:
-        raise PortfolioConfigError(f"portfolio.toml: unknown key {', '.join(unknown)}")
-    roots = tuple(Path(item).expanduser() for item in _string_list(data, "roots"))
-    if not roots:
-        raise PortfolioConfigError("portfolio.toml: roots must name a folder")
-    lookup = data.get("vulnerability_lookup", True)
-    if not isinstance(lookup, bool):
-        raise PortfolioConfigError(
-            "portfolio.toml: vulnerability_lookup must be true or false"
-        )
-    exclude = frozenset(_string_list(data, "exclude"))
-    return PortfolioConfig(roots, exclude, lookup)
-
-
-def git_environ() -> dict[str, str]:
-    """The environment for a git process: this one's, with lazy fetch off."""
-    return {**os.environ, LAZY_FETCH_VARIABLE: "1"}
-
-
-@contextmanager
-def lazy_fetch_off() -> Generator[None]:
-    """Run git helpers (``run_tool``, core history) with lazy fetch off.
-
-    ``run_tool`` and ``history.commit_file_sets`` start git with this process's
-    environment and take no environment of their own, so the variable is set
-    here for the block and put back after. The scan runs on one thread.
-    """
-    previous = os.environ.get(LAZY_FETCH_VARIABLE)
-    os.environ[LAZY_FETCH_VARIABLE] = "1"
-    try:
-        yield
-    finally:
-        if previous is None:
-            del os.environ[LAZY_FETCH_VARIABLE]
-        else:
-            os.environ[LAZY_FETCH_VARIABLE] = previous
-
-
-def run_git(
-    args: Sequence[str], cwd: Path, *, ok_codes: Collection[int] = (0,)
-) -> ToolResult:
-    """Run ``git`` with ``GIT_NO_LAZY_FETCH=1``, so the scan never writes into a repo."""
-    with lazy_fetch_off():
-        return run_tool(GIT_ENV, ("git",), args, cwd, GIT_TIMEOUT, ok_codes=ok_codes)
-
-
-def _git(repo: Path, *args: str) -> str | None:
-    """Return git's stdout, or ``None`` when git fails."""
-    result = run_git(args, repo)
-    return result.stdout.strip() if result.ok else None
-
-
 def _mid_rebase(repo: Path) -> bool:
     for name in MID_OPERATION_PATHS:
-        located = _git(repo, "rev-parse", "--git-path", name)
+        located = git_line(repo, "rev-parse", "--git-path", name)
         if located is not None and (repo / located).exists():
             return True
     return False
@@ -225,19 +133,6 @@ def _toolchains(files: list[str]) -> frozenset[str]:
     )
 
 
-@dataclass(frozen=True)
-class _Folder:
-    path: Path
-    root_commit: str
-    head: str
-    committed_at: int
-    origin: str | None
-    """The name ``remote.origin.url`` gives, if any."""
-    shallow: bool = False
-    root_at: int = 0
-    """Committer time of the root commit."""
-
-
 def origin_name(url: str) -> str | None:
     """The repo name in a remote URL: its last path part without ``.git``."""
     trimmed = url.strip().rstrip("/").removesuffix("/.git")
@@ -245,54 +140,23 @@ def origin_name(url: str) -> str | None:
     return name if name not in {"", ".", ".."} else None
 
 
-def _probe(path: Path) -> _Folder | None:
+def _probe(path: Path) -> RepoFolder | None:
     """Return cheap facts for the git folder at ``path``, or ``None`` if git cannot read it."""
-    head = _git(path, "rev-parse", "HEAD")
-    roots = _git(path, "rev-list", "--max-parents=0", "HEAD")
-    stamp = _git(path, "log", "-1", "--format=%ct", "HEAD")
+    head = git_line(path, "rev-parse", "HEAD")
+    roots = git_line(path, "rev-list", "--max-parents=0", "HEAD")
+    stamp = git_line(path, "log", "-1", "--format=%ct", "HEAD")
     if not head or not roots or not stamp or not stamp.isdigit():
         return None
-    url = _git(path, "config", "--get", "remote.origin.url")
+    url = git_line(path, "config", "--get", "remote.origin.url")
     origin = origin_name(url) if url else None
     root = min(roots.split())
-    shallow = _git(path, "rev-parse", "--is-shallow-repository") == "true"
-    root_stamp = _git(path, "log", "-1", "--format=%ct", root)
+    shallow = git_line(path, "rev-parse", "--is-shallow-repository") == "true"
+    root_stamp = git_line(path, "log", "-1", "--format=%ct", root)
     root_at = int(root_stamp) if root_stamp and root_stamp.isdigit() else 0
-    return _Folder(path, root, head, int(stamp), origin, shallow, root_at)
+    return RepoFolder(path, root, head, int(stamp), origin, shallow, root_at)
 
 
-def _shortest(names: Iterable[str]) -> str:
-    return min(names, key=lambda name: (len(name), name))
-
-
-def _claim_order(root: str, folders: list[_Folder]) -> tuple[bool, int, int, str]:
-    """Sort key: the repo that keeps a clashing name sorts first."""
-    full = any(not f.shallow for f in folders)
-    return (not full, -len(folders), min(f.root_at for f in folders), root)
-
-
-def _stable_names(groups: dict[str, list[_Folder]]) -> dict[str, str]:
-    """One unique name per root commit; see the module docstring."""
-    base: dict[str, str] = {}
-    for root, folders in groups.items():
-        origins = [f.origin for f in folders if f.origin is not None]
-        base[root] = _shortest(origins or [f.path.name for f in folders])
-    named: dict[str, str] = {}
-    for name in set(base.values()):
-        claimants = sorted(
-            (root for root in base if base[root] == name),
-            key=lambda root: _claim_order(root, groups[root]),
-        )
-        named[claimants[0]] = name
-        named.update({root: f"{name}-{root[:8]}" for root in claimants[1:]})
-    clashes = Counter(named.values())
-    return {
-        root: name if clashes[name] == 1 else f"{base[root]}-{root}"
-        for root, name in named.items()
-    }
-
-
-def _build(folder: _Folder, name: str, clones: int) -> Repo:
+def _build(folder: RepoFolder, name: str, clones: int) -> Repo:
     """Read the full repo facts, at ``HEAD``, for the clone that is read."""
     files = _tracked_files(folder.path)
     committed = datetime.fromtimestamp(folder.committed_at, UTC)
@@ -332,12 +196,12 @@ def discover(cfg: PortfolioConfig, now: datetime) -> Portfolio:
     """
     if now.tzinfo is None:
         raise ValueError("now must be timezone-aware")
-    groups: dict[str, list[_Folder]] = {}
+    groups: dict[str, list[RepoFolder]] = {}
     for path in _git_dirs(cfg):
         folder = _probe(path)
         if folder is not None:
             groups.setdefault(folder.root_commit, []).append(folder)
-    names = _stable_names(groups)
+    names = stable_names(groups)
     owners = {f.path: names[root] for root, fs in groups.items() for f in fs}
     cutoff = (now - timedelta(days=ACTIVE_DAYS)).timestamp()
     repos: list[Repo] = []

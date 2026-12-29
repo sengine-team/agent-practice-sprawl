@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 import pytest
 from agent_practice_sprawl.baseline import Baseline, Entry, save_baseline
 from agent_practice_sprawl.cli import main
-from agent_practice_sprawl.config import ConfigError, Module, parse_config
+from agent_practice_sprawl.config import Module, parse_config
 from agent_practice_sprawl.config.model import ImportException, LanguageHardLimits
 from agent_practice_sprawl.guardrails import (
     GuardrailError,
@@ -19,6 +19,7 @@ from agent_practice_sprawl.guardrails import (
     language_of,
 )
 from agent_practice_sprawl.records import Measurement
+from agent_practice_sprawl.sidecar import ConfigError
 
 if TYPE_CHECKING:
     from collections.abc import Callable

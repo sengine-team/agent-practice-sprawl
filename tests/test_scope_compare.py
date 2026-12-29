@@ -20,15 +20,17 @@ from agent_practice_sprawl.commands.config_history import config_changes
 from agent_practice_sprawl.commands.report import info_notes, render_text
 from agent_practice_sprawl.config import Config, Mode, Module, load_config
 from agent_practice_sprawl.config.model import Hygiene
+from agent_practice_sprawl.findings import Finding
 from agent_practice_sprawl.init.scaffold import detected_charters
 from agent_practice_sprawl.judge import compare
-from agent_practice_sprawl.ratchet import Finding, follow_moves, improve
+from agent_practice_sprawl.ratchet import follow_moves, improve
 from agent_practice_sprawl.ratchet.seeding import seed_baseline
-from agent_practice_sprawl.readers.astgrep import Match, load_capabilities
+from agent_practice_sprawl.readers.capabilities import load_capabilities
 from agent_practice_sprawl.readers.graph import GRAPH_NOTES, GRAPH_RULE, FileEdge
-from agent_practice_sprawl.readers.tools import ToolResult
+from agent_practice_sprawl.readers.matches import Match
+from agent_practice_sprawl.readers.tool_result import ToolResult
 from agent_practice_sprawl.records import Measurement, SourceResult
-from agent_practice_sprawl.scope import signals as scope
+from agent_practice_sprawl.scope import signals, signals as scope
 from agent_practice_sprawl.scope.findings import REFACTOR_ADVICE, scope_findings
 from agent_practice_sprawl.scope.measurement import (
     CLUSTER_RATIO_KEY,
@@ -182,7 +184,7 @@ def test_consumer_scope_classifies_each_edge_path_once(
         classified.append(path)
         return original(config, path)
 
-    monkeypatch.setattr(scope, "module_of", classify)
+    monkeypatch.setattr(signals, "module_of", classify)
     m = scope_m(cfg, files=paths, edges=edges)
     assert m.counts["module-consumer"] == {"svc::other": 1, "svc::web": 1}
     assert sorted(classified) == sorted(paths)

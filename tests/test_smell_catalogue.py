@@ -6,7 +6,8 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from agent_practice_sprawl.config import ConfigError, parse_config
+from agent_practice_sprawl.config import parse_config
+from agent_practice_sprawl.sidecar import ConfigError
 from agent_practice_sprawl.smells.catalogue import (
     FULL_SUFFIX,
     load_catalogue,

@@ -29,16 +29,11 @@ from agent_practice_sprawl.config import BOUNDARY_EDGE_SECTIONS
 from agent_practice_sprawl.decisions.lint import adr_findings
 from agent_practice_sprawl.diffsize import DIFF_NOTE_KEY, check_diff
 from agent_practice_sprawl.edgecheck import edge_findings
-from agent_practice_sprawl.findings import sort_key
+from agent_practice_sprawl.findings import Finding, sort_key
 from agent_practice_sprawl.guardrails import GuardrailContext, guardrail_findings
 from agent_practice_sprawl.judge import compare
 from agent_practice_sprawl.plans import PLAN_NOTE_KEY, branch_base, plan_findings
-from agent_practice_sprawl.ratchet import (
-    Finding,
-    improve,
-    prepared_baseline,
-    save_improved,
-)
+from agent_practice_sprawl.ratchet import improve, prepared_baseline, save_improved
 from agent_practice_sprawl.rulegen import cli as rules
 
 if TYPE_CHECKING:

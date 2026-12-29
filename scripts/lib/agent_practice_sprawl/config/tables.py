@@ -36,7 +36,7 @@ from agent_practice_sprawl.config.values import (
     read_strs,
     read_table,
 )
-from agent_practice_sprawl.root import ConfigError
+from agent_practice_sprawl.sidecar import ConfigError
 
 MODES: Final[tuple[Mode, ...]] = ("observe", "enforce")
 PLANS_KEYS: Final[frozenset[str]] = frozenset(

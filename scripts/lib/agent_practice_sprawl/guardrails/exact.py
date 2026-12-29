@@ -11,10 +11,11 @@ from dataclasses import dataclass, fields, replace
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
 
-from agent_practice_sprawl.config import ConfigError, parse_config
+from agent_practice_sprawl.config import parse_config
 from agent_practice_sprawl.files import matches
 from agent_practice_sprawl.names import CONFIG
 from agent_practice_sprawl.readers.gitcalls import run_git
+from agent_practice_sprawl.sidecar import ConfigError
 
 if TYPE_CHECKING:
     from pathlib import Path

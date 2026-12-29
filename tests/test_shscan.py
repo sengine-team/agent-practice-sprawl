@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 from agent_practice_sprawl.cli import main
-from agent_practice_sprawl.readers.tools import ToolResult
+from agent_practice_sprawl.readers.tool_result import ToolResult
 from agent_practice_sprawl.shscan.scan import scan_shell, source_edges
 from agent_practice_sprawl.shscan.tree import ShFile, read_tree
 from conftest import FIXTURES
