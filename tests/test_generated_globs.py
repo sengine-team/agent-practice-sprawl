@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from agent_practice_sprawl.checks.measurement import measure
 from agent_practice_sprawl.cli import main
 from agent_practice_sprawl.config import load_config
 from agent_practice_sprawl.files import SOURCE_SUFFIXES, tracked_files
-from agent_practice_sprawl.measure import measure
 
 if TYPE_CHECKING:
     from collections.abc import Callable

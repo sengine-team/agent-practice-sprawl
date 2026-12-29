@@ -5,11 +5,12 @@ from typing import TYPE_CHECKING
 import pytest
 from agent_practice_sprawl.adrtrace import EDIT_KIND, EDITS_KEY, NOTE_KEY, SECTION
 from agent_practice_sprawl.baseline import Baseline, Entry
-from agent_practice_sprawl.compare import compare
+from agent_practice_sprawl.checks import SharedInputs
+from agent_practice_sprawl.checks.registry import adr_trace_source
+from agent_practice_sprawl.commands.report import info_notes
 from agent_practice_sprawl.config import load_config
+from agent_practice_sprawl.judge import compare
 from agent_practice_sprawl.records import Measurement
-from agent_practice_sprawl.report import info_notes
-from agent_practice_sprawl.sources import SharedInputs, adr_trace_source
 
 if TYPE_CHECKING:
     from collections.abc import Callable

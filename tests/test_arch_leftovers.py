@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from agent_practice_sprawl import cli, sources
+from agent_practice_sprawl import cli
 from agent_practice_sprawl.architecture import (
     DEAD_SHIM,
     PAIR_CALLERS_KEY,
@@ -33,21 +33,17 @@ from agent_practice_sprawl.baseline import (
     parse_baseline,
     save_baseline,
 )
-from agent_practice_sprawl.compare import (
-    Finding,
-    compare,
-    config_changes,
-    follow_moves,
-    improve,
-)
+from agent_practice_sprawl.checks import SharedInputs, code_sources, section_severity
+from agent_practice_sprawl.commands.config_history import config_changes
 from agent_practice_sprawl.config import Config, ConfigError, parse_config
 from agent_practice_sprawl.duplication import run_jscpd
 from agent_practice_sprawl.graph import FileEdge, ts_read_files
+from agent_practice_sprawl.judge import compare
 from agent_practice_sprawl.leftovers import ArchInputs, leftover_counts, shim_counts
+from agent_practice_sprawl.ratchet import Finding, follow_moves, improve
+from agent_practice_sprawl.ratchet.seeding import record_first_seen
 from agent_practice_sprawl.records import Measurement, SourceResult
-from agent_practice_sprawl.seeding import record_first_seen
 from agent_practice_sprawl.shim_modules import Shim, shims
-from agent_practice_sprawl.sources import SharedInputs, section_severity
 from agent_practice_sprawl.tools import ToolResult
 from agent_practice_sprawl.version_pairs import (
     VersionPair,
@@ -489,11 +485,13 @@ def test_graph_source_records_the_files_it_read(
     (tmp_path / "pkg" / "__init__.py").write_text("", encoding="utf-8")
     (tmp_path / "web").mkdir()
     (tmp_path / "web" / "tsconfig.json").write_text("{}", encoding="utf-8")
-    monkeypatch.setattr(sources, "python_file_edges", lambda *_a, **_k: [])
-    monkeypatch.setattr(sources, "ts_file_edges", lambda _root, _cfg: [])
+    monkeypatch.setattr(code_sources, "python_file_edges", lambda *_a, **_k: [])
+    monkeypatch.setattr(code_sources, "ts_file_edges", lambda _root, _cfg: [])
     files = ["pkg/__init__.py", "pkg/a.py", "loose.py", "web/a.ts", "lone/b.ts"]
     shared = SharedInputs(files=files, test_files=[])
-    assert isinstance(sources.graph_source(tmp_path, make_cfg(), shared), SourceResult)
+    assert isinstance(
+        code_sources.graph_source(tmp_path, make_cfg(), shared), SourceResult
+    )
     assert shared.graphed == {"pkg/__init__.py", "pkg/a.py", "web/a.ts"}
 
 

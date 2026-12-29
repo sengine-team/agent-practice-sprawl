@@ -8,14 +8,15 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from agent_practice_sprawl import cli as cli_module, measure as measure_module
 from agent_practice_sprawl.baseline import load_baseline
 from agent_practice_sprawl.cli import main
+from agent_practice_sprawl.commands import common
 from agent_practice_sprawl.config import load_config
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from agent_practice_sprawl.checks import measurement as measure_module
     from agent_practice_sprawl.config import Config
 
 PLUGIN = Path(__file__).resolve().parents[1]
@@ -129,8 +130,8 @@ def test_init_measures_before_writing_sprawl_toml(
         seen.append((root / "agent-practice-sprawl.toml").exists())
         return real(root, cfg, full)
 
-    real = cli_module.measure
-    monkeypatch.setattr(cli_module, "measure", spy)
+    real = common.measure
+    monkeypatch.setattr(common, "measure", spy)
     assert go(capsys, "init", "--root", str(repo))[0] == 0
     assert seen == [False]
 

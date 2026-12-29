@@ -9,13 +9,18 @@ from typing import TYPE_CHECKING
 
 import pytest
 from agent_practice_sprawl.baseline import Baseline, Entry, load_baseline
-from agent_practice_sprawl.cli import UNREVIEWED, main
-from agent_practice_sprawl.compare import compare
+from agent_practice_sprawl.checks.exceptions import (
+    EXCEPTION_SECTION,
+    exception_counts,
+    proposed_exceptions,
+)
+from agent_practice_sprawl.cli import main
+from agent_practice_sprawl.commands.parser import UNREVIEWED
 from agent_practice_sprawl.config import ConfigError, parse_config
 from agent_practice_sprawl.config.model import ImportException
-from agent_practice_sprawl.exceptions import SECTION, exception_counts, proposed
 from agent_practice_sprawl.graph import edge_id
-from agent_practice_sprawl.seeding import seed_baseline
+from agent_practice_sprawl.judge import compare
+from agent_practice_sprawl.ratchet.seeding import seed_baseline
 from test_compare import make_m
 from test_moved_consumers import fake_tools, git
 
@@ -49,8 +54,11 @@ def cfg_with(*edges: str) -> Config:
 
 def lines(cfg: Config, edges: dict[str, int], *accepted: str) -> list[str]:
     """Findings when ``accepted`` exceptions are in the baseline, as text."""
-    counts = {"edges": edges, SECTION: exception_counts(cfg)[0].get(SECTION, {})}
-    known = {SECTION: {edge: Entry(1) for edge in accepted}, "edges": {}}
+    counts = {
+        "edges": edges,
+        EXCEPTION_SECTION: exception_counts(cfg)[0].get(EXCEPTION_SECTION, {}),
+    }
+    known = {EXCEPTION_SECTION: {edge: Entry(1) for edge in accepted}, "edges": {}}
     findings = compare(make_m(counts), Baseline(sections=known), cfg)
     return [f"{f.severity} {f.kind} {f.identity}: {f.detail}" for f in findings]
 
@@ -88,7 +96,9 @@ def test_config_rejects_a_repeated_edge() -> None:
 
 def test_an_unreviewed_proposal_does_not_load() -> None:
     with pytest.raises(ConfigError, match="5 words"):
-        _ = parse_config(BASE_TOML + proposed([SPLIT_EDGE], UNREVIEWED, SINCE))
+        _ = parse_config(
+            BASE_TOML + proposed_exceptions([SPLIT_EDGE], UNREVIEWED, SINCE)
+        )
 
 
 # Compare --------------------------------------------------------------------
@@ -106,20 +116,22 @@ def test_a_new_edge_with_no_exception_still_fails() -> None:
 def test_an_exception_not_yet_accepted_fails() -> None:
     edges = {SPLIT_EDGE: 1, OTHER_EDGE: 1}
     found = lines(cfg_with(SPLIT_EDGE, OTHER_EDGE), edges, SPLIT_EDGE)
-    assert found == [f"fail {SECTION} {OTHER_EDGE}: {NEW_DETAIL}"]
+    assert found == [f"fail {EXCEPTION_SECTION} {OTHER_EDGE}: {NEW_DETAIL}"]
 
 
 def test_swapping_a_stale_exception_for_a_new_edge_fails() -> None:
     found = lines(cfg_with(OTHER_EDGE), {OTHER_EDGE: 1}, SPLIT_EDGE)
-    assert found == [f"fail {SECTION} {OTHER_EDGE}: {NEW_DETAIL}"]
+    assert found == [f"fail {EXCEPTION_SECTION} {OTHER_EDGE}: {NEW_DETAIL}"]
 
 
 def test_a_first_check_seeds_no_exception() -> None:
     cfg = cfg_with(SPLIT_EDGE)
-    m = make_m({"edges": {SPLIT_EDGE: 1}, SECTION: {SPLIT_EDGE: 1}})
+    m = make_m({"edges": {SPLIT_EDGE: 1}, EXCEPTION_SECTION: {SPLIT_EDGE: 1}})
     seeded, warns = seed_baseline(Baseline(sections={"edges": {}}), m, cfg)
-    assert seeded.sections[SECTION] == {}
-    assert f"seeded section {SECTION} (0 entries)" in [w.detail for w in warns]
+    assert seeded.sections[EXCEPTION_SECTION] == {}
+    assert f"seeded section {EXCEPTION_SECTION} (0 entries)" in [
+        w.detail for w in warns
+    ]
     found = [f.identity for f in compare(m, seeded, cfg) if f.severity == "fail"]
     assert found == [SPLIT_EDGE]
 
@@ -133,8 +145,8 @@ def test_a_stale_exception_warns() -> None:
 
 
 def test_no_stale_warning_while_the_graph_is_not_judged() -> None:
-    m = make_m({SECTION: {SPLIT_EDGE: 1}}, unavailable={"graph": "timeout"})
-    b = Baseline(sections={SECTION: {SPLIT_EDGE: Entry(1)}})
+    m = make_m({EXCEPTION_SECTION: {SPLIT_EDGE: 1}}, unavailable={"graph": "timeout"})
+    b = Baseline(sections={EXCEPTION_SECTION: {SPLIT_EDGE: Entry(1)}})
     kinds = {f.kind for f in compare(m, b, cfg_with(SPLIT_EDGE))}
     assert kinds == {"tool-unavailable"}
 
@@ -207,7 +219,7 @@ def test_a_proposed_exception_passes_once_its_raise_is_accepted(
         _ = handle.write(ENTRY + f"expires = {exp}\n")
     code, out = run(capsys, "check", "--root", str(split), "--no-update")
     assert code == 1
-    assert f"FAIL {SECTION} {SPLIT_EDGE}: {NEW_DETAIL}" in out
+    assert f"FAIL {EXCEPTION_SECTION} {SPLIT_EDGE}: {NEW_DETAIL}" in out
     assert "FAIL edges" not in out
     assert "INFO exceptions: 1 dated import exception, oldest 2026-11-24" in out
     # Keyed by edge, not position, so removing one changes only its own keys.
@@ -216,11 +228,11 @@ def test_a_proposed_exception_passes_once_its_raise_is_accepted(
     # a baseline changed since its commit no longer traces.
     assert run(capsys, "update", "--root", str(split))[0] == 0
     assert run(capsys, "check", "--root", str(split), "--no-update")[0] == 1
-    args = ("accept", SECTION, "--reason", "the split records its crossings")
+    args = ("accept", EXCEPTION_SECTION, "--reason", "the split records its crossings")
     code, out = run(capsys, *args, "--root", str(split))
     assert (code, out.count("accepted")) == (0, 1)
-    assert out.startswith(f"accepted {SECTION} {SPLIT_EDGE}: value 1, ")
-    entry = load_baseline(split).sections[SECTION][SPLIT_EDGE]
+    assert out.startswith(f"accepted {EXCEPTION_SECTION} {SPLIT_EDGE}: value 1, ")
+    entry = load_baseline(split).sections[EXCEPTION_SECTION][SPLIT_EDGE]
     assert (entry.value, entry.reason) == (1, "the split records its crossings")
     # Uncommitted weakening against HEAD fails in enforce mode until explicitly approved.
     code, out = run(capsys, "check", "--root", str(split), "--no-update")
@@ -247,6 +259,6 @@ def test_accept_without_an_identity_only_takes_exceptions(
     args = ("accept", "edges", "--reason", "the split records its crossings")
     assert main([*args, "--root", str(split)]) == 2
     assert "needs an identity" in capsys.readouterr().err
-    args = ("accept", SECTION, "--reason", "the split records its crossings")
+    args = ("accept", EXCEPTION_SECTION, "--reason", "the split records its crossings")
     assert main([*args, "--root", str(split)]) == 2
     assert "no new identity" in capsys.readouterr().err

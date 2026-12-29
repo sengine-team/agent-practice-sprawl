@@ -7,10 +7,11 @@ import shutil
 from typing import TYPE_CHECKING
 
 import pytest
-from agent_practice_sprawl import sources
+from agent_practice_sprawl import checks
 from agent_practice_sprawl.abstractions import single_impl
 from agent_practice_sprawl.architecture import MIDDLE_MAN, PASSTHROUGH, SINGLE_IMPL
 from agent_practice_sprawl.astgrep import ASTGREP_ENV, SGCONFIG, Match, run_astgrep
+from agent_practice_sprawl.checks import SharedInputs, design_sources, section_severity
 from agent_practice_sprawl.config import Config, parse_config
 from agent_practice_sprawl.functions import FunctionMetric
 from agent_practice_sprawl.leftovers import arch_detail
@@ -20,7 +21,6 @@ from agent_practice_sprawl.passthroughs import (
     parameter_names,
     passthroughs,
 )
-from agent_practice_sprawl.sources import SharedInputs, section_severity
 from agent_practice_sprawl.structure import structure_counts
 from agent_practice_sprawl.tools import ToolResult
 
@@ -267,10 +267,10 @@ def test_details_are_worded_for_each_section() -> None:
 
 
 def test_structure_source_needs_the_scan_and_lizard(tmp_path: Path) -> None:
-    source = next(s for s in sources.REGISTRY if s.name == "structure")
+    source = next(s for s in checks.REGISTRY if s.name == "structure")
     assert source.requires == ("astgrep", "lizard")
     shared = SharedInputs(files=["pkg/a.py"], test_files=[])
-    result = sources.structure_source(tmp_path, CFG, shared)
+    result = design_sources.structure_source(tmp_path, CFG, shared)
     assert not isinstance(result, ToolResult)
     assert result.counts == {SINGLE_IMPL: {}, PASSTHROUGH: {}, MIDDLE_MAN: {}}
 

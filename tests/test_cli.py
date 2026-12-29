@@ -11,20 +11,26 @@ from typing import TYPE_CHECKING
 from unittest.mock import Mock
 
 import pytest
-from agent_practice_sprawl import cli as cli_module, measure as measure_module, sources
 from agent_practice_sprawl.baseline import (
     Baseline,
     Entry,
     load_baseline,
     save_baseline,
 )
+from agent_practice_sprawl.checks import (
+    REGISTRY,
+    SharedInputs,
+    Source,
+    code_sources,
+    measurement as measure_module,
+)
 from agent_practice_sprawl.cli import main
-from agent_practice_sprawl.compare import Finding
+from agent_practice_sprawl.commands import common
+from agent_practice_sprawl.commands.report import render_text
 from agent_practice_sprawl.config import ConfigError, load_config, residual_pair_id
 from agent_practice_sprawl.graph import FileEdge, edge_id
+from agent_practice_sprawl.ratchet import Finding
 from agent_practice_sprawl.records import Measurement, SourceResult
-from agent_practice_sprawl.report import render_text
-from agent_practice_sprawl.sources import REGISTRY, SharedInputs, Source
 from agent_practice_sprawl.tools import platform_argv, run_tool
 
 if TYPE_CHECKING:
@@ -311,7 +317,7 @@ def test_accept_edges_measures_once_and_saves_only_a_valid_batch(
         assert baseline == before
         return Measurement({}, {"edges": counts}, {}, {}, {}, {})
 
-    monkeypatch.setattr(cli_module, "measure", measured)
+    monkeypatch.setattr(common, "measure", measured)
     code, out, err = go(
         capsys,
         "accept",
@@ -770,7 +776,7 @@ expires = 2020-02-01
     subprocess.run(["git", "add", "-A"], cwd=root, check=True)
     subprocess.run(["git", "commit", "-qm", "legacy baseline"], cwd=root, check=True)
     tool = "python_file_edges" if suffix == "py" else "ts_file_edges"
-    monkeypatch.setattr(sources, tool, lambda *_, **__: [FileEdge(src, dst)])
+    monkeypatch.setattr(code_sources, tool, lambda *_, **__: [FileEdge(src, dst)])
     selected = {"graph", "exceptions", "astgrep", "boundaries"}
     monkeypatch.setattr(
         measure_module, "REGISTRY", [s for s in REGISTRY if s.name in selected]
@@ -846,7 +852,7 @@ reason = "r"
     sections: dict[str, dict[str, Entry]] = {"boundary-edges": {}} if legacy else {}
     save_baseline(root, Baseline(sections=sections, boundary_rule=0))
     edges = [FileEdge(src, dst)]
-    monkeypatch.setattr(sources, "python_file_edges", lambda *_, **__: list(edges))
+    monkeypatch.setattr(code_sources, "python_file_edges", lambda *_, **__: list(edges))
     selected = {"graph", "astgrep", "boundaries"}
     monkeypatch.setattr(
         measure_module, "REGISTRY", [s for s in REGISTRY if s.name in selected]

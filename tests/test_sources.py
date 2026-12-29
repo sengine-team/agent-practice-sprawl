@@ -7,7 +7,20 @@ from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from agent_practice_sprawl import sources
+from agent_practice_sprawl.checks import (
+    ALL_IDS_PREFIX,
+    REGISTRY,
+    UNPACKAGED_PYTHON,
+    SharedInputs,
+    Source,
+    code_sources,
+    design_sources,
+    run_sources,
+    runner,
+    section_severity,
+)
+from agent_practice_sprawl.checks.measurement import measure, measurement_to_json
+from agent_practice_sprawl.checks.repo_checks import run_boundaries
 from agent_practice_sprawl.config import Config, Module, Severity
 from agent_practice_sprawl.config.model import Boundary, Hygiene
 from agent_practice_sprawl.functions import FunctionMetric
@@ -18,18 +31,7 @@ from agent_practice_sprawl.graph import (
     Package,
     PythonPackages,
 )
-from agent_practice_sprawl.measure import measure, measurement_to_json
 from agent_practice_sprawl.records import SourceResult
-from agent_practice_sprawl.repo_checks import run_boundaries
-from agent_practice_sprawl.sources import (
-    ALL_IDS_PREFIX,
-    REGISTRY,
-    UNPACKAGED_PYTHON,
-    SharedInputs,
-    Source,
-    run_sources,
-    section_severity,
-)
 from agent_practice_sprawl.tools import ToolResult, run_tool, tool_deadline
 
 if TYPE_CHECKING:
@@ -303,9 +305,9 @@ def test_lizard_source_keeps_only_functions_over_limit(
         FunctionMetric("a.py", "f", 20, 10, 20, 40),
         FunctionMetric("a.py", "g", 15, 10, 50, 60),
     ]
-    monkeypatch.setattr(sources, "run_lizard", lambda _root, _paths: metrics)
+    monkeypatch.setattr(code_sources, "run_lizard", lambda _root, _paths: metrics)
     shared = empty_shared()
-    result = sources.lizard_source(tmp_path, make_cfg(), shared)
+    result = code_sources.lizard_source(tmp_path, make_cfg(), shared)
     assert isinstance(result, SourceResult)
     assert result.counts == {"functions": {"a.py::f": 16, "a.py::f#2": 20}}
     assert shared.functions == metrics
@@ -316,13 +318,13 @@ def test_graph_source_fails_whole_when_one_tool_fails(
 ) -> None:
     edge = FileEdge("a/x.ts", "b/y.ts")
     monkeypatch.setattr(
-        sources,
+        code_sources,
         "python_file_edges",
         lambda *_a, **_k: ToolResult(ok=False, stdout="", error="uv: exit 1"),
     )
-    monkeypatch.setattr(sources, "ts_file_edges", lambda _root, _cfg: [edge])
+    monkeypatch.setattr(code_sources, "ts_file_edges", lambda _root, _cfg: [edge])
     shared = empty_shared()
-    result = sources.graph_source(tmp_path, make_cfg(), shared)
+    result = code_sources.graph_source(tmp_path, make_cfg(), shared)
     assert result == ToolResult(ok=False, stdout="", error="uv: exit 1")
     assert shared.edges is None
 
@@ -332,11 +334,11 @@ def test_graph_source_gives_module_edges_with_value_one(
 ) -> None:
     py_edge = FileEdge("a/x.py", "b/y.py")
     ts_edge = FileEdge("a/x.ts", "a/z.ts")
-    monkeypatch.setattr(sources, "python_file_edges", lambda *_a, **_k: [py_edge])
-    monkeypatch.setattr(sources, "ts_file_edges", lambda _root, _cfg: [ts_edge])
+    monkeypatch.setattr(code_sources, "python_file_edges", lambda *_a, **_k: [py_edge])
+    monkeypatch.setattr(code_sources, "ts_file_edges", lambda _root, _cfg: [ts_edge])
     modules = (Module("a", ("a/**",), 100, "r"), Module("b", ("b/**",), 100, "r"))
     shared = empty_shared()
-    result = sources.graph_source(tmp_path, make_cfg(modules=modules), shared)
+    result = code_sources.graph_source(tmp_path, make_cfg(modules=modules), shared)
     assert isinstance(result, SourceResult)
     assert result.counts == {"edges": {"a -> b : b/y.py": 1}}
     assert result.extra == {EDGE_IMPORTERS: {"a -> b : b/y.py": ["a/x.py"]}}
@@ -346,10 +348,10 @@ def test_graph_source_gives_module_edges_with_value_one(
 def test_graph_source_counts_python_files_outside_packages(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(sources, "python_file_edges", lambda *_a, **_k: [])
-    monkeypatch.setattr(sources, "ts_file_edges", lambda *_a, **_k: [])
+    monkeypatch.setattr(code_sources, "python_file_edges", lambda *_a, **_k: [])
+    monkeypatch.setattr(code_sources, "ts_file_edges", lambda *_a, **_k: [])
     shared = SharedInputs(files=["a.py", "tools/b.py", "c.ts"], test_files=[])
-    result = sources.graph_source(tmp_path, make_cfg(), shared)
+    result = code_sources.graph_source(tmp_path, make_cfg(), shared)
     assert isinstance(result, SourceResult)
     assert result.extra == {UNPACKAGED_PYTHON: 2}
 
@@ -357,10 +359,10 @@ def test_graph_source_counts_python_files_outside_packages(
 def test_graph_source_shares_the_unpackaged_python_files(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(sources, "python_file_edges", lambda *_a, **_k: [])
-    monkeypatch.setattr(sources, "ts_file_edges", lambda *_a, **_k: [])
+    monkeypatch.setattr(code_sources, "python_file_edges", lambda *_a, **_k: [])
+    monkeypatch.setattr(code_sources, "ts_file_edges", lambda *_a, **_k: [])
     shared = SharedInputs(files=["a.py", "tools/b.py", "c.ts"], test_files=[])
-    sources.graph_source(tmp_path, make_cfg(), shared)
+    code_sources.graph_source(tmp_path, make_cfg(), shared)
     assert shared.unpackaged == ["a.py", "tools/b.py"]
 
 
@@ -375,10 +377,10 @@ def test_graph_source_counts_only_files_outside_packages_and_notes_clashes(
         "a/run.py": "",
     }
     root = git_repo(files)
-    monkeypatch.setattr(sources, "python_file_edges", lambda *_a, **_k: [])
-    monkeypatch.setattr(sources, "ts_file_edges", lambda *_a, **_k: [])
+    monkeypatch.setattr(code_sources, "python_file_edges", lambda *_a, **_k: [])
+    monkeypatch.setattr(code_sources, "ts_file_edges", lambda *_a, **_k: [])
     shared = SharedInputs(files=sorted(files), test_files=[])
-    result = sources.graph_source(root, make_cfg(), shared)
+    result = code_sources.graph_source(root, make_cfg(), shared)
     assert isinstance(result, SourceResult)
     assert shared.unpackaged == [
         "a/run.py",
@@ -412,8 +414,8 @@ def test_graph_source_leaves_out_loose_and_vendored_files(
         seen.append(kwargs["found"])
         return []
 
-    monkeypatch.setattr(sources, "python_file_edges", spy)
-    monkeypatch.setattr(sources, "ts_file_edges", lambda *_a, **_k: [])
+    monkeypatch.setattr(code_sources, "python_file_edges", spy)
+    monkeypatch.setattr(code_sources, "ts_file_edges", lambda *_a, **_k: [])
     cfg = replace(
         make_cfg(),
         vendor=("third_party/**",),
@@ -421,7 +423,7 @@ def test_graph_source_leaves_out_loose_and_vendored_files(
         loose_python=("hooks/**",),
     )
     shared = SharedInputs(files=sorted(files), test_files=[])
-    result = sources.graph_source(root, cfg, shared)
+    result = code_sources.graph_source(root, cfg, shared)
     assert isinstance(result, SourceResult)
     assert shared.unpackaged == ["hooks/run.py", "tools/loose.py"]
     assert result.extra == {UNPACKAGED_PYTHON: 1}
@@ -439,9 +441,9 @@ def test_scope_source_passes_the_unpackaged_files(
         seen.append(inputs.unpackaged)
         return {}, {}
 
-    monkeypatch.setattr(sources, "scope_counts", spy)
+    monkeypatch.setattr(design_sources, "scope_counts", spy)
     shared = SharedInputs(files=["a.py"], test_files=[], unpackaged=["a.py"])
-    sources.scope_source(tmp_path, make_cfg(), shared)
+    design_sources.scope_source(tmp_path, make_cfg(), shared)
     assert seen == [["a.py"]]
 
 
@@ -499,17 +501,17 @@ def test_timed_out_tool_is_stopped_at_the_slice(
 
 
 def test_slice_timeout_keeps_a_tool_that_timed_out_on_its_own() -> None:
-    early = sources._slice_timeout("lizard: timeout after 2s", 1.0, 10.0)
+    early = runner._slice_timeout("lizard: timeout after 2s", 1.0, 10.0)
     assert early == "lizard: timeout after 2s"
-    other = sources._slice_timeout("boom", 0.8, 0.8)
+    other = runner._slice_timeout("boom", 0.8, 0.8)
     assert other == "boom"
-    assert sources._slice_timeout("curl: i/o timeout", 0.8, 0.8) == "curl: i/o timeout"
+    assert runner._slice_timeout("curl: i/o timeout", 0.8, 0.8) == "curl: i/o timeout"
 
 
 def test_slice_timeout_collapses_a_cutoff_at_the_deadline() -> None:
-    assert sources._slice_timeout("python: timeout after 0.8s", 0.8, 0.8) == "timeout"
+    assert runner._slice_timeout("python: timeout after 0.8s", 0.8, 0.8) == "timeout"
     late = "ctags: timeout, no time left in the source's slice"
-    assert sources._slice_timeout(late, 0.81, 0.8) == "timeout"
+    assert runner._slice_timeout(late, 0.81, 0.8) == "timeout"
 
 
 def test_boundaries_honour_the_slice_deadline(tmp_path: Path) -> None:
@@ -596,8 +598,8 @@ def test_lizard_source_records_every_function_id(
         FunctionMetric("a.py", "f", 16, 10, 1, 10),
         FunctionMetric("a.py", "g", 3, 10, 50, 60),
     ]
-    monkeypatch.setattr(sources, "run_lizard", lambda _root, _paths: metrics)
-    result = sources.lizard_source(tmp_path, make_cfg(), empty_shared())
+    monkeypatch.setattr(code_sources, "run_lizard", lambda _root, _paths: metrics)
+    result = code_sources.lizard_source(tmp_path, make_cfg(), empty_shared())
     assert isinstance(result, SourceResult)
     assert result.extra == {ALL_IDS_PREFIX + "functions": ["a.py::f", "a.py::g"]}
 
@@ -679,7 +681,7 @@ def test_graph_source_skips_a_package_with_an_overdeep_relative_import(
     monkeypatch.delenv("AGENT_PRACTICE_SPRAWL_GRIMP", raising=False)
     modules = (Module(name="a", paths=("src/pkg/a.py",), budget_lines=0, reason="t"),)
     shared = SharedInputs(files=sorted(files), test_files=[])
-    result = sources.graph_source(root, make_cfg(modules=modules), shared)
+    result = code_sources.graph_source(root, make_cfg(modules=modules), shared)
     assert isinstance(result, SourceResult)
     assert result.counts == {"edges": {"a -> unassigned : src/pkg/b.py": 1}}
     assert result.extra[GRAPH_NOTES] == [
@@ -702,6 +704,6 @@ def test_cpp_and_python_edges_share_one_cycle(tmp_path: Path) -> None:
         edges=[FileEdge("b/x.py", "a/y.py")],
         matches=[Match("import-cpp-local", "a/main.cpp", 1, {"M": "../b/api.h"})],
     )
-    result = sources.module_cycles_source(tmp_path, cfg, shared)
+    result = design_sources.module_cycles_source(tmp_path, cfg, shared)
     assert isinstance(result, SourceResult)
     assert result.counts["module-cycles"] == {"a+b": 2}

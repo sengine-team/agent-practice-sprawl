@@ -12,14 +12,12 @@ from typing import TYPE_CHECKING, NamedTuple
 
 import pytest
 from agent_practice_sprawl.baseline import Baseline, Entry
+from agent_practice_sprawl.checks import SharedInputs
+from agent_practice_sprawl.checks.contract_sources import contract_drift_source
 from agent_practice_sprawl.config import parse_config
 from agent_practice_sprawl.contracts.check import NO_BASE, Drift, contract_drift
 from agent_practice_sprawl.contracts.tsdecl import compare_exports, file_exports
-from agent_practice_sprawl.sources import (
-    SharedInputs,
-    SourceResult,
-    contract_drift_source,
-)
+from agent_practice_sprawl.sources import SourceResult
 from agent_practice_sprawl.tools import ToolResult
 
 if TYPE_CHECKING:

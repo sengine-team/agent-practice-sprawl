@@ -9,6 +9,8 @@ from pathlib import Path
 import pytest
 from agent_practice_sprawl.architecture import REPEATED_LITERAL
 from agent_practice_sprawl.astgrep import ASTGREP_ENV, SGCONFIG, Match, run_astgrep
+from agent_practice_sprawl.checks import SharedInputs, section_severity
+from agent_practice_sprawl.checks.design_sources import literals_source
 from agent_practice_sprawl.config import Config, parse_config
 from agent_practice_sprawl.leftovers import arch_detail
 from agent_practice_sprawl.literals import (
@@ -17,11 +19,6 @@ from agent_practice_sprawl.literals import (
     repeated_literals,
 )
 from agent_practice_sprawl.records import SourceResult
-from agent_practice_sprawl.sources import (
-    SharedInputs,
-    literals_source,
-    section_severity,
-)
 from agent_practice_sprawl.tools import ToolResult
 
 ast_grep_needed = pytest.mark.skipif(

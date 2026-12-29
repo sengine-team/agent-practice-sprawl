@@ -1,0 +1,169 @@
+"""Sources that read the code itself: functions, clones, imports, repo checks and the ast-grep scan."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Final
+
+from agent_practice_sprawl.astgrep import SGCONFIG, run_astgrep
+from agent_practice_sprawl.checks.exceptions import exception_counts
+from agent_practice_sprawl.checks.model import (
+    ALL_IDS_PREFIX,
+    DECLARED_IMPORTS,
+    UNPACKAGED_PYTHON,
+    SharedInputs,
+)
+from agent_practice_sprawl.checks.repo_checks import (
+    HYGIENE_NOTE_KEY,
+    hygiene_check,
+    rejected_present,
+    run_boundaries,
+)
+from agent_practice_sprawl.duplication import run_jscpd
+from agent_practice_sprawl.files import matches as glob_matches
+from agent_practice_sprawl.functions import function_ids, run_lizard
+from agent_practice_sprawl.graph import (
+    EDGE_IMPORTERS,
+    GRAPH_NOTES,
+    FileEdge,
+    graph_python_files,
+    module_edges,
+    python_file_edges,
+    python_packages,
+    ts_file_edges,
+    ts_read_files,
+)
+from agent_practice_sprawl.records import SourceResult
+from agent_practice_sprawl.shscan import (
+    UNRESOLVED_KEY,
+    scan_shell,
+    shell_files,
+    source_edges,
+    unresolved_sources,
+)
+from agent_practice_sprawl.tools import ToolResult
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from agent_practice_sprawl.config import Config
+BOUNDARY_TIMEOUT: Final = 15.0
+
+
+def lizard_source(
+    root: Path, cfg: Config, shared: SharedInputs
+) -> SourceResult | ToolResult:
+    """Section ``functions``: each function above the cyclomatic limit."""
+    metrics = run_lizard(root, shared.files)
+    if isinstance(metrics, ToolResult):
+        return metrics
+    shared.functions = metrics
+    ids = function_ids(metrics)
+    over = {ident: m.ccn for ident, m in ids if m.ccn > cfg.cyclomatic_limit}
+    every = sorted(ident for ident, _m in ids)
+    return SourceResult(
+        counts={"functions": over}, extra={f"{ALL_IDS_PREFIX}functions": every}
+    )
+
+
+def jscpd_source(
+    root: Path, cfg: Config, shared: SharedInputs
+) -> SourceResult | ToolResult:
+    """Section ``clones``: copied lines per pair of files."""
+    pairs = run_jscpd(root, shared.files, cfg.dup_min_lines)
+    if isinstance(pairs, ToolResult):
+        return pairs
+    return SourceResult(counts={"clones": pairs}, extra={})
+
+
+def graph_source(
+    root: Path, cfg: Config, shared: SharedInputs
+) -> SourceResult | ToolResult:
+    """Section ``edges``: each import that crosses modules, valued 1.
+
+    If either the Python or the TypeScript graph fails, the whole source
+    fails, so partial edges are never judged. Generated and vendored Python
+    files are left out. The Python files no package holds go in
+    ``shared.unpackaged``, and their count, minus ``[graph] loose`` files, in
+    ``extra[UNPACKAGED_PYTHON]``. Notes about packages left out of the graph
+    go in ``extra[GRAPH_NOTES]``, and each edge's importers in
+    ``extra[EDGE_IMPORTERS]``.
+    """
+    found = python_packages(
+        root, graph_python_files(shared.files, cfg), cfg.python_roots
+    )
+    py_edges = python_file_edges(root, cfg, found=found)
+    if isinstance(py_edges, ToolResult):
+        return py_edges
+    ts_edges = ts_file_edges(root, cfg)
+    if isinstance(ts_edges, ToolResult):
+        return ts_edges
+    edges = [*py_edges, *ts_edges]
+    shared.edges = edges
+    declared: set[str] = set()
+    importers = module_edges(edges, cfg, declared=declared)
+    ids = dict.fromkeys(sorted(importers), 1)
+    shared.unpackaged = found.unpackaged()
+    shared.graphed = set(found.held) | ts_read_files(root, shared.files)
+    counted = [p for p in shared.unpackaged if not glob_matches(p, cfg.loose_python)]
+    extra: dict[str, object] = {EDGE_IMPORTERS: importers} if importers else {}
+    if declared:
+        extra[DECLARED_IMPORTS] = sorted(declared)
+    if counted:
+        extra[UNPACKAGED_PYTHON] = len(counted)
+    if found.notes:
+        extra[GRAPH_NOTES] = list(found.notes)
+    return SourceResult(counts={"edges": ids}, extra=extra)
+
+
+def repo_checks_source(root: Path, cfg: Config, shared: SharedInputs) -> SourceResult:
+    """Extras ``rejected``, ``boundaries``, ``hygiene`` and unresolved shell sources.
+
+    A missing ``shfmt`` leaves the shell extra out; the boundary source
+    already reports it as ``tool-unavailable`` where charters need it.
+
+    Boundary commands run one after another with a 15 s cap each, so several
+    slow ones can overrun the source's time slice.
+    """
+    hygiene = hygiene_check(root, cfg, state_root=shared.state_root)
+    extra: dict[str, object] = {
+        "rejected": rejected_present(root, cfg),
+        "boundaries": run_boundaries(root, cfg, timeout=BOUNDARY_TIMEOUT),
+        "hygiene": hygiene.failures,
+    }
+    if hygiene.note is not None:
+        extra[HYGIENE_NOTE_KEY] = hygiene.note
+    files = set(shared.files)
+    scan = scan_shell(root, [p for p in shell_files(root) if p in files])
+    if not isinstance(scan, ToolResult):
+        shared.shell_graph = set(scan)
+        shared.shell_gaps = {p for p, f in scan.items() if f.error or f.unresolved}
+        shared.structural_edges.extend(
+            FileEdge(a, b) for a, b in source_edges(scan) if a in files and b in files
+        )
+        if gaps := unresolved_sources(scan):
+            extra[UNRESOLVED_KEY] = gaps
+    return SourceResult(counts={}, extra=extra)
+
+
+def exceptions_source(_root: Path, cfg: Config, _shared: SharedInputs) -> SourceResult:
+    """Section ``exceptions``: each ``[[exception]]`` edge id, valued 1."""
+    return SourceResult(*exception_counts(cfg))
+
+
+def astgrep_source(
+    root: Path, cfg: Config, shared: SharedInputs
+) -> SourceResult | ToolResult:
+    """Scan source and test files once with every rule; fills ``matches``.
+
+    Generated and vendored files are not scanned. Owns no sections.
+    """
+    paths = [
+        path
+        for path in [*shared.files, *shared.test_files]
+        if not glob_matches(path, cfg.generated) and not glob_matches(path, cfg.vendor)
+    ]
+    found = run_astgrep(root, paths, SGCONFIG, timeout=shared.astgrep_timeout)
+    if isinstance(found, ToolResult):
+        return found
+    shared.matches = found
+    return SourceResult(counts={}, extra={})

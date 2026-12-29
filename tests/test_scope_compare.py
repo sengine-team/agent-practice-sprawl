@@ -5,23 +5,27 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
-from agent_practice_sprawl import measure as measure_module, scope, sources
+from agent_practice_sprawl import checks, scope
 from agent_practice_sprawl.astgrep import Match, load_capabilities
 from agent_practice_sprawl.baseline import Baseline, Entry, load_baseline, save_baseline
-from agent_practice_sprawl.cli import main
-from agent_practice_sprawl.compare import (
-    Finding,
-    compare,
-    config_changes,
-    follow_moves,
-    improve,
+from agent_practice_sprawl.checks import (
+    REGISTRY,
+    SharedInputs,
+    code_sources,
+    measurement as measure_module,
+    run_sources,
 )
+from agent_practice_sprawl.checks.measurement import measure
+from agent_practice_sprawl.cli import main
+from agent_practice_sprawl.commands.config_history import config_changes
+from agent_practice_sprawl.commands.report import info_notes, render_text
 from agent_practice_sprawl.config import Config, Mode, Module, load_config
 from agent_practice_sprawl.config.model import Hygiene
 from agent_practice_sprawl.graph import GRAPH_NOTES, GRAPH_RULE, FileEdge
-from agent_practice_sprawl.measure import measure
-from agent_practice_sprawl.records import Measurement
-from agent_practice_sprawl.report import info_notes, render_text
+from agent_practice_sprawl.judge import compare
+from agent_practice_sprawl.ratchet import Finding, follow_moves, improve
+from agent_practice_sprawl.ratchet.seeding import seed_baseline
+from agent_practice_sprawl.records import Measurement, SourceResult
 from agent_practice_sprawl.scaffold import detected_charters
 from agent_practice_sprawl.scope_findings import REFACTOR_ADVICE, scope_findings
 from agent_practice_sprawl.scope_measure import (
@@ -35,8 +39,6 @@ from agent_practice_sprawl.scope_measure import (
     ScopeInputs,
     scope_counts,
 )
-from agent_practice_sprawl.seeding import seed_baseline
-from agent_practice_sprawl.sources import REGISTRY, SharedInputs, run_sources
 from agent_practice_sprawl.tools import ToolResult
 
 if TYPE_CHECKING:
@@ -560,7 +562,7 @@ def test_astgrep_scans_source_and_tests_minus_generated_and_vendor(
         assert timeout == 72
         return [imports("svc/a.py", "requests")]
 
-    monkeypatch.setattr(sources, "run_astgrep", fake)
+    monkeypatch.setattr(code_sources, "run_astgrep", fake)
     shared = SharedInputs(
         files=["svc/a.py", "svc/gen_b.py", "vendor/v.py"], test_files=["tests/t.py"]
     )
@@ -608,15 +610,17 @@ def test_init_writes_detected_charter_with_empty_owns(
             "tests/test_a.py": "x = 1\n",
         }
     )
-    monkeypatch.setattr(sources, "run_lizard", lambda *_a: [])
-    monkeypatch.setattr(sources, "run_jscpd", lambda *_a: {})
+    monkeypatch.setattr(code_sources, "run_lizard", lambda *_a: [])
+    monkeypatch.setattr(code_sources, "run_jscpd", lambda *_a: {})
     monkeypatch.setattr(
-        sources,
+        code_sources,
         "python_file_edges",
         lambda *_a, **_k: [FileEdge("web/v.py", "svc/a.py")],
     )
     monkeypatch.setattr(
-        sources, "run_astgrep", lambda *_a, **_kw: [imports("svc/a.py", "requests")]
+        code_sources,
+        "run_astgrep",
+        lambda *_a, **_kw: [imports("svc/a.py", "requests")],
     )
     assert main(["init", "--root", str(root)]) == 0
     capsys.readouterr()
@@ -647,11 +651,11 @@ def test_init_writes_detected_charter_with_empty_owns(
 def test_measure_passes_the_baseline_to_sources(tmp_path: Path) -> None:
     seen: list[Baseline | None] = []
 
-    def run(_root: Path, _cfg: Config, shared: SharedInputs) -> sources.SourceResult:
+    def run(_root: Path, _cfg: Config, shared: SharedInputs) -> SourceResult:
         seen.append(shared.baseline)
-        return sources.SourceResult(counts={}, extra={})
+        return SourceResult(counts={}, extra={})
 
-    probe = sources.Source("probe", "fast", run)
+    probe = checks.Source("probe", "fast", run)
     b = make_b({"module-cluster": {"svc::clusters": 1}})
     git(tmp_path, "init", "-q")
     measure(tmp_path, make_cfg(), registry=[probe], baseline=b)
@@ -834,15 +838,17 @@ def scoped_repo(git_repo: GitRepo, monkeypatch: pytest.MonkeyPatch) -> Path:
             "AGENTS.md": "# a\n",
         }
     )
-    monkeypatch.setattr(sources, "run_lizard", lambda *_a: [])
-    monkeypatch.setattr(sources, "run_jscpd", lambda *_a: {})
+    monkeypatch.setattr(code_sources, "run_lizard", lambda *_a: [])
+    monkeypatch.setattr(code_sources, "run_jscpd", lambda *_a: {})
     monkeypatch.setattr(
-        sources,
+        code_sources,
         "python_file_edges",
         lambda *_a, **_k: [FileEdge("web/v.py", "svc/a.py")],
     )
     monkeypatch.setattr(
-        sources, "run_astgrep", lambda *_a, **_kw: [imports("svc/a.py", "requests")]
+        code_sources,
+        "run_astgrep",
+        lambda *_a, **_kw: [imports("svc/a.py", "requests")],
     )
     return root
 
@@ -908,7 +914,7 @@ def test_new_module_is_seeded_not_refactor_due(
         imports("prices/b.py", "subprocess"),
         export("prices/c.py"),
     ]
-    monkeypatch.setattr(sources, "run_astgrep", lambda *_a, **_kw: found)
+    monkeypatch.setattr(code_sources, "run_astgrep", lambda *_a, **_kw: found)
     _, out = run_cli(capsys, "check", "--update", "--all-warnings", "--root", str(root))
     assert "WARN scope prices: seeded new module prices" in out
     assert "refactor-due prices" not in out
@@ -931,7 +937,7 @@ def test_init_does_not_block_on_a_full_source(
         return ToolResult(ok=False, stdout="", error="timeout")
 
     registry = [s for s in REGISTRY if s.name != "cochange"]
-    full = sources.Source("cochange", "full", broken, (COCHANGE_SECTION,))
+    full = checks.Source("cochange", "full", broken, (COCHANGE_SECTION,))
     monkeypatch.setattr(measure_module, "REGISTRY", [*registry, full])
     code, out = run_cli(capsys, "init", "--root", str(root))
     assert code == 0

@@ -8,17 +8,17 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from agent_practice_sprawl import moved_consumers
 from agent_practice_sprawl.baseline import Baseline, Entry
 from agent_practice_sprawl.cli import main
 from agent_practice_sprawl.config import parse_config
 from agent_practice_sprawl.graph import edge_id
-from agent_practice_sprawl.moved_consumers import (
+from agent_practice_sprawl.ratchet import moved_consumers
+from agent_practice_sprawl.ratchet.moved_consumers import (
     consumer_origins,
     renamed_importers,
     with_consumers,
 )
-from agent_practice_sprawl.moves import OUT_OF_TIME, Moves
+from agent_practice_sprawl.ratchet.moves import OUT_OF_TIME, Moves
 from agent_practice_sprawl.scope_measure import CONSUMER_SECTION
 
 if TYPE_CHECKING:

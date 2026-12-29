@@ -18,16 +18,10 @@ from agent_practice_sprawl.baseline import (
     load_baseline,
     save_baseline,
 )
-from agent_practice_sprawl.compare import (
-    AcceptError,
-    Finding,
-    accept,
-    compare,
-    config_changes,
-    follow_moves,
-    format_findings,
-    improve,
-)
+from agent_practice_sprawl.checks import UNPACKAGED_PYTHON
+from agent_practice_sprawl.commands.config_history import config_changes
+from agent_practice_sprawl.commands.findings_text import format_findings
+from agent_practice_sprawl.commands.report import render_text
 from agent_practice_sprawl.config import Config, Module, Severity
 from agent_practice_sprawl.config.model import CycleAllowance, Hygiene
 from agent_practice_sprawl.cycles.check import (
@@ -37,9 +31,15 @@ from agent_practice_sprawl.cycles.check import (
     module_cycles,
 )
 from agent_practice_sprawl.graph import GRAPH_RULE, FileEdge
+from agent_practice_sprawl.judge import compare
+from agent_practice_sprawl.ratchet import (
+    AcceptError,
+    Finding,
+    accept,
+    follow_moves,
+    improve,
+)
 from agent_practice_sprawl.records import Measurement
-from agent_practice_sprawl.report import render_text
-from agent_practice_sprawl.sources import UNPACKAGED_PYTHON
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping

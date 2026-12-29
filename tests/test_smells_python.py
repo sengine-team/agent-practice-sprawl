@@ -10,21 +10,22 @@ from typing import TYPE_CHECKING
 
 import pytest
 from agent_practice_sprawl.baseline import Baseline, Entry
-from agent_practice_sprawl.compare import improve
-from agent_practice_sprawl.config import parse_config
-from agent_practice_sprawl.functions import FunctionMetric
-from agent_practice_sprawl.records import Measurement
-from agent_practice_sprawl.report import info_notes, render_text
-from agent_practice_sprawl.smells import Smell, load_catalogue
-from agent_practice_sprawl.smells_python import UnparsedFiles, python_smells
-from agent_practice_sprawl.sources import SharedInputs, smells_python_source
-from agent_practice_sprawl.tools import ToolResult
-from agent_practice_sprawl.unparsed import (
+from agent_practice_sprawl.checks import SharedInputs
+from agent_practice_sprawl.checks.smell_sources import smells_python_source
+from agent_practice_sprawl.checks.unparsed import (
     UNPARSED_NOTES,
     UNPARSED_PATHS,
     keep_unparsed_after_moves,
     restore_unparsed,
 )
+from agent_practice_sprawl.commands.report import info_notes, render_text
+from agent_practice_sprawl.config import parse_config
+from agent_practice_sprawl.functions import FunctionMetric
+from agent_practice_sprawl.ratchet import improve
+from agent_practice_sprawl.records import Measurement
+from agent_practice_sprawl.smells import Smell, load_catalogue
+from agent_practice_sprawl.smells_python import UnparsedFiles, python_smells
+from agent_practice_sprawl.tools import ToolResult
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

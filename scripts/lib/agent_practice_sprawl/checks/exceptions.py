@@ -18,8 +18,8 @@ if TYPE_CHECKING:
     from agent_practice_sprawl.baseline import Counts
     from agent_practice_sprawl.config import Config
 
-SECTION: Final = "exceptions"
-NOTES: Final = "exception-notes"
+EXCEPTION_SECTION: Final = "exceptions"
+EXCEPTION_NOTES: Final = "exception-notes"
 
 
 def exception_counts(cfg: Config) -> tuple[Counts, dict[str, object]]:
@@ -30,7 +30,7 @@ def exception_counts(cfg: Config) -> tuple[Counts, dict[str, object]]:
     oldest = min(item.since for item in cfg.exceptions).isoformat()
     noun = "exception" if count == 1 else "exceptions"
     note = f"exceptions: {count} dated import {noun}, oldest {oldest}"
-    return {SECTION: dict.fromkeys(edges(cfg), 1)}, {NOTES: [note]}
+    return {EXCEPTION_SECTION: dict.fromkeys(edges(cfg), 1)}, {EXCEPTION_NOTES: [note]}
 
 
 def edges(cfg: Config) -> list[str]:
@@ -38,7 +38,7 @@ def edges(cfg: Config) -> list[str]:
     return [item.edge for item in cfg.exceptions]
 
 
-def proposed(
+def proposed_exceptions(
     edges: Sequence[str],
     reason: str,
     today: datetime.date,

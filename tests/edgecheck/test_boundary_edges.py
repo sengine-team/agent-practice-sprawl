@@ -9,7 +9,8 @@ from typing import TYPE_CHECKING
 import pytest
 from agent_practice_sprawl.astgrep import Match
 from agent_practice_sprawl.baseline import Baseline, Entry
-from agent_practice_sprawl.compare import AcceptError, accept, compare, improve
+from agent_practice_sprawl.checks import SharedInputs, Source
+from agent_practice_sprawl.checks.measurement import measure
 from agent_practice_sprawl.config import parse_config, residual_pair_id
 from agent_practice_sprawl.edgecheck import check as edgecheck
 from agent_practice_sprawl.edgecheck.check import (
@@ -31,11 +32,12 @@ from agent_practice_sprawl.edgecheck.findings import (
     module_langs,
 )
 from agent_practice_sprawl.graph import FileEdge, edge_id, module_edges
-from agent_practice_sprawl.measure import measure
+from agent_practice_sprawl.judge import compare
+from agent_practice_sprawl.ratchet import AcceptError, accept, improve
+from agent_practice_sprawl.ratchet.seeding import seed_baseline
 from agent_practice_sprawl.records import Measurement
-from agent_practice_sprawl.seeding import seed_baseline
 from agent_practice_sprawl.shscan import ShFile
-from agent_practice_sprawl.sources import SharedInputs, Source, SourceResult
+from agent_practice_sprawl.sources import SourceResult
 
 if TYPE_CHECKING:
     from collections.abc import Callable

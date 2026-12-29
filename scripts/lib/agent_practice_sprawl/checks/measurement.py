@@ -8,6 +8,10 @@ from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Final, Literal
 
 from agent_practice_sprawl.baseline import ID_SEP
+from agent_practice_sprawl.checks.model import SharedInputs
+from agent_practice_sprawl.checks.registry import REGISTRY, selected_sources
+from agent_practice_sprawl.checks.runner import run_sources
+from agent_practice_sprawl.checks.unparsed import UNPARSED_PATHS
 from agent_practice_sprawl.files import (
     left_out_notes,
     listed_files,
@@ -33,21 +37,14 @@ from agent_practice_sprawl.smells_combine import (
     PRODUCERS,
     combine_smells,
 )
-from agent_practice_sprawl.sources import (
-    REGISTRY,
-    SharedInputs,
-    run_sources,
-    selected_sources,
-)
-from agent_practice_sprawl.unparsed import UNPARSED_PATHS
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
     from pathlib import Path
 
     from agent_practice_sprawl.baseline import Baseline
+    from agent_practice_sprawl.checks.model import Source
     from agent_practice_sprawl.config import Config
-    from agent_practice_sprawl.sources import Source
 
 DEFAULT_BUDGET_S: Final = 20.0
 LEFT_OUT_NOTES: Final = "left-out-notes"

@@ -8,8 +8,8 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from agent_practice_sprawl import sources
 from agent_practice_sprawl.baseline import BASELINE_PATH, load_baseline
+from agent_practice_sprawl.checks import code_sources
 from agent_practice_sprawl.cli import main
 from agent_practice_sprawl.graph import GRAPH_RULE, PythonPackages
 
@@ -99,7 +99,7 @@ def _old_baseline(
 ) -> None:
     """Write and commit a baseline as the old rule saw the repo, with no version."""
     with monkeypatch.context() as patch:
-        patch.setattr(sources, "python_packages", _old_rule)
+        patch.setattr(code_sources, "python_packages", _old_rule)
         _check(root, capsys)
     path = root / BASELINE_PATH
     data = json.loads(path.read_text(encoding="utf-8"))

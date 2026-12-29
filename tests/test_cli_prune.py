@@ -6,7 +6,6 @@ from typing import TYPE_CHECKING
 from unittest.mock import Mock
 
 import pytest
-from agent_practice_sprawl import cli as cli_module
 from agent_practice_sprawl.baseline import (
     BASELINE_PATH,
     BaselineError,
@@ -14,6 +13,7 @@ from agent_practice_sprawl.baseline import (
     write_baseline_bytes,
 )
 from agent_practice_sprawl.cli import main
+from agent_practice_sprawl.commands import common, prune_accepted, prune_edges
 from agent_practice_sprawl.records import Measurement
 
 if TYPE_CHECKING:
@@ -66,7 +66,7 @@ def test_prune_edges_preserves_bytes_and_matches_preview(
     measured = Measurement(
         {}, {"edges": live, "other": {"seed": 1}}, extra, {}, {}, {"graph": ["edges"]}
     )
-    monkeypatch.setattr(cli_module, "measure", Mock(return_value=measured))
+    monkeypatch.setattr(prune_edges, "measure", Mock(return_value=measured))
     args = ("prune-edges", "--root", str(repo))
     preview = go(capsys, *args, "--dry-run")
     listing = STALE_EDGE + "\n" + ("" if keep_live else LIVE_EDGE + "\n")
@@ -100,7 +100,7 @@ def test_prune_edges_refuses_uncertain_removals(
     measured = Measurement(
         {}, {"edges": {}}, extra, {}, unavailable, {"graph": ["edges"]}
     )
-    monkeypatch.setattr(cli_module, "measure", Mock(return_value=measured))
+    monkeypatch.setattr(prune_edges, "measure", Mock(return_value=measured))
     code, out, error = go(capsys, "prune-edges", "--root", str(repo))
     assert (code, out) == (2, "")
     assert problem in error
@@ -123,7 +123,7 @@ def test_prune_edges_refuses_pending_path_move(
     subprocess.run(["git", "mv", "stale.py", "moved.py"], cwd=repo, check=True)
     subprocess.run(["git", "commit", "-qm", "rename"], cwd=repo, check=True)
     measured = Measurement({}, {"edges": {}}, {}, {}, {}, {"graph": ["edges"]})
-    monkeypatch.setattr(cli_module, "measure", Mock(return_value=measured))
+    monkeypatch.setattr(prune_edges, "measure", Mock(return_value=measured))
     code, out, error = go(capsys, "prune-edges", "--root", str(repo))
     assert (code, out) == (2, "")
     assert "pending identity moves" in error
@@ -213,7 +213,7 @@ def test_prune_accepted_retains_exact_survivors_and_strict_checks(
     path.write_bytes(original.encode())
     path.chmod(0o640)
     commit_path(repo, BASELINE_PATH)
-    monkeypatch.setattr(cli_module, "measure", Mock(return_value=smell_measurement()))
+    monkeypatch.setattr(common, "measure", Mock(return_value=smell_measurement()))
     selection = PRUNE_SMELLS if both else PRUNE_SMELLS[:3]
     args = (*selection, "--root", str(repo))
     preview = go(capsys, *args, "--dry-run")
@@ -337,14 +337,14 @@ def test_prune_accepted_refuses_uncertainty(
         path.write_bytes(expected)
         write_baseline_bytes(path, b"", expected=original.encode())
 
-    monkeypatch.setattr(cli_module, "measure", measure_with_change)
+    monkeypatch.setattr(common, "measure", measure_with_change)
     if scenario == "baseline-changed":
-        monkeypatch.setattr(cli_module, "write_baseline_bytes", competing_write)
+        monkeypatch.setattr(prune_accepted, "write_baseline_bytes", competing_write)
     args = (*PRUNE_SMELLS, "--root", str(repo))
     if scenario == "preview-changed":
         args = (*args, "--dry-run")
         # Preserve history discovery so the competing edit is detected by preview.
-        from agent_practice_sprawl import moves
+        from agent_practice_sprawl.ratchet import moves
 
         head = subprocess.check_output(
             ["git", "rev-parse", "HEAD"], cwd=repo, text=True
@@ -400,7 +400,7 @@ def test_prune_accepted_writes_only_resolved_sidecar(
     ).strip()
     path.write_bytes(smell_baseline(origin).encode())
     (sidecar / "agent-practice-sprawl.toml").write_text("", encoding="utf-8")
-    monkeypatch.setattr(cli_module, "measure", Mock(return_value=smell_measurement()))
+    monkeypatch.setattr(common, "measure", Mock(return_value=smell_measurement()))
     args = (*PRUNE_SMELLS, "--root", str(repo), "--sidecar", str(sidecar))
     assert (
         go(capsys, *args, "--dry-run")

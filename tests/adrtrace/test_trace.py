@@ -4,8 +4,9 @@ from typing import TYPE_CHECKING
 
 import pytest
 from agent_practice_sprawl.adrtrace import SECTION
+from agent_practice_sprawl.checks import SharedInputs
+from agent_practice_sprawl.checks.registry import adr_trace_source
 from agent_practice_sprawl.config import load_config
-from agent_practice_sprawl.sources import SharedInputs, adr_trace_source
 
 if TYPE_CHECKING:
     from collections.abc import Callable

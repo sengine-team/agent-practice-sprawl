@@ -14,8 +14,8 @@ from typing import TYPE_CHECKING
 import pytest
 from agent_practice_sprawl import diffsize, hook, since_pass
 from agent_practice_sprawl.cli import main as cli_main
-from agent_practice_sprawl.compare import Finding
 from agent_practice_sprawl.hook import handle, state_dir
+from agent_practice_sprawl.ratchet import Finding
 from agent_practice_sprawl.scaffold import snippets
 
 if TYPE_CHECKING:

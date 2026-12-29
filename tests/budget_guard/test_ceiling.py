@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 from agent_practice_sprawl.budget_guard.ceiling import ceiling_findings
+from agent_practice_sprawl.checks.measurement import measure
 from agent_practice_sprawl.config import load_config
-from agent_practice_sprawl.measure import measure
 from gitrepo import config
 
 if TYPE_CHECKING:

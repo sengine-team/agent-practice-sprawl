@@ -19,11 +19,12 @@ from agent_practice_sprawl.astgrep import (
     parse_matches,
     run_astgrep,
 )
+from agent_practice_sprawl.checks import SharedInputs
+from agent_practice_sprawl.checks.code_sources import astgrep_source
 from agent_practice_sprawl.config import parse_config
 from agent_practice_sprawl.functions import FunctionMetric
 from agent_practice_sprawl.smells import load_catalogue
 from agent_practice_sprawl.smells_astgrep import astgrep_smells
-from agent_practice_sprawl.sources import SharedInputs, astgrep_source
 from agent_practice_sprawl.tools import ToolResult
 
 if TYPE_CHECKING:

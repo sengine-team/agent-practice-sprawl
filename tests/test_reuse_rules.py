@@ -16,9 +16,11 @@ from agent_practice_sprawl.astgrep import (
     run_astgrep,
 )
 from agent_practice_sprawl.baseline import Baseline, Entry
-from agent_practice_sprawl.compare import compare, follow_moves
+from agent_practice_sprawl.checks import REGISTRY, SharedInputs
 from agent_practice_sprawl.config import Config, ConfigError, parse_config
 from agent_practice_sprawl.functions import FunctionMetric
+from agent_practice_sprawl.judge import compare
+from agent_practice_sprawl.ratchet import follow_moves
 from agent_practice_sprawl.records import Measurement
 from agent_practice_sprawl.reuse.reimplementation import (
     REIMPLEMENTATION,
@@ -26,7 +28,6 @@ from agent_practice_sprawl.reuse.reimplementation import (
     reimplementation_detail,
     reimplementations,
 )
-from agent_practice_sprawl.sources import REGISTRY, SharedInputs
 from agent_practice_sprawl.tools import ToolResult
 
 SAMPLE = Path(__file__).parent / "fixtures" / "purpose-sample"

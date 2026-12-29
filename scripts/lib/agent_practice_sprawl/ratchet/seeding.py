@@ -21,10 +21,10 @@ from agent_practice_sprawl.baseline import (
     Entry,
     Seen,
 )
+from agent_practice_sprawl.checks import EXCEPTION_SECTION
 from agent_practice_sprawl.config import CHARTERLESS_MODULES, is_residual_pair
 from agent_practice_sprawl.duplication import PAIR_SEP
 from agent_practice_sprawl.edgecheck.findings import EDGE_SECTION, EDGE_SECTION_FULL
-from agent_practice_sprawl.exceptions import SECTION as EXCEPTION_SECTION
 from agent_practice_sprawl.findings import Finding, judged_sections
 from agent_practice_sprawl.graph import GRAPH_RULE
 from agent_practice_sprawl.jsonshape import is_map

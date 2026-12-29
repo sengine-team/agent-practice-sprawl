@@ -30,7 +30,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from agent_practice_sprawl.gitcalls import Deadline
-    from agent_practice_sprawl.moves import Moves
+    from agent_practice_sprawl.ratchet.moves import Moves
 
 
 def _blobs(

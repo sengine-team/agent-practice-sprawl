@@ -11,7 +11,12 @@ from pathlib import Path
 import pytest
 from agent_practice_sprawl.apibreaks import griffe_breaks, semver_breaks
 from agent_practice_sprawl.baseline import Baseline, Entry
-from agent_practice_sprawl.compare import compare
+from agent_practice_sprawl.checks import SharedInputs, section_severity
+from agent_practice_sprawl.checks.contract_sources import (
+    api_break_source,
+    contract_drift_source,
+    dead_code_source,
+)
 from agent_practice_sprawl.config import Config, parse_config
 from agent_practice_sprawl.config.model import Architecture, Contracts, CppLibrary
 from agent_practice_sprawl.contracts.check import NOTE_KEY, SECTION
@@ -22,14 +27,8 @@ from agent_practice_sprawl.deadpython import (
     targets,
     vulture_unused,
 )
+from agent_practice_sprawl.judge import compare
 from agent_practice_sprawl.records import Measurement, SourceResult
-from agent_practice_sprawl.sources import (
-    SharedInputs,
-    api_break_source,
-    contract_drift_source,
-    dead_code_source,
-    section_severity,
-)
 from agent_practice_sprawl.toolgates import (
     API_BREAK,
     API_NOTE_KEY,

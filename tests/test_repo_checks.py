@@ -6,19 +6,20 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from agent_practice_sprawl.baseline import Baseline
-from agent_practice_sprawl.compare import compare
-from agent_practice_sprawl.config import Config, Rejected
-from agent_practice_sprawl.config.model import Boundary, Hygiene
-from agent_practice_sprawl.findings import Finding
-from agent_practice_sprawl.records import Measurement
-from agent_practice_sprawl.repo_checks import (
+from agent_practice_sprawl.checks import SharedInputs
+from agent_practice_sprawl.checks.code_sources import repo_checks_source
+from agent_practice_sprawl.checks.repo_checks import (
     hygiene_check,
     rejected_present,
     run_boundaries,
 )
-from agent_practice_sprawl.report import info_notes
+from agent_practice_sprawl.commands.report import info_notes
+from agent_practice_sprawl.config import Config, Rejected
+from agent_practice_sprawl.config.model import Boundary, Hygiene
+from agent_practice_sprawl.findings import Finding
+from agent_practice_sprawl.judge import compare
+from agent_practice_sprawl.records import Measurement
 from agent_practice_sprawl.shscan import UNRESOLVED_KEY
-from agent_practice_sprawl.sources import SharedInputs, repo_checks_source
 
 if TYPE_CHECKING:
     from collections.abc import Callable
