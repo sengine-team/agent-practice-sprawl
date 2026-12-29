@@ -220,37 +220,9 @@ def test_integration_point_complexity_and_ranking(tmp_path: Path) -> None:
         },
     )
     cfg = _sample_config(
-        modules=(
-            Module(
-                name="a",
-                paths=("a/**",),
-                budget_lines=100,
-                reason="test module a for audit",
-            ),
-            Module(
-                name="b",
-                paths=("b/**",),
-                budget_lines=100,
-                reason="test module b for audit",
-            ),
-            Module(
-                name="c",
-                paths=("c/**",),
-                budget_lines=100,
-                reason="test module c for audit",
-            ),
-            Module(
-                name="d",
-                paths=("d/**",),
-                budget_lines=100,
-                reason="test module d for audit",
-            ),
-            Module(
-                name="hub",
-                paths=("hub/**",),
-                budget_lines=100,
-                reason="test module hub for audit",
-            ),
+        modules=tuple(
+            Module(name, (f"{name}/**",), 100, f"test module {name} for audit")
+            for name in ("a", "b", "c", "d", "hub")
         )
     )
     funcs = [

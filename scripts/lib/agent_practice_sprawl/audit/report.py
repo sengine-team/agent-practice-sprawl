@@ -10,60 +10,6 @@ if TYPE_CHECKING:
     from agent_practice_sprawl.audit.model import AuditReport
 
 
-def audit_to_dict(report: AuditReport) -> dict[str, object]:
-    """Serialize ``report`` to a JSON-compatible dictionary."""
-    return {
-        "languages": list(report.languages),
-        "config_looseness": [
-            {
-                "setting": item.setting,
-                "configured": item.configured,
-                "standard": item.standard,
-                "detail": item.detail,
-            }
-            for item in report.config_looseness
-        ],
-        "function_findings": [
-            {
-                "path": item.path,
-                "name": item.name,
-                "line": item.line,
-                "language": item.language,
-                "ccn": item.ccn,
-                "max_ccn": item.max_ccn,
-                "nloc": item.nloc,
-                "max_nloc": item.max_nloc,
-                "params": item.params,
-                "max_params": item.max_params,
-                "reasons": list(item.reasons),
-            }
-            for item in report.function_findings
-        ],
-        "module_findings": [
-            {
-                "module": item.module,
-                "decisions": item.decisions,
-                "max_decisions": item.max_decisions,
-            }
-            for item in report.module_findings
-        ],
-        "integration_hotspots": [
-            {
-                "module": item.module,
-                "fan_in": item.fan_in,
-                "fan_out": item.fan_out,
-                "boundary_edges": item.boundary_edges,
-                "decisions": item.decisions,
-                "integration_score": item.integration_score,
-                "hub_pressure": item.hub_pressure,
-            }
-            for item in report.integration_hotspots
-        ],
-        "recommendations": list(report.recommendations),
-        "notes": list(report.notes),
-    }
-
-
 def _listing(title: str, rows: Sequence[str]) -> list[str]:
     """A titled list with a blank line after it, or ``(none)``."""
     return [f"{title}:", *([f"  - {row}" for row in rows] or ["  (none)"]), ""]

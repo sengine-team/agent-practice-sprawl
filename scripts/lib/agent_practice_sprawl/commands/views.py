@@ -5,12 +5,10 @@ from __future__ import annotations
 import datetime
 import json
 import sys
+from dataclasses import asdict
 from typing import TYPE_CHECKING
 
-from agent_practice_sprawl.audit.report import (
-    audit_to_dict,
-    format_audit_text,
-)
+from agent_practice_sprawl.audit.report import format_audit_text
 from agent_practice_sprawl.audit.run import run_audit
 from agent_practice_sprawl.baseline import load_baseline
 from agent_practice_sprawl.checks.exceptions import proposed_exceptions
@@ -122,7 +120,7 @@ def audit_command(args: argparse.Namespace) -> int:
     cfg = checked_config(target.state_root)
     report = run_audit(target.app_root, cfg, top=args.top)
     if args.format == "json":
-        sys.stdout.write(json.dumps(audit_to_dict(report), indent=2) + "\n")
+        sys.stdout.write(json.dumps(asdict(report), indent=2) + "\n")
     else:
         sys.stdout.write(format_audit_text(report, top=args.top))
     return EXIT_OK

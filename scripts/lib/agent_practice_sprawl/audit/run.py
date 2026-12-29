@@ -13,7 +13,7 @@ from agent_practice_sprawl.audit.model import (
     IntegrationHotspot,
     ModuleFinding,
 )
-from agent_practice_sprawl.files import listed_files, matches
+from agent_practice_sprawl.files import listed_files, tracked_files
 from agent_practice_sprawl.modshape.standards import (
     DEFAULT_MAX_MODULE_DECISIONS,
     language_for_path,
@@ -28,27 +28,6 @@ if TYPE_CHECKING:
 
     from agent_practice_sprawl.config import Config
     from agent_practice_sprawl.readers.graph import FileEdge
-
-
-def _partition_files(
-    root: Path, cfg: Config
-) -> tuple[list[str], list[str], tuple[str, ...]]:
-    """Return ``(source_files, test_files, active_languages)``."""
-    all_files = listed_files(root)
-    excluded = (*cfg.generated, *cfg.vendor)
-    test_files = [
-        p for p in all_files if matches(p, cfg.tests) and not matches(p, excluded)
-    ]
-    test_set = set(test_files)
-    source_files = [
-        p
-        for p in all_files
-        if matches(p, cfg.source) and p not in test_set and not matches(p, excluded)
-    ]
-    langs = sorted(
-        {lang for p in source_files if (lang := language_for_path(p)) is not None}
-    )
-    return source_files, test_files, tuple(langs)
 
 
 def _build_recommendations(
@@ -93,29 +72,24 @@ def run_audit(
     edges: Sequence[FileEdge] | None = None,
 ) -> AuditReport:
     """Evaluate ``root`` against per-language base standards without mutating state."""
-    source_files, test_files, languages = _partition_files(root, cfg)
+    listed = listed_files(root)
+    source_files = tracked_files(root, cfg, listed=listed)
+    test_files = tracked_files(root, cfg, include_tests=True, listed=listed)
+    languages = tuple(sorted(set(filter(None, map(language_for_path, source_files)))))
     notes: list[str] = []
 
     if funcs is None:
         lizard_result = run_lizard(root, source_files)
         if isinstance(lizard_result, ToolResult):
             notes.append(f"lizard unavailable: {lizard_result.error}")
-            measured_funcs: Sequence[FunctionMetric] = ()
-        else:
-            measured_funcs = lizard_result
-    else:
-        measured_funcs = funcs
-
+            lizard_result = []
+        funcs = lizard_result
     if edges is None:
-        measured_edges: Sequence[FileEdge] = collect_edges(
-            root, cfg, source_files, notes
-        )
-    else:
-        measured_edges = edges
+        edges = collect_edges(root, cfg, source_files, notes)
 
     looseness = check_config_looseness(cfg, languages)
-    func_findings = check_functions(measured_funcs)
-    decisions = source_decisions(root, cfg, measured_funcs, source_files)
+    func_findings = check_functions(funcs)
+    decisions = source_decisions(root, cfg, funcs, source_files)
     mod_findings = tuple(
         ModuleFinding(
             module=mod,
@@ -127,7 +101,7 @@ def run_audit(
         )
         if total > DEFAULT_MAX_MODULE_DECISIONS
     )
-    hotspots = integration_hotspots(cfg, measured_edges, test_files, decisions, top)
+    hotspots = integration_hotspots(cfg, edges, test_files, decisions, top)
     recommendations = _build_recommendations(
         looseness, func_findings, mod_findings, hotspots
     )
