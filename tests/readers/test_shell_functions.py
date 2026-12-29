@@ -91,7 +91,7 @@ SCORES = [
     ("rc=$?", 1),
     ("(( $? ))", 1),
     ("((a); ls b?)", 1),
-    ("[[ $x == a? || $y =~ ^b?$ ]]", 2),
+    ("[[ $x == a? && $y =~ ^b?$ ]]", 2),
     ("case $x in a?) y ;; b|c) z ;; esac", 2),
     ("x=${a?no} y=${a:?no or if}", 1),
     ("x=${a:-b&&c||d}", 1),
@@ -111,6 +111,8 @@ SCORES = [
     ("x=`if a; then b; fi`", 2),
     ("! while(a); do if b; then c; fi; done", 3),
     ("x=$((10#$n)); if a; then b; fi", 2),
+    ("a && b=1", 2),
+    ("a && b=1 || c=2", 3),
 ]
 
 

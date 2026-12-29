@@ -44,8 +44,12 @@ LONE_DOT: Final = re.compile(r"\.(?![\w.])")
 """C reads a dot as member access and skips the word after it, a brace included."""
 _MISREAD: Final = str.maketrans(dict.fromkeys("'\"`\\#/<>", " "))
 """What a C tokenizer misreads in text that is not shell code."""
-_CODE: Final = str.maketrans("/<>`", "    ")
-"""The same for one character of shell code; a redirection looks like a template."""
+_CODE: Final = str.maketrans("/<>`=", "    -")
+"""The same for one character of shell code.
+
+A redirection looks like a template, and ``a && b=1`` like an rvalue reference,
+for which lizard takes a branch away.
+"""
 _VALUE: Final = re.compile(r"[^\n{}$]")
 """The text of a ``${...}``, which is data; its braces and line ends stay."""
 
