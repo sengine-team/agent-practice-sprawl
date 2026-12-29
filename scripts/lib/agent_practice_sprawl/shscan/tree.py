@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
 SOURCE_COMMANDS: Final = frozenset({"source", "."})
+CONDITIONALS: Final = frozenset({"IfClause", "WhileClause"})
 DIRECTIVE: Final = re.compile(r"^\s*shellcheck\s.*?\bsource=(\S+)")
 
 
@@ -118,6 +119,20 @@ def _function(stmt: object) -> ShFunction:
     return ShFunction(name, start, position(cmd, "End", "Offset"))
 
 
+def _first_command(cmd: object, kind: object) -> object:
+    """The statement a compound command runs first, on the line it starts on.
+
+    shfmt attaches a directive to the whole command, but it speaks of the first
+    ``source`` in it: the left side of a chain, or the condition of an ``if``,
+    ``while`` or ``until``.
+    """
+    if kind == "BinaryCmd":
+        return field(cmd, "X")
+    if kind in CONDITIONALS:
+        return next(iter(items(cmd, "Cond")), None)
+    return None
+
+
 def read_tree(
     path: str, data: bytes, tree: object, resolve: Callable[[str], str | None]
 ) -> ShFile:
@@ -130,12 +145,11 @@ def read_tree(
     for node in objects(tree):
         cmd = node.get("Cmd")
         kind = cmd.get("Type") if is_object(cmd) else None
-        if kind == "BinaryCmd":
-            # shfmt attaches the directive to the whole chain. Follow X only.
-            left = field(cmd, "X")
+        first = _first_command(cmd, kind)
+        if is_object(first):
             comments = hints.pop(id(node), None) or _leading_comments(node)
-            if comments and is_object(left):
-                hints[id(left)] = comments
+            if comments:
+                hints[id(first)] = comments
         elif kind == "FuncDecl":
             found.functions.append(_function(node))
         elif kind == "CallExpr":

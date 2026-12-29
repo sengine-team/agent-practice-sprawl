@@ -226,6 +226,30 @@ def test_binary_source_directive_reaches_only_first_operand(tmp_path: Path) -> N
     )
 
 
+def test_a_directive_above_a_condition_reaches_its_source(tmp_path: Path) -> None:
+    (tmp_path / "lib.sh").touch()
+    directive = "# shellcheck source=lib.sh\n"
+    (tmp_path / "main.sh").write_text(
+        f'{directive}if ! . "$a"; then exit 1; fi\n'
+        f'{directive}if source "$b" && true; then :; fi\n'
+        f'{directive}until . "$c"; do sleep 1; done\n'
+        f'{directive}if true; then . "$body"; fi\n'
+        f'{directive}if [ -f "$d" ] && . "$second"; then :; fi\n'
+        'if ! . "$bare"; then exit 1; fi\n'
+        '# Load the library.\nif ! . "$told"; then exit 1; fi\n',
+        encoding="utf-8",
+    )
+    scan = scan_shell(tmp_path, ["main.sh"])
+    assert not isinstance(scan, ToolResult), scan
+    assert scan["main.sh"].sources == ("lib.sh", "lib.sh", "lib.sh")
+    assert [text for _, text in scan["main.sh"].unresolved] == [
+        '"$body"',
+        '"$second"',
+        '"$bare"',
+        '"$told"',
+    ]
+
+
 def test_directive_outside_repo_is_neither_edge_nor_gap(tmp_path: Path) -> None:
     outside = tmp_path / "host" / "managed-install.sh"
     outside.parent.mkdir()
