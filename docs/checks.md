@@ -241,7 +241,8 @@ same name, so removing one dead import does not hide a new one elsewhere. The sa
 `arch-*` section.
 
 Unused dependencies only warn. deptry and knip run outside the project's environment, so they can
-miss a package that is imported under another name, such as `pillow` imported as `PIL`. Remove
+miss a package that is imported under another name, such as `pillow` imported as `PIL`. A
+dependency that Python loads with a literal `importlib.import_module("name")` counts as used. Remove
 the dependency, or `accept` it with the reason it is used.
 
 The base for API breaks is the merge-base of `HEAD` with `origin/HEAD`'s branch, else `master`,

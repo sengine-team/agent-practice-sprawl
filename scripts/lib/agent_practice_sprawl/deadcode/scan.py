@@ -127,7 +127,10 @@ def dead_code(
     have_machete = installed(MACHETE, "cargo-machete")
     runs: list[tuple[bool, Callable[[], Found | ToolResult]]] = [
         (py, lambda: _in(DEAD_CODE, vulture_run(root, sources, tests))),
-        (py and has_manifest(root), lambda: _in(UNUSED_DEPENDENCY, deptry_run(root))),
+        (
+            py and has_manifest(root),
+            lambda: _in(UNUSED_DEPENDENCY, deptry_run(root, [*sources, *tests])),
+        ),
         ((root / "package.json").is_file(), lambda: _knip(root, vendor)),
         (bool(manifests) and have_machete, lambda: _machete(root)),
     ]

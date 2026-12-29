@@ -20,6 +20,7 @@ from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.baseline import ID_SEP
+from agent_practice_sprawl.deadcode.dynamic import without_loaded
 from agent_practice_sprawl.deadcode.stubs import stub_params
 from agent_practice_sprawl.inspect.toolgates import Spec, no_report, run_gate
 from agent_practice_sprawl.jsonshape import is_list, is_object
@@ -114,7 +115,7 @@ def has_manifest(root: Path) -> bool:
     return any(m in text for m in DEPTRY_MARKS) or any(root.glob("requirements*.txt"))
 
 
-def deptry_run(root: Path) -> Counter[str] | ToolResult:
+def deptry_run(root: Path, files: Collection[str]) -> Counter[str] | ToolResult:
     with tempfile.TemporaryDirectory(prefix="agent-practice-sprawl-deptry-") as scratch:
         report = Path(scratch) / "deptry.json"
         done = run_gate(DEPTRY, [".", "--no-ansi", "--json-output", str(report)], root)
@@ -123,4 +124,7 @@ def deptry_run(root: Path) -> Counter[str] | ToolResult:
         if not report.is_file():
             return no_report(done, "deptry") if done.returncode else Counter[str]()
         text = report.read_text(encoding="utf-8")
-        return parse_text(text, deptry_unused, "deptry: unparseable output")
+        found = parse_text(text, deptry_unused, "deptry: unparseable output")
+    if isinstance(found, ToolResult):
+        return found
+    return without_loaded(found, root, [p for p in files if p.endswith(".py")])
