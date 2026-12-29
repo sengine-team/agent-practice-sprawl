@@ -404,6 +404,27 @@ def test_prefix_match_not_substring() -> None:
     assert capabilities_of([py_import("requests")], table) == {"a.py": {"network"}}
 
 
+@pytest.mark.parametrize(
+    ("module", "names", "network"),
+    [
+        ("urllib.parse", "quote", False),
+        ("urllib.parse", None, False),
+        ("urllib", "parse", False),
+        ("urllib", "parse, request", True),
+        ("urllib.request", None, True),
+        ("urllib.error", "URLError", True),
+        ("urllib3", None, True),
+    ],
+)
+def test_parsing_a_url_is_not_network_use(
+    module: str, names: str | None, network: bool
+) -> None:
+    captures = {"M": module} if names is None else {"M": module, "NAMES": names}
+    found = [Match("import-python", "a.py", 1, captures)]
+    expected = {"a.py": {"network"}} if network else {}
+    assert capabilities_of(found, load_capabilities()) == expected
+
+
 def test_prefix_separators_per_language() -> None:
     table = {"network": {"ts": ["node:http"], "rust": ["std::net"], "cpp": ["curl"]}}
     matches = [

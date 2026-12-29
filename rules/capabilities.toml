@@ -17,7 +17,8 @@
 #
 # Prefixes are chosen to avoid false positives. "http" alone would make
 # `from http import HTTPStatus` network, so only http.client and http.server
-# are listed. Crypto means cryptographic libraries (cryptography, nacl,
+# are listed. urllib.parse only splits and quotes text, so the other urllib modules
+# are named one by one. Crypto means cryptographic libraries (cryptography, nacl,
 # Crypto/Cryptodome, ssl, openssl, ...), not hashing used for cache keys or
 # ids: hashlib, secrets and hash-only crates such as sha2 are not crypto.
 #
@@ -32,7 +33,7 @@ cpp = ["spawn.h", "sys/wait.h", "boost/process"]
 bash = []
 
 [network]
-python = ["socket", "http.client", "http.server", "urllib", "requests", "httpx", "aiohttp", "websockets", "websocket", "urllib3", "grpc", "paramiko", "asyncssh", "ftplib", "smtplib", "fastapi", "flask", "starlette", "uvicorn", "tornado"]
+python = ["socket", "http.client", "http.server", "urllib.request", "urllib.error", "urllib.response", "urllib.robotparser", "requests", "httpx", "aiohttp", "websockets", "websocket", "urllib3", "grpc", "paramiko", "asyncssh", "ftplib", "smtplib", "fastapi", "flask", "starlette", "uvicorn", "tornado"]
 ts = ["node:http", "node:https", "node:http2", "node:net", "node:tls", "node:dgram", "http", "https", "http2", "net", "tls", "dgram", "axios", "ws", "node-fetch", "undici", "got", "socket.io", "socket.io-client", "express", "fastify", "@grpc/grpc-js"]
 rust = ["std::net", "tokio::net", "reqwest", "hyper", "ureq", "surf", "tungstenite", "tokio_tungstenite", "tonic", "axum", "actix_web", "warp"]
 cpp = ["curl", "cpr", "sys/socket.h", "netinet", "arpa/inet.h", "netdb.h", "boost/asio", "asio", "winsock2.h"]
