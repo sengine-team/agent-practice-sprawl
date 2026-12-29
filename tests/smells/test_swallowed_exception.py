@@ -46,6 +46,9 @@ def reported(root: Path, handler: str) -> bool:
         "except Exception:\n        log.exception('no go')",
         "except Exception:\n        self.logger.exception('no go')",
         "except Exception:\n        log.warning('no go', exc_info=True)",
+        "except Exception:\n        traceback.print_exc(file=sys.stderr)",
+        "except Exception as exc:\n        _ = sys.stderr.write(f'{exc!r}')",
+        "except Exception as exc:\n        log.log(logging.WARNING, 'no go: %s', exc)",
     ],
 )
 def test_a_handler_that_reports_the_error_is_no_finding(
@@ -67,6 +70,12 @@ def test_a_handler_that_reports_the_error_is_no_finding(
         "except Exception:\n        log.warning('no go', exc_info=verbose)",
         "except Exception as exc:\n        return None",
         "except Exception as exc:\n        _ = exc",
+        "except Exception as exc:\n        _ = str(exc)",
+        "except Exception as exc:\n        _ = log.debug('no go: %s', exc)",
+        "except Exception as exc:\n        message = describe(exc)",
+        "except Exception:\n        traceback.format_exc()",
+        "except Exception:\n        table.print_exc()",
+        "except Exception as exc:\n        log.log(logging.DEBUG, 'no go: %s', exc)",
         "except Exception as exc:\n        _unused = exc",
         "except Exception as exc:\n        last = exc",
         "except Exception as exc:\n        message = f'{exc}'",

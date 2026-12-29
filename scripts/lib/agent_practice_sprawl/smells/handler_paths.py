@@ -68,7 +68,11 @@ class HandlerPaths:
                 way = _Silent(onward=False, away=not told)
             case ast.Break() | ast.Continue():
                 way = _Silent(onward=False, away=True)
-            case ast.Expr(value=value):
+            case (
+                ast.Expr(value=value)
+                | ast.Assign(targets=[ast.Name(id="_")], value=ast.Call() as value)
+            ):
+                # ``_ = write(...)`` only tells a type checker the result is unused.
                 way = _REPORTED if hands_on(value, self.names) else _NOTHING
             case ast.Assign(value=value):
                 way = self._store(node.targets, value)

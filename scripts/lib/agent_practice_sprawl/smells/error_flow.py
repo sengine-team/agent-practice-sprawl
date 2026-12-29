@@ -7,8 +7,9 @@ handed on, so the finding stays.
 from __future__ import annotations
 
 import ast
-import re
 from typing import TYPE_CHECKING, Final
+
+from agent_practice_sprawl.smells.log_calls import is_quiet, logs_current
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Iterable
@@ -21,19 +22,7 @@ ONLY_ASK: Final = frozenset(
 """Calls whose result no longer holds the error."""
 NO_EFFECT: Final = ONLY_ASK | {"str", "repr", "type", "format", "getattr", "vars", "dir"}  # fmt: skip
 """Calls that do nothing with what they are given but return a value."""
-QUIET: Final = frozenset({"debug", "trace"})
-"""Log levels that are off unless someone looks for the error already."""
-_LOGGER: Final = re.compile(r"log(?:ger|ging)?$|^get_?logger$", re.IGNORECASE)
 _COMPREHENSIONS: Final = (ast.ListComp, ast.SetComp, ast.GeneratorExp, ast.DictComp)
-
-
-def _last_name(node: ast.expr) -> str:
-    """``b`` for ``b``, ``a.b`` and ``a.b(...)``."""
-    if isinstance(node, ast.Call):
-        return _last_name(node.func)
-    if isinstance(node, ast.Attribute):
-        return node.attr
-    return node.id if isinstance(node, ast.Name) else ""
 
 
 def _arguments(call: ast.Call) -> list[ast.expr]:
@@ -82,20 +71,6 @@ def carries(node: ast.expr, names: Names) -> bool:
             return _any((part for part in parts if isinstance(part, ast.expr)), names)
 
 
-def _logs_current(call: ast.Call) -> bool:
-    """``logger.exception(...)`` or ``exc_info=True``, which find the error themselves.
-
-    ``future.exception()`` only returns the error of a task.
-    """
-    func = call.func
-    if not isinstance(func, ast.Attribute):
-        return False
-    logger = _LOGGER.search(_last_name(func.value))
-    info = next((k.value for k in call.keywords if k.arg == "exc_info"), None)
-    on = isinstance(info, ast.Constant) and bool(info.value)
-    return on or (func.attr == "exception" and logger is not None and bool(call.args))
-
-
 def hands_on(node: ast.expr, names: Names) -> bool:
     """Whether a value on a line of its own gives the error to someone.
 
@@ -108,11 +83,11 @@ def hands_on(node: ast.expr, names: Names) -> bool:
         return node.value is not None and carries(node.value, names)
     if not isinstance(node, ast.Call):
         return False
-    func = node.func
-    if (_last_name(func) in QUIET) if isinstance(func, ast.Attribute) else (
-        _last_name(func) in NO_EFFECT
-    ):  # fmt: skip
+    if is_quiet(node) or (
+        isinstance(node.func, ast.Name) and node.func.id in NO_EFFECT
+    ):
         return False
-    if _logs_current(node) or _any(_arguments(node), names):
+    if logs_current(node) or _any(_arguments(node), names):
         return True
+    func = node.func
     return isinstance(func, ast.Attribute) and hands_on(func.value, names)
