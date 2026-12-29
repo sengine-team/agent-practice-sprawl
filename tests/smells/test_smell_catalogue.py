@@ -16,7 +16,7 @@ from agent_practice_sprawl.smells.catalogue import (
 from agent_practice_sprawl.smells.combine import PRODUCER_OF_TOOL
 from agent_practice_sprawl.smells.common import LANGUAGE_SUFFIXES
 
-RULES = Path(__file__).resolve().parent.parent / "rules" / "smells"
+RULES = Path(__file__).resolve().parents[2] / "rules" / "smells"
 CATALOGUE = RULES / "catalogue.toml"
 FUNCTION_SMELLS = {
     "too-many-parameters": 5,

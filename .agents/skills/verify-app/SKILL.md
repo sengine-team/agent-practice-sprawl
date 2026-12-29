@@ -50,7 +50,7 @@ They cover custom `TMPDIR`, fallback directories, and cleanup after success, a G
 error, a timeout, and `SIGTERM`.
 
 ```bash
-just test tests/test_diffsize.py tests/test_stop_hook.py -k 'removes_temporary_objects or scratch_dir_routing or timeout_logged'
+just test tests/diffsize/test_diffsize.py tests/test_stop_hook.py -k 'removes_temporary_objects or scratch_dir_routing or timeout_logged'
 ```
 
 ## Evidence

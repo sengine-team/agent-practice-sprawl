@@ -9,9 +9,9 @@ applies_to:
   - scripts/lib/agent_practice_sprawl/plans/lint.py
   - scripts/lib/agent_practice_sprawl/planfit/rows.py
 enforced_by:
-  - test:tests/test_planlint.py
+  - test:tests/plans/test_planlint.py
   - test:tests/planfit/test_new_modules.py
-  - test:tests/test_config.py
+  - test:tests/config/test_config.py
 ---
 
 # Let each repo set the plan budget's new-modules limit, default 6

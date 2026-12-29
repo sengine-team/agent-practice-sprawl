@@ -17,9 +17,9 @@ if TYPE_CHECKING:
     import pytest
     from agent_practice_sprawl.smells.entries import Smell
 
-PLUGIN = Path(__file__).resolve().parent.parent
+PLUGIN = Path(__file__).resolve().parents[2]
 CATALOGUE = PLUGIN / "rules" / "smells" / "catalogue.toml"
-FAKE = Path(__file__).parent / "fixtures" / "fake_smell_tool.py"
+FAKE = Path(__file__).parents[1] / "fixtures" / "fake_smell_tool.py"
 SOURCE = """import time
 
 

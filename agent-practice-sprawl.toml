@@ -127,7 +127,7 @@ consumers = []
 [[module]]
 name = "tests.core"
 paths = []
-tests = ["tests/test_lines.py", "tests/test_root.py"]
+tests = ["tests/config/test_lines.py", "tests/config/test_root.py"]
 budget_lines = 490
 reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
 owns = "Tests line counting and finding the tool root."
@@ -137,7 +137,7 @@ consumers = []
 [[module]]
 name = "tests.core.config"
 paths = []
-tests = ["tests/test_config.py"]
+tests = ["tests/config/test_config.py"]
 budget_lines = 311
 reason = "Set from 270 configuration test lines plus 15%, rounded up."
 owns = "Tests parsing and validating Sprawl configuration."
@@ -147,7 +147,7 @@ consumers = []
 [[module]]
 name = "tests.checks"
 paths = []
-tests = ["tests/test_compare.py", "tests/test_exceptions.py", "tests/test_generated_globs.py", "tests/test_repo_checks.py", "tests/test_size_warnings.py"]
+tests = ["tests/test_compare.py", "tests/test_exceptions.py", "tests/checks/test_generated_globs.py", "tests/checks/test_repo_checks.py", "tests/checks/test_size_warnings.py"]
 budget_lines = 1798
 reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
 owns = "Tests measurement, baseline comparison, exceptions and repo checks."
@@ -167,50 +167,30 @@ consumers = []
 [[module]]
 name = "tests.diffsize"
 paths = []
-tests = ["tests/test_diffsize.py"]
-budget_lines = 326
-reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
-owns = "Tests how the diff-size check counts changes and reports findings."
-capabilities = []
-consumers = []
-
-[[module]]
-name = "tests.diffsize.base"
-paths = []
-tests = ["tests/test_diffsize_base.py"]
-budget_lines = 66
-reason = "Set from 57 merge-base test lines plus 15%, rounded up."
-owns = "Tests how the diff-size check selects its merge base and handles missing bases."
+tests = ["tests/diffsize/**"]
+budget_lines = 392
+reason = "One module per test folder since 2026-12-29. Budget is the two merged budgets, 326 and 66."
+owns = "Tests how the diff-size check picks its merge base, counts changes, stores objects and reports findings."
 capabilities = []
 consumers = []
 
 [[module]]
 name = "tests.plans"
 paths = []
-tests = ["tests/test_planlint.py", "tests/test_planlint_modules.py", "tests/test_planlint_terminal.py"]
-budget_lines = 995
-reason = "Raised from 857 for terminal plan lint regression tests under the scoped grant for b-20261221-0122-58a1."
+tests = ["tests/plans/**"]
+budget_lines = 1033
+reason = "One module per test folder since 2026-12-29. Budget is the two merged budgets: 38, and 995 raised from 857 under the scoped grant for b-20261221-0122-58a1."
 owns = "Tests plan lint rules, plan selection and command reporting."
 capabilities = []
 consumers = []
 
 [[module]]
-name = "tests.plans.units"
+name = "tests.decisions"
 paths = []
-tests = ["tests/test_planlint_units.py"]
-budget_lines = 38
-reason = "Set from 33 plan structure test lines plus 15%, rounded up."
-owns = "Tests plan units tables, skeleton rows and execution plan sections."
-capabilities = []
-consumers = []
-
-[[module]]
-name = "tests.adrs"
-paths = []
-tests = ["tests/test_adrlint.py"]
-budget_lines = 191
-reason = "Split from tests.command on 2026-12-02 to mirror the command module split. Budget is current size plus 15%, capped at 2000."
-owns = "Tests the decision record linter."
+tests = ["tests/decisions/**", "tests/adrtrace/**", "tests/charter_reader/**"]
+budget_lines = 630
+reason = "Merged on 2026-12-29 to mirror agent_practice_sprawl.decisions. The three merged budgets were 191, 300 and 280; this is the current 548 lines plus 15%."
+owns = "Tests the decision record linter, the decision trace findings and the surface-charter reader."
 capabilities = []
 consumers = []
 
@@ -231,16 +211,6 @@ tests = ["tests/modshape/**"]
 budget_lines = 520
 reason = "New on 2026-12-19 for U1 of plan 2026-12-18-cpp-parity-fanin-cohesion, mirroring agent_practice_sprawl.modshape. Budget is about 450 test lines plus 15%."
 owns = "Tests the modshape configuration and the module-shallow, module-fan-in, module-fan-out and module-cohesion findings."
-capabilities = []
-consumers = []
-
-[[module]]
-name = "tests.adrtrace"
-paths = []
-tests = ["tests/adrtrace/**"]
-budget_lines = 300
-reason = "New on 2026-12-18 for plan 2026-12-18-contract-drift-adr-trace, mirroring agent_practice_sprawl.adrtrace."
-owns = "Tests the adr-trace and adr-unenforced-edit findings."
 capabilities = []
 consumers = []
 
@@ -397,7 +367,7 @@ consumers = []
 [[module]]
 name = "tests.scope"
 paths = []
-tests = ["tests/test_scope_compare.py", "tests/test_scope_first_check.py", "tests/test_scope_graph.py", "tests/test_scope_surface.py"]
+tests = ["tests/scope/**"]
 budget_lines = 1287
 reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
 owns = "Tests the scope signals and how a module's scope is compared with its baseline."
@@ -417,7 +387,7 @@ consumers = []
 [[module]]
 name = "tests.inspect"
 paths = []
-tests = ["tests/test_arch_abstractions.py", "tests/test_arch_history.py", "tests/test_arch_leftovers.py", "tests/test_arch_literals.py", "tests/test_toolgates.py"]
+tests = ["tests/arch/**", "tests/test_arch_leftovers.py", "tests/test_toolgates.py"]
 budget_lines = 1872
 reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
 owns = "Tests the architecture inspections and the tool gates."
@@ -427,7 +397,7 @@ consumers = []
 [[module]]
 name = "tests.smells"
 paths = []
-tests = ["tests/test_fanout_perf_lints.py", "tests/test_function_smells.py", "tests/test_smells_compare.py", "tests/test_smells_python.py", "tests/test_smells_ts.py"]
+tests = ["tests/smells/test_fanout_perf_lints.py", "tests/smells/test_function_smells.py", "tests/test_smells_compare.py", "tests/smells/test_smells_python.py", "tests/smells/test_smells_ts.py"]
 budget_lines = 1666
 reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
 owns = "Tests the Python and TypeScript smell scans and how smell findings are compared."
@@ -437,7 +407,7 @@ consumers = []
 [[module]]
 name = "tests.smells_astgrep"
 paths = []
-tests = ["tests/test_smell_catalogue.py", "tests/test_smells_astgrep.py"]
+tests = ["tests/smells/test_smell_catalogue.py", "tests/smells/test_smells_astgrep.py"]
 budget_lines = 1102
 reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
 owns = "Tests the ast-grep smell scan and the smell catalogue."
@@ -507,7 +477,7 @@ consumers = []
 [[module]]
 name = "tests.portfolio"
 paths = []
-tests = ["tests/portfolio/**", "tests/test_renamed.py"]
+tests = ["tests/portfolio/**", "tests/portfolio/test_renamed.py"]
 budget_lines = 1076
 reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
 owns = "Tests the portfolio scan command, its report and renamed-module handling."
@@ -517,7 +487,7 @@ consumers = []
 [[module]]
 name = "tests.reuse"
 paths = []
-tests = ["tests/test_licenses.py", "tests/test_reuse_internals.py", "tests/test_reuse_offline.py", "tests/test_reuse_rules.py"]
+tests = ["tests/reuse/**"]
 budget_lines = 1607
 reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
 owns = "Tests the reuse checks: licenses, internal and third-party reuse, and reimplementation rules."
@@ -749,7 +719,7 @@ may_import = ["agent_practice_sprawl.config", "agent_practice_sprawl.modshape", 
 
 [[module]]
 name = "agent_practice_sprawl.core"
-tests = ["tests/test_lines.py", "tests/test_root.py", "tests/test_config.py"]
+tests = ["tests/config/test_lines.py", "tests/config/test_root.py", "tests/config/test_config.py"]
 paths = [
     "scripts/lib/agent_practice_sprawl/baseline/**",
     "scripts/lib/agent_practice_sprawl/jsonshape.py",
@@ -816,7 +786,7 @@ may_import = []
 
 [[module]]
 name = "agent_practice_sprawl.config"
-tests = ["tests/test_config.py"]
+tests = ["tests/config/test_config.py"]
 paths = [
     "scripts/lib/agent_practice_sprawl/config/**",
     "scripts/lib/agent_practice_sprawl/files.py",
@@ -877,7 +847,7 @@ may_import = ["agent_practice_sprawl.core", "agent_practice_sprawl.reuse_config"
 
 [[module]]
 name = "agent_practice_sprawl.reuse_config"
-tests = ["tests/test_config.py", "tests/test_licenses.py"]
+tests = ["tests/config/test_config.py", "tests/reuse/test_licenses.py"]
 paths = ["scripts/lib/agent_practice_sprawl/reuse_config.py"]
 public = ["scripts/lib/agent_practice_sprawl/reuse_config.py"]
 budget_lines = 137
@@ -895,7 +865,7 @@ may_import = ["agent_practice_sprawl.core"]
 
 [[module]]
 name = "agent_practice_sprawl.diffsize"
-tests = ["tests/test_diffsize.py", "tests/test_diffsize_base.py"]
+tests = ["tests/diffsize/**"]
 paths = ["scripts/lib/agent_practice_sprawl/diffsize/**", "scripts/diffsize_bench/**"]
 public = ["scripts/lib/agent_practice_sprawl/diffsize/__init__.py"]
 budget_lines = 455
@@ -940,8 +910,8 @@ may_import = [
 name = "agent_practice_sprawl.checks"
 tests = [
     "tests/test_exceptions.py",
-    "tests/test_generated_globs.py",
-    "tests/test_repo_checks.py",
+    "tests/checks/test_generated_globs.py",
+    "tests/checks/test_repo_checks.py",
     "tests/test_sources.py",
 ]
 paths = ["scripts/lib/agent_practice_sprawl/checks/**"]
@@ -1016,7 +986,7 @@ may_import = ["agent_practice_sprawl.config"]
 
 [[module]]
 name = "agent_practice_sprawl.plans"
-tests = ["tests/test_planlint.py", "tests/test_planlint_modules.py", "tests/test_planlint_terminal.py", "tests/test_planlint_units.py"]
+tests = ["tests/plans/**"]
 paths = ["scripts/lib/agent_practice_sprawl/plans/**"]
 public = ["scripts/lib/agent_practice_sprawl/plans/__init__.py"]
 budget_lines = 1087
@@ -1034,7 +1004,7 @@ may_import = [
 
 [[module]]
 name = "agent_practice_sprawl.decisions"
-tests = ["tests/test_adrlint.py", "tests/adrtrace/**", "tests/charter_reader/**"]
+tests = ["tests/decisions/test_adrlint.py", "tests/adrtrace/**", "tests/charter_reader/**"]
 paths = [
     "scripts/lib/agent_practice_sprawl/decisions/**",
     "scripts/lib/agent_practice_sprawl/charter_reader/**",
@@ -1165,7 +1135,7 @@ may_import = ["agent_practice_sprawl.config"]
 
 [[module]]
 name = "agent_practice_sprawl.privacy"
-tests = ["tests/test_privacy_access.py", "tests/test_privacy_deprecations.py"]
+tests = ["tests/privacy/**"]
 paths = ["scripts/lib/agent_practice_sprawl/privacy/**"]
 public = ["scripts/lib/agent_practice_sprawl/privacy/__init__.py"]
 budget_lines = 460
@@ -1197,7 +1167,7 @@ may_import = ["agent_practice_sprawl.config", "agent_practice_sprawl.readers"]
 
 [[module]]
 name = "agent_practice_sprawl.scope"
-tests = ["tests/test_scope_compare.py", "tests/test_scope_first_check.py", "tests/test_scope_graph.py", "tests/test_scope_surface.py"]
+tests = ["tests/scope/**"]
 paths = ["scripts/lib/agent_practice_sprawl/scope/**"]
 public = ["scripts/lib/agent_practice_sprawl/scope/__init__.py"]
 budget_lines = 727
@@ -1236,7 +1206,7 @@ may_import = [
 
 [[module]]
 name = "agent_practice_sprawl.inspect"
-tests = ["tests/test_arch_abstractions.py", "tests/test_arch_history.py", "tests/test_arch_leftovers.py", "tests/test_arch_literals.py", "tests/test_toolgates.py"]
+tests = ["tests/arch/**", "tests/test_arch_leftovers.py", "tests/test_toolgates.py"]
 paths = ["scripts/lib/agent_practice_sprawl/inspect/**"]
 public = [
     "scripts/lib/agent_practice_sprawl/inspect/apibreaks.py",
@@ -1265,7 +1235,7 @@ may_import = ["agent_practice_sprawl.config", "agent_practice_sprawl.core", "age
 
 [[module]]
 name = "agent_practice_sprawl.smells"
-tests = ["tests/test_fanout_perf_lints.py", "tests/test_function_smells.py", "tests/test_smells_compare.py", "tests/test_smells_python.py", "tests/test_smells_ts.py", "tests/test_smells_astgrep.py", "tests/test_smell_catalogue.py"]
+tests = ["tests/smells/test_fanout_perf_lints.py", "tests/smells/test_function_smells.py", "tests/test_smells_compare.py", "tests/smells/test_smells_python.py", "tests/smells/test_smells_ts.py", "tests/smells/test_smells_astgrep.py", "tests/smells/test_smell_catalogue.py"]
 paths = ["scripts/lib/agent_practice_sprawl/smells/**"]
 public = ["scripts/lib/agent_practice_sprawl/smells/__init__.py"]
 budget_lines = 1297
@@ -1439,7 +1409,7 @@ may_import = [
 
 [[module]]
 name = "agent_practice_sprawl.portfolio"
-tests = ["tests/portfolio/**", "tests/test_renamed.py"]
+tests = ["tests/portfolio/**", "tests/portfolio/test_renamed.py"]
 paths = ["scripts/lib/agent_practice_sprawl/portfolio/**"]
 public = ["scripts/lib/agent_practice_sprawl/portfolio/command.py"]
 budget_lines = 1571
@@ -1461,7 +1431,7 @@ may_import = [
 
 [[module]]
 name = "agent_practice_sprawl.reuse"
-tests = ["tests/test_licenses.py", "tests/test_reuse_internals.py", "tests/test_reuse_offline.py", "tests/test_reuse_rules.py"]
+tests = ["tests/reuse/**"]
 paths = ["scripts/lib/agent_practice_sprawl/reuse/**"]
 public = ["scripts/lib/agent_practice_sprawl/reuse/__init__.py"]
 budget_lines = 1445
@@ -1606,16 +1576,6 @@ parent = "docs/charters/cli.md"
 capabilities = []
 consumers = ["agent-practice-sprawl"]
 may_import = ["agent_practice_sprawl.config", "agent_practice_sprawl.core"]
-
-[[module]]
-name = "tests.charter_reader"
-paths = []
-tests = ["tests/charter_reader/**"]
-budget_lines = 280
-reason = "New on 2026-12-20 for C3 of plan 2026-12-20-c3-charter-reader. Budget is the planned 220 lines plus 15% and margin."
-owns = "Tests parent parsing and surface-charter reading."
-capabilities = []
-consumers = []
 
 [[module]]
 name = "agent-practice-sprawl"

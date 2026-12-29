@@ -34,9 +34,9 @@ if TYPE_CHECKING:
 
     from agent_practice_sprawl.smells.entries import Smell
 
-PLUGIN = Path(__file__).resolve().parent.parent
+PLUGIN = Path(__file__).resolve().parents[2]
 CATALOGUE = PLUGIN / "rules" / "smells" / "catalogue.toml"
-FIXTURES = Path(__file__).parent / "fixtures"
+FIXTURES = Path(__file__).parents[1] / "fixtures"
 SAMPLE = FIXTURES / "smells_python_sample"
 FAKE = FIXTURES / "fake_smell_tool.py"
 FILES = ["a.py", "b.py"]

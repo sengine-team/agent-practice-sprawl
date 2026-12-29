@@ -32,7 +32,7 @@ from agent_practice_sprawl.reuse.internals import (
 from agent_practice_sprawl.reuse.third_party import own_packages
 from agent_practice_sprawl.sidecar import ConfigError
 
-SAMPLE = Path(__file__).parent / "fixtures" / "internals-sample"
+SAMPLE = Path(__file__).parents[1] / "fixtures" / "internals-sample"
 
 ast_grep_needed = pytest.mark.skipif(
     shutil.which("uvx") is None and not os.environ.get(ASTGREP_ENV),

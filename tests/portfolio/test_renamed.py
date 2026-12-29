@@ -15,7 +15,7 @@ from agent_practice_sprawl.sidecar import ConfigError
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-PLUGIN = Path(__file__).resolve().parents[1]
+PLUGIN = Path(__file__).resolve().parents[2]
 CONFIG = '[growth]\nmode = "observe"\n'
 
 

@@ -337,7 +337,7 @@ def test_non_utf8_config_stops_the_search(
 def test_repo_root_timeout_passes(
     git_repo: Callable[[dict[str, str]], Path],
 ) -> None:
-    root_pyproject = Path(__file__).resolve().parents[1] / "pyproject.toml"
+    root_pyproject = Path(__file__).resolve().parents[2] / "pyproject.toml"
     files = {"pyproject.toml": root_pyproject.read_text(encoding="utf-8")}
     assert _timeout_failures(git_repo, files) == []
 

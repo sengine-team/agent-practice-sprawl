@@ -38,7 +38,7 @@ if TYPE_CHECKING:
     from agent_practice_sprawl.reuse.registry import Run
 
 TABLE = load_table()
-FIXTURES = Path(__file__).parent / "fixtures" / "licenses"
+FIXTURES = Path(__file__).parents[1] / "fixtures" / "licenses"
 
 PIP = json.dumps(
     [

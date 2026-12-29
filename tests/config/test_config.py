@@ -761,7 +761,7 @@ def test_contracts_and_adr_trace_rejects(
 
 def test_config_loads_without_the_reuse_check() -> None:
     """Parsing lives in the config module, so config never imports reuse."""
-    library = Path(__file__).resolve().parents[1] / "scripts" / "lib"
+    library = Path(__file__).resolve().parents[2] / "scripts" / "lib"
     loaded = subprocess.run(
         [
             sys.executable,

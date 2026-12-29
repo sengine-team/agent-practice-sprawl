@@ -18,9 +18,7 @@ from agent_practice_sprawl.smells.common import function_smells
 if TYPE_CHECKING:
     from agent_practice_sprawl.smells.entries import Smell
 
-CATALOGUE = (
-    Path(__file__).resolve().parent.parent / "rules" / "smells" / "catalogue.toml"
-)
+CATALOGUE = Path(__file__).resolve().parents[2] / "rules" / "smells" / "catalogue.toml"
 
 
 def catalogue(config: str = "[growth]\n") -> dict[str, Smell]:
@@ -120,7 +118,7 @@ def test_suffix_outside_catalogue_languages_fires_no_smell() -> None:
     }
 
 
-FIXTURE = Path(__file__).resolve().parent / "fixtures" / "lizard"
+FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "lizard"
 LOW_LIMITS = (
     "[smells.deep-nesting]\nthreshold = 1\n[smells.file-complexity]\nthreshold = 7\n"
 )

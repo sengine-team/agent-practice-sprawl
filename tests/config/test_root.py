@@ -16,7 +16,7 @@ from agent_practice_sprawl.target import resolve_target
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def _git(cwd: Path, *args: str) -> str:

@@ -14,7 +14,7 @@ from agent_practice_sprawl.readers.astgrep import ASTGREP_ENV, SGCONFIG, run_ast
 from agent_practice_sprawl.readers.matches import Match
 from agent_practice_sprawl.readers.tool_result import ToolResult
 
-SAMPLE = Path(__file__).parent / "fixtures" / "privacy-sample"
+SAMPLE = Path(__file__).parents[1] / "fixtures" / "privacy-sample"
 ast_grep_needed = pytest.mark.skipif(
     shutil.which("uvx") is None and not os.environ.get(ASTGREP_ENV),
     reason="uvx is not installed, so ast-grep cannot run",

@@ -57,7 +57,7 @@ def test_good_plan_passes(tmp_path: Path) -> None:
 
 
 def test_skill_budget_example_counts_only_shared_contracts(tmp_path: Path) -> None:
-    skill = Path(__file__).parents[1] / "skills/agent-practice-sprawl/SKILL.md"
+    skill = Path(__file__).parents[2] / "skills/agent-practice-sprawl/SKILL.md"
     example = skill.read_text(encoding="utf-8").split("```markdown\n", 1)[1]
     plan = example.split("```", 1)[0]
     local_row = (

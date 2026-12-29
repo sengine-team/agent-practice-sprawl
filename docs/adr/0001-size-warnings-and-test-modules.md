@@ -9,9 +9,9 @@ applies_to:
   - scripts/lib/agent_practice_sprawl/init/scaffold.py
   - scripts/lib/agent_practice_sprawl/init/testing.py
 enforced_by:
-  - test:tests/test_size_warnings.py
+  - test:tests/checks/test_size_warnings.py
   - test:tests/test_test_modules.py
-  - test:tests/test_config.py
+  - test:tests/config/test_config.py
 ---
 
 # Warn on large test files and modules, and seed a test module per source module

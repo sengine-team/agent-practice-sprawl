@@ -27,7 +27,7 @@ from agent_practice_sprawl.reuse.reimplementation import (
 )
 from agent_practice_sprawl.sidecar import ConfigError
 
-SAMPLE = Path(__file__).parent / "fixtures" / "purpose-sample"
+SAMPLE = Path(__file__).parents[1] / "fixtures" / "purpose-sample"
 PURPOSE_SGCONFIG = RULES_DIR / "purpose" / "sgconfig.yml"
 RULE_DIR = RULES_DIR / "purpose" / "rules"
 
