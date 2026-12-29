@@ -24,11 +24,17 @@ if TYPE_CHECKING:
 
 LIZARD_ENV: Final = "AGENT_PRACTICE_SPRAWL_LIZARD"
 LIZARD_ROWS: Final = TOOL_ROOT / "tools" / "lizard_rows.py"
-"""Lizard with its shell reading and its nesting count repaired; see the script."""
+"""Lizard with its shell reading and its nesting count repaired; see the script.
+
+``--python`` keeps uv from taking an older one that the measured repo or ``UV_PYTHON``
+names; lizard_rows.py runs on every version it allows.
+"""
 LIZARD_DEFAULT: Final = (
     "uv",
     "run",
     "--no-project",
+    "--python",
+    ">=3.9",
     "--with",
     "lizard==1.26.1",
     "python",

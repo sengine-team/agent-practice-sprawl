@@ -10,6 +10,8 @@ if TYPE_CHECKING:
 
     from agent_practice_sprawl.findings import Finding
 MAX_WARNS_PER_KIND: Final = 5
+NEVER_OMITTED: Final = frozenset({"tool-unavailable"})
+"""A check that did not run must not look like one that found nothing."""
 _BUDGET_RE: Final = re.compile(r"(\d+)\s+lines of budget\s+(\d+)")
 _DAYS_LEFT_RE: Final = re.compile(r"\((\d+)\s+days? left\)")
 _PCT_RE: Final = re.compile(r"(\d+(?:\.\d+)?)%\s+of\b")
@@ -58,7 +60,7 @@ def format_findings(
     omitted = 0
     for kind in sorted(by_kind):
         group = by_kind[kind]
-        if len(group) <= max_warns_per_kind:
+        if len(group) <= max_warns_per_kind or kind in NEVER_OMITTED:
             lines.extend(_finding_line(f) for f in group)
         else:
             lines.append(

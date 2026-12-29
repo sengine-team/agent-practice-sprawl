@@ -108,15 +108,16 @@ def run_git(
 
 
 def merge_base(
-    root: Path, cfg: Config, deadline: Deadline | None = None
+    root: Path, cfg: Config | None, deadline: Deadline | None = None
 ) -> tuple[str, str] | None:
     """Return the base branch's name and its merge base with HEAD, or None.
 
     The base is ``[growth] base``, else the first of ``DEFAULT_BASES`` found.
+    A gate that must not depend on that setting passes no ``cfg``.
     ``deadline`` defaults to ``GIT_TIMEOUT`` for all the candidates.
     """
     budget = Deadline(GIT_TIMEOUT) if deadline is None else deadline
-    candidates = DEFAULT_BASES if cfg.base is None else (cfg.base,)
+    candidates = DEFAULT_BASES if cfg is None or cfg.base is None else (cfg.base,)
     for candidate in candidates:
         out = run_git(root, "merge-base", "HEAD", candidate, deadline=budget)
         sha = "" if out is None else out.decode().strip()

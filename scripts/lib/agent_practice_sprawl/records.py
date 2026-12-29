@@ -59,7 +59,8 @@ class GateOutput(NamedTuple):
 
     ``notes`` are shown but do not skip anything. ``carry`` lists identity
     prefixes whose stored entries are kept because their tool is absent.
-    ``skip`` leaves every section in ``counts`` unjudged.
+    ``skip`` leaves every section in ``counts`` unjudged; ``notes`` then say why,
+    and the check fails with them.
     """
 
     counts: dict[str, dict[str, int]]

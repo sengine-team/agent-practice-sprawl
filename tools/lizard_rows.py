@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import re
 import sys
-from typing import TYPE_CHECKING, Final, override
+from typing import TYPE_CHECKING, Final
 
 import lizard
 from lizard_core import file_analyzer
@@ -28,6 +28,13 @@ from shell_text import c_safe
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
+    from typing import override
+else:
+
+    def override(method):
+        """``typing.override`` came in Python 3.12, and this runs on 3.9 too."""
+        return method
+
 
 SHELL_SUFFIXES: Final = (".sh", ".bash")
 SHEBANG: Final = re.compile(r"#!.*\b(?:bash|dash|ash|sh)\b")

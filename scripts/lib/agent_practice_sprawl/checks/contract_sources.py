@@ -8,7 +8,9 @@ from typing import TYPE_CHECKING, Final
 from agent_practice_sprawl.checks.model import Outcome, SharedInputs, Source, not_exempt
 from agent_practice_sprawl.contracts.check import (
     CONTRACT_DRIFT,
+    CONTRACT_NO_BASE_KEY,
     CONTRACT_NOTE_KEY,
+    NO_BASE,
     contract_drift,
 )
 from agent_practice_sprawl.contracts.schema_shapes import shapes
@@ -17,7 +19,12 @@ from agent_practice_sprawl.deadcode.scan import DEAD_SECTIONS, dead_code
 from agent_practice_sprawl.decisions.front_matter import parse_front_matter
 from agent_practice_sprawl.decisions.lint import ADR_DIR
 from agent_practice_sprawl.decisions.trace import TraceRecord
-from agent_practice_sprawl.inspect.apibreaks import API_BREAK, API_NOTE_KEY, api_breaks
+from agent_practice_sprawl.inspect.apibreaks import (
+    API_BREAK,
+    API_NO_BASE_KEY,
+    API_NOTE_KEY,
+    api_breaks,
+)
 from agent_practice_sprawl.privacy import (
     DEPRECATIONS,
     PRIVATE_ACCESS,
@@ -89,9 +96,10 @@ def _gate_parts(
     Counts include each section's stored entries under ``found.carry``, whose
     tool is absent, so they stay as they are. A skip judges no section.
     """
-    extra: dict[str, object] = {note_key: "; ".join(found.notes)} if found.notes else {}
+    notes = "; ".join(found.notes)
     if found.skip:
-        return {}, extra, tuple(found.counts)
+        return {}, {API_NO_BASE_KEY: notes}, tuple(found.counts)
+    extra: dict[str, object] = {note_key: notes} if notes else {}
     stored = baseline.sections if baseline else {}
     counts = {
         section: ids
@@ -121,7 +129,7 @@ def contract_drift_source(root: Path, cfg: Config, shared: SharedInputs) -> Outc
     """Section ``contract-drift``; see ``contracts.check``."""
     contracts = cfg.contracts
     wants_base = contracts.ts_packages or any(gen.inputs for gen in contracts.generated)
-    base = merge_base(root, cfg) if wants_base else None
+    base = merge_base(root, None) if wants_base else None
     found = contract_drift(root, contracts, base[1] if base else None)
     if isinstance(found, ToolResult):
         return found
@@ -129,6 +137,8 @@ def contract_drift_source(root: Path, cfg: Config, shared: SharedInputs) -> Outc
     counts, extra, _ = _gate_parts(gate, shared.baseline, CONTRACT_NOTE_KEY)
     for ident in found.restored:
         counts[CONTRACT_DRIFT].pop(ident, None)
+    if contracts.ts_packages and base is None:
+        extra[CONTRACT_NO_BASE_KEY] = NO_BASE
     return SourceResult(counts=counts, extra=extra)
 
 

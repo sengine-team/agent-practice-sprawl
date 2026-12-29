@@ -16,6 +16,7 @@ from agent_practice_sprawl.checks.contract_sources import (
     dead_code_source,
 )
 from agent_practice_sprawl.checks.details import section_severity
+from agent_practice_sprawl.checks.extras import extra_findings
 from agent_practice_sprawl.checks.model import SharedInputs
 from agent_practice_sprawl.commands.judge import compare
 from agent_practice_sprawl.config import Config, parse_config
@@ -97,6 +98,11 @@ def repo(tmp_path: Path, branch: str = "master") -> Path:
     return root
 
 
+def git_text(root: Path, *args: str) -> str:
+    done = subprocess.run(["git", *args], cwd=root, capture_output=True, check=True)
+    return done.stdout.decode().strip()
+
+
 def shared(files: list[str], tests: list[str] | None = None) -> SharedInputs:
     return SharedInputs(files=files, test_files=tests or [])
 
@@ -129,20 +135,45 @@ def test_failing_griffe_is_unavailable_not_a_break(
     assert "ImportError" in found.error
 
 
-def test_no_merge_base_skips_api(
+def gate_failures(result: object) -> list[str]:
+    """The kind of each failure that no baseline can accept away."""
+    assert isinstance(result, SourceResult)
+    m = Measurement({}, {}, result.extra, {}, {}, {})
+    return [f.kind for f in extra_findings(m) if f.severity == "fail"]
+
+
+def test_a_gate_with_no_default_branch_fails(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     root = repo(tmp_path, branch="trunk")
     fake(monkeypatch, "GRIFFE", tmp_path, GRIFFE_OUT, 1)
-    found = api_break_source(root, cfg_with("pkg"), shared([]))
-    assert isinstance(found, SourceResult)
-    assert found.counts == {}
-    assert found.skipped == (API_BREAK,)
-    assert "no merge-base" in str(found.extra[API_NOTE_KEY])
-    named = replace(cfg_with("pkg"), base="trunk")
-    found = api_break_source(root, named, shared([]))
-    assert isinstance(found, SourceResult)
-    assert len(found.counts[API_BREAK]) == 2
+    for cfg in (cfg_with("pkg"), replace(cfg_with("pkg"), base="trunk")):
+        found = api_break_source(root, cfg, shared([]))
+        assert isinstance(found, SourceResult)
+        assert found.skipped == (API_BREAK,)
+        assert gate_failures(found) == [API_BREAK]
+        typed = replace(cfg, contracts=Contracts(ts_packages=("web",)))
+        drift = contract_drift_source(root, typed, shared([]))
+        assert gate_failures(drift) == ["contract-drift"]
+    assert gate_failures(api_break_source(root, cfg_with(), shared([]))) == []
+
+
+@pytest.mark.parametrize("base", ["HEAD", "nosuch", "main"])
+def test_the_configured_base_does_not_move_the_api_gate(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, base: str
+) -> None:
+    root = repo(tmp_path)
+    start = git_text(root, "rev-parse", "HEAD")
+    subprocess.run(["git", "switch", "-q", "-c", "work"], cwd=root, check=True)
+    commit(root, {"src/pkg/__init__.py": "x = 1\n"}, "two")
+    seen = tmp_path / "args"
+    script = tmp_path / "griffe"
+    script.write_text(f'#!/bin/sh\necho "$@" > {seen}\n', encoding="utf-8")
+    script.chmod(0o755)
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_GRIFFE", str(script))
+    found = api_break_source(root, replace(cfg_with("pkg"), base=base), shared([]))
+    assert gate_failures(found) == []
+    assert f"--against {start}" in seen.read_text(encoding="utf-8")
 
 
 def test_rust_break_only_with_the_tool(

@@ -1,4 +1,4 @@
-"""Weakenings of number limits, section severities and smell settings."""
+"""Weakenings of the comparison branch, number limits, section severities and smell settings."""
 
 from __future__ import annotations
 
@@ -69,6 +69,8 @@ def compare_numeric_limits(head: Config, cur: Config, out: list[Weakening]) -> N
             before, after = int(getattr(h_obj, name)), int(getattr(c_obj, name))
             if after > before:
                 out.append(Weakening(f"{prefix}.{name}", str(before), str(after)))
+    if head.base != cur.base:
+        out.append(Weakening("growth.base", head.base or "unset", cur.base or "unset"))
     if cur.plan_new_modules > head.plan_new_modules:
         out.append(
             Weakening(

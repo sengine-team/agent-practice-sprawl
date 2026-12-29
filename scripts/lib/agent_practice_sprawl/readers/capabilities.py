@@ -120,6 +120,8 @@ def expand_rust_use(path: str) -> list[str]:
 
 def _python_modules(module: str, names: str) -> list[str]:
     """``X`` plus ``X.Y`` for each name ``Y`` of ``from X import Y``."""
+    if module == "urllib" and not names:
+        return ["urllib.request"]  # The whole package: any of it may be used.
     modules = [module]
     joiner = "" if module.endswith(".") else "."
     for name in names.split(",") if names else ():

@@ -22,9 +22,11 @@ Rules for the count:
 - The unit is the source file, not a ``agent-practice-sprawl.toml`` module (Ruling 3b-J):
   modules are coarse, so counting them found nothing. A literal repeated
   inside one module also counts.
-- Files are counted per language, because a name can only be imported from its
-  own language. TypeScript and JavaScript are one. A value in one Python and
-  one Rust file does not count; one in two Python files and a Rust file counts 2.
+- Paths, sockets, ports and URLs are counted across all languages: each copy has to
+  change with the others, whatever language it is in.
+- An environment variable's name is set outside the code, so one read per
+  language is no copy. Its files are counted per language, TypeScript and
+  JavaScript as one: a name in two Python files and a Rust file counts 2.
 - Docstrings and comments are never captured. Route paths (decorator or
   route-call arguments such as ``@app.get("/x")`` or ``app.get("/x", ...)``)
   are skipped by the rules. A Python f-string or a JavaScript template string
@@ -106,15 +108,16 @@ def literal_value(match: Match) -> str | None:
     return None
 
 
-def _language(rule: str) -> str:
-    """The language of a rule such as ``arch-envvar-ts-index``."""
-    language = rule.removeprefix(LITERAL_PREFIX).removeprefix(ENVVAR_PREFIX)
-    language = language.partition("-")[0]
+def _sharers(rule: str) -> str:
+    """Which files a match can repeat: every language's, or its own for a variable."""
+    if not rule.startswith(ENVVAR_PREFIX):
+        return ""
+    language = rule.removeprefix(ENVVAR_PREFIX).partition("-")[0]
     return "script" if language in _SCRIPT_LANGUAGES else language
 
 
 def repeated_literals(matches: Sequence[Match], cfg: Config) -> dict[str, list[str]]:
-    """Map each value used in two or more files of a language to those files, sorted.
+    """Map each value used in two or more files that could share it to those files.
 
     Values in ``[architecture] literal_allowlist`` are left out.
     """
@@ -122,7 +125,7 @@ def repeated_literals(matches: Sequence[Match], cfg: Config) -> dict[str, list[s
     for match in matches:
         value = literal_value(match)
         if value is not None:
-            used[value, _language(match.rule)].add(match.path)
+            used[value, _sharers(match.rule)].add(match.path)
     allowed = set(cfg.architecture.literal_allowlist)
     repeated: dict[str, list[str]] = defaultdict(list)
     for (value, _), files in sorted(used.items()):

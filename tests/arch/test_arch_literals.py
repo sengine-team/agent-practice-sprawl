@@ -141,7 +141,19 @@ def test_other_shapes_are_ignored(text: str) -> None:
     assert repeated_literals(matches, cfg_with()) == {}
 
 
-def test_a_name_counts_only_the_files_of_one_language() -> None:
+def test_a_path_shared_across_languages_still_counts() -> None:
+    path = "'/run/app/app.sock'"
+    matches = [
+        lit("api/a.py", path),
+        lit("web/b.ts", path, "arch-literal-ts"),
+        lit("core/c.rs", '"/run/app/app.sock"', "arch-literal-rust"),
+    ]
+    assert repeated_literals(matches, cfg_with()) == {
+        "/run/app/app.sock": ["api/a.py", "core/c.rs", "web/b.ts"]
+    }
+
+
+def test_an_env_name_counts_only_the_files_of_one_language() -> None:
     alone = [
         env("api/a.py", '"APP_TOKEN"'),
         env("worker/b.ts", "APP_TOKEN", "arch-envvar-ts"),

@@ -545,6 +545,10 @@ as a weakening.
 `main`. The total for the branch warns above 400 changed lines or 20 changed files
 in either mode.
 
+The `api-break` and `contract-drift` gates ignore this setting. They always compare with the
+default branch, `origin/HEAD`, then `master`, then `main`, and fail when there is none to compare
+with. Any change of `base` is a `limit-weakening`, because it decides what the other checks see.
+
 The Stop hook compares with its last passing check and fails above 1,000 lines in
 enforce mode. After blocking once for size, it uses the blocked state as the new base.
 Both comparisons exclude lock files, `generated` and `vendor` globs, and `.agent-practice-sprawl/`.

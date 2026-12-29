@@ -95,6 +95,15 @@ def test_nesting_is_not_carried_from_one_file_to_the_next(tmp_path: Path) -> Non
     assert found[("c.sh", "b")].nesting == 1
 
 
+@pytest.mark.parametrize("version", ["3.9", "3.11"])
+def test_the_repo_cannot_pick_a_python_that_breaks_the_measurement(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, version: str
+) -> None:
+    (tmp_path / ".python-version").write_text(f"{version}\n", encoding="utf-8")
+    monkeypatch.setenv("UV_PYTHON", version)
+    assert ("a.sh", "next_one") in measured(tmp_path, a=NEXT)
+
+
 def test_a_script_without_a_suffix_is_read_as_shell_and_c_still_as_c(
     tmp_path: Path,
 ) -> None:

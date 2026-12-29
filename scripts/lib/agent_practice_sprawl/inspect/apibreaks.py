@@ -3,7 +3,9 @@
 A ``full`` source; a tool that holds its condition but cannot run makes it
 ``tool-unavailable``, never a pass. Pins are exact; ``AGENT_PRACTICE_SPRAWL_<TOOL>``
 replaces a command. Identity ``<package>::<object>: <message>``, fail when new.
-The base is ``gitcalls.merge_base``; with none, the gate is skipped with a note. A package
+The base is the merge base with the default branch: ``origin/HEAD``, else ``master`` or
+``main``. ``[growth] base`` cannot move it, or a config line could switch the gate off.
+With none, the gate fails and the section keeps its stored entries. A package
 missing at that commit is skipped with a note and the rest still run; a listed
 name that is neither a package nor a crate is unavailable.
 
@@ -38,7 +40,10 @@ if TYPE_CHECKING:
 
 API_BREAK: Final = "arch-api-break"
 API_NOTE_KEY: Final = "arch-api-note"
-NO_BASE: Final = "api-break skipped: no merge-base with the base branch"
+API_NO_BASE_KEY: Final = "arch-api-no-base"
+NO_BASE: Final = (
+    "public packages were not compared: no merge-base with origin/HEAD, master or main"
+)
 GRIFFE: Final[Spec] = ("AGENT_PRACTICE_SPRAWL_GRIFFE", ("uvx", "griffe==2.4.1"))
 SEMVER: Final[Spec] = (
     "AGENT_PRACTICE_SPRAWL_SEMVER_CHECKS",
@@ -135,7 +140,7 @@ def api_breaks(root: Path, cfg: Config) -> GateOutput | ToolResult:
     packages = cfg.architecture.public_packages
     if not packages:
         return GateOutput({API_BREAK: {}})
-    base = merge_base(root, cfg)
+    base = merge_base(root, None)
     if base is None:
         return GateOutput({API_BREAK: {}}, (NO_BASE,), skip=True)
     found: Counter[str] = Counter()

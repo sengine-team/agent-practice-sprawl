@@ -18,7 +18,7 @@
 # Prefixes are chosen to avoid false positives. "http" alone would make
 # `from http import HTTPStatus` network, so only http.client and http.server
 # are listed. urllib.parse only splits and quotes text, so the other urllib modules
-# are named one by one. Crypto means cryptographic libraries (cryptography, nacl,
+# are named one by one, and a bare `import urllib` counts as urllib.request. Crypto means cryptographic libraries (cryptography, nacl,
 # Crypto/Cryptodome, ssl, openssl, ...), not hashing used for cache keys or
 # ids: hashlib, secrets and hash-only crates such as sha2 are not crypto.
 #

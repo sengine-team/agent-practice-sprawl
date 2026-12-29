@@ -2,9 +2,9 @@
 
 A ``full`` source that warns by default. A new identity is a finding; a gone
 one tightens the baseline. A gate that cannot run makes the whole section
-``tool-unavailable``, never a pass. With no merge-base, the TypeScript
-packages are skipped with a note and their stored entries are carried. So is a
-package with any entry point that does not map to a source.
+``tool-unavailable``, never a pass. With no merge-base, the check fails and the
+TypeScript packages keep their stored entries. A package with any entry point
+that does not map to a source is skipped with a note and keeps its own.
 """
 
 from __future__ import annotations
@@ -24,7 +24,8 @@ if TYPE_CHECKING:
 
 CONTRACT_DRIFT: Final = "contract-drift"
 CONTRACT_NOTE_KEY: Final = "contract-drift-note"
-NO_BASE: Final = "contract-drift skipped for TypeScript: no merge-base with origin/HEAD, master or main"  # fmt: skip
+CONTRACT_NO_BASE_KEY: Final = "contract-drift-no-base"
+NO_BASE: Final = "TypeScript packages were not compared: no merge-base with origin/HEAD, master or main"  # fmt: skip
 
 
 def contract_drift(
@@ -37,7 +38,6 @@ def contract_drift(
     restored: list[str] = []
     ts_packages = contracts.ts_packages
     if ts_packages and base is None:
-        notes.append(NO_BASE)
         carry.extend(f"{package}{ID_SEP}" for package in ts_packages)
     elif ts_packages and base is not None:
         ts = ts_drift(root, ts_packages, base)

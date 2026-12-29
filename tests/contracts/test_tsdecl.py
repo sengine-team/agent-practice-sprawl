@@ -15,7 +15,7 @@ from agent_practice_sprawl.baseline import Baseline, Entry
 from agent_practice_sprawl.checks.contract_sources import contract_drift_source
 from agent_practice_sprawl.checks.model import SharedInputs
 from agent_practice_sprawl.config import Contracts, parse_config
-from agent_practice_sprawl.contracts.check import NO_BASE, Drift, contract_drift
+from agent_practice_sprawl.contracts.check import Drift, contract_drift
 from agent_practice_sprawl.contracts.ts_differences import compare_exports
 from agent_practice_sprawl.contracts.ts_exports import file_exports
 from agent_practice_sprawl.readers.tool_result import ToolResult
@@ -113,7 +113,7 @@ def test_package_new_since_base_is_a_note(repo: Path) -> None:
 
 def test_no_base_skips_typescript_and_carries(repo: Path) -> None:
     found = contract_drift(repo, Contracts(ts_packages=("pkg",)), None)
-    assert found == Drift({}, (NO_BASE,), ("pkg::",))
+    assert found == Drift({}, (), ("pkg::",))
 
 
 @pytest.mark.parametrize("broken", ["FAKE_TSC_EXIT", "AGENT_PRACTICE_SPRAWL_TSC"])

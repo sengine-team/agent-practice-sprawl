@@ -155,6 +155,10 @@ def test_strengthening_changes_are_not_weakenings(git_repo: GitRepo) -> None:
     ("mutator", "expected_id"),
     [
         (
+            lambda t: t.replace("[growth]\n", '[growth]\nbase = "HEAD"\n'),
+            "growth.base",
+        ),
+        (
             lambda t: t + "[plans]\nreconcile_tolerance = 0.5\n",
             "plans.reconcile_tolerance",
         ),

@@ -410,6 +410,7 @@ def test_prefix_match_not_substring() -> None:
         ("urllib.parse", "quote", False),
         ("urllib.parse", None, False),
         ("urllib", "parse", False),
+        ("urllib", None, True),
         ("urllib", "parse, request", True),
         ("urllib.request", None, True),
         ("urllib.error", "URLError", True),

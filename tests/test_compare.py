@@ -576,6 +576,15 @@ def test_render_text_keeps_all_fails_and_summarizes_warns_by_kind() -> None:
     assert lines[-1] == "7 fail, 14 warn (enforce: blocking)"
 
 
+def test_an_unmeasured_check_is_never_left_out_of_the_summary() -> None:
+    findings = [
+        Finding("tool-unavailable", f"source{n}", "crashed", "warn") for n in range(9)
+    ]
+    text = "\n".join(format_findings(findings))
+    assert all(f"source{n}: crashed" in text for n in range(9))
+    assert "omitted" not in text
+
+
 def test_render_text_singular_footer_and_all_warnings_override() -> None:
     warns = [
         Finding("scope", f"mod{i}", f"seeded new module mod{i}", "warn")
