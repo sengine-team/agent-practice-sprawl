@@ -96,24 +96,31 @@ class _Script:
 
     def _double_end(self, at: int) -> int:
         """The end of a double-quoted string, past the strings in its ``$(...)``."""
-        depth = 0
+        while at < len(self.text):
+            if self.text[at] == '"':
+                return at + 1
+            at = self._past(at)
+        return len(self.text)
+
+    def _command_end(self, at: int) -> int:
+        """The end of a ``$(...)`` or a ``(...)`` inside one."""
         while at < len(self.text):
             char = self.text[at]
-            if char == "\\":
-                at += 1
-            elif self.text.startswith("$(", at):
-                depth += 1
-                at += 1
-            elif depth and char in "()":
-                depth += 1 if char == "(" else -1
-            elif depth and char == "'":
-                at = self._single_end(at) - 1
+            if char == ")":
+                return at + 1
+            if char == "'":
+                at = self._single_end(at)
             elif char == '"':
-                if not depth:
-                    return at + 1
-                at = self._double_end(at + 1) - 1
-            at += 1
+                at = self._double_end(at + 1)
+            else:
+                at = self._command_end(at + 1) if char == "(" else self._past(at)
         return len(self.text)
+
+    def _past(self, at: int) -> int:
+        """Past one character of a string, an escape or a whole ``$(...)``."""
+        if self.text.startswith("$(", at):
+            return self._command_end(at + 2)
+        return at + (2 if self.text[at] == "\\" else 1)
 
     def _quoted(self, end: int) -> str:
         inner = self._take(end)[1:].removesuffix(self.text[end - 1])

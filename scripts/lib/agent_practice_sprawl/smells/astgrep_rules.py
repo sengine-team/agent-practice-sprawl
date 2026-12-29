@@ -39,9 +39,11 @@ from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.smells.catalogue import SECTION_PREFIX, rule_index
 from agent_practice_sprawl.smells.common import Counts, Tally, tool_rules
+from agent_practice_sprawl.smells.explained import without_explained
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Mapping, Sequence
+    from pathlib import Path
 
     from agent_practice_sprawl.readers.functions import FunctionMetric
     from agent_practice_sprawl.readers.matches import Match
@@ -201,6 +203,7 @@ def astgrep_smells(
     funcs: Sequence[FunctionMetric],
     *,
     test_files: Collection[str] = (),
+    root: Path | None = None,
 ) -> Counts:
     """Count the ast-grep smells in ``matches`` per smell, then identity.
 
@@ -209,8 +212,10 @@ def astgrep_smells(
     when nothing was found; a smell that is ``off`` gets none. Comment and
     naming smells ignore ``test_files`` and test modules, and test smells
     count only there. Placeholders, whose catalogue entry sets
-    ``in_tests = false``, ignore them too.
+    ``in_tests = false``, ignore them too. With ``root``, an ignored failure
+    whose reason is in a comment beside it is left out.
     """
+    matches = without_explained(root, matches)
     rules = tool_rules(cat, rule_index(cat), AST_GREP)
     tally = Tally(funcs, test_files, cat)
     metrics_by_path = _metrics_by_path(funcs)

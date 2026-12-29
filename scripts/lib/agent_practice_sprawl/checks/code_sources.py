@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.checks.exceptions import exception_counts
@@ -42,6 +43,7 @@ from agent_practice_sprawl.shscan import (
     source_edges,
     unresolved_sources,
 )
+from agent_practice_sprawl.smells import suffixless_smells
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -166,5 +168,9 @@ def astgrep_source(
     found = run_astgrep(root, paths, SGCONFIG, timeout=shared.astgrep_timeout)
     if isinstance(found, ToolResult):
         return found
-    shared.matches = found
+    scripts = shell_files(root, [p for p in paths if not PurePosixPath(p).suffix])
+    suffixless = suffixless_smells(root, scripts, timeout=shared.astgrep_timeout)
+    if isinstance(suffixless, ToolResult):
+        return suffixless
+    shared.matches = [*found, *suffixless]
     return SourceResult(counts={}, extra={})

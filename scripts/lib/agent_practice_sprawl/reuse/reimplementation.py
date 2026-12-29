@@ -30,7 +30,7 @@ if TYPE_CHECKING:
     from agent_practice_sprawl.config import Config
     from agent_practice_sprawl.readers.functions import FunctionMetric
     from agent_practice_sprawl.readers.matches import Match
-    from agent_practice_sprawl.readers.python_target import PythonTargets, Version
+    from agent_practice_sprawl.readers.packages import PythonTargets, Version
 
 type Matches = Sequence[Match]
 type Functions = Sequence[FunctionMetric]

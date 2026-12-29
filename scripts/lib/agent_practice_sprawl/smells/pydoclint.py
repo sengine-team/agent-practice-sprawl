@@ -7,7 +7,7 @@ import tempfile
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Final
 
-from agent_practice_sprawl.readers.python_target import requires_python
+from agent_practice_sprawl.readers.packages import requires_python
 from agent_practice_sprawl.readers.tool_result import ToolResult, failed
 from agent_practice_sprawl.readers.tools import run_tool
 from agent_practice_sprawl.smells.common import Tally, batches

@@ -29,4 +29,7 @@ from agent_practice_sprawl.smells.pydoclint import PYDOCLINT as PYDOCLINT
 from agent_practice_sprawl.smells.python import python_smells as python_smells
 from agent_practice_sprawl.smells.python_output import UnparsedFiles as UnparsedFiles
 from agent_practice_sprawl.smells.ruff import RUFF as RUFF
+from agent_practice_sprawl.smells.suffixless import (
+    suffixless_smells as suffixless_smells,
+)
 from agent_practice_sprawl.smells.typescript import ts_smells as ts_smells

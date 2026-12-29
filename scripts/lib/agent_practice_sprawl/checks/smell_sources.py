@@ -71,7 +71,7 @@ def smells_python_source(
 
 
 def smells_astgrep_source(
-    _root: Path, _cfg: Config, shared: SharedInputs
+    root: Path, _cfg: Config, shared: SharedInputs
 ) -> SourceResult | ToolResult:
     """Smells from the ``astgrep`` source's matches; ast-grep is not run again.
 
@@ -85,6 +85,7 @@ def smells_astgrep_source(
         cat,
         shared.functions or [],
         test_files=shared.test_files,
+        root=root,
     )
     shared.smells[ASTGREP_SOURCE] = found
     return SourceResult(counts={}, extra={})

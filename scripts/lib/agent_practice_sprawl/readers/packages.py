@@ -1,12 +1,20 @@
-"""Which Python package owns each file."""
+"""Which Python package owns each file, and the oldest Python each must run on."""
 
 from __future__ import annotations
 
+import re
+import tomllib
 from pathlib import Path, PurePosixPath
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING, Final, NamedTuple
+
+from agent_practice_sprawl.jsonshape import is_list, is_object
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
+
+type Version = tuple[int, int]
+_MINIMUM: Final = re.compile(r"^\s*(?:>=|~=|==)\s*(3\.\d+)")
+_CHECKERS: Final = ("basedpyright", "pyright")
 
 
 def is_under(path: str, folder: str) -> bool:
@@ -89,3 +97,66 @@ def owning_packages(
                 found.add(package)
         owners[path] = sorted(package for package in found if package is not None)
     return owners, used_roots
+
+
+def _pyproject(root: Path) -> dict[str, object]:
+    try:
+        return tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
+        return {}
+
+
+def _at(data: object, *keys: str) -> object:
+    """The value at a path of nested tables, or ``None``."""
+    for key in keys:
+        data = data.get(key) if is_object(data) else None
+    return data
+
+
+def _requires(data: dict[str, object]) -> str | None:
+    spec = _at(data, "project", "requires-python")
+    clauses = spec.split(",") if isinstance(spec, str) else []
+    return next((m[1] for m in map(_MINIMUM.match, clauses) if m), None)
+
+
+def requires_python(root: Path) -> str | None:
+    """Return the ``X.Y`` minimum of ``[project] requires-python``, or ``None``.
+
+    The minimum is the first ``>=``, ``~=`` or ``==`` clause, such as ``3.14``
+    from ``>=3.14``. A missing or unreadable ``pyproject.toml``, no such key,
+    or no such clause gives ``None``.
+    """
+    return _requires(_pyproject(root))
+
+
+def _version(text: object) -> Version | None:
+    found = re.fullmatch(r"(\d+)\.(\d+)", text) if isinstance(text, str) else None
+    return (int(found[1]), int(found[2])) if found else None
+
+
+def _environments(data: dict[str, object]) -> list[tuple[PurePosixPath, Version]]:
+    """The folders a type checker is told to read as another Python, in order."""
+    found: list[tuple[PurePosixPath, Version]] = []
+    for checker in _CHECKERS:
+        listed = _at(data, "tool", checker, "executionEnvironments")
+        for item in listed if is_list(listed) else []:
+            folder, version = _at(item, "root"), _version(_at(item, "pythonVersion"))
+            if isinstance(folder, str) and version is not None:
+                found.append((PurePosixPath(folder), version))
+    return found
+
+
+class PythonTargets:
+    """The oldest Python each file of one repo must run on."""
+
+    def __init__(self, root: Path) -> None:
+        data = _pyproject(root)
+        self._minimum: Version | None = _version(_requires(data))
+        self._environments: list[tuple[PurePosixPath, Version]] = _environments(data)
+
+    def oldest(self, path: str) -> Version | None:
+        """The type checker's version for the folder of ``path``, else the project's."""
+        for folder, version in self._environments:
+            if PurePosixPath(path).is_relative_to(folder):
+                return version
+        return self._minimum

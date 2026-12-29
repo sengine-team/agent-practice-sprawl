@@ -158,10 +158,13 @@ def source_edges(scan: Mapping[str, ShFile]) -> list[tuple[str, str]]:
     return sorted({(path, s) for path, file in scan.items() for s in file.sources})
 
 
-def shell_files(root: Path) -> list[str]:
-    """Listed files with a shell suffix, or no suffix and a shell ``#!`` line."""
+def shell_files(root: Path, paths: Sequence[str] | None = None) -> list[str]:
+    """Those of ``paths`` with a shell suffix, or no suffix and a shell ``#!`` line.
+
+    Without ``paths``, every listed file of the repo is looked at.
+    """
     chosen: list[str] = []
-    for path in listed_files(root):
+    for path in listed_files(root) if paths is None else paths:
         suffix = PurePosixPath(path).suffix
         if suffix in SHELL_SUFFIXES:
             chosen.append(path)

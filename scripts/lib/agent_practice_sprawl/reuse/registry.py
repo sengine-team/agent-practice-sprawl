@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Literal, Protocol
 
-from agent_practice_sprawl.readers.python_target import PythonTargets
+from agent_practice_sprawl.readers.packages import PythonTargets
 from agent_practice_sprawl.readers.tool_result import ToolResult
 from agent_practice_sprawl.reuse.internals import (
     FORK_OR_UPSTREAM,
