@@ -237,7 +237,7 @@ consumers = []
 [[module]]
 name = "tests.cli"
 paths = []
-tests = ["tests/test_cli.py", "tests/test_doc_sprawl.py", "tests/test_graph_upgrade.py"]
+tests = ["tests/test_cli.py", "tests/cli/test_doc_sprawl.py", "tests/test_graph_upgrade.py"]
 budget_lines = 1070
 reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
 owns = "Tests the command line end to end, the doc-sprawl report and the graph baseline upgrade."
@@ -247,7 +247,7 @@ consumers = []
 [[module]]
 name = "tests.cli_lifecycle"
 paths = []
-tests = ["tests/test_cli_init.py", "tests/test_cli_prune.py"]
+tests = ["tests/test_cli_init.py", "tests/cli/test_cli_prune.py"]
 budget_lines = 330
 reason = "Covers 265 lines moved from tests.cli plus up to 65 lines for imports, fixtures and helpers."
 owns = "Tests CLI initialization, initial scoping and baseline edge pruning."
@@ -257,7 +257,7 @@ consumers = []
 [[module]]
 name = "tests.hook"
 paths = []
-tests = ["tests/test_generated_hook.py", "tests/test_hook_wiring.py", "tests/test_stop_hook.py"]
+tests = ["tests/hook/test_generated_hook.py", "tests/test_hook_wiring.py", "tests/test_stop_hook.py"]
 budget_lines = 1469
 reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
 owns = "Tests the Stop hook, the generated-file hook and how the plugin wires its hooks."
@@ -357,7 +357,7 @@ consumers = []
 [[module]]
 name = "tests.shscan"
 paths = []
-tests = ["tests/test_shscan.py"]
+tests = ["tests/shscan/test_shscan.py"]
 budget_lines = 188
 reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
 owns = "Tests the shell source scan."
@@ -377,7 +377,7 @@ consumers = []
 [[module]]
 name = "tests.deadcode"
 paths = []
-tests = ["tests/test_deadpython_stubs.py"]
+tests = ["tests/deadcode/test_deadpython_stubs.py"]
 budget_lines = 110
 reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
 owns = "Tests the dead Python and dead stub checks."
@@ -427,7 +427,7 @@ consumers = []
 [[module]]
 name = "tests.library_search"
 paths = []
-tests = ["tests/test_library_search.py"]
+tests = ["tests/library_search/test_library_search.py"]
 budget_lines = 562
 reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
 owns = "Tests the library search command."
@@ -497,7 +497,7 @@ consumers = []
 [[module]]
 name = "tests.perf"
 paths = []
-tests = ["tests/test_perf.py"]
+tests = ["tests/perf/test_perf.py"]
 budget_lines = 336
 reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
 owns = "Tests the performance budgets."
@@ -705,7 +705,7 @@ may_import = ["agent_practice_sprawl.config", "agent_practice_sprawl.core", "age
 
 [[module]]
 name = "agent_practice_sprawl.audit"
-tests = ["tests/test_audit.py"]
+tests = ["tests/audit/test_audit.py"]
 paths = ["scripts/lib/agent_practice_sprawl/audit/**"]
 public = ["scripts/lib/agent_practice_sprawl/audit/__init__.py"]
 budget_lines = 500
@@ -875,7 +875,7 @@ layer = "check"
 parent = ""
 capabilities = ["subprocess"]
 owns_writes = ["fs"]
-consumers = ["agent-practice-sprawl", "agent_practice_sprawl.hook", "agent_practice_sprawl.perf"]
+consumers = ["agent-practice-sprawl", "agent_practice_sprawl.hook"]
 may_import = [
     "agent_practice_sprawl.config",
     "agent_practice_sprawl.core",
@@ -1072,7 +1072,7 @@ may_import = ["agent_practice_sprawl.config"]
 
 [[module]]
 name = "agent_practice_sprawl.shscan"
-tests = ["tests/test_shscan.py"]
+tests = ["tests/shscan/test_shscan.py"]
 paths = ["scripts/lib/agent_practice_sprawl/shscan/**"]
 public = ["scripts/lib/agent_practice_sprawl/shscan/__init__.py"]
 budget_lines = 396
@@ -1100,7 +1100,7 @@ paths = ["scripts/lib/agent_practice_sprawl/edgecheck/**"]
 public = ["scripts/lib/agent_practice_sprawl/edgecheck/__init__.py"]
 budget_lines = 800
 reason = "Set by the init command on 2026-11-27: current size plus 15%. Owner to review."
-owns = "Reads cross-module import edges in every language and turns charter breaks into boundary findings."
+owns = "Reads cross-module import edges in every language, resolves C++ quoted includes to repo files, and turns charter breaks into boundary findings."
 layer = "boundary"
 parent = ""
 capabilities = []
@@ -1114,7 +1114,6 @@ may_import = [
     "agent_practice_sprawl.boundaries",
     "agent_practice_sprawl.config",
     "agent_practice_sprawl.core",
-    "agent_practice_sprawl.cycles",
     "agent_practice_sprawl.readers",
     "agent_practice_sprawl.shscan",
 ]
@@ -1126,11 +1125,11 @@ paths = ["scripts/lib/agent_practice_sprawl/cycles/**"]
 public = ["scripts/lib/agent_practice_sprawl/cycles/__init__.py"]
 budget_lines = 400
 reason = "Added by plan 2026-12-18-cycle-scc-private-access unit U1: 350 planned lines plus 15%."
-owns = "Collapses file import edges of every language into module edges, finds module cycles with an iterative Tarjan SCC, and resolves C++ quoted includes to repo files."
+owns = "Collapses file import edges of every language into module edges and finds module cycles with an iterative Tarjan SCC."
 layer = "analysis"
 parent = ""
 capabilities = []
-consumers = ["agent-practice-sprawl", "agent_practice_sprawl.checks", "agent_practice_sprawl.edgecheck"]
+consumers = ["agent-practice-sprawl", "agent_practice_sprawl.checks"]
 may_import = ["agent_practice_sprawl.config"]
 
 [[module]]
@@ -1187,7 +1186,7 @@ may_import = ["agent_practice_sprawl.config", "agent_practice_sprawl.core", "age
 
 [[module]]
 name = "agent_practice_sprawl.deadcode"
-tests = ["tests/test_deadpython_stubs.py"]
+tests = ["tests/deadcode/test_deadpython_stubs.py"]
 paths = ["scripts/lib/agent_practice_sprawl/deadcode/**"]
 public = ["scripts/lib/agent_practice_sprawl/deadcode/scan.py"]
 budget_lines = 321
@@ -1250,7 +1249,7 @@ may_import = ["agent_practice_sprawl.config", "agent_practice_sprawl.core", "age
 
 [[module]]
 name = "agent_practice_sprawl.library_search"
-tests = ["tests/test_library_search.py"]
+tests = ["tests/library_search/test_library_search.py"]
 paths = ["scripts/lib/agent_practice_sprawl/library_search/**"]
 public = ["scripts/lib/agent_practice_sprawl/library_search/search_command.py"]
 budget_lines = 741
@@ -1475,7 +1474,7 @@ may_import = [
 
 [[module]]
 name = "agent_practice_sprawl.rulesguard"
-tests = ["tests/test_generated_hook.py"]
+tests = ["tests/hook/test_generated_hook.py"]
 paths = ["scripts/lib/agent_practice_sprawl/rulesguard/**"]
 public = []
 budget_lines = 214
@@ -1490,7 +1489,7 @@ may_import = ["agent_practice_sprawl.core", "agent_practice_sprawl.rulegen"]
 
 [[module]]
 name = "agent_practice_sprawl.perf"
-tests = ["tests/test_perf.py"]
+tests = ["tests/perf/test_perf.py"]
 paths = ["scripts/lib/agent_practice_sprawl/perf/**"]
 public = ["scripts/lib/agent_practice_sprawl/perf/__init__.py"]
 budget_lines = 558
@@ -1499,22 +1498,17 @@ owns = "Runs the [[perf]] budgets and ratchets their deterministic counts."
 layer = "check"
 parent = ""
 capabilities = []
-consumers = ["agent-practice-sprawl", "agent_practice_sprawl.hook"]
-may_import = [
-    "agent_practice_sprawl.config",
-    "agent_practice_sprawl.core",
-    "agent_practice_sprawl.diffsize",
-    "agent_practice_sprawl.readers",
-]
+consumers = ["agent-practice-sprawl"]
+may_import = ["agent_practice_sprawl.config", "agent_practice_sprawl.core", "agent_practice_sprawl.readers"]
 
 [[module]]
 name = "agent_practice_sprawl.hook"
-tests = ["tests/test_generated_hook.py", "tests/test_hook_wiring.py", "tests/test_stop_hook.py"]
+tests = ["tests/hook/test_generated_hook.py", "tests/test_hook_wiring.py", "tests/test_stop_hook.py"]
 paths = ["scripts/lib/agent_practice_sprawl/hook/**", "scripts/lib/agent_practice_sprawl/install_gate.py"]
 public = []
 budget_lines = 605
 reason = "Split from the catch-all on 2026-12-01: the Stop hook sits above the command line and imports it. Budget is current size plus 15%."
-owns = "Runs the opt-in Stop hook check and writes the Grok gate hook file."
+owns = "Runs the opt-in Stop hook check, sizes the work since the last pass, and writes the Grok gate hook file."
 layer = "surface"
 parent = ""
 capabilities = ["subprocess"]
@@ -1525,7 +1519,6 @@ may_import = [
     "agent_practice_sprawl.config",
     "agent_practice_sprawl.core",
     "agent_practice_sprawl.diffsize",
-    "agent_practice_sprawl.perf",
 ]
 
 [[module]]
@@ -1579,7 +1572,7 @@ may_import = ["agent_practice_sprawl.config", "agent_practice_sprawl.core"]
 
 [[module]]
 name = "agent-practice-sprawl"
-tests = ["tests/test_cli.py", "tests/test_cli_init.py", "tests/test_cli_prune.py", "tests/test_doc_sprawl.py", "tests/test_graph_upgrade.py"]
+tests = ["tests/test_cli.py", "tests/test_cli_init.py", "tests/cli/test_cli_prune.py", "tests/cli/test_doc_sprawl.py", "tests/test_graph_upgrade.py"]
 paths = ["scripts/lib/agent_practice_sprawl/**", "scripts/**"]
 public = [
     "scripts/lib/agent_practice_sprawl/commands/common.py",

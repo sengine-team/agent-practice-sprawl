@@ -94,7 +94,9 @@ def test_every_purpose_has_a_python_rule() -> None:
     ids = {
         m.group(1)
         for f in RULE_DIR.glob("*-python.yml")
-        for m in re.finditer(r"^id: (\S+)$", f.read_text(encoding="utf-8"), re.M)
+        for m in re.finditer(
+            r"^id: (\S+)$", f.read_text(encoding="utf-8"), re.MULTILINE
+        )
     }
     assert ids == {f"purpose-{p}" for p in PURPOSES}
 

@@ -59,7 +59,9 @@ def rule_ids(folder: Path) -> list[str]:
     return [
         found.group(1)
         for path in sorted(folder.rglob("*.yml"))
-        for found in re.finditer(r"^id: (\S+)$", path.read_text(encoding="utf-8"), re.M)
+        for found in re.finditer(
+            r"^id: (\S+)$", path.read_text(encoding="utf-8"), re.MULTILINE
+        )
     ]
 
 
@@ -134,8 +136,8 @@ def test_every_rule_is_claimed_by_the_catalogue() -> None:
 def test_every_rule_has_a_message_and_hint_severity() -> None:
     for path in PACK_RULES.rglob("*.yml"):
         text = path.read_text(encoding="utf-8")
-        assert re.search(r"^message: \S", text, re.M), path.name
-        assert re.search(r"^severity: hint$", text, re.M), path.name
+        assert re.search(r"^message: \S", text, re.MULTILINE), path.name
+        assert re.search(r"^severity: hint$", text, re.MULTILINE), path.name
 
 
 def test_every_rule_but_module_names_has_pass_and_fail_cases() -> None:
@@ -144,8 +146,8 @@ def test_every_rule_but_module_names_has_pass_and_fail_cases() -> None:
     assert all("-vague-name-module-" in rule for rule in untested), untested
     for path in PACK_TESTS.rglob("*.yml"):
         for doc in path.read_text(encoding="utf-8").split("\n---\n"):
-            assert re.search(r"^valid:\n  - ", doc, re.M), path
-            assert re.search(r"^invalid:\n  - ", doc, re.M), path
+            assert re.search(r"^valid:\n  - ", doc, re.MULTILINE), path
+            assert re.search(r"^invalid:\n  - ", doc, re.MULTILINE), path
 
 
 def test_comment_rules_match_only_comment_nodes() -> None:

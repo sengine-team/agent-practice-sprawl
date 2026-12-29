@@ -1,7 +1,6 @@
 {
   "boundary_rule": 1,
   "graph_rule": 1,
-  "identity_origin": "108ee6ea73fa53137e25a5ecb451f9980729a827",
   "sections": {
     "adr-trace": {},
     "arch-api-break": {},
@@ -13,16 +12,9 @@
     "arch-passthrough": {
       "scripts/lib/agent_practice_sprawl/library_search/fetching.py::<module>": {
         "value": 1
-      },
-      "scripts/lib/agent_practice_sprawl/portfolio/scancache.py::<module>": {
-        "value": 1
       }
     },
-    "arch-repeated-literal": {
-      "literal::XDG_STATE_HOME": {
-        "value": 2
-      }
-    },
+    "arch-repeated-literal": {},
     "arch-shim": {},
     "arch-single-impl": {},
     "arch-unstable-interface": {},
@@ -35,12 +27,6 @@
     "edges": {},
     "exceptions": {},
     "folder-sprawl": {
-      "dir:scripts/lib/agent_practice_sprawl": {
-        "value": 85
-      },
-      "dir:tests": {
-        "value": 68
-      },
       "dir:tests/fixtures/writes-sample/src": {
         "value": 28
       }
@@ -52,20 +38,14 @@
       "agent-practice-sprawl::clusters": {
         "value": 1
       },
-      "agent_practice_sprawl.adrs::clusters": {
-        "value": 0
-      },
-      "agent_practice_sprawl.adrtrace::clusters": {
-        "value": 0
+      "agent_practice_sprawl.audit::clusters": {
+        "value": 1
       },
       "agent_practice_sprawl.boundaries::clusters": {
         "value": 0
       },
       "agent_practice_sprawl.budget_guard::clusters": {
         "value": 1
-      },
-      "agent_practice_sprawl.charter_reader::clusters": {
-        "value": 0
       },
       "agent_practice_sprawl.checks::clusters": {
         "value": 1
@@ -83,6 +63,9 @@
         "value": 0
       },
       "agent_practice_sprawl.deadcode::clusters": {
+        "value": 1
+      },
+      "agent_practice_sprawl.decisions::clusters": {
         "value": 1
       },
       "agent_practice_sprawl.diffsize::clusters": {
@@ -109,9 +92,6 @@
       "agent_practice_sprawl.modshape::clusters": {
         "value": 1
       },
-      "agent_practice_sprawl.moves::clusters": {
-        "value": 1
-      },
       "agent_practice_sprawl.perf::clusters": {
         "value": 1
       },
@@ -135,6 +115,9 @@
       },
       "agent_practice_sprawl.privacy::clusters": {
         "value": 0
+      },
+      "agent_practice_sprawl.ratchet::clusters": {
+        "value": 1
       },
       "agent_practice_sprawl.readers::clusters": {
         "value": 1
@@ -163,22 +146,10 @@
       "agent_practice_sprawl.testselect::clusters": {
         "value": 1
       },
-      "agent_practice_sprawl.writes.lexical::clusters": {
-        "value": 0
-      },
-      "agent_practice_sprawl.writes.own_fs::clusters": {
-        "value": 0
-      },
-      "agent_practice_sprawl.writes.rust_paths::clusters": {
-        "value": 0
+      "agent_practice_sprawl.weakening::clusters": {
+        "value": 1
       },
       "agent_practice_sprawl.writes::clusters": {
-        "value": 0
-      },
-      "agent_practice_sprawl.writes_check::clusters": {
-        "value": 0
-      },
-      "agent_practice_sprawl.writes_toctou::clusters": {
         "value": 0
       },
       "hooks::clusters": {
@@ -208,19 +179,10 @@
       "rules::clusters": {
         "value": 0
       },
-      "tests.adrs::clusters": {
-        "value": 0
-      },
-      "tests.adrtrace::clusters": {
-        "value": 0
-      },
       "tests.boundaries::clusters": {
         "value": 0
       },
       "tests.budget_guard::clusters": {
-        "value": 0
-      },
-      "tests.charter_reader::clusters": {
         "value": 0
       },
       "tests.checks.sources::clusters": {
@@ -250,7 +212,7 @@
       "tests.deadcode::clusters": {
         "value": 0
       },
-      "tests.diffsize.base::clusters": {
+      "tests.decisions::clusters": {
         "value": 0
       },
       "tests.diffsize::clusters": {
@@ -263,6 +225,9 @@
         "value": 0
       },
       "tests.fixtures.search_registries::clusters": {
+        "value": 0
+      },
+      "tests.fixtures.tools::clusters": {
         "value": 0
       },
       "tests.fixtures::clusters": {
@@ -299,9 +264,6 @@
         "value": 0
       },
       "tests.planfit::clusters": {
-        "value": 0
-      },
-      "tests.plans.units::clusters": {
         "value": 0
       },
       "tests.plans::clusters": {
@@ -349,6 +311,9 @@
       "tests.testselect::clusters": {
         "value": 0
       },
+      "tests.weakening::clusters": {
+        "value": 0
+      },
       "tests.writes::clusters": {
         "value": 0
       },
@@ -361,13 +326,7 @@
     },
     "module-cochange": {},
     "module-cohesion": {
-      "agent_practice_sprawl.cycles": {
-        "value": 2
-      },
       "agent_practice_sprawl.guardrails": {
-        "value": 3
-      },
-      "agent_practice_sprawl.perf": {
         "value": 2
       },
       "agent_practice_sprawl.portfolio_deps": {
@@ -381,12 +340,12 @@
         "value": 35
       },
       "agent_practice_sprawl.readers": {
-        "value": 26
+        "value": 25
       }
     },
     "module-fan-out": {
       "agent_practice_sprawl.checks": {
-        "value": 20
+        "value": 17
       }
     },
     "module-prefixes": {},
@@ -395,17 +354,8 @@
       "agent-practice-sprawl::cli": {
         "value": 6
       },
-      "agent_practice_sprawl.adrs::export": {
+      "agent_practice_sprawl.decisions::export": {
         "value": 5
-      },
-      "agent_practice_sprawl.adrtrace::export": {
-        "value": 12
-      },
-      "agent_practice_sprawl.charter_reader::export": {
-        "value": 5
-      },
-      "agent_practice_sprawl.checks::export": {
-        "value": 10
       },
       "agent_practice_sprawl.guardrails::cli": {
         "value": 1
@@ -414,16 +364,10 @@
         "value": 24
       },
       "agent_practice_sprawl.planfit::export": {
-        "value": 11
-      },
-      "agent_practice_sprawl.plans::export": {
-        "value": 5
+        "value": 6
       },
       "agent_practice_sprawl.rulegen::cli": {
         "value": 1
-      },
-      "agent_practice_sprawl.shscan::export": {
-        "value": 5
       },
       "agent_practice_sprawl.testselect::export": {
         "value": 2
@@ -436,56 +380,13 @@
       }
     },
     "private-access": {},
-    "reimplementation": {
-      "scripts/lib/agent_practice_sprawl/hook.py::_load_state#json-io": {
-        "value": 1
-      },
-      "scripts/lib/agent_practice_sprawl/portfolio/scancache.py::_load#json-io": {
-        "value": 1
-      },
-      "scripts/lib/agent_practice_sprawl/portfolio/snapshot.py::_read#json-io": {
-        "value": 1
-      },
-      "scripts/lib/agent_practice_sprawl/reuse/manifests.py::npm_runtime#json-io": {
-        "value": 1
-      },
-      "scripts/lib/agent_practice_sprawl/reuse/manifests.py::package_name#json-io": {
-        "value": 1
-      },
-      "scripts/lib/agent_practice_sprawl/smells_ts.py::_config_text#json-io": {
-        "value": 1
-      }
-    },
+    "reimplementation": {},
     "schema-coexistence": {},
     "shim-without-deprecation": {},
     "smell-async": {},
     "smell-changelog-comment": {},
     "smell-cognitive-complexity": {
-      "scripts/lib/agent_practice_sprawl/compare.py::_flatten": {
-        "value": 1
-      },
-      "scripts/lib/agent_practice_sprawl/graph.py::parse_depcruise": {
-        "value": 1
-      },
-      "scripts/lib/agent_practice_sprawl/proposal.py::resolve_roots": {
-        "value": 1
-      },
-      "scripts/lib/agent_practice_sprawl/scope_findings.py::_signals": {
-        "value": 1
-      },
-      "scripts/lib/agent_practice_sprawl/smells_common.py::function_smells": {
-        "value": 1
-      },
-      "scripts/lib/agent_practice_sprawl/smells_ts.py::_messages": {
-        "value": 1
-      },
-      "scripts/lib/agent_practice_sprawl/smells_ts.py::_scan": {
-        "value": 1
-      },
       "tests/fixtures/smells_python_sample/a.py::<module>": {
-        "value": 1
-      },
-      "tools/grimp_dump.py::main": {
         "value": 1
       }
     },
@@ -503,102 +404,21 @@
         "value": 1
       }
     },
-    "smell-file-complexity": {
-      "scripts/lib/agent_practice_sprawl/astgrep.py::<module>": {
-        "value": 1
-      },
-      "scripts/lib/agent_practice_sprawl/cli.py::<module>": {
-        "value": 1
-      },
-      "scripts/lib/agent_practice_sprawl/compare.py::<module>": {
-        "value": 1
-      },
-      "scripts/lib/agent_practice_sprawl/config.py::<module>": {
-        "value": 1
-      },
-      "scripts/lib/agent_practice_sprawl/graph.py::<module>": {
-        "value": 1
-      },
-      "scripts/lib/agent_practice_sprawl/hook.py::<module>": {
-        "value": 1
-      },
-      "scripts/lib/agent_practice_sprawl/portfolio/clones.py::<module>": {
-        "value": 1
-      },
-      "scripts/lib/agent_practice_sprawl/portfolio/helper_groups.py::<module>": {
-        "value": 1
-      },
-      "scripts/lib/agent_practice_sprawl/portfolio/pathexpr.py::<module>": {
-        "value": 1
-      },
-      "scripts/lib/agent_practice_sprawl/portfolio/report.py::<module>": {
-        "value": 1
-      },
-      "scripts/lib/agent_practice_sprawl/portfolio/repos.py::<module>": {
-        "value": 1
-      },
-      "scripts/lib/agent_practice_sprawl/portfolio/scan.py::<module>": {
-        "value": 1
-      },
-      "scripts/lib/agent_practice_sprawl/portfolio/splits.py::<module>": {
-        "value": 1
-      },
-      "scripts/lib/agent_practice_sprawl/proposal.py::<module>": {
-        "value": 1
-      },
-      "scripts/lib/agent_practice_sprawl/repo_checks.py::<module>": {
-        "value": 1
-      },
-      "scripts/lib/agent_practice_sprawl/scope.py::<module>": {
-        "value": 1
-      },
-      "scripts/lib/agent_practice_sprawl/smells.py::<module>": {
-        "value": 1
-      },
-      "scripts/lib/agent_practice_sprawl/smells_python.py::<module>": {
-        "value": 1
-      },
-      "scripts/lib/agent_practice_sprawl/smells_ts.py::<module>": {
-        "value": 1
-      },
-      "scripts/lib/agent_practice_sprawl/sources.py::<module>": {
-        "value": 1
-      }
-    },
-    "smell-furb": {
-      "scripts/lib/agent_practice_sprawl/planrules.py::<module>": {
-        "value": 1
-      },
-      "tests/test_astgrep.py::<module>": {
-        "value": 2
-      },
-      "tests/test_reuse_rules.py::<module>": {
-        "value": 1
-      },
-      "tests/test_smell_catalogue.py::<module>": {
-        "value": 2
-      },
-      "tests/test_smells_astgrep.py::<module>": {
-        "value": 5
-      }
-    },
+    "smell-file-complexity": {},
+    "smell-furb": {},
     "smell-hedging-comment": {},
     "smell-narrating-comment": {},
     "smell-numbered-name": {},
-    "smell-or-true": {
-      "tests/test_build_plugin.bash::<module>": {
-        "value": 1
-      }
-    },
+    "smell-or-true": {},
     "smell-perf": {},
     "smell-placeholder": {},
     "smell-skipped-test": {},
     "smell-suppression": {},
     "smell-swallowed-exception": {
-      "scripts/lib/agent_practice_sprawl/hook.py::main": {
+      "scripts/lib/agent_practice_sprawl/checks/runner.py::_outcome": {
         "value": 1
       },
-      "scripts/lib/agent_practice_sprawl/sources.py::_outcome": {
+      "scripts/lib/agent_practice_sprawl/hook/entry.py::main": {
         "value": 1
       },
       "tests/fixtures/smells_python_sample/a.py::<module>": {
@@ -613,32 +433,29 @@
     "smell-test-without-assertion": {},
     "smell-todo-without-owner": {},
     "smell-too-many-parameters": {
-      "scripts/lib/agent_practice_sprawl/compare.py::accept": {
+      "scripts/lib/agent_practice_sprawl/checks/measurement.py::measure": {
+        "value": 1
+      },
+      "scripts/lib/agent_practice_sprawl/checks/runner.py::run_sources": {
         "value": 1
       },
       "scripts/lib/agent_practice_sprawl/library_search/fetching.py::redirect_request": {
         "value": 1
       },
-      "scripts/lib/agent_practice_sprawl/measure.py::measure": {
-        "value": 1
-      },
-      "scripts/lib/agent_practice_sprawl/sources.py::run_sources": {
-        "value": 1
-      },
-      "scripts/lib/agent_practice_sprawl/tools.py::run_tool": {
+      "scripts/lib/agent_practice_sprawl/readers/tools.py::run_tool": {
         "value": 1
       }
     },
     "smell-too-many-returns": {
-      "scripts/lib/agent_practice_sprawl/hook.py::handle": {
+      "scripts/lib/agent_practice_sprawl/hook/entry.py::handle": {
         "value": 1
       },
-      "scripts/lib/agent_practice_sprawl/tools.py::run_tool": {
+      "scripts/lib/agent_practice_sprawl/readers/tools.py::run_tool": {
         "value": 1
       }
     },
     "smell-vague-name": {
-      "scripts/lib/agent_practice_sprawl/hook.py::handle": {
+      "scripts/lib/agent_practice_sprawl/hook/entry.py::handle": {
         "value": 1
       }
     },

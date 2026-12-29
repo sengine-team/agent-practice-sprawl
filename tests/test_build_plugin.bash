@@ -7,7 +7,9 @@ build="$root/scripts/build-plugin"
 version="$(tr -d '[:space:]' <"$root/VERSION")"
 tmp="$(mktemp -d)"
 cleanup() {
-	chmod -R u+rwx "$tmp" 2>/dev/null || true
+	if ! chmod -R u+rwx "$tmp"; then
+		echo "could not make every file under $tmp writable before deleting it" >&2
+	fi
 	rm -rf -- "$tmp"
 }
 trap cleanup EXIT

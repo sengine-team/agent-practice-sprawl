@@ -10,7 +10,7 @@ reference: "agent-practice-sprawl check --root . --format json"
 enforced_by:
   - tests/test_cli.py
   - tests/test_cli_init.py
-  - tests/test_cli_prune.py
+  - tests/cli/test_cli_prune.py
 ---
 
 # CLI surface charter

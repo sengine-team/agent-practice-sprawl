@@ -22,7 +22,7 @@ from agent_practice_sprawl.rulesguard import hook as rulesguard
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-PLUGIN: Final = Path(__file__).resolve().parents[1]
+PLUGIN: Final = Path(__file__).resolve().parents[2]
 MARKER: Final = ".claude/agent-practice-sprawl-gate.local"
 RULE: Final = ".agent-practice-sprawl/rules/importlinter.ini"
 DENIED: Final = (

@@ -396,8 +396,8 @@ def test_cache_from_another_scancode_version_is_ignored(tmp_path: Path) -> None:
     old = ScanCache(store, "1.0.0")
     old.put("abc", Seen(("X",), ()))
     old.save()
-    assert ScanCache(store, "1.0.0").get("abc") == Seen(("X",), ())
-    assert ScanCache(store, "2.0.0").get("abc") is None
+    assert ScanCache(store, "1.0.0").entries.get("abc") == Seen(("X",), ())
+    assert ScanCache(store, "2.0.0").entries.get("abc") is None
 
 
 def test_a_failed_batch_keeps_the_batches_before_it(
@@ -434,9 +434,9 @@ def test_a_failed_batch_keeps_the_batches_before_it(
     result = copied_files(folder, NO_CONFIG, ScanCache(store, supply.SCANCODE_VERSION))
     assert isinstance(result, ToolResult)
     kept = ScanCache(store, supply.SCANCODE_VERSION)
-    assert kept.get(blob_sha(folder / "a.py")) == Seen(("Acme",), ())
-    assert kept.get(blob_sha(folder / "b.py")) == Seen(("Acme",), ())
-    assert kept.get(blob_sha(folder / "c.py")) is None
+    assert kept.entries.get(blob_sha(folder / "a.py")) == Seen(("Acme",), ())
+    assert kept.entries.get(blob_sha(folder / "b.py")) == Seen(("Acme",), ())
+    assert kept.entries.get(blob_sha(folder / "c.py")) is None
 
 
 def _entry(name: str, holder: str, errors: list[str]) -> dict[str, object]:
@@ -477,9 +477,9 @@ def test_files_omitted_or_errored_are_not_cached_as_clean(
     first = copied_files(folder, NO_CONFIG, ScanCache(store, supply.SCANCODE_VERSION))
     assert first == CopiedScan([CopiedFile("a.py", ("Acme",), ())])
     kept = ScanCache(store, supply.SCANCODE_VERSION)
-    assert kept.get(blob_sha(folder / "a.py")) == Seen(("Acme",), ())
-    assert kept.get(blob_sha(folder / "b.py")) is None
-    assert kept.get(blob_sha(folder / "c.py")) is None
+    assert kept.entries.get(blob_sha(folder / "a.py")) == Seen(("Acme",), ())
+    assert kept.entries.get(blob_sha(folder / "b.py")) is None
+    assert kept.entries.get(blob_sha(folder / "c.py")) is None
     copied_files(folder, NO_CONFIG, ScanCache(store, supply.SCANCODE_VERSION))
     assert sent == [["a.py", "b.py", "c.py"], ["b.py", "c.py"]]
 

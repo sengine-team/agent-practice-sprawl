@@ -196,7 +196,7 @@ def _scan_todo(
             sha = shas[path]
             if path in parsed:
                 cache.put(sha, parsed[path])
-            elif sha not in failed_now and cache.get(sha) is None:
+            elif sha not in failed_now and sha not in cache.entries:
                 cache.fail(sha)
                 failed_now.add(sha)
         try:
@@ -244,7 +244,7 @@ def _result(
     flagged: list[CopiedFile] = []
     unreadable = 0
     for path in files:
-        seen = cache.get(shas[path])
+        seen = cache.entries.get(shas[path])
         found = None if seen is None else _flag(path, seen, cfg)
         if found is not None:
             flagged.append(found)

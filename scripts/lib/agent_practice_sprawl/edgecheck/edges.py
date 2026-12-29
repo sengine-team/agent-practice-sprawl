@@ -3,7 +3,7 @@
 Python and TypeScript file edges come from the import graph (grimp and
 dependency-cruiser), third-party imports from ast-grep's ``import-*``
 matches, and shell edges from ``agent-practice-sprawl sh-scan``. Rust edges are in ``rust.py``. C++ quoted includes are resolved by
-``cycles.cpp_includes``.
+``cpp_includes``.
 """
 
 from __future__ import annotations
@@ -13,7 +13,11 @@ from dataclasses import dataclass
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Final, Literal
 
-from agent_practice_sprawl.cycles import LOCAL_RULE, QuotedInclude, resolve_includes
+from agent_practice_sprawl.edgecheck.cpp_includes import (
+    LOCAL_RULE,
+    QuotedInclude,
+    resolve_includes,
+)
 from agent_practice_sprawl.findings import Finding
 from agent_practice_sprawl.readers.capabilities import MODULE
 from agent_practice_sprawl.shscan import source_edges

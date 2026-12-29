@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING
 
-from agent_practice_sprawl.cycles.cpp_includes import (
+from agent_practice_sprawl.edgecheck.cpp_includes import (
     IncludeEdge,
     QuotedInclude,
     compile_command_dirs,

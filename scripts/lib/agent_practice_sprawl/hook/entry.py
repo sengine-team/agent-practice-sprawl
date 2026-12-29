@@ -32,6 +32,7 @@ from agent_practice_sprawl.hook.running import (
     run_check,
     windows_check,
 )
+from agent_practice_sprawl.hook.since import Stop, keep_snapshot, measure_since
 from agent_practice_sprawl.hook.state import (
     FILE_MODE,
     HookState,
@@ -45,7 +46,6 @@ from agent_practice_sprawl.hook.state import (
     state_dir,
 )
 from agent_practice_sprawl.jsonshape import parse_object
-from agent_practice_sprawl.perf import Stop, keep_snapshot, measure_since
 from agent_practice_sprawl.sidecar import ConfigError
 
 if TYPE_CHECKING:

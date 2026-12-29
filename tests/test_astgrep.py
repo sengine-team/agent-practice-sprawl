@@ -179,7 +179,9 @@ def test_rule_ids_match_rule_files() -> None:
     ids = sorted(
         m.group(1)
         for f in plan3_rule_files()
-        for m in re.finditer(r"^id: (\S+)$", f.read_text(encoding="utf-8"), re.M)
+        for m in re.finditer(
+            r"^id: (\S+)$", f.read_text(encoding="utf-8"), re.MULTILINE
+        )
     )
     assert ids == sorted(RULE_IDS)
     assert sorted(FIXTURE_HITS) == sorted(RULE_IDS)
@@ -188,7 +190,9 @@ def test_rule_ids_match_rule_files() -> None:
 def test_every_rule_has_a_message() -> None:
     for f in plan3_rule_files():
         for doc in f.read_text(encoding="utf-8").split("\n---\n"):
-            assert re.search(r"^message: \S", doc, re.M), f"{f.name}: no message"
+            assert re.search(r"^message: \S", doc, re.MULTILINE), (
+                f"{f.name}: no message"
+            )
 
 
 @ast_grep_needed

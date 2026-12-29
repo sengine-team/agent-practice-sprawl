@@ -55,7 +55,7 @@ if TYPE_CHECKING:
 
     from agent_practice_sprawl.library_search.fetching import Fetch
 
-FIXTURES = Path(__file__).parent / "fixtures" / "search"
+FIXTURES = Path(__file__).parents[1] / "fixtures" / "search"
 DEPS = "https://api.deps.dev/v3/"
 NEED = "zebra-stripe-need-text for the secret billing parser"
 
@@ -452,7 +452,7 @@ def test_the_stop_hook_and_check_never_search(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    scripts = Path(__file__).parents[1] / "scripts" / "lib" / "agent_practice_sprawl"
+    scripts = Path(__file__).parents[2] / "scripts" / "lib" / "agent_practice_sprawl"
     check = [scripts / "commands/judge.py", scripts / "commands" / "check.py"]
     for path in (Path(hook.__file__), *check, *(scripts / "checks").glob("*.py")):
         text = path.read_text(encoding="utf-8")

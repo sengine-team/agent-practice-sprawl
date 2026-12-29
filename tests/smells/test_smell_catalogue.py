@@ -317,8 +317,8 @@ def test_every_pack_rule_language_is_in_its_claiming_source() -> None:
     checked = 0
     for path in sorted((RULES / "ast-grep" / "rules").rglob("*.yml")):
         for document in path.read_text(encoding="utf-8").split("\n---"):
-            rule = re.search(r"^id: (\S+)$", document, re.M)
-            language = re.search(r"^language: (\S+)$", document, re.M)
+            rule = re.search(r"^id: (\S+)$", document, re.MULTILINE)
+            language = re.search(r"^language: (\S+)$", document, re.MULTILINE)
             if rule is None or language is None:
                 continue
             name = language.group(1).lower()

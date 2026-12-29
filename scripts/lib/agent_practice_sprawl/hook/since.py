@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 
 
 class SinceState(Protocol):
-    """The hook state this module reads and moves: the base and the pending base."""
+    """The hook state this file reads and moves: the base and the pending base."""
 
     last_pass_tree: str | None
     pending_pass_tree: str | None

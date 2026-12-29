@@ -54,6 +54,7 @@ class ScanCache:
         self.path: Path | None = path
         self.version: str = version
         self.entries: dict[str, Seen] = {}
+        """Blob sha to what ScanCode found in it."""
         self.errors: dict[str, int] = {}
         """Blob sha to the runs in which ScanCode could not read it."""
         self._load()
@@ -75,9 +76,6 @@ class ScanCache:
             if isinstance(count, int) and not isinstance(count, bool):
                 self.errors[sha] = count
 
-    def get(self, sha: str) -> Seen | None:
-        return self.entries.get(sha)
-
     def put(self, sha: str, seen: Seen) -> None:
         self.entries[sha] = seen
         _ = self.errors.pop(sha, None)
@@ -88,7 +86,7 @@ class ScanCache:
 
     def wanted(self, sha: str) -> bool:
         """True for a blob with no result that has not failed ``MAX_SCAN_ERRORS`` runs."""
-        return self.get(sha) is None and self.failures(sha) < MAX_SCAN_ERRORS
+        return sha not in self.entries and self.failures(sha) < MAX_SCAN_ERRORS
 
     def fail(self, sha: str) -> None:
         """Count one more run in which ScanCode could not read this blob."""
