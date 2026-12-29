@@ -107,10 +107,20 @@ consumers = []
 [[module]]
 name = "tests.fixtures"
 paths = []
-tests = ["tests/fixtures/**"]
-budget_lines = 1819
-reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
-owns = "Holds the sample repos, fake tools and recorded tool outputs that the tests read."
+tests = ["tests/fixtures/*/**"]
+budget_lines = 1075
+reason = "Split by kind of fixture, with its share of the 1819 lines they had together"
+owns = "Holds the sample repos that the tests read."
+capabilities = []
+consumers = []
+
+[[module]]
+name = "tests.fixtures.tools"
+paths = []
+tests = ["tests/fixtures/*.*"]
+budget_lines = 744
+reason = "Split by kind of fixture, with its share of the 1819 lines they had together"
+owns = "Holds the fake tools and the recorded tool outputs that the tests read."
 capabilities = []
 consumers = []
 
@@ -297,10 +307,20 @@ consumers = []
 [[module]]
 name = "tests.guardrails"
 paths = []
-tests = ["tests/guardrails/**"]
-budget_lines = 1807
-reason = "Updated on 2026-12-11 (brief b-20261211-2116-7528) for deterministic net-negative module split tests. Budget is current size (1500) plus 15%."
-owns = "Tests the no-weakening gate, net-negative module split verification, caps, batch review, mandatory expiry and hard fail ceilings."
+tests = ["tests/guardrails/test_caps_expiry.py", "tests/guardrails/test_hard_limits.py", "tests/guardrails/test_radar.py"]
+budget_lines = 725
+reason = "Split from the guardrail tests to mirror the source modules, with its share of their 1807 lines"
+owns = "Tests caps, batch review, mandatory expiry, the radar and hard fail ceilings."
+capabilities = []
+consumers = []
+
+[[module]]
+name = "tests.weakening"
+paths = []
+tests = ["tests/guardrails/test_splits.py", "tests/guardrails/test_weakening.py"]
+budget_lines = 1082
+reason = "Split from the guardrail tests to mirror the source modules, with its share of their 1807 lines"
+owns = "Tests the no-weakening gate and net-negative module split verification."
 capabilities = []
 consumers = []
 
@@ -679,19 +699,38 @@ may_import = [
 
 [[module]]
 name = "agent_practice_sprawl.guardrails"
-tests = ["tests/guardrails/**"]
+tests = ["tests/guardrails/test_caps_expiry.py", "tests/guardrails/test_hard_limits.py", "tests/guardrails/test_radar.py"]
 paths = ["scripts/lib/agent_practice_sprawl/guardrails/**"]
 public = [
     "scripts/lib/agent_practice_sprawl/guardrails/__init__.py",
     "scripts/lib/agent_practice_sprawl/guardrails/exact.py",
 ]
-budget_lines = 1854
-reason = "Matches the measured size with charter import permission checks, approved in b-20261215-2341-1aaf."
-owns = "Enforces the no-weakening gate against HEAD, deterministic net-negative module split verification, exception and acceptance caps, batch acceptance review, mandatory expiry dates, and un-overridable hard fail ceilings."
+budget_lines = 900
+reason = "Keeps its share of the 1854 lines it had before weakening detection moved out"
+owns = "Enforces the no-weakening gate, exception and acceptance caps, batch acceptance review, mandatory expiry dates, and un-overridable hard fail ceilings."
 layer = "check"
 parent = ""
 capabilities = []
 consumers = ["agent-practice-sprawl"]
+may_import = [
+    "agent_practice_sprawl.config",
+    "agent_practice_sprawl.core",
+    "agent_practice_sprawl.readers",
+    "agent_practice_sprawl.weakening",
+]
+
+[[module]]
+name = "agent_practice_sprawl.weakening"
+tests = ["tests/guardrails/test_splits.py", "tests/guardrails/test_weakening.py"]
+paths = ["scripts/lib/agent_practice_sprawl/weakening/**"]
+public = ["scripts/lib/agent_practice_sprawl/weakening/__init__.py"]
+budget_lines = 954
+reason = "Split from the guardrails, with its share of their 1854 lines"
+owns = "Finds what an edit weakened in the config or the baseline since HEAD, and verifies that a module split only divides limits."
+layer = "check"
+parent = ""
+capabilities = []
+consumers = ["agent_practice_sprawl.guardrails"]
 may_import = ["agent_practice_sprawl.config", "agent_practice_sprawl.core", "agent_practice_sprawl.readers"]
 
 [[module]]
@@ -771,6 +810,7 @@ consumers = [
     "agent_practice_sprawl.shscan",
     "agent_practice_sprawl.smells",
     "agent_practice_sprawl.testselect",
+    "agent_practice_sprawl.weakening",
 ]
 may_import = []
 
@@ -801,7 +841,6 @@ consumers = [
     "agent_practice_sprawl.audit",
     "agent_practice_sprawl.boundaries",
     "agent_practice_sprawl.budget_guard",
-    "agent_practice_sprawl.charter_reader",
     "agent_practice_sprawl.checks",
     "agent_practice_sprawl.contracts",
     "agent_practice_sprawl.cycles",
@@ -831,6 +870,7 @@ consumers = [
     "agent_practice_sprawl.shscan",
     "agent_practice_sprawl.smells",
     "agent_practice_sprawl.testselect",
+    "agent_practice_sprawl.weakening",
     "agent_practice_sprawl.writes",
 ]
 may_import = ["agent_practice_sprawl.core", "agent_practice_sprawl.reuse_config"]
@@ -994,8 +1034,11 @@ may_import = [
 
 [[module]]
 name = "agent_practice_sprawl.decisions"
-tests = ["tests/test_adrlint.py", "tests/adrtrace/**"]
-paths = ["scripts/lib/agent_practice_sprawl/decisions/**"]
+tests = ["tests/test_adrlint.py", "tests/adrtrace/**", "tests/charter_reader/**"]
+paths = [
+    "scripts/lib/agent_practice_sprawl/decisions/**",
+    "scripts/lib/agent_practice_sprawl/charter_reader/**",
+]
 public = [
     "scripts/lib/agent_practice_sprawl/decisions/front_matter.py",
     "scripts/lib/agent_practice_sprawl/decisions/lint.py",
@@ -1004,13 +1047,12 @@ public = [
 ]
 budget_lines = 555
 reason = "Split from the command module on 2026-12-02 along its import clusters. Budget is current size plus 15%, capped at 2000."
-owns = "Reads and lints decision records, and checks that the code still follows what each one governs"
+owns = "Reads the front matter of decision records and surface charters, lints the records, and checks that the code still follows what each one governs"
 layer = "check"
 parent = ""
 capabilities = []
 consumers = [
     "agent-practice-sprawl",
-    "agent_practice_sprawl.charter_reader",
     "agent_practice_sprawl.checks",
 ]
 may_import = ["agent_practice_sprawl.config"]
@@ -1310,6 +1352,7 @@ consumers = [
     "agent_practice_sprawl.scope",
     "agent_practice_sprawl.shscan",
     "agent_practice_sprawl.smells",
+    "agent_practice_sprawl.weakening",
     "agent_practice_sprawl.writes",
 ]
 may_import = ["agent_practice_sprawl.config", "agent_practice_sprawl.core"]
@@ -1573,20 +1616,6 @@ reason = "New on 2026-12-20 for C3 of plan 2026-12-20-c3-charter-reader. Budget 
 owns = "Tests parent parsing and surface-charter reading."
 capabilities = []
 consumers = []
-
-[[module]]
-name = "agent_practice_sprawl.charter_reader"
-tests = ["tests/charter_reader/**"]
-paths = ["scripts/lib/agent_practice_sprawl/charter_reader/**"]
-public = []
-budget_lines = 220
-reason = "New on 2026-12-20 for C3 of plan 2026-12-20-c3-charter-reader. Budget is the planned 180 lines plus 15% and margin."
-owns = "Reads surface-charter front matter and the module, layer, surface and app reading order."
-layer = "command"
-parent = ""
-capabilities = []
-consumers = []
-may_import = ["agent_practice_sprawl.decisions", "agent_practice_sprawl.config"]
 
 [[module]]
 name = "agent-practice-sprawl"

@@ -11,8 +11,8 @@ from agent_practice_sprawl.baseline import (
     parse_baseline,
 )
 from agent_practice_sprawl.config import is_residual_pair
-from agent_practice_sprawl.guardrails.charter_diff import Weakening
 from agent_practice_sprawl.readers.gitcalls import run_git
+from agent_practice_sprawl.weakening.charter_diff import Weakening
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping

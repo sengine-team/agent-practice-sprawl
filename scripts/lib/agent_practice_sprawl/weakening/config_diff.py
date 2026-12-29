@@ -4,26 +4,26 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from agent_practice_sprawl.guardrails.charter_diff import Weakening
-from agent_practice_sprawl.guardrails.limit_diff import (
+from agent_practice_sprawl.weakening.charter_diff import Weakening
+from agent_practice_sprawl.weakening.limit_diff import (
     compare_numeric_limits,
     compare_sections_and_smells,
 )
-from agent_practice_sprawl.guardrails.permission_diff import compare_import_permissions
-from agent_practice_sprawl.guardrails.rule_diff import (
+from agent_practice_sprawl.weakening.permission_diff import compare_import_permissions
+from agent_practice_sprawl.weakening.rule_diff import (
     compare_contracts_and_adr_trace,
     compare_exceptions_and_rules,
     compare_generators_and_schemas,
     compare_hygiene_and_licenses,
 )
-from agent_practice_sprawl.guardrails.shape_diff import compare_lists, compare_modshape
-from agent_practice_sprawl.guardrails.signoffs import compare_signoffs, read_signoffs
-from agent_practice_sprawl.guardrails.splits import analyze_module_changes
+from agent_practice_sprawl.weakening.shape_diff import compare_lists, compare_modshape
+from agent_practice_sprawl.weakening.signoffs import compare_signoffs, read_signoffs
+from agent_practice_sprawl.weakening.splits import analyze_module_changes
 
 if TYPE_CHECKING:
     from agent_practice_sprawl.config import Config
-    from agent_practice_sprawl.guardrails.coverage import RepoFiles
-    from agent_practice_sprawl.guardrails.split_check import ModuleSplit
+    from agent_practice_sprawl.weakening.coverage import RepoFiles
+    from agent_practice_sprawl.weakening.split_check import ModuleSplit
 
 
 def config_weakenings(

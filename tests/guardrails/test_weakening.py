@@ -23,8 +23,8 @@ from agent_practice_sprawl.guardrails import (
     weakening_digest,
 )
 from agent_practice_sprawl.guardrails.exact import validated
-from agent_practice_sprawl.guardrails.weakening import weakening_findings
 from agent_practice_sprawl.names import APPROVAL_CONTEXT_ENV, APPROVAL_ROOT_ENV
+from agent_practice_sprawl.weakening.detection import weakening_findings
 
 if TYPE_CHECKING:
     from collections.abc import Callable

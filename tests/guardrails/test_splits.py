@@ -11,8 +11,8 @@ from agent_practice_sprawl.baseline import Baseline, save_baseline
 from agent_practice_sprawl.cli import main
 from agent_practice_sprawl.config import load_config
 from agent_practice_sprawl.guardrails import detect_weakenings
-from agent_practice_sprawl.guardrails.coverage import glob_covered_by
 from agent_practice_sprawl.names import APPROVAL_CONTEXT_ENV, APPROVAL_ROOT_ENV
+from agent_practice_sprawl.weakening.coverage import glob_covered_by
 
 if TYPE_CHECKING:
     from collections.abc import Callable

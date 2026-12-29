@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 from agent_practice_sprawl.config import parse_config
-from agent_practice_sprawl.guardrails.config_diff import config_weakenings
 from agent_practice_sprawl.sidecar import ConfigError
+from agent_practice_sprawl.weakening.config_diff import config_weakenings
 
 MODULE = (
     '[[module]]\nname = "app"\npaths = ["src/**"]\nbudget_lines = 10\nreason = "r"\n'

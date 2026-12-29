@@ -8,15 +8,15 @@ from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.config import DEFAULT_MAX_EXPIRY_DAYS, parse_config
 from agent_practice_sprawl.findings import Finding
-from agent_practice_sprawl.guardrails.baseline_diff import (
+from agent_practice_sprawl.names import APPROVAL_CONTEXT_ENV, CONFIG
+from agent_practice_sprawl.sidecar import ConfigError
+from agent_practice_sprawl.weakening.baseline_diff import (
     baseline_weakenings,
     text_at_head,
 )
-from agent_practice_sprawl.guardrails.charter_diff import Weakening
-from agent_practice_sprawl.guardrails.config_diff import config_weakenings
-from agent_practice_sprawl.guardrails.coverage import collect_repo_files
-from agent_practice_sprawl.names import APPROVAL_CONTEXT_ENV, CONFIG
-from agent_practice_sprawl.sidecar import ConfigError
+from agent_practice_sprawl.weakening.charter_diff import Weakening
+from agent_practice_sprawl.weakening.config_diff import config_weakenings
+from agent_practice_sprawl.weakening.coverage import collect_repo_files
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 
     from agent_practice_sprawl.baseline import Baseline
     from agent_practice_sprawl.config import Config, Mode
-    from agent_practice_sprawl.guardrails.split_check import ModuleSplit
+    from agent_practice_sprawl.weakening.split_check import ModuleSplit
 
 DIGEST_LEN: Final = 12
 MAX_EXPIRY_KEY: Final = "guardrails.max_expiry_days"

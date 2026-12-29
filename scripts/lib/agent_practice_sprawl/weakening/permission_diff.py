@@ -7,8 +7,8 @@ from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
 
 from agent_practice_sprawl.config import declares_public_import, residual_pair_id
-from agent_practice_sprawl.guardrails.charter_diff import Weakening
-from agent_practice_sprawl.guardrails.coverage import GLOB_META, glob_covered_by
+from agent_practice_sprawl.weakening.charter_diff import Weakening
+from agent_practice_sprawl.weakening.coverage import GLOB_META, glob_covered_by
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence

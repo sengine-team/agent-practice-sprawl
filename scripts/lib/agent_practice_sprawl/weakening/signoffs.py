@@ -6,8 +6,8 @@ import datetime
 import tomllib
 from typing import TYPE_CHECKING, Final
 
-from agent_practice_sprawl.guardrails.charter_diff import Weakening
 from agent_practice_sprawl.jsonshape import is_list, is_object
+from agent_practice_sprawl.weakening.charter_diff import Weakening
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

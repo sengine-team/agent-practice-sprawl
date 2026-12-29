@@ -5,17 +5,17 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final
 
-from agent_practice_sprawl.guardrails.charter_diff import (
+from agent_practice_sprawl.lines import module_of, module_of_test
+from agent_practice_sprawl.weakening.charter_diff import (
     Weakening,
     compare_module_charter,
 )
-from agent_practice_sprawl.guardrails.coverage import (
+from agent_practice_sprawl.weakening.coverage import (
     TESTS_MODULE,
     UNASSIGNED,
     RepoFiles,
     module_covered_by,
 )
-from agent_practice_sprawl.lines import module_of, module_of_test
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

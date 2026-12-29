@@ -4,20 +4,20 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from agent_practice_sprawl.guardrails.charter_diff import Weakening
-from agent_practice_sprawl.guardrails.coverage import (
+from agent_practice_sprawl.lines import module_of, module_of_test
+from agent_practice_sprawl.weakening.charter_diff import Weakening
+from agent_practice_sprawl.weakening.coverage import (
     TESTS_MODULE,
     UNASSIGNED,
     RepoFiles,
     module_covered_by,
 )
-from agent_practice_sprawl.guardrails.split_check import (
+from agent_practice_sprawl.weakening.split_check import (
     ModuleSplit,
     SplitEnv,
     check_parent,
     short_list,
 )
-from agent_practice_sprawl.lines import module_of, module_of_test
 
 if TYPE_CHECKING:
     from agent_practice_sprawl.config import Config, Module

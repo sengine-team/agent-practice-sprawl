@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from agent_practice_sprawl.guardrails.charter_diff import Weakening
+from agent_practice_sprawl.weakening.charter_diff import Weakening
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

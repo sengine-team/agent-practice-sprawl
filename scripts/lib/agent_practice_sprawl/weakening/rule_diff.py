@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from agent_practice_sprawl.guardrails.charter_diff import Weakening
-from agent_practice_sprawl.guardrails.limit_diff import opt_int_raised
-from agent_practice_sprawl.guardrails.permission_diff import uncovered
+from agent_practice_sprawl.weakening.charter_diff import Weakening
+from agent_practice_sprawl.weakening.limit_diff import opt_int_raised
+from agent_practice_sprawl.weakening.permission_diff import uncovered
 
 if TYPE_CHECKING:
     from agent_practice_sprawl.config import Config
