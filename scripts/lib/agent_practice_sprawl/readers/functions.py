@@ -12,12 +12,23 @@ from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.readers.tool_result import ToolResult, parse_output
 from agent_practice_sprawl.readers.tools import run_tool
+from agent_practice_sprawl.root import TOOL_ROOT
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
 LIZARD_ENV: Final = "AGENT_PRACTICE_SPRAWL_LIZARD"
-LIZARD_DEFAULT: Final = ("uvx", "lizard==1.26.1")
+LIZARD_ROWS: Final = TOOL_ROOT / "tools" / "lizard_rows.py"
+"""Lizard with its shell reading and its nesting count repaired; see the script."""
+LIZARD_DEFAULT: Final = (
+    "uv",
+    "run",
+    "--no-project",
+    "--with",
+    "lizard==1.26.1",
+    "python",
+    str(LIZARD_ROWS),
+)
 NESTING_EXTENSION: Final = "-ENS"
 LIZARD_TIMEOUT: Final = 15.0
 MODULE_SCOPE: Final = "<module>"

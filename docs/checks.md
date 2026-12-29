@@ -33,7 +33,7 @@ The [Agent Practice Sprawl skill](../skills/agent-practice-sprawl/SKILL.md) list
 
 ## Measuring tools are pinned by version
 
-`check` runs `uvx lizard==1.26.1` for function complexity, `npx --yes jscpd@5.4.3` for copied
+`check` runs `lizard==1.26.1` through `tools/lizard_rows.py` for function complexity, `npx --yes jscpd@5.4.3` for copied
 code, `grimp==3.20` with `dependency-cruiser@18.9.0` for imports, and
 `uvx --from ast-grep-cli==0.51.3 ast-grep` for imports by name and public surface. A tool that is missing or
 offline gives a `tool-unavailable` warning for its sections. It never counts as a pass. The

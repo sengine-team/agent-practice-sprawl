@@ -55,6 +55,8 @@ loose = [
     "hooks/common/stop_hook.py",
     "scripts/agent_practice_sprawl_main.py",
     "tools/grimp_dump.py",
+    "tools/lizard_rows.py",
+    "tools/shell_text.py",
     "tools/symbols_dump.py",
 ]
 
@@ -437,7 +439,7 @@ consumers = []
 [[module]]
 name = "tests.readers"
 paths = []
-tests = ["tests/test_astgrep.py", "tests/test_duplication.py", "tests/test_functions.py", "tests/test_graph.py", "tests/test_history.py"]
+tests = ["tests/test_astgrep.py", "tests/readers/**", "tests/test_duplication.py", "tests/test_functions.py", "tests/test_graph.py", "tests/test_history.py"]
 budget_lines = 1893
 reason = "Split out of the shared tests module on 2026-12-01 to mirror the source modules. Budget is current size plus 15%, capped at 2000."
 owns = "Tests the readers for ast-grep, duplication, functions, the import graph and git history."
@@ -1271,7 +1273,7 @@ may_import = [
 
 [[module]]
 name = "agent_practice_sprawl.readers"
-tests = ["tests/test_astgrep.py", "tests/test_duplication.py", "tests/test_functions.py", "tests/test_graph.py", "tests/test_history.py"]
+tests = ["tests/test_astgrep.py", "tests/readers/**", "tests/test_duplication.py", "tests/test_functions.py", "tests/test_graph.py", "tests/test_history.py"]
 paths = ["scripts/lib/agent_practice_sprawl/readers/**"]
 public = [
     "scripts/lib/agent_practice_sprawl/readers/astgrep.py",
