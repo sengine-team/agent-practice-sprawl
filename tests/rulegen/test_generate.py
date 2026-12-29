@@ -166,6 +166,21 @@ def test_a_real_break_in_a_shared_package_is_still_found(
     assert _split_findings(tmp_path, monkeypatch, {path: text}) == {broken}
 
 
+def test_an_exception_of_a_split_package_names_each_file_itself() -> None:
+    until = f"expires = '{EXPIRES}'"
+    cfg = parse_config(
+        "[growth]\n"
+        "[[module]]\nname = 'marker'\npaths = ['pkg/__init__.py', 'pkg/util.py']\n"
+        "budget_lines = 9\nreason = 'r'\nmay_import = []\n"
+        f"exceptions = [{{ import = 'pkg.low', reason = 'the loader still needs it', {until} }}]\n"
+        "[[module]]\nname = 'low'\npaths = ['pkg/low.py']\nbudget_lines = 9\nreason = 'r'\n"
+    )
+    files = ("pkg/__init__.py", "pkg/util.py", "pkg/low.py")
+    text = render_rules(cfg, files)["importlinter.ini"]
+    lines = "    pkg -> pkg.low\n    pkg.util -> pkg.low\n"
+    assert f"ignore_imports =\n{lines}" in text
+
+
 def test_broken_contract_guidance_quotes_owns() -> None:
     """import-linter 2.17 has no ``broken_contract_guidance``; the name carries it."""
     text = render_rules(_cfg(), FILES)["importlinter.ini"]

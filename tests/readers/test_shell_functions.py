@@ -32,6 +32,8 @@ HIDING = {
     "count": "[ $# -gt 1 ]",
     "awk": 'awk \'{print "it\\\\" $1}\' "$f"',
     "nested quotes": 'x="$(sed \'s/(\\(a\\)"/b/\' "$f")"',
+    "ansi quote": "x=$'it\\'s {'",
+    "ansi quote in a command": """x="$(tr $'\\'' '"')" """,
     "heredoc": "cat <<'EOF'\nit's a { and a \" and /* here\nEOF",
     "tab heredoc": "cat <<-EOF\n\tcan't }\n\tEOF",
     "here string": 'read -r a <<<"${b-c d}"',

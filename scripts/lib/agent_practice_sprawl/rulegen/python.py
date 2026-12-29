@@ -48,8 +48,7 @@ def _ignores(module: Module, pkgs: Packages, inits: set[str]) -> list[str]:
         if target.split(".")[0] not in tops or "/" in target or "::" in target:
             continue
         if exception.from_ is None:
-            sources = (n if n in pkgs.split else f"{n}.**" for n in own)
-            lines += [f"{source} -> {target}" for source in sources]
+            lines += [f"{pkgs.inside(name)} -> {target}" for name in own]
         elif (source := _from(exception.from_, inits)) is not None:
             lines.append(f"{source} -> {target}")
     return lines

@@ -56,7 +56,7 @@ rule:
               not: {pattern: json.loads($P.read_text($$$))}
             - pattern: json.dump($$$)
             - pattern: open($$$)
-            - pattern: Path($$$).open($$$)
+            - pattern: $F.open($$$)
             - pattern: $F.read_text($$$)
               not: {inside: {kind: argument_list, inside: {pattern: json.loads($P.read_text($$$))}}}
             - pattern: $F.read_bytes($$$)

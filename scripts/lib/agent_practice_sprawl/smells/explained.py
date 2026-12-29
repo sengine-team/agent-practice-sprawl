@@ -26,11 +26,16 @@ _TRAILING: Final = re.compile(
 _DIRECTIVE: Final = re.compile(r"[#\s]*(?:shellcheck|shfmt)\b", re.IGNORECASE)
 _WORD: Final = re.compile(r"[A-Za-z0-9]+")
 _FAILING: Final = re.compile(
-    r"\|\| true|\b(?:fail\w*|errors?|errexit|exits?|exited|status|set -e|"
-    r"non-?zero|ignor\w+|best.effort|missing|absent|already|optional|"
-    r"no match\w*|not (?:block|exist|found|installed|present|running|there))\b",
+    r"\|\| true|\b(?:errexit|set -e|non-?zero|best.effort|no match\w*|fails|"
+    r"exit(?:s|ed)? (?:status|code|with|non|[1-9])|"
+    r"(?:a|any|if|when|may|might|can|could|must|should|will|would|not|to|on) fail\w*|"
+    r"(?:may|might|can|could|will|if|when|is|are|be) (?:\w+ ){0,2}?"
+    r"(?:missing|absent|gone|empty|optional|ignored|already)|"
+    r"ignore (?:\w+ ){0,2}?(?:errors?|failures?)|"
+    r"not (?:block|exist|found|installed|present|running|there))\b",
     re.IGNORECASE,
 )
+"""Words for a command that may fail, not for one that lists failures or a status."""
 
 
 def _reason(comment: str) -> bool:

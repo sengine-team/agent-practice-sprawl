@@ -27,6 +27,10 @@ SUBSHELL_BODY: Final = re.compile(
     r"^([ \t]*;[\w:.-]+\(\)\s*)\((.*?)^([ \t]*)\)", re.MULTILINE | re.DOTALL
 )
 """A function whose body is ``( ... )``, closed by a parenthesis on a line of its own."""
+LINE: Final = re.compile(r"[^\n]*")
+QUOTED: Final = re.compile(r"'[^']*'")
+ANSI_START: Final = re.compile(r"(?<!\\)\$'")
+ANSI_QUOTED: Final = re.compile(r"'(?:[^'\\]|\\.)*'", re.DOTALL)
 LONE_DOT: Final = re.compile(r"\.(?![\w.])")
 """C reads a dot as member access and skips the word after it, a brace included."""
 _MISREAD: Final = str.maketrans(dict.fromkeys("'\"`\\#/<>", " "))
@@ -57,7 +61,7 @@ class _Script:
 
     def _next(self) -> str:
         two = self.text[self.at : self.at + 2]
-        read = _READERS.get(two) or _READERS.get(two[0]) or _Script._plain
+        read = _READERS.get(two, _READERS.get(two[0], _Script._plain))
         return read(self)
 
     def _plain(self) -> str:
@@ -86,13 +90,17 @@ class _Script:
         """``$#``, the number of arguments."""
         return self._take(self.at + 2).translate(_MISREAD)
 
+    def _end_of(self, pattern: re.Pattern[str], at: int) -> int:
+        found = pattern.match(self.text, at)
+        return found.end() if found else len(self.text)
+
     def _line_end(self) -> int:
-        end = self.text.find("\n", self.at)
-        return len(self.text) if end < 0 else end
+        return self._end_of(LINE, self.at)
 
     def _single_end(self, at: int) -> int:
-        end = self.text.find("'", at + 1)
-        return len(self.text) if end < 0 else end + 1
+        """The end of ``'...'``, or of ``$'...'``, where a backslash escapes a quote."""
+        ansi = ANSI_START.match(self.text, at - 1)
+        return self._end_of(ANSI_QUOTED if ansi else QUOTED, at)
 
     def _double_end(self, at: int) -> int:
         """The end of a double-quoted string, past the strings in its ``$(...)``."""

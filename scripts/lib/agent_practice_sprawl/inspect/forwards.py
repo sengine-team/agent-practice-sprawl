@@ -21,6 +21,11 @@ _FORWARDED: Final = re.compile(
 
 _CHOSEN: Final = re.compile(r"""[\w\])>]\s*\(\s*[^\s)]|["']""")
 """A call with arguments, or a string, inside a callee: ``open_with(X).send``."""
+_CAST: Final = re.compile(
+    r"\b(?:static|dynamic|const|reinterpret)_cast\s*<[^()]*>\s*\(|"
+    r"(?<![\w.])(?:\w+\.)?cast\((?:[^()\[\],]|\[[^()]*?\])+,"
+)
+"""The start of a cast up to its value: it renames a type and chooses nothing."""
 
 
 def split_list(text: str) -> list[str]:
@@ -100,7 +105,7 @@ def is_forward(match: Match) -> bool:
     adds a choice of its own, so it is not a forward.
     """
     callee = match.captures.get("CALLEE", "")
-    if _CHOSEN.search(callee):
+    if _CHOSEN.search(_CAST.sub("(", callee)):
         return False
     params = parameter_names(match.captures.get("PARAMS", ""))
     args = argument_names(match.captures.get("ARGS", ""))

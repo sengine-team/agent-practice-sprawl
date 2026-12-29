@@ -57,8 +57,12 @@ class Packages:
 
     def exact(self, names: Sequence[str]) -> list[str]:
         """``names`` as import-linter needs them when it reads each as one module."""
-        whole = [n for n in names if n in self.parents and n not in self.split]
-        return sorted([*names, *(f"{n}.**" for n in whole)])
+        return sorted({*names, *map(self.inside, names)})
+
+    def inside(self, name: str) -> str:
+        """Import-linter's pattern for the files of ``name``: a file is only itself."""
+        whole = name in self.parents and name not in self.split
+        return f"{name}.**" if whole else name
 
 
 def _owners(files: Sequence[str], owner: Callable[[str], str]) -> dict[str, str]:

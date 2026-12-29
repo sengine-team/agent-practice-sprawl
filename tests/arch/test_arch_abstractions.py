@@ -172,6 +172,7 @@ def test_self_and_keywords_in_the_comparison() -> None:
         ("()", "()", 'Path("/dev/nvidia0").exists'),
         ("()", "()", '(PROC_ROOT / "self").exists'),
         ("(self, key)", "(key)", "self.many((key,)).get"),
+        ("(a)", "(a)", 'cast("Client", connect(URL)).send'),
     ],
 )
 def test_a_function_that_builds_its_callee_is_no_forward(
@@ -188,6 +189,10 @@ def test_a_function_that_builds_its_callee_is_no_forward(
         ("()", "()", "time.time_ns"),
         ("(a)", "(a)", "other.name"),
         ("(a)", "(a)", "(await client).send"),
+        ("(int a)", "(a)", "reinterpret_cast<Impl*>(impl_)->send"),
+        ("(int a)", "(a)", "static_cast<Base<int>*>(this)->run"),
+        ("(self, a)", "(a)", 'typing.cast("Client", self.c).send'),
+        ("(self, a)", "(a)", "cast(dict[str, int], self.c).get"),
     ],
 )
 def test_a_plain_receiver_is_still_a_forward(

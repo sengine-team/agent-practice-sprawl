@@ -109,7 +109,7 @@ or without `--full`.
 
 Lizard applies `too-many-parameters`, `deep-nesting` and `file-complexity` to the languages
 listed for those smells, including Bash. Lizard reports zero Bash parameters and can undercount
-nesting. A shell expansion such as `${var#pattern}` can also prevent it from finding functions.
+nesting.
 
 Linters run with isolated configs and ignore suppression comments, which the `suppression` smell
 counts instead. Generated and vendored files have no smells. Test files have no comment or

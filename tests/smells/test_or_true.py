@@ -44,6 +44,7 @@ def smells(root: Path, name: str, text: str) -> dict[str, dict[str, int]]:
         "if a; then stop_it || true; fi # It may be gone.\n",
         "# grep exits 1 when nothing matches.\nn=$(grep -c x f || true)\n",
         "# A failed body must not block the host,\n# so go on.\nrun_it || true\n",
+        "# Its unit may be gone already.\nstop_it || true\n",
         "# The folder may be missing.\n# shellcheck disable=SC2086\nrm $x || true\n",
     ],
 )
@@ -62,6 +63,10 @@ def test_a_failure_with_its_reason_beside_it_is_no_finding(
         "# Stop the old service first.\nstop_it || true\n",
         "# shellcheck disable=SC2086 # ignored: one word\nstop_it $x || true\n",
         "# The folder may be missing.\n\nstop_it || true\n",
+        "# Show the status of each service.\nstop_it || true\n",
+        "# Remove the optional cache folder.\nstop_it || true\n",
+        "# List failed units and their errors.\nstop_it || true\n",
+        "# Install the missing packages, then exit.\nstop_it || true\n",
         "stop_it || true\n# The folder may be missing.\n",
         'stop_it || true; echo "a # b c d"\n',
     ],
