@@ -67,9 +67,9 @@ in use stays until a later cleanup. Pytest retains no `tmp_path` directories fro
   socket, localhost-URL and env-var-name literals written in 2 or more source files
   (`arch-repeated-literal`, warn; `[architecture] literal_allowlist` exempts values), from
   `rules/architecture/literals.yml`.
-- `inspect/toolgates.py`, `inspect/apibreaks.py` and `deadcode/` run the two full gates `api-break` and `dead-code` (see their docstrings for each
-  tool's condition and identity): `arch-api-break` (griffe against the merge-base with
-  `origin/HEAD`, else `master`/`main`, for each `[architecture] public_packages` entry;
+- `inspect/apibreaks.py` and `deadcode/` run the two full gates `api-break` and `dead-code` (see their docstrings for each
+  tool's condition and identity): `arch-api-break` (griffe against the merge-base with `[growth] base`, or
+  without it `origin/HEAD`, else `master`/`main`, for each `[architecture] public_packages` entry;
   `cargo-semver-checks` for listed crates when installed), `arch-dead-code` (vulture 2.16 at
   confidence 80, knip 6.48.0 when `package.json` exists) and `arch-unused-dependency` (deptry
   0.25.1, knip, `cargo-machete` when installed). The first two fail when new and unused

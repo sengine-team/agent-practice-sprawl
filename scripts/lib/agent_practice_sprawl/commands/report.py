@@ -19,8 +19,8 @@ from agent_practice_sprawl.cycles import CYCLE_NOTES
 from agent_practice_sprawl.decisions.trace import ADR_NOTE_KEY
 from agent_practice_sprawl.diffsize import DIFF_NOTE_KEY
 from agent_practice_sprawl.guardrails import GUARDRAIL_NOTES
+from agent_practice_sprawl.inspect.apibreaks import API_NOTE_KEY
 from agent_practice_sprawl.inspect.arch_history import HISTORY_NOTE_KEY
-from agent_practice_sprawl.inspect.toolgates import API_NOTE_KEY
 from agent_practice_sprawl.jsonshape import is_list
 from agent_practice_sprawl.modshape.fan import MODSHAPE_NOTES
 from agent_practice_sprawl.plans import PLAN_NOTE_KEY

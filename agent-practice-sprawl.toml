@@ -1201,7 +1201,6 @@ consumers = ["agent_practice_sprawl.checks"]
 may_import = [
     "agent_practice_sprawl.config",
     "agent_practice_sprawl.core",
-    "agent_practice_sprawl.inspect",
     "agent_practice_sprawl.readers",
 ]
 
@@ -1217,7 +1216,6 @@ public = [
     "scripts/lib/agent_practice_sprawl/inspect/literals.py",
     "scripts/lib/agent_practice_sprawl/inspect/passthrough_files.py",
     "scripts/lib/agent_practice_sprawl/inspect/structure.py",
-    "scripts/lib/agent_practice_sprawl/inspect/toolgates.py",
 ]
 budget_lines = 1553
 reason = "Architecture checks after the 2026-12-01 scope and dead-code splits. Budget is current size plus 15%."
@@ -1228,7 +1226,6 @@ capabilities = ["subprocess"]
 consumers = [
     "agent-practice-sprawl",
     "agent_practice_sprawl.checks",
-    "agent_practice_sprawl.deadcode",
     "agent_practice_sprawl.portfolio_reuse",
     "agent_practice_sprawl.ratchet",
 ]
@@ -1265,7 +1262,6 @@ consumers = ["agent-practice-sprawl"]
 may_import = [
     "agent_practice_sprawl.config",
     "agent_practice_sprawl.core",
-    "agent_practice_sprawl.portfolio",
     "agent_practice_sprawl.portfolio_tools",
     "agent_practice_sprawl.reuse",
     "agent_practice_sprawl.reuse_config",
@@ -1334,7 +1330,6 @@ tests = ["tests/portfolio/test_blobstream.py", "tests/portfolio/test_partial_clo
 paths = ["scripts/lib/agent_practice_sprawl/portfolio/tools/**"]
 public = [
     "scripts/lib/agent_practice_sprawl/portfolio/tools/farm.py",
-    "scripts/lib/agent_practice_sprawl/portfolio/tools/jsonfields.py",
     "scripts/lib/agent_practice_sprawl/portfolio/tools/repo_config.py",
     "scripts/lib/agent_practice_sprawl/portfolio/tools/repo_git.py",
     "scripts/lib/agent_practice_sprawl/portfolio/tools/repos.py",
@@ -1420,7 +1415,7 @@ layer = "analysis"
 parent = ""
 capabilities = []
 owns_writes = ["fs"]
-consumers = ["agent-practice-sprawl", "agent_practice_sprawl.library_search"]
+consumers = ["agent-practice-sprawl"]
 may_import = [
     "agent_practice_sprawl.config",
     "agent_practice_sprawl.core",

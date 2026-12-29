@@ -6,8 +6,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import TYPE_CHECKING, Final
 
-from agent_practice_sprawl.jsonshape import is_list, is_object
-from agent_practice_sprawl.portfolio.tools.jsonfields import str_field
+from agent_practice_sprawl.jsonshape import is_list, is_object, str_field
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

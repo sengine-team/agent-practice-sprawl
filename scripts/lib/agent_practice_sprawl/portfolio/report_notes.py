@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import PurePosixPath
 from typing import Final
 
-from agent_practice_sprawl.jsonshape import is_object
+from agent_practice_sprawl.jsonshape import is_object, str_field
 from agent_practice_sprawl.portfolio.copy_proposals import LIBRARY_REPOS, member_text
 from agent_practice_sprawl.portfolio.snapshot_fields import (
     Snapshot,
@@ -16,7 +16,6 @@ from agent_practice_sprawl.portfolio.snapshot_fields import (
     rows_of,
     strings_in,
 )
-from agent_practice_sprawl.portfolio.tools.jsonfields import str_field
 
 LIST_LIMIT: Final = 25
 

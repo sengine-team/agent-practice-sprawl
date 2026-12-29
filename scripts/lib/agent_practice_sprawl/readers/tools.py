@@ -7,6 +7,7 @@ import subprocess
 import threading
 import time
 from contextlib import contextmanager
+from shutil import which
 from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.readers.launching import find_launcher, platform_argv
@@ -20,6 +21,9 @@ from agent_practice_sprawl.readers.tool_result import (
 if TYPE_CHECKING:
     from collections.abc import Collection, Generator, Sequence
     from pathlib import Path
+type Spec = tuple[str, tuple[str, ...]]
+"""The environment variable that replaces a command, and the command."""
+GATE_TIMEOUT: Final = 120.0
 NOISE_PREFIXES: Final = ("npm notice", "npm warn")
 
 
@@ -131,3 +135,22 @@ def run_tool(
             message, stdout=stdout, stderr=stderr, returncode=done.returncode, keep_output=keep_output
         )  # fmt: skip
     return ToolResult(ok=True, stdout=stdout, error="", returncode=done.returncode, stderr=stderr)  # fmt: skip
+
+
+def run_gate(
+    spec: Spec,
+    args: Sequence[str],
+    root: Path,
+    codes: Collection[int] = (0, 1),
+    *,
+    merge: bool = False,
+) -> ToolResult:
+    """Run a pinned tool that exits 1 when it finds something."""
+    env, default = spec
+    return run_tool(
+        env, default, args, root, GATE_TIMEOUT, ok_codes=codes, stderr_to_stdout=merge
+    )
+
+
+def installed(spec: Spec, program: str) -> bool:
+    return bool(os.getenv(spec[0], "")) or which(program) is not None

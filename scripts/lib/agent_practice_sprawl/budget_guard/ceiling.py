@@ -15,7 +15,6 @@ from agent_practice_sprawl.findings import Finding
 from agent_practice_sprawl.jsonshape import is_list, is_object
 from agent_practice_sprawl.lines import UNASSIGNED
 from agent_practice_sprawl.names import CONFIG
-from agent_practice_sprawl.plans import words
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -59,7 +58,7 @@ def _judge(value: object, today: date) -> Problems:
     reason = value.get("reason")
     if not isinstance(reason, str) or not reason.strip():
         problems.append("its reason is missing")
-    elif words(reason) < MIN_REASON_WORDS:
+    elif len(reason.split()) < MIN_REASON_WORDS:
         problems.append(f"its reason has under {MIN_REASON_WORDS} words")
     if (expires := _as_date(value.get("expires", today))) is None:
         problems.append("its expires is not YYYY-MM-DD")

@@ -50,6 +50,7 @@ from agent_practice_sprawl.checks.smell_sources import (
 from agent_practice_sprawl.contracts.check import CONTRACT_DRIFT
 from agent_practice_sprawl.contracts.schemas import SCHEMA_COEXISTENCE
 from agent_practice_sprawl.cycles import MODULE_CYCLES
+from agent_practice_sprawl.deadcode.scan import DEAD_CODE, DEAD_SECTIONS
 from agent_practice_sprawl.decisions.trace import (
     ADR_EDITS,
     ADR_NOTE_KEY as ADR_NOTE,
@@ -67,6 +68,7 @@ from agent_practice_sprawl.edgecheck import (
     rust_source,
 )
 from agent_practice_sprawl.files import listed_files
+from agent_practice_sprawl.inspect.apibreaks import API_BREAK
 from agent_practice_sprawl.inspect.arch_history import HISTORY_SECTIONS
 from agent_practice_sprawl.inspect.architecture import (
     ARCH_SECTIONS,
@@ -74,7 +76,6 @@ from agent_practice_sprawl.inspect.architecture import (
     LITERAL_SECTIONS,
     STRUCTURE_SECTIONS,
 )
-from agent_practice_sprawl.inspect.toolgates import API_BREAK, DEAD_CODE, DEAD_SECTIONS
 from agent_practice_sprawl.modshape.cohesion import MODULE_COHESION
 from agent_practice_sprawl.modshape.fan import FAN_IN, FAN_OUT
 from agent_practice_sprawl.modshape.folders import FOLDER_SPRAWL

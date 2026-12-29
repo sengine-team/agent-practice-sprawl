@@ -28,9 +28,12 @@ from agent_practice_sprawl.portfolio.snapshot import (
     write_report,
     write_snapshot,
 )
-from agent_practice_sprawl.portfolio.tools.repo_config import load_portfolio_config
+from agent_practice_sprawl.portfolio.tools.repo_config import (
+    default_config,
+    load_portfolio_config,
+)
 from agent_practice_sprawl.portfolio.tools.repos import discover
-from agent_practice_sprawl.userdirs import state_home, xdg_folder
+from agent_practice_sprawl.userdirs import state_home
 
 if TYPE_CHECKING:
     from collections.abc import Generator
@@ -38,7 +41,6 @@ if TYPE_CHECKING:
     from agent_practice_sprawl.portfolio.proposal import Proposal
     from agent_practice_sprawl.portfolio.tools.repo_config import PortfolioConfig
 
-CONFIG_NAME: Final = "portfolio.toml"
 STATE_NAME: Final = "portfolio"
 LOOKBACK_WEEKS: Final = 2 * SPLIT_WEEKS
 """ISO weeks of earlier snapshots read for streaks: the longest streak needed
@@ -82,11 +84,6 @@ def state_lock(state: Path) -> Generator[None]:
             yield
         finally:
             fcntl.flock(handle, fcntl.LOCK_UN)
-
-
-def default_config() -> Path:
-    """``$XDG_CONFIG_HOME/agent-practice-sprawl/portfolio.toml``."""
-    return xdg_folder("XDG_CONFIG_HOME", ".config") / APP / CONFIG_NAME
 
 
 def default_state() -> Path:

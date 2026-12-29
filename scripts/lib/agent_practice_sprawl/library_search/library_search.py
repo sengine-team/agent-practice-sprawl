@@ -42,6 +42,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 from urllib.parse import quote_plus
 
+from agent_practice_sprawl.jsonshape import str_field
 from agent_practice_sprawl.library_search.depsdev import enrich
 from agent_practice_sprawl.library_search.fetching import (
     get_json,
@@ -49,7 +50,6 @@ from agent_practice_sprawl.library_search.fetching import (
     obj_field,
     objects_field,
 )
-from agent_practice_sprawl.portfolio.tools.jsonfields import str_field
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence

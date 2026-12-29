@@ -12,13 +12,12 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Final
 from urllib.parse import quote
 
-from agent_practice_sprawl.jsonshape import is_list
+from agent_practice_sprawl.jsonshape import is_list, str_field
 from agent_practice_sprawl.library_search.fetching import (
     get_json,
     obj_field,
     objects_field,
 )
-from agent_practice_sprawl.portfolio.tools.jsonfields import str_field
 
 if TYPE_CHECKING:
     from agent_practice_sprawl.library_search.fetching import Fetch

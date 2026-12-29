@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Final
 
-from agent_practice_sprawl.jsonshape import is_list
+from agent_practice_sprawl.jsonshape import is_list, str_field
 from agent_practice_sprawl.portfolio.proposal import Proposal
 from agent_practice_sprawl.portfolio.snapshot_fields import (
     Past,
@@ -16,7 +16,6 @@ from agent_practice_sprawl.portfolio.snapshot_fields import (
     streak_weeks,
     strings_in,
 )
-from agent_practice_sprawl.portfolio.tools.jsonfields import str_field
 
 PACKAGE_WEEKS: Final = 4
 SPLIT_WEEKS: Final = 8

@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 from agent_practice_sprawl.checks.registry import FAIL_SECTIONS
 from agent_practice_sprawl.contracts.check import contract_detail
 from agent_practice_sprawl.cycles import cycle_detail
+from agent_practice_sprawl.deadcode.scan import dead_code_detail
 from agent_practice_sprawl.inspect.leftovers import arch_detail
 from agent_practice_sprawl.modshape.cohesion import cohesion_detail
 from agent_practice_sprawl.modshape.fan import fan_detail
@@ -72,6 +73,7 @@ def ratchet_detail(item: RatchetValue, m: Measurement, cfg: Config) -> str:
     worded = (
         _fixed_detail(section, value, was, cfg.cyclomatic_limit),
         arch_detail(section, ident, value, was, m.extra),
+        dead_code_detail(section, ident, value, was),
         scope_detail(section, ident, value, was, m.extra),
         cycle_detail(section, ident, value, was, m.extra),
         fan_detail(section, ident, value, was, cfg),

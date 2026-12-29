@@ -54,6 +54,20 @@ class SourceResult:
     skipped: tuple[str, ...] = ()
 
 
+class GateOutput(NamedTuple):
+    """What a gate measured: ``counts`` is section -> identity -> count.
+
+    ``notes`` are shown but do not skip anything. ``carry`` lists identity
+    prefixes whose stored entries are kept because their tool is absent.
+    ``skip`` leaves every section in ``counts`` unjudged.
+    """
+
+    counts: dict[str, dict[str, int]]
+    notes: tuple[str, ...] = ()
+    carry: tuple[str, ...] = ()
+    skip: bool = False
+
+
 class SourceRun(NamedTuple):
     """Everything ``run_sources`` gathered. ``skipped`` maps a source to the
     owned sections it skipped."""

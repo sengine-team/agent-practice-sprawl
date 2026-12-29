@@ -26,13 +26,17 @@ from agent_practice_sprawl.deadcode.python import (
     targets,
     vulture_unused,
 )
-from agent_practice_sprawl.deadcode.scan import knip_unused, machete_unused
-from agent_practice_sprawl.inspect.apibreaks import griffe_breaks, semver_breaks
-from agent_practice_sprawl.inspect.toolgates import (
-    API_BREAK,
-    API_NOTE_KEY,
+from agent_practice_sprawl.deadcode.scan import (
     DEAD_CODE,
     UNUSED_DEPENDENCY,
+    knip_unused,
+    machete_unused,
+)
+from agent_practice_sprawl.inspect.apibreaks import (
+    API_BREAK,
+    API_NOTE_KEY,
+    griffe_breaks,
+    semver_breaks,
 )
 from agent_practice_sprawl.readers.tool_result import ToolResult
 from agent_practice_sprawl.records import Measurement, SourceResult
@@ -134,6 +138,10 @@ def test_no_merge_base_skips_api(
     assert found.counts == {}
     assert found.skipped == (API_BREAK,)
     assert "no merge-base" in str(found.extra[API_NOTE_KEY])
+    named = replace(cfg_with("pkg"), base="trunk")
+    found = api_break_source(root, named, shared([]))
+    assert isinstance(found, SourceResult)
+    assert len(found.counts[API_BREAK]) == 2
 
 
 def test_rust_break_only_with_the_tool(
@@ -141,9 +149,7 @@ def test_rust_break_only_with_the_tool(
 ) -> None:
     root = repo(tmp_path)
     commit(root, {"c/Cargo.toml": '[package]\nname = "crate_x"\n'}, "crate")
-    monkeypatch.setattr(
-        "agent_practice_sprawl.inspect.toolgates.shutil.which", lambda _name: None
-    )
+    monkeypatch.setattr("agent_practice_sprawl.readers.tools.which", lambda _name: None)
     monkeypatch.delenv("AGENT_PRACTICE_SPRAWL_SEMVER_CHECKS", raising=False)
     quiet = api_break_source(root, cfg_with("crate_x"), shared([]))
     assert isinstance(quiet, SourceResult)
@@ -161,9 +167,7 @@ def test_required_crate_without_semver_checks_is_unavailable(
 ) -> None:
     root = repo(tmp_path)
     commit(root, {"c/Cargo.toml": '[package]\nname = "crate_x"\n'}, "crate")
-    monkeypatch.setattr(
-        "agent_practice_sprawl.inspect.toolgates.shutil.which", lambda _name: None
-    )
+    monkeypatch.setattr("agent_practice_sprawl.readers.tools.which", lambda _name: None)
     monkeypatch.delenv("AGENT_PRACTICE_SPRAWL_SEMVER_CHECKS", raising=False)
     cfg = replace(cfg_with("crate_x"), contracts=Contracts(rust_required=("crate_x",)))
     found = api_break_source(root, cfg, shared([]))

@@ -23,9 +23,8 @@ from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.files import matches
-from agent_practice_sprawl.jsonshape import is_list, is_object
+from agent_practice_sprawl.jsonshape import is_list, is_object, str_field
 from agent_practice_sprawl.portfolio.tools.farm import REGULAR_MODES, SKIPPED_GLOBS
-from agent_practice_sprawl.portfolio.tools.jsonfields import str_field
 from agent_practice_sprawl.portfolio.tools.repo_git import run_git
 from agent_practice_sprawl.readers.tool_result import ToolResult, failed, parse_output
 from agent_practice_sprawl.readers.tools import run_tool

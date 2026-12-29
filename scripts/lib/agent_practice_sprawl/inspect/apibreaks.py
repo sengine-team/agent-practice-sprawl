@@ -3,8 +3,7 @@
 A ``full`` source; a tool that holds its condition but cannot run makes it
 ``tool-unavailable``, never a pass. Pins are exact; ``AGENT_PRACTICE_SPRAWL_<TOOL>``
 replaces a command. Identity ``<package>::<object>: <message>``, fail when new.
-The base is the merge-base of ``HEAD`` with ``origin/HEAD``'s branch, else
-``master``, else ``main``; with none, the gate is skipped with a note. A package
+The base is ``gitcalls.merge_base``; with none, the gate is skipped with a note. A package
 missing at that commit is skipped with a note and the rest still run; a listed
 name that is neither a package nor a crate is unavailable.
 
@@ -27,23 +26,19 @@ from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.baseline import ID_SEP
 from agent_practice_sprawl.files import listed_files
-from agent_practice_sprawl.inspect.toolgates import (
-    API_BREAK,
-    GateOutput,
-    Spec,
-    installed,
-    merge_base,
-    no_report,
-    run_gate,
-)
-from agent_practice_sprawl.readers.tool_result import ToolResult, failed
+from agent_practice_sprawl.readers.gitcalls import merge_base
+from agent_practice_sprawl.readers.tool_result import ToolResult, failed, no_report
+from agent_practice_sprawl.readers.tools import Spec, installed, run_gate
+from agent_practice_sprawl.records import GateOutput
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from agent_practice_sprawl.config import Config
 
-NO_BASE: Final = "api-break skipped: no merge-base with origin/HEAD, master or main"
+API_BREAK: Final = "arch-api-break"
+API_NOTE_KEY: Final = "arch-api-note"
+NO_BASE: Final = "api-break skipped: no merge-base with the base branch"
 GRIFFE: Final[Spec] = ("AGENT_PRACTICE_SPRAWL_GRIFFE", ("uvx", "griffe==2.4.1"))
 SEMVER: Final[Spec] = (
     "AGENT_PRACTICE_SPRAWL_SEMVER_CHECKS",
@@ -138,14 +133,16 @@ def _package_breaks(
 def api_breaks(root: Path, cfg: Config) -> GateOutput | ToolResult:
     """Return the public API breaks against the merge-base, with notes."""
     packages = cfg.architecture.public_packages
-    base = merge_base(root) if packages else ""
+    if not packages:
+        return GateOutput({API_BREAK: {}})
+    base = merge_base(root, cfg)
     if base is None:
         return GateOutput({API_BREAK: {}}, (NO_BASE,), skip=True)
     found: Counter[str] = Counter()
     notes: list[str] = []
     carry: list[str] = []
     for package in packages:
-        one = _package_breaks(root, cfg, package, base)
+        one = _package_breaks(root, cfg, package, base[1])
         if isinstance(one, ToolResult):
             return one
         if one == "new":

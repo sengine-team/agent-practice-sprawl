@@ -17,21 +17,15 @@ from agent_practice_sprawl.deadcode.scan import dead_code
 from agent_practice_sprawl.decisions.front_matter import parse_front_matter
 from agent_practice_sprawl.decisions.lint import ADR_DIR
 from agent_practice_sprawl.decisions.trace import TraceRecord
-from agent_practice_sprawl.inspect.apibreaks import api_breaks
-from agent_practice_sprawl.inspect.toolgates import (
-    API_NOTE_KEY,
-    GateOutput,
-    gate_parts,
-    merge_base,
-)
+from agent_practice_sprawl.inspect.apibreaks import API_NOTE_KEY, api_breaks
 from agent_practice_sprawl.privacy import (
     PRIVATE_ACCESS,
     deprecation_counts,
     private_access,
 )
-from agent_practice_sprawl.readers.gitcalls import merge_base as git_merge_base, run_git
+from agent_practice_sprawl.readers.gitcalls import merge_base, run_git
 from agent_practice_sprawl.readers.tool_result import ToolResult
-from agent_practice_sprawl.records import SourceResult
+from agent_practice_sprawl.records import GateOutput, SourceResult
 from agent_practice_sprawl.writes.check import WRITE_NOTES, write_findings
 from agent_practice_sprawl.writes.sites import write_sites
 from agent_practice_sprawl.writes.toctou import TOCTOU, toctou_counts
@@ -39,6 +33,7 @@ from agent_practice_sprawl.writes.toctou import TOCTOU, toctou_counts
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from agent_practice_sprawl.baseline import Baseline
     from agent_practice_sprawl.config import Config
 
 
@@ -91,12 +86,36 @@ def deprecations_source(
     return SourceResult(counts=counts, extra={})
 
 
+def _gate_parts(
+    found: GateOutput, baseline: Baseline | None, note_key: str = API_NOTE_KEY
+) -> tuple[dict[str, dict[str, int]], dict[str, object], tuple[str, ...]]:
+    """``(counts, extra, skipped)`` for a gate's source result.
+
+    Counts include each section's stored entries under ``found.carry``, whose
+    tool is absent, so they stay as they are. A skip judges no section.
+    """
+    extra: dict[str, object] = {note_key: "; ".join(found.notes)} if found.notes else {}
+    if found.skip:
+        return {}, extra, tuple(found.counts)
+    stored = baseline.sections if baseline else {}
+    counts = {
+        section: ids
+        | {
+            ident: entry.value
+            for ident, entry in stored.get(section, {}).items()
+            if ident.startswith(found.carry)
+        }
+        for section, ids in found.counts.items()
+    }
+    return counts, extra, ()
+
+
 def _gate_result(
     found: GateOutput | ToolResult, shared: SharedInputs
 ) -> SourceResult | ToolResult:
     if isinstance(found, ToolResult):
         return found
-    counts, extra, skipped = gate_parts(found, shared.baseline)
+    counts, extra, skipped = _gate_parts(found, shared.baseline)
     return SourceResult(counts=counts, extra=extra, skipped=skipped)
 
 
@@ -113,16 +132,14 @@ def contract_drift_source(
     """Section ``contract-drift``; see ``contracts.check``."""
     contracts = cfg.contracts
     wants_base = contracts.ts_packages or any(gen.inputs for gen in contracts.generated)
-    base = merge_base(root) if wants_base else None
-    found = contract_drift(root, contracts, base)
+    base = merge_base(root, cfg) if wants_base else None
+    found = contract_drift(root, contracts, base[1] if base else None)
     if isinstance(found, ToolResult):
         return found
     gate = GateOutput({CONTRACT_DRIFT: found.counts}, found.notes, found.carry)
-    counts, extra, _ = gate_parts(gate, shared.baseline)
+    counts, extra, _ = _gate_parts(gate, shared.baseline, CONTRACT_NOTE_KEY)
     for ident in found.restored:
         counts[CONTRACT_DRIFT].pop(ident, None)
-    if (note := extra.pop(API_NOTE_KEY, None)) is not None:
-        extra[CONTRACT_NOTE_KEY] = note
     return SourceResult(counts=counts, extra=extra)
 
 
@@ -156,7 +173,7 @@ def accepted_records(root: Path) -> list[TraceRecord]:
 
 
 def changed_files(root: Path, cfg: Config) -> list[str]:
-    found = git_merge_base(root, cfg)
+    found = merge_base(root, cfg)
     outs = [run_git(root, "ls-files", "-z", "--others", "--exclude-standard")]
     outs += (
         [] if found is None else [run_git(root, "diff", "--name-only", "-z", found[1])]

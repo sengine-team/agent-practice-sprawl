@@ -6,6 +6,7 @@ import json
 from typing import TYPE_CHECKING, TypeGuard
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
     from pathlib import Path
 
 
@@ -29,6 +30,12 @@ def strings(value: object) -> list[str]:
     if not is_list(value):
         return []
     return [item for item in value if isinstance(item, str)]
+
+
+def str_field(obj: Mapping[str, object], key: str) -> str:
+    """``obj[key]`` when it is a string, else an empty string."""
+    value = obj.get(key)
+    return value if isinstance(value, str) else ""
 
 
 def parse_object(text: str) -> dict[str, object] | None:

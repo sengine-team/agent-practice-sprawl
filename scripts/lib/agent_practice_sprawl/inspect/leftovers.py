@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from agent_practice_sprawl.baseline import ID_SEP
+from agent_practice_sprawl.inspect.apibreaks import API_BREAK
 from agent_practice_sprawl.inspect.arch_history import history_detail
 from agent_practice_sprawl.inspect.architecture import (
     DEAD_SHIM,
@@ -23,7 +24,6 @@ from agent_practice_sprawl.inspect.architecture import (
 from agent_practice_sprawl.inspect.literals import literal_detail
 from agent_practice_sprawl.inspect.shim_modules import shims
 from agent_practice_sprawl.inspect.structure import structure_detail
-from agent_practice_sprawl.inspect.toolgates import toolgate_detail
 from agent_practice_sprawl.inspect.version_pairs import (
     live_pairs,
     mention_counts,
@@ -68,6 +68,8 @@ def arch_detail(
             f"{value} callers still use the old copy (baseline {was}); "
             f"the newer copy is {other}; move the callers and delete the old one"
         )
+    if section == API_BREAK:
+        return f"public API break {ident}; keep the old name working or bump the major version"
     if section == DEAD_SHIM:
         return "shim or re-export module with no importers; delete it"
     if section == SHIM:
@@ -75,7 +77,6 @@ def arch_detail(
     return (
         structure_detail(section, value, was)
         or literal_detail(section, ident, value, was)
-        or toolgate_detail(section, ident, value, was)
         or history_detail(section)
     )
 

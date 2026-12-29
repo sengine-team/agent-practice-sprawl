@@ -27,21 +27,18 @@ from typing import TYPE_CHECKING, Final
 from agent_practice_sprawl.baseline import ID_SEP
 from agent_practice_sprawl.deadcode.python import deptry_run, has_manifest, vulture_run
 from agent_practice_sprawl.files import listed_files, matches
-from agent_practice_sprawl.inspect.toolgates import (
-    DEAD_CODE,
-    UNUSED_DEPENDENCY,
-    GateOutput,
-    Spec,
-    installed,
-    run_gate,
-)
 from agent_practice_sprawl.jsonshape import is_list, is_object
 from agent_practice_sprawl.readers.tool_result import ToolResult, parse_text
+from agent_practice_sprawl.readers.tools import Spec, installed, run_gate
+from agent_practice_sprawl.records import GateOutput
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Collection, Sequence
     from pathlib import Path
 
+DEAD_CODE: Final = "arch-dead-code"
+UNUSED_DEPENDENCY: Final = "arch-unused-dependency"
+DEAD_SECTIONS: Final = (DEAD_CODE, UNUSED_DEPENDENCY)
 KNIP: Final[Spec] = ("AGENT_PRACTICE_SPRAWL_KNIP", ("npx", "--yes", "knip@6.48.0"))
 MACHETE: Final[Spec] = ("AGENT_PRACTICE_SPRAWL_MACHETE", ("cargo", "machete"))
 KNIP_KINDS: Final = ("files", "dependencies", "devDependencies", "exports", "types")
@@ -143,3 +140,12 @@ def dead_code(
             found[section].update(ids)
     keep = () if have_machete else tuple(f"{m}{ID_SEP}" for m in manifests)
     return GateOutput({s: dict(ids) for s, ids in found.items()}, carry=keep)
+
+
+def dead_code_detail(section: str, ident: str, value: int, was: str) -> str | None:
+    """The finding detail for the section, else ``None``."""
+    if section == DEAD_CODE:
+        return f"{ident} is unused ({value} found, baseline {was}); delete it"
+    if section == UNUSED_DEPENDENCY:
+        return f"dependency {ident} looks unused; remove it, or accept it if it is used"
+    return None

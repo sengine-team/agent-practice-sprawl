@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
+from agent_practice_sprawl.jsonshape import str_field
 from agent_practice_sprawl.portfolio.proposal import Proposal
 from agent_practice_sprawl.portfolio.snapshot_fields import (
     Past,
@@ -16,7 +17,6 @@ from agent_practice_sprawl.portfolio.snapshot_fields import (
     streak_weeks,
     strings_in,
 )
-from agent_practice_sprawl.portfolio.tools.jsonfields import str_field
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

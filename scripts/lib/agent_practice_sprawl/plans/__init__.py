@@ -30,5 +30,4 @@ from agent_practice_sprawl.plans.tables import (
     clean as clean,
     number as number,
     table_rows as table_rows,
-    words as words,
 )

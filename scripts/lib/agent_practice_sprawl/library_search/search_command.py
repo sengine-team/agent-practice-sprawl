@@ -18,7 +18,7 @@ from agent_practice_sprawl.library_search.search_terms import (
     validate_terms,
 )
 from agent_practice_sprawl.names import CONFIG
-from agent_practice_sprawl.portfolio.command import default_config
+from agent_practice_sprawl.portfolio.tools.repo_config import default_config
 from agent_practice_sprawl.reuse import load_table
 
 if TYPE_CHECKING:

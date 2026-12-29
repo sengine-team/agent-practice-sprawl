@@ -35,6 +35,12 @@ def failure(message: str) -> ToolResult:
     return failed(_one_line(message))
 
 
+def no_report(done: ToolResult, tool: str) -> ToolResult:
+    """The failure of a tool that ran but left no report: its last line."""
+    lines = [line.strip() for line in done.stdout.splitlines() if line.strip()]
+    return failed(f"{tool}: {lines[-1] if lines else 'no report'}"[:MAX_ERROR_CHARS])
+
+
 def failed_tool(
     message: str,
     *,

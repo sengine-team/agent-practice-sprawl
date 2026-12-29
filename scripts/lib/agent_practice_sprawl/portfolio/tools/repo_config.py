@@ -8,8 +8,11 @@ from pathlib import Path
 from typing import Final
 
 from agent_practice_sprawl.jsonshape import is_list
+from agent_practice_sprawl.names import APP
 from agent_practice_sprawl.sidecar import ConfigError
+from agent_practice_sprawl.userdirs import xdg_folder
 
+CONFIG_NAME: Final = "portfolio.toml"
 CONFIG_KEYS: Final = frozenset({"roots", "exclude", "vulnerability_lookup"})
 
 
@@ -25,6 +28,11 @@ class PortfolioConfig:
     roots: tuple[Path, ...]
     exclude: frozenset[str]
     vulnerability_lookup: bool = True
+
+
+def default_config() -> Path:
+    """``$XDG_CONFIG_HOME/agent-practice-sprawl/portfolio.toml``."""
+    return xdg_folder("XDG_CONFIG_HOME", ".config") / APP / CONFIG_NAME
 
 
 def _string_list(data: dict[str, object], key: str) -> list[str]:

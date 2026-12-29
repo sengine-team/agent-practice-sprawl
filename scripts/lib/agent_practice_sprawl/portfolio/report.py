@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from agent_practice_sprawl.jsonshape import str_field
 from agent_practice_sprawl.portfolio.copy_proposals import (
     clone_proposals,
     helper_proposals,
@@ -35,7 +36,6 @@ from agent_practice_sprawl.portfolio.report_notes import (
     unconfirmed_helpers,
 )
 from agent_practice_sprawl.portfolio.snapshot_fields import Past, rows_of, snapshot_day
-from agent_practice_sprawl.portfolio.tools.jsonfields import str_field
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
