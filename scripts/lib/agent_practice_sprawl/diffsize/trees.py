@@ -6,7 +6,6 @@ import math
 import os
 import shutil
 import stat
-import subprocess
 import tempfile
 import time
 from dataclasses import dataclass
@@ -15,13 +14,12 @@ from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.files import matches
 from agent_practice_sprawl.names import STATE
-from agent_practice_sprawl.readers.gitcalls import INHERITED_GIT_VARS
+from agent_practice_sprawl.readers.gitcalls import GIT_TIMEOUT, Deadline, run_git
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping, Sequence
 
     from agent_practice_sprawl.config import Config
-GIT_TIMEOUT: Final = 30.0
 LOCK_NAMES: Final = frozenset(
     {
         "uv.lock",
@@ -46,29 +44,14 @@ def git_output(
 ) -> str | None:
     """Return git's stdout, or None when git fails or runs out of time.
 
-    Repository-selecting variables inherited from the caller are dropped, so git
-    always acts on ``root``. ``extra_env`` is added after that. ``deadline`` is a
+    ``extra_env`` is added to git's environment. ``deadline`` is a
     ``time.monotonic()`` instant, ``math.inf`` by default; no call outlives it.
+    File names that are not UTF-8 survive the round trip.
     """
-    limit = min(GIT_TIMEOUT, deadline - time.monotonic())
-    if limit <= 0:
-        return None
-    env = {k: v for k, v in os.environ.items() if k not in INHERITED_GIT_VARS}
-    env.update(extra_env or {})
-    try:
-        result = subprocess.run(
-            ["git", *args],
-            cwd=root,
-            env=env,
-            capture_output=True,
-            input=stdin,
-            text=True,
-            check=False,
-            timeout=limit,
-        )
-    except (OSError, subprocess.TimeoutExpired):
-        return None
-    return result.stdout if result.returncode == 0 else None
+    budget = Deadline(min(GIT_TIMEOUT, deadline - time.monotonic()))
+    given = None if stdin is None else os.fsencode(stdin)
+    out = run_git(root, *args, deadline=budget, extra_env=extra_env, given=given)
+    return None if out is None else os.fsdecode(out)
 
 
 def _git_path(root: Path, name: str, deadline: float = math.inf) -> Path | None:
@@ -76,26 +59,38 @@ def _git_path(root: Path, name: str, deadline: float = math.inf) -> Path | None:
     return root / out.strip() if out and out.strip() else None
 
 
-def object_env(
-    root: Path,
-    objects: Path,
-    alternates: Sequence[Path] = (),
-    deadline: float = math.inf,
-) -> dict[str, str] | None:
-    """Env that writes new objects into ``objects`` and still reads the repo's own.
+@dataclass(frozen=True)
+class ObjectStore:
+    """Where snapshots read and write git objects, and when git must stop.
 
-    ``alternates`` are further object folders to read, such as a kept snapshot.
+    New objects go into ``objects``. The repo's own objects and those in
+    ``alternates``, such as a kept snapshot, are read too, never written.
     """
-    real = _git_path(root, "objects", deadline)
-    if real is None:
-        return None
-    objects.mkdir(parents=True, exist_ok=True)
-    return {
-        "GIT_OBJECT_DIRECTORY": str(objects),
-        "GIT_ALTERNATE_OBJECT_DIRECTORIES": os.pathsep.join(
-            str(p) for p in (real, *alternates)
-        ),
-    }
+
+    objects: Path
+    alternates: Sequence[Path] = ()
+    deadline: float = math.inf
+
+    def env(self, root: Path) -> dict[str, str] | None:
+        """What points git at this store, or None when git cannot find its own."""
+        real = _git_path(root, "objects", self.deadline)
+        if real is None:
+            return None
+        self.objects.mkdir(parents=True, exist_ok=True)
+        folders = os.pathsep.join(map(str, (real, *self.alternates)))
+        return {
+            "GIT_OBJECT_DIRECTORY": str(self.objects),
+            "GIT_ALTERNATE_OBJECT_DIRECTORIES": folders,
+        }
+
+    def git(self, root: Path, *args: str, stdin: str | None = None) -> str | None:
+        """Run git on this store; None as for ``git_output``."""
+        env = self.env(root)
+        if env is None:
+            return None
+        return git_output(
+            root, *args, extra_env=env, deadline=self.deadline, stdin=stdin
+        )
 
 
 def seed_index(
@@ -131,29 +126,21 @@ def _excluded(path: str, cfg: Config) -> bool:
     return matches(path, (*cfg.generated, *cfg.vendor))
 
 
-def snapshot_tree(
-    root: Path,
-    *,
-    objects: Path,
-    alternates: Sequence[Path] = (),
-    deadline: float = math.inf,
-) -> str | None:
+def snapshot_tree(root: Path, store: ObjectStore) -> str | None:
     """Return the git tree id of the working tree as it is now, or None on git failure.
 
     The tree holds tracked changes plus untracked files that are not ignored. It
     is built in a temporary index seeded from a copy of the real one, so the real
-    index is never touched. New objects are written into the ``objects``
-    directory, not into the repository, and the tree id stays readable by
-    ``diff_between`` with the same ``objects`` folder. ``alternates`` are read
-    too, so objects already kept there are not written again. ``deadline`` is a
-    ``time.monotonic()`` instant after which the call gives up and returns None.
+    index is never touched. Its new objects go into ``store``, not into the
+    repository, and ``diff_between`` reads them there.
     """
-    base_env = object_env(root, objects, alternates, deadline)
-    if base_env is None:
+    store_env, deadline = store.env(root), store.deadline
+    if store_env is None:
         return None
     with tempfile.TemporaryDirectory(prefix="agent-practice-sprawl-index-") as scratch:
-        env = {**base_env, "GIT_INDEX_FILE": str(Path(scratch) / "index")}
-        if not seed_index(root, Path(scratch) / "index", env, deadline):
+        index = Path(scratch) / "index"
+        env = {**store_env, "GIT_INDEX_FILE": str(index)}
+        if not seed_index(root, index, env, deadline):
             return None
         if git_output(root, "add", "-A", extra_env=env, deadline=deadline) is None:
             return None
@@ -175,15 +162,6 @@ def _numstat_entries(out: str) -> Iterator[tuple[str, str, str]]:
         yield added, deleted, path
 
 
-@dataclass(frozen=True)
-class ObjectStore:
-    """Where one diff reads and writes git objects, and when it must stop."""
-
-    objects: Path
-    alternates: Sequence[Path] = ()
-    deadline: float = math.inf
-
-
 def diff_between(
     root: Path, cfg: Config, old: str, new: str, store: ObjectStore
 ) -> tuple[int, int] | None:
@@ -191,25 +169,10 @@ def diff_between(
 
     A moved file counts its edited lines only (none for a pure move) and one
     file. Binary files count 0 lines and one file. Lock files, generated and
-    vendor paths and the ``.agent-practice-sprawl`` folder are left out. Trees written by
-    ``snapshot_tree`` into the same ``objects`` folder can be read here. Returns
+    vendor paths and the ``.agent-practice-sprawl`` folder are left out. Returns
     None when git fails or the store's ``deadline`` passes.
     """
-    deadline = store.deadline
-    env = object_env(root, store.objects, store.alternates, deadline)
-    if env is None:
-        return None
-    out = git_output(
-        root,
-        "diff",
-        "--numstat",
-        "-M",
-        "-z",
-        old,
-        new,
-        extra_env=env,
-        deadline=deadline,
-    )
+    out = store.git(root, "diff", "--numstat", "-M", "-z", old, new)
     return None if out is None else numstat_size(out, cfg)
 
 

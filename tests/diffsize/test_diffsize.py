@@ -218,12 +218,12 @@ def test_snapshot_tree_and_diff_between(tmp_path: Path) -> None:
     root = tmp_path / "repo"
     make_repo(root)
     objs = tmp_path / "objs"
-    first = snapshot_tree(root, objects=objs)
+    first = snapshot_tree(root, ObjectStore(objs))
     assert first is not None
-    assert snapshot_tree(root, objects=objs) == first
+    assert snapshot_tree(root, ObjectStore(objs)) == first
     add_lines(root, "a.txt", 4)
     (root / "blob.bin").write_bytes(b"\0\1")
-    second = snapshot_tree(root, objects=objs)
+    second = snapshot_tree(root, ObjectStore(objs))
     assert second is not None
     assert second != first
     assert diff_between(root, cfg(), first, second, ObjectStore(objs)) == (4, 2)
@@ -236,11 +236,11 @@ def test_snapshot_tree_without_commits(tmp_path: Path) -> None:
     git(root, "init", "-q", "-b", "main")
     add_lines(root, "a.txt", 2)
     objs = tmp_path / "objs"
-    assert snapshot_tree(root, objects=objs) is not None
+    assert snapshot_tree(root, ObjectStore(objs)) is not None
 
 
 def test_snapshot_tree_outside_a_repo_is_none(tmp_path: Path) -> None:
-    assert snapshot_tree(tmp_path, objects=tmp_path / "o") is None
+    assert snapshot_tree(tmp_path, ObjectStore(tmp_path / "o")) is None
 
 
 def run_git(root: Path, *args: str) -> str:
@@ -283,9 +283,9 @@ def test_tree_ids_stay_readable_across_calls(tmp_path: Path) -> None:
     make_repo(root)
     objs = tmp_path / "state" / "objs"
     add_lines(root, "a.txt", 3)
-    first = snapshot_tree(root, objects=objs)
+    first = snapshot_tree(root, ObjectStore(objs))
     add_lines(root, "a.txt", 8)
-    second = snapshot_tree(root, objects=objs)
+    second = snapshot_tree(root, ObjectStore(objs))
     assert first is not None
     assert second is not None
     assert diff_between(root, cfg(), first, second, ObjectStore(objs)) == (5, 1)
@@ -352,3 +352,10 @@ def test_sweep_ignores_an_oversized_pid_field(tmp_path: Path) -> None:
     orphans.cleanup_orphaned_object_dirs(scratch)
 
     assert malformed.exists()
+
+
+def test_file_name_that_is_not_utf8_is_measured(tmp_path: Path) -> None:
+    root = tmp_path / "repo"
+    make_repo(root)
+    (root / os.fsdecode(b"caf\xe9.py")).write_text("x = 1\n", encoding="utf-8")
+    assert diffsize.diff_size(root, cfg(), "main") == (1, 1)

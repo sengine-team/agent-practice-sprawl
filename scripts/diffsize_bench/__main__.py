@@ -85,7 +85,7 @@ from agent_practice_sprawl.config import parse_config
 mode, root, objs = sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3])
 cfg = parse_config('')
 if mode == 'old':
-    tree = trees.snapshot_tree(root, objects=objs)
+    tree = trees.snapshot_tree(root, trees.ObjectStore(objs))
     out = None if tree is None else trees.diff_between(
         root, cfg, 'main', tree, trees.ObjectStore(objs))
 elif mode == 'new':

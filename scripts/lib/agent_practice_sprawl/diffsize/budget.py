@@ -6,6 +6,7 @@ also measure the change between two working-tree snapshots, for the Stop hook.
 
 from __future__ import annotations
 
+import contextlib
 import math
 import os
 import tempfile
@@ -43,37 +44,22 @@ def untracked_paths(root: Path, deadline: float = math.inf) -> list[str] | None:
     return None if out is None else [name for name in out.split("\0") if name]
 
 
-def untracked_bytes(
-    root: Path, limit: int = UNTRACKED_CAP, deadline: float = math.inf
-) -> int | None:
-    """Return the size of untracked, not ignored files, or None when git fails.
-
-    Counting stops once the total passes ``limit``. Symlinks count their own
-    size, not their target's.
-    """
-    names = untracked_paths(root, deadline)
-    if names is None:
-        return None
-    total = 0
-    for name in names:
-        try:
-            total += (root / name).lstat().st_size
-        except OSError:
-            continue
-        if total > limit:
-            break
-    return total
-
-
 def untracked_note(root: Path, deadline: float = math.inf) -> str | None:
-    """Return why a snapshot is skipped for too many untracked bytes, else None."""
-    size = untracked_bytes(root, UNTRACKED_CAP, deadline)
-    if size is None or size <= UNTRACKED_CAP:
-        return None
-    return (
-        f"more than {UNTRACKED_CAP >> 20} MiB of untracked files that are not "
-        "ignored; add them to .gitignore or commit them"
-    )
+    """Return why a snapshot is skipped for too many untracked bytes, else None.
+
+    Counting stops once the total passes ``UNTRACKED_CAP``. Symlinks count
+    their own size, not their target's.
+    """
+    total = 0
+    for name in untracked_paths(root, deadline) or ():
+        with contextlib.suppress(OSError):
+            total += (root / name).lstat().st_size
+        if total > UNTRACKED_CAP:
+            return (
+                f"more than {UNTRACKED_CAP >> 20} MiB of untracked files that are not "
+                "ignored; add them to .gitignore or commit them"
+            )
+    return None
 
 
 def diff_size(

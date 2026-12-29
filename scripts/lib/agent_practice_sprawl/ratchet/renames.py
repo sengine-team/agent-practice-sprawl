@@ -52,7 +52,8 @@ def _index_with(
     except OSError:
         return None
     add = ("add", "-N", "--pathspec-from-file=-", "--pathspec-file-nul")
-    added = run_git(root, *add, deadline=deadline, index=copy, given=untracked)
+    env = {"GIT_INDEX_FILE": str(copy)}
+    added = run_git(root, *add, deadline=deadline, extra_env=env, given=untracked)
     return None if added is None else copy
 
 
@@ -82,7 +83,8 @@ def renamed_since(root: Path, commit: str, deadline: Deadline | None = None) -> 
         index = (
             _index_with(root, untracked, Path(folder), budget) if untracked else None
         )
-        done = git_result(root, diff, budget, index=index)
+        env = {} if index is None else {"GIT_INDEX_FILE": str(index)}
+        done = git_result(root, diff, budget, extra_env=env)
     if done is None or done.returncode != 0:
         return Renamed({}, skipped=False)
     return Renamed(_parse_renames(done.stdout), SKIPPED_MARK in done.stderr)

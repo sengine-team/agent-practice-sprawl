@@ -31,8 +31,6 @@ from agent_practice_sprawl.diffsize.budget import (
 from agent_practice_sprawl.diffsize.trees import (
     ObjectStore,
     diff_between,
-    git_output,
-    object_env,
     snapshot_tree,
 )
 from agent_practice_sprawl.findings import Finding
@@ -58,24 +56,15 @@ class Measured:
     reset: bool = False
 
 
-def _alternates(folder: Path) -> list[Path]:
+def _store(folder: Path, deadline: float) -> ObjectStore:
+    """The fresh folder, reading the kept one when there is one."""
     kept = folder / OBJECTS
-    return [kept] if kept.is_dir() else []
+    return ObjectStore(folder / NEXT_OBJECTS, [kept] if kept.is_dir() else [], deadline)
 
 
-def _tree_present(root: Path, tree: str, folder: Path, deadline: float) -> bool | None:
+def _tree_present(root: Path, tree: str, store: ObjectStore) -> bool | None:
     """True when ``tree`` is readable, False when it is missing, None when git failed."""
-    env = object_env(root, folder / NEXT_OBJECTS, _alternates(folder), deadline)
-    if env is None:
-        return None
-    out = git_output(
-        root,
-        "cat-file",
-        "--batch-check",
-        extra_env=env,
-        deadline=deadline,
-        stdin=f"{tree}\n",
-    )
+    out = store.git(root, "cat-file", "--batch-check", stdin=f"{tree}\n")
     if out is None:
         return None
     if out.strip().endswith(" missing"):
@@ -95,11 +84,11 @@ def _finding(lines: int, files: int, mode: str) -> list[Finding]:
     return [Finding("diff-size", IDENTITY, detail, severity)]
 
 
-def _base_tree(root: Path, base: str | None, folder: Path, deadline: float) -> str | None:  # fmt: skip
+def _base_tree(root: Path, base: str | None, store: ObjectStore) -> str | None:
     """The tree to size against, or ``None`` when git could not read ``base``."""
     if base is None:
         return "HEAD"
-    present = _tree_present(root, base, folder, deadline)
+    present = _tree_present(root, base, store)
     if present is None:
         return None
     return base if present else "HEAD"
@@ -132,14 +121,13 @@ def measure(
     discard(folder)
     if (note := untracked_note(root, deadline)) is not None:
         return Measured(note=f"diff-size since-last-pass skipped: {note}")
-    fresh, kept = folder / NEXT_OBJECTS, _alternates(folder)
-    tree = snapshot_tree(root, objects=fresh, alternates=kept, deadline=deadline)
+    store = _store(folder, deadline)
+    tree = snapshot_tree(root, store)
     if tree is None:
         return Measured(note="diff-size since-last-pass skipped: snapshot failed")
-    old = _base_tree(root, base, folder, deadline)
+    old = _base_tree(root, base, store)
     if old is None:
         return Measured(note="diff-size since-last-pass skipped: base tree unreadable")
-    store = ObjectStore(fresh, kept, deadline)
     size = diff_between(root, cfg, old, tree, store)
     if size is None:
         return _unsized(tree, old, deadline)
@@ -167,12 +155,7 @@ def discard(folder: Path) -> None:
 
 
 def _reachable(root: Path, tree: str, folder: Path, deadline: float) -> set[str] | None:
-    env = object_env(root, folder / NEXT_OBJECTS, _alternates(folder), deadline)
-    if env is None:
-        return None
-    out = git_output(
-        root, "rev-list", "--objects", tree, extra_env=env, deadline=deadline
-    )
+    out = _store(folder, deadline).git(root, "rev-list", "--objects", tree)
     if out is None:
         return None
     return {line.split(" ", 1)[0] for line in out.splitlines() if line}

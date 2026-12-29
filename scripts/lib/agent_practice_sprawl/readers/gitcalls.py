@@ -14,7 +14,7 @@ from agent_practice_sprawl.lines import count_lines, module_lines, module_of
 
 if TYPE_CHECKING:
     import argparse
-    from collections.abc import Callable, Sequence
+    from collections.abc import Callable, Mapping, Sequence
 
     from agent_practice_sprawl.config import Config
 
@@ -62,7 +62,7 @@ def git_result(
     args: Sequence[str],
     deadline: Deadline,
     *,
-    index: Path | None = None,
+    extra_env: Mapping[str, str] | None = None,
     given: bytes | None = None,
 ) -> subprocess.CompletedProcess[bytes] | None:
     """Run git in ``root`` within ``deadline``; None when it could not finish.
@@ -73,9 +73,6 @@ def git_result(
     seconds = deadline.left()
     if seconds <= 0:
         return None
-    env = _git_env()
-    if index is not None:
-        env["GIT_INDEX_FILE"] = str(index)
     try:
         return subprocess.run(
             ["git", "--literal-pathspecs", *args],
@@ -84,7 +81,7 @@ def git_result(
             capture_output=True,
             check=False,
             timeout=seconds,
-            env=env,
+            env={**_git_env(), **(extra_env or {})},
         )
     except subprocess.TimeoutExpired:
         deadline.ran_out = True
@@ -97,16 +94,16 @@ def run_git(
     root: Path,
     *args: str,
     deadline: Deadline | None = None,
-    index: Path | None = None,
+    extra_env: Mapping[str, str] | None = None,
     given: bytes | None = None,
 ) -> bytes | None:
     """Run git in ``root`` and return stdout, or None on any failure.
 
-    ``deadline`` defaults to ``GIT_TIMEOUT`` for this call alone. ``index``
-    stands in for the repo's index file; ``given`` is stdin.
+    ``deadline`` defaults to ``GIT_TIMEOUT`` for this call alone. ``extra_env``
+    is added to git's environment; ``given`` is stdin.
     """
     budget = Deadline(GIT_TIMEOUT) if deadline is None else deadline
-    done = git_result(root, args, budget, index=index, given=given)
+    done = git_result(root, args, budget, extra_env=extra_env, given=given)
     return done.stdout if done is not None and done.returncode == 0 else None
 
 

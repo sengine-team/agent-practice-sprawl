@@ -83,7 +83,7 @@ def test_large_untracked_file_writes_no_objects(
 
 
 def _oracle(root: Path, config: Config, base: str, objects: Path) -> tuple[int, int] | None:  # fmt: skip
-    tree = snapshot_tree(root, objects=objects)
+    tree = snapshot_tree(root, ObjectStore(objects))
     assert tree is not None
     return diff_between(root, config, base, tree, ObjectStore(objects))
 
