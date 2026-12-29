@@ -1,6 +1,6 @@
 @startuml
 !include style.iuml
-title agent-practice-sprawl check: from config to exit code (cli.py _check)
+title agent-practice-sprawl check: from config to exit code (commands/check.py)
 
 start
 :Find the repository root

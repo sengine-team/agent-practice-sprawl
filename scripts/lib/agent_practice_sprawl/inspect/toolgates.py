@@ -1,7 +1,7 @@
 """Shared parts of the tool gates: section names, running a tool, the merge-base.
 
-``apibreaks.py`` holds the API-break gate (``arch-api-break``); ``deadcode.py``
-and ``deadpython.py`` hold the dead-code gate (``arch-dead-code`` and
+``apibreaks.py`` holds the API-break gate (``arch-api-break``); ``deadcode/``
+holds the dead-code gate (``arch-dead-code`` and
 ``arch-unused-dependency``). Both are ``full`` sources. A tool that holds its condition but cannot run makes the
 source ``tool-unavailable``, never a pass. Pins are exact;
 ``AGENT_PRACTICE_SPRAWL_<TOOL>`` replaces a command.

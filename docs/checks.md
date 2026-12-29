@@ -452,7 +452,7 @@ With neither, the command exits 2 and asks for them.
 
 `linked-prefix-group` warns for both prefix groups when a file in one group imports a file in the other. The groups can be in different folders within the same module. The warning adds no scope points and has no baseline entry.
 
-`large-file` warns on a source file above `[growth] warn_lines` (default 800) and on a test file above `[growth] test_warn_lines` (default 2000). The detail names the limit that applied: `900 lines (warn above 800)` for source and `2150 lines (test file, warn above 2000)` for a test. Files that match `generated` or `vendor` are skipped. `large-module` warns on a module above `[growth] module_warn_lines` (default 2000), for example `2100 source lines (warn above 2000); split it into smaller modules`. Source lines and test lines are measured apart, each against the limit, so a module's attached tests never hide its source size. The `unassigned` module is skipped. Neither finding fails, in any mode, and `large-module` does not depend on the module's `budget_lines`. `check --format json` lists the test files in `measurement.large_test_files`. The code is `lines.py` (`large_modules`), `measure.py` and `compare.py`.
+`large-file` warns on a source file above `[growth] warn_lines` (default 800) and on a test file above `[growth] test_warn_lines` (default 2000). The detail names the limit that applied: `900 lines (warn above 800)` for source and `2150 lines (test file, warn above 2000)` for a test. Files that match `generated` or `vendor` are skipped. `large-module` warns on a module above `[growth] module_warn_lines` (default 2000), for example `2100 source lines (warn above 2000); split it into smaller modules`. Source lines and test lines are measured apart, each against the limit, so a module's attached tests never hide its source size. The `unassigned` module is skipped. Neither finding fails, in any mode, and `large-module` does not depend on the module's `budget_lines`. `check --format json` lists the test files in `measurement.large_test_files`. The code is `lines.py` (`large_modules`), `checks/measurement.py` and `commands/judge.py`.
 
 ## Plans are linted for a complexity budget and a library search
 
@@ -507,7 +507,7 @@ that imports a module the unit changes must belong to a test module the unit lis
 unit's `check` cell must name the file's path as a word of its own, optionally with a
 `::<test>` suffix; a whole-suite command such as `just ci` does not count. One problem names each unit and test module with the files. A `tests.*` module a
 unit lists that is already at its `budget_lines` needs a `## Module budgets` row. The code is
-`planmodules.py` and `planimpact.py`. In sidecar mode both checks measure the app checkout,
+`plans/modules.py` and `plans/impact.py`. In sidecar mode both checks measure the app checkout,
 not the state checkout that holds the plans. They need git to list the files; when it cannot,
 a `## Module budgets` table fails and test impact is skipped.
 
@@ -614,4 +614,4 @@ rejected record that lists `paths:` (as `- item` lines or `[a, b]`) must have th
 `[[rejected]]` entry in `agent-practice-sprawl.toml` (a subset of that entry's globs), or name the entry with
 `rejected: <name>`, in which case the paths must be a subset of that entry's. Front matter is read
 with a small standard-library parser: a leading BOM and trailing ` # comments` are ignored, unknown
-keys are ignored, and a repeated key fails. The code is `scripts/lib/agent_practice_sprawl/decisions/lint.py` and `adrfront.py`.
+keys are ignored, and a repeated key fails. The code is `scripts/lib/agent_practice_sprawl/decisions/lint.py` and `front_matter.py`.

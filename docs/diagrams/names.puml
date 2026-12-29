@@ -31,7 +31,7 @@
 ' smells | Smells | Python | Component
 ' inspect | Architecture inspections | Python | Component
 ' bounds | Boundaries and generated rules | Python | Component
-' plans | Plans, decision records and moves | Python | Component
+' plans | Plans and decision records | Python | Component
 ' diffsize | Diff size | git | Component
 ' guard | Budget guard | Python | Component
 ' reuse | Reuse and licenses | Python | Component
@@ -47,7 +47,7 @@
 !$smellsLabel = "Smells"
 !$inspectLabel = "Architecture inspections"
 !$boundsLabel = "Boundaries and generated rules"
-!$plansLabel = "Plans, decision records and moves"
+!$plansLabel = "Plans and decision records"
 !$diffsizeLabel = "Diff size"
 !$guardLabel = "Budget guard"
 !$reuseLabel = "Reuse and licenses"

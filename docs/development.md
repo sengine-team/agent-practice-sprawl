@@ -43,40 +43,40 @@ in use stays until a later cleanup. Pytest retains no `tmp_path` directories fro
 [Architecture](architecture.md) has diagrams of how these parts fit together.
 
 - `scripts/agent-practice-sprawl` is the command. `scripts/lib/agent_practice_sprawl/` holds all the logic, including
-  `hook.py` for the Stop hook. The package sits under `lib/` because `scripts/agent-practice-sprawl` is the
+  `hook/` for the Stop hook. The package sits under `lib/` because `scripts/agent-practice-sprawl` is the
   command's own path.
 - `names.py` defines the command, config, baseline folder and opt-in marker names.
 - `hooks/common/stop_hook.py` is a thin entry that puts `scripts/lib/` on `sys.path` and calls
   `agent_practice_sprawl.hook.main()`.
-- `smells.py` reads the smell catalogue; `smells_python.py`, `smells_astgrep.py`,
-  `smells_ts.py` and `functions.py` produce smell counts, and `smells_combine.py` sums them into
+- In `smells/`, `catalogue.py` reads the smell catalogue; `python.py`, `astgrep_rules.py`,
+  `typescript.py` and `readers/functions.py` produce smell counts, and `combine.py` sums them into
   the smell sections.
-- `scope.py` and `history.py` compute the scope signals, `scope_measure.py` turns them into
-  sections and `scope_findings.py` scores them into `refactor-due` and `no-charter`.
-  `seeding.py` seeds new sections and modules, and `findings.py` holds the shared ratchet.
-- `moves.py` finds the baseline's commit and the files moved since then: `renames.py` asks git
+- `scope/signals.py` and `readers/history.py` compute the scope signals, `scope/measurement.py` turns them into
+  sections and `scope/findings.py` scores them into `refactor-due` and `no-charter`.
+  `ratchet/seeding.py` seeds new sections and modules, and `findings.py` holds the shared ratchet.
+- In `ratchet/`, `moves.py` finds the baseline's commit and the files moved since then: `renames.py` asks git
   for renames, untracked moves included, and `moved_edges.py` and `moved_consumers.py` carry
-  import edges and consumers through a move or a module split. `unparsed.py` keeps the baseline
+  import edges and consumers through a move or a module split. `checks/unparsed.py` keeps the baseline
   entries of files a Python smell tool could not parse.
-- `exceptions.py` counts the `[[exception]]` entries and prints proposed ones; `compare.py`
+- `checks/exceptions.py` counts the `[[exception]]` entries and prints proposed ones; `commands/judge.py`
   drops the `edges` findings they name and warns on stale ones.
-- `architecture.py` lists definitions and fills the architecture sections; `version_pairs.py`
+- In `inspect/`, `architecture.py` lists definitions and fills the architecture sections; `version_pairs.py`
   finds v2 pairs and `shim_modules.py` finds shims, from the rules in `rules/architecture/`.
-  `abstractions.py` finds one-implementation abstractions, `passthroughs.py` pass-throughs and
+  `abstractions.py` finds one-implementation abstractions, `passthrough_files.py` pass-throughs and
   middle men, and `structure.py` shapes them into sections. `literals.py` finds path, port,
   socket, localhost-URL and env-var-name literals written in 2 or more source files
   (`arch-repeated-literal`, warn; `[architecture] literal_allowlist` exempts values), from
   `rules/architecture/literals.yml`.
-- `toolgates.py`, `apibreaks.py`, `deadcode.py` and `deadpython.py` run the two full gates `api-break` and `dead-code` (see their docstrings for each
+- `inspect/toolgates.py`, `inspect/apibreaks.py` and `deadcode/` run the two full gates `api-break` and `dead-code` (see their docstrings for each
   tool's condition and identity): `arch-api-break` (griffe against the merge-base with
   `origin/HEAD`, else `master`/`main`, for each `[architecture] public_packages` entry;
   `cargo-semver-checks` for listed crates when installed), `arch-dead-code` (vulture 2.16 at
   confidence 80, knip 6.48.0 when `package.json` exists) and `arch-unused-dependency` (deptry
   0.25.1, knip, `cargo-machete` when installed). The first two fail when new and unused
   dependencies warn; counts ratchet; a tool that cannot run is unavailable. Absent `cargo-semver-checks` and `cargo-machete` are skipped quietly and keep their stored entries; a package new since the merge-base is skipped with a note. knip checks the root `package.json` only. Override a command with `AGENT_PRACTICE_SPRAWL_{GRIFFE,SEMVER_CHECKS,VULTURE,DEPTRY,KNIP,MACHETE}`.
-- `planlint.py` finds changed plans and builds `plan` findings; `planrules.py` and
-  `planbudget.py` and `planunits.py` hold the rules, and `planmarkdown.py` reads sections and tables.
-- `adrlint.py` lints decision records under `docs/adr/` and builds `adr` findings; `adrfront.py` reads their front matter.
+- In `plans/`, `lint.py` finds changed plans and builds `plan` findings; `rules.py`,
+  `budget.py` and `units.py` hold the rules, and `markdown.py` reads sections and tables.
+- `decisions/lint.py` lints decision records under `docs/adr/` and builds `adr` findings; `decisions/front_matter.py` reads their front matter.
 - `reuse/` holds the reuse checks: `reimplementation.py`, `internals.py` and `dependencies.py` for
   the reuse sections, `licenses.py`, `license_inventory.py`,
   `license_parsers.py`, `cargo_licenses.py`, `license_table.py` and `spdx.py` for the license
@@ -86,10 +86,10 @@ in use stays until a later cleanup. Pytest retains no `tmp_path` directories fro
 - `library_search/` holds the `library-search` command: `library_search.py`, `search_command.py`,
   `search_terms.py`, `search_report.py`, `fetching.py` and `depsdev.py`. It is the only package whose
   charter allows the network, and it may import `reuse/` but never the other way round.
-- `portfolio/supply.py` and `portfolio/osv.py` run the weekly copied-file and vulnerability
+- `portfolio/deps/supply.py` and `portfolio/deps/osv.py` run the weekly copied-file and vulnerability
   checks.
-- `shscan.py` scans shell scripts for `agent-practice-sprawl sh-scan` and the boundary checks: `shtree.py`
-  reads shfmt's JSON tree into sources, functions and calls, and `shscan_cli.py` prints a scan.
+- `shscan/scan.py` scans shell scripts for `agent-practice-sprawl sh-scan` and the boundary checks: `shscan/tree.py`
+  reads shfmt's JSON tree into sources, functions and calls, and `shscan/command.py` prints a scan.
 - `rules/` holds the ast-grep rules, the capability table and, under `rules/smells/`, the smell
   catalogue, the smell rules and `DECISIONS.md`.
 - `tools/grimp_dump.py` runs under `uvx` to dump Python import edges, and

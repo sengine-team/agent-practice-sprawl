@@ -1,6 +1,6 @@
 @startuml
 !include style.iuml
-title The Stop hook (hook.py handle)
+title The Stop hook (hook/entry.py handle)
 
 start
 :Agent finishes a turn and fires Stop;
