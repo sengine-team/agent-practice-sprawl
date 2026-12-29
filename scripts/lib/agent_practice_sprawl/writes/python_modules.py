@@ -9,6 +9,18 @@ if TYPE_CHECKING:
     from collections.abc import Collection, Iterable
 
 
+def _import_bases(importer: str, dots: int, roots: Iterable[str]) -> list[str]:
+    """The folders an import can start from; none when it leaves the repository."""
+    folder = posixpath.dirname(importer)
+    if not dots:
+        return [folder, *roots, "src", ""]
+    if dots - 1 > len([p for p in folder.split("/") if p]):
+        return []
+    for _ in range(dots - 1):
+        folder = posixpath.dirname(folder)
+    return [folder]
+
+
 def python_repo_module(
     module: str,
     importer: str,
@@ -22,28 +34,19 @@ def python_repo_module(
     Attribute owners must be files or regular packages. Namespace packages
     are valid only when resolving imports.
     """
-    folder = posixpath.dirname(importer)
     name = module.lstrip(".")
     dots = len(module) - len(name)
-    if dots:
-        depth = len([p for p in folder.split("/") if p])
-        if dots - 1 > depth:
-            return False
-        for _ in range(dots - 1):
-            folder = posixpath.dirname(folder)
-        bases = [folder]
-    else:
-        bases = [folder, *roots, "src", ""]
+    bases = dict.fromkeys(_import_bases(importer, dots, roots))
     parts = [p for p in name.split(".") if p]
-    for base in dict.fromkeys(bases):
-        if not parts:
-            if dots and _python_package(base, files, namespace=namespace):
-                return True
-            continue
-        stem = posixpath.join(base, *parts)
-        if f"{stem}.py" in files or _python_package(stem, files, namespace=namespace):
-            return True
-    return False
+    if not parts:
+        return dots > 0 and any(
+            _python_package(base, files, namespace=namespace) for base in bases
+        )
+    stems = [posixpath.join(base, *parts) for base in bases]
+    return any(
+        f"{stem}.py" in files or _python_package(stem, files, namespace=namespace)
+        for stem in stems
+    )
 
 
 def _python_package(folder: str, files: Collection[str], *, namespace: bool) -> bool:

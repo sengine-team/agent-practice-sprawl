@@ -75,28 +75,39 @@ def _unquote(text: str) -> str:
     return text.strip("\"'`")
 
 
+def _schema_rule(match: Match) -> tuple[str, str] | None:
+    """The language and kind a ``schema-<language>-<kind>`` rule names."""
+    parts = match.rule.split("-")
+    if parts[0] != "schema" or len(parts) < 3:
+        return None
+    lang = _LANGUAGES.get(parts[1])
+    return None if lang is None else (lang, parts[2])
+
+
+def _new_name(match: Match) -> str:
+    alias = match.captures.get("ALIAS")
+    if alias is None:
+        return _renamed(match.captures.get("ATTR", ""))
+    return _unquote(alias)
+
+
 def shapes(matches: Iterable[Match], skip: Collection[str]) -> list[Shape]:
     """Every shape the ``schema-`` rules found outside ``skip``."""
     language: dict[tuple[str, str], str] = {}
     fields: dict[tuple[str, str], dict[str, str]] = defaultdict(dict)
     renamed: dict[tuple[str, str, str], str] = {}
     for match in matches:
-        parts = match.rule.split("-")
-        if parts[0] != "schema" or len(parts) < 3 or match.path in skip:
+        if match.path in skip or (rule := _schema_rule(match)) is None:
             continue
-        lang, kind = _LANGUAGES.get(parts[1]), parts[2]
+        lang, kind = rule
         owner = (match.path, match.captures.get("NAME", ""))
         field = _unquote(match.captures.get("FIELD", ""))
-        if lang is None:
-            continue
         if kind in _DEFINES:
             language[owner] = lang
         elif kind == "field":
             fields[owner][field] = field
         elif kind in _RENAMES:
-            alias = match.captures.get("ALIAS")
-            new = _renamed(match.captures.get("ATTR", "")) if alias is None else _unquote(alias)  # fmt: skip
-            renamed[(*owner, field)] = new
+            renamed[(*owner, field)] = _new_name(match)
     for (path, name, field), new in renamed.items():
         if new and field in fields[(path, name)]:
             fields[(path, name)][field] = new

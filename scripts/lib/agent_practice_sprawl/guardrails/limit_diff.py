@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+from itertools import product
 from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.guardrails.charter_diff import Weakening
 
 if TYPE_CHECKING:
-    from agent_practice_sprawl.config import Config
+    from agent_practice_sprawl.config import Config, HardLimits
 
 EXCEPTION_SECTION: Final = "exceptions"
 DEFAULT_FAIL_SECTIONS: Final = frozenset(
@@ -96,35 +97,32 @@ def compare_numeric_limits(head: Config, cur: Config, out: list[Weakening]) -> N
     _compare_hard_limit_languages(head, cur, out)
 
 
+def _language_limit(limits: HardLimits, lang: str, field_name: str) -> int:
+    """The limit ``lang`` has: its own when it sets one, else the shared one."""
+    own = limits.languages.get(lang)
+    value = None if own is None else getattr(own, field_name)
+    return int(getattr(limits, field_name) if value is None else value)
+
+
 def _compare_hard_limit_languages(
     head: Config, cur: Config, out: list[Weakening]
 ) -> None:
     fields = ("hard_max_cyclomatic", "hard_max_function_lines", "hard_max_module_lines")
     langs = sorted(head.hard_limits.languages.keys() | cur.hard_limits.languages.keys())
-    for lang in langs:
-        h_ov = head.hard_limits.languages.get(lang)
-        c_ov = cur.hard_limits.languages.get(lang)
-        for field_name in fields:
-            h_val = None if h_ov is None else getattr(h_ov, field_name)
-            c_val = None if c_ov is None else getattr(c_ov, field_name)
-            before = (
-                int(getattr(head.hard_limits, field_name))
-                if h_val is None
-                else int(h_val)
-            )
-            after = (
-                int(getattr(cur.hard_limits, field_name))
-                if c_val is None
-                else int(c_val)
-            )
-            if after > before:
-                out.append(
-                    Weakening(
-                        f"hard_limits.languages.{lang}.{field_name}",
-                        str(before),
-                        str(after),
-                    )
-                )
+    for lang, name in product(langs, fields):
+        before = _language_limit(head.hard_limits, lang, name)
+        after = _language_limit(cur.hard_limits, lang, name)
+        if after > before:
+            where = f"hard_limits.languages.{lang}.{name}"
+            out.append(Weakening(where, str(before), str(after)))
+
+
+def _smell_limits(cfg: Config, smell_id: str) -> tuple[str, int | None]:
+    """The severity and threshold one smell has, ``warn`` when it sets none."""
+    override = cfg.smells.get(smell_id)
+    if override is None:
+        return "warn", None
+    return override.severity or "warn", override.threshold
 
 
 def compare_sections_and_smells(
@@ -137,26 +135,11 @@ def compare_sections_and_smells(
         if before == "fail" and after != "fail":
             out.append(Weakening(f"sections.{section}.severity", before, after))
     for smell_id in sorted(head.smells.keys() | cur.smells.keys()):
-        before_ov, after_ov = head.smells.get(smell_id), cur.smells.get(smell_id)
-        before_sev = (
-            "warn"
-            if before_ov is None or before_ov.severity is None
-            else before_ov.severity
-        )
-        after_sev = (
-            "warn"
-            if after_ov is None or after_ov.severity is None
-            else after_ov.severity
-        )
+        where = f"smells.{smell_id}"
+        before_sev, before_th = _smell_limits(head, smell_id)
+        after_sev, after_th = _smell_limits(cur, smell_id)
         if SMELL_RANK[after_sev] < SMELL_RANK[before_sev]:
-            out.append(Weakening(f"smells.{smell_id}.severity", before_sev, after_sev))
-        before_th = None if before_ov is None else before_ov.threshold
-        after_th = None if after_ov is None else after_ov.threshold
+            out.append(Weakening(f"{where}.severity", before_sev, after_sev))
         if opt_int_raised(before_th, after_th):
-            out.append(
-                Weakening(
-                    f"smells.{smell_id}.threshold",
-                    str(before_th),
-                    "unset" if after_th is None else str(after_th),
-                )
-            )
+            new = "unset" if after_th is None else str(after_th)
+            out.append(Weakening(f"{where}.threshold", str(before_th), new))

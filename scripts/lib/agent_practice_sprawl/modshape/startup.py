@@ -120,6 +120,16 @@ def _typed_parts(node: ast.Subscript) -> list[ast.expr]:
     return [node.value, node.slice]
 
 
+def _names_read(node: ast.Import | ast.ImportFrom, loaded: set[str]) -> Iterator[str]:
+    """The parts of the module and member names one import binds and ``loaded`` holds."""
+    source = (node.module or "") if isinstance(node, ast.ImportFrom) else ""
+    for alias in node.names:
+        bound = alias.asname or alias.name.partition(".")[0]
+        if alias.name == "*" or bound in loaded:
+            yield from alias.name.split(".")
+            yield from source.split(".")
+
+
 def used_imports(text: str) -> frozenset[str]:
     """The module and member names of the imports that Python ``text`` reads.
 
@@ -134,14 +144,5 @@ def used_imports(text: str) -> frozenset[str]:
     for node in nodes:
         for quoted in _quoted(_annotation(node)):
             loaded |= _loaded(ast.walk(quoted))
-    found: set[str] = set()
-    for node in nodes:
-        if not isinstance(node, ast.Import | ast.ImportFrom):
-            continue
-        source = node.module if isinstance(node, ast.ImportFrom) else None
-        for alias in node.names:
-            bound = alias.asname or alias.name.partition(".")[0]
-            if alias.name == "*" or bound in loaded:
-                found.update(alias.name.split("."))
-                found.update((source or "").split("."))
-    return frozenset(found - {""})
+    imports = [n for n in nodes if isinstance(n, ast.Import | ast.ImportFrom)]
+    return frozenset(name for n in imports for name in _names_read(n, loaded) if name)

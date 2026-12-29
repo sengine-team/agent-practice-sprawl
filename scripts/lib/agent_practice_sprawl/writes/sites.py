@@ -43,7 +43,7 @@ from agent_practice_sprawl.writes.targets import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Iterable, Sequence
+    from collections.abc import Collection, Iterable, Iterator, Sequence
 
     from agent_practice_sprawl.readers.matches import Match
 KINDS: Final[tuple[str, ...]] = ("fs", "env", "sql", "attr")
@@ -83,6 +83,23 @@ def _call_target(match: Match, context: FileContext) -> str | None:
     return repo_path(path_value(text, context.constants))
 
 
+def _is_write(
+    match: Match,
+    kind: str,
+    language: str,
+    context: FileContext,
+    sql_calls: Collection[str],
+) -> bool:
+    """Whether the call a file or SQL rule found is one, by what its names are bound to."""
+    if kind == "sql":
+        return is_sql_call(match.captures.get(_CALLEE, ""), sql_calls, language)
+    if kind == "fs" and language == "rust":
+        return not is_own_fs(match, context.repo.by_path, context.repo.files)
+    if kind == "fs" and language in {"ts", "tsx"}:
+        return is_fs_write(match, context.lexical)
+    return True
+
+
 def _target(
     match: Match,
     kind: str,
@@ -93,18 +110,13 @@ def _target(
     """A site's target, ``?`` when unreadable, ``None`` when the match is no site."""
     if kind == CALL:
         return _call_target(match, context)
+    if not _is_write(match, kind, language, context, sql_calls):
+        return None
     if kind == "fs":
-        repo = context.repo
-        if language == "rust" and is_own_fs(match, repo.by_path, repo.files):
-            return None
-        if language in {"ts", "tsx"} and not is_fs_write(match, context.lexical):
-            return None
         return fs_target(match, language, context.constants)
     if kind == "env":
         return env_target(match, context.constants)
     if kind == "sql":
-        if not is_sql_call(match.captures.get(_CALLEE, ""), sql_calls, language):
-            return None
         return sql_table(match.captures.get(TARGET, ""))
     return attr_target(match, language, context)
 
@@ -124,6 +136,30 @@ def _resolved(
     return None if target is None else (target, "")
 
 
+def _by_path(matches: Iterable[Match]) -> dict[str, list[Match]]:
+    """The write and Python import matches of each file, in source order."""
+    wanted = [m for m in matches if m.rule.startswith(WRITE_PREFIX) or m.rule == IMPORT_PYTHON]  # fmt: skip
+    by_path: dict[str, list[Match]] = {}
+    for match in sorted(wanted, key=lambda m: (m.path, m.byte_range or (), repr(m))):
+        by_path.setdefault(match.path, []).append(match)
+    return by_path
+
+
+def _file_sites(
+    path: str, repo: RepoNames, sql_calls: Collection[str]
+) -> Iterator[WriteSite]:
+    matches = repo.by_path[path]
+    rules = [(match, rule_parts(match.rule)) for match in matches]
+    writes = [(m, *parts) for m, parts in rules if parts and parts[0] in {*KINDS, CALL}]
+    if not writes:
+        return
+    context = context_of(path, matches, repo)
+    for match, kind, language in writes:
+        found = _resolved(match, kind, language, context, sql_calls)
+        if found is not None:
+            yield WriteSite(path, match.line, "fs" if kind == CALL else kind, *found)
+
+
 def write_sites(
     matches: Sequence[Match],
     sql_calls: Collection[str],
@@ -133,27 +169,8 @@ def write_sites(
     """Return one site per match, including repeated writes on the same line."""
     files = frozenset(repo_files)
     statics, cpp = rust_statics(matches, files), cpp_variables(matches)
-    by_path: dict[str, list[Match]] = {}
-    for match in sorted(
-        filter(
-            lambda m: m.rule.startswith(WRITE_PREFIX) or m.rule == IMPORT_PYTHON,
-            matches,
-        ),
-        key=lambda m: (m.path, m.byte_range or (), repr(m)),
-    ):
-        by_path.setdefault(match.path, []).append(match)
+    by_path = _by_path(matches)
     repo = RepoNames(files, tuple(python_roots), statics, cpp, by_path)
-    sites: list[WriteSite] = []
-    for path, path_matches in by_path.items():
-        context = None
-        for match in path_matches:
-            parts = rule_parts(match.rule)
-            if parts is None or parts[0] not in {*KINDS, CALL}:
-                continue
-            if context is None:
-                context = context_of(path, path_matches, repo)
-            found = _resolved(match, parts[0], parts[1], context, sql_calls)
-            if found is not None:
-                kind = "fs" if parts[0] == CALL else parts[0]
-                sites.append(WriteSite(path, match.line, kind, *found))
-    return sorted(sites)
+    return sorted(
+        site for path in by_path for site in _file_sites(path, repo, sql_calls)
+    )

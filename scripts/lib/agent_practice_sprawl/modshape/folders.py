@@ -22,26 +22,16 @@ def folder_sprawl(root: Path, cfg: Config) -> dict[str, int]:
     if max_files <= 0 and not allowed_top:
         return {}
 
-    dir_counts: Counter[str] = Counter()
-    top_dirs: set[str] = set()
-    for rel in listed_files(root):
-        parts = PurePosixPath(rel).parts
-        if not parts or parts[0] in _IGNORED_ROOTS:
-            continue
-        parent = "." if len(parts) == 1 else "/".join(parts[:-1])
-        dir_counts[parent] += 1
-        if len(parts) > 1 and not parts[0].startswith("."):
-            top_dirs.add(parts[0])
-
+    paths = [PurePosixPath(rel).parts for rel in listed_files(root)]
+    paths = [parts for parts in paths if parts and parts[0] not in _IGNORED_ROOTS]
     counts: dict[str, int] = {}
     if max_files > 0:
-        for rel_dir, count in sorted(dir_counts.items()):
-            if count > max_files:
-                counts[f"dir:{rel_dir}"] = count
+        sizes = Counter("/".join(parts[:-1]) or "." for parts in paths)
+        counts |= {f"dir:{d}": n for d, n in sorted(sizes.items()) if n > max_files}
     if allowed_top:
-        for name in sorted(top_dirs):
-            if name not in allowed_top:
-                counts[f"top-dir:{name}"] = 1
+        tops = {parts[0] for parts in paths if len(parts) > 1}
+        extra = [t for t in sorted(tops - allowed_top) if not t.startswith(".")]
+        counts |= {f"top-dir:{name}": 1 for name in extra}
     return counts
 
 

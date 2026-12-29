@@ -25,7 +25,7 @@ from agent_practice_sprawl.readers.graph import GRAPH_NOTES
 from agent_practice_sprawl.scope import scope_findings
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
+    from collections.abc import Collection, Iterable, Iterator, Mapping
 
     from agent_practice_sprawl.config import Config
     from agent_practice_sprawl.records import Measurement
@@ -113,6 +113,16 @@ def _stale_exceptions(m: Measurement, cfg: Config) -> list[Finding]:
     ]
 
 
+def _judged_values(
+    m: Measurement, b: Baseline, section: str, judged: Collection[str]
+) -> Iterator[tuple[str, int]]:
+    """The values of ``section`` that count; one awaiting its seed keeps residual pairs."""
+    awaiting_seed = section not in judged and section not in b.sections
+    for ident, value in m.counts.get(section, {}).items():
+        if not awaiting_seed or is_residual_pair(section, ident):
+            yield ident, value
+
+
 def _ratchet_findings(m: Measurement, b: Baseline, cfg: Config) -> list[Finding]:
     """Return one finding per identity that is new or above its baseline value."""
     findings: list[Finding] = []
@@ -120,15 +130,12 @@ def _ratchet_findings(m: Measurement, b: Baseline, cfg: Config) -> list[Finding]
     lower_bounds = BOUNDARY_EDGE_SECTIONS & m.counts.keys()
     judged = judged_sections(m)
     for section in judged | lower_bounds:
-        awaiting_seed = section not in judged and section not in b.sections
         known = b.sections.get(section, {})
         severity = section_severity(section, cfg)
-        for ident, value in m.counts.get(section, {}).items():
-            if awaiting_seed and not is_residual_pair(section, ident):
-                continue
+        for ident, value in _judged_values(m, b, section, judged):
             entry = known.get(ident)
-            if entry is None or value > entry.value:
-                base = None if entry is None else entry.value
+            base = None if entry is None else entry.value
+            if base is None or value > base:
                 item = RatchetValue(section, ident, value, base)
                 detail = ratchet_detail(item, m, cfg)
                 findings.append(Finding(section, ident, detail, severity))

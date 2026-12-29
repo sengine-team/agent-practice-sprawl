@@ -97,16 +97,9 @@ def select(cfg: Config, paths: Sequence[str]) -> Selection:
     if isinstance(changed, Selection):
         return changed
     index = {module.name: module for module in cfg.modules}
-    selected = list(changed)
-    for name in changed:
-        for consumer in index[name].consumers or ():
-            if consumer not in selected:
-                selected.append(consumer)
+    consumers = (name for near in changed for name in index[near].consumers or ())
+    selected = tuple(dict.fromkeys([*changed, *consumers]))
     if (missing := _without_tests(index, selected)) is not None:
         return _full(f"module without tests: {missing}")
-    globs: list[str] = []
-    for name in selected:
-        for pattern in index[name].tests:
-            if pattern not in globs:
-                globs.append(pattern)
-    return Selection(SELECTED, "", tuple(globs), tuple(selected))
+    globs = dict.fromkeys(glob for name in selected for glob in index[name].tests)
+    return Selection(SELECTED, "", tuple(globs), selected)

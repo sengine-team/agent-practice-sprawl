@@ -9,7 +9,7 @@ from agent_practice_sprawl.contracts.ts_layout import SCRIPTS, is_script
 from agent_practice_sprawl.jsonshape import is_list, is_object
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator, Mapping, Sequence
+    from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 
 
 class Alternative(NamedTuple):
@@ -32,6 +32,13 @@ def entry_alternatives(manifest: Mapping[str, object]) -> Iterator[Alternative]:
     yield from _fields(manifest, has_exports=exports is not None)
 
 
+def _chosen_keys(conditions: Collection[str]) -> list[str]:
+    """The conditions to follow: only the ``types`` ones when there is one."""
+    if "types" not in conditions:
+        return list(conditions)
+    return [key for key in conditions if key.split("@")[0] == "types"]
+
+
 def _conditions(
     subpath: str, value: object, chosen: tuple[str, ...]
 ) -> Iterator[Alternative]:
@@ -42,10 +49,7 @@ def _conditions(
     that are not code, such as stylesheets and ``./LICENSE``, are left out.
     """
     if is_object(value):
-        keys = list(value)
-        if "types" in value:
-            keys = [key for key in keys if key.split("@")[0] == "types"]
-        for key in keys:
+        for key in _chosen_keys(value):
             under = chosen if key == "types" else (*chosen, key)
             yield from _conditions(subpath, value[key], under)
         return

@@ -54,6 +54,17 @@ def _front_lines(text: str) -> list[str] | None:
     return None
 
 
+def _entries(lines: list[str]) -> list[tuple[str, str, list[str]]]:
+    """Each key with its value and the ``- item`` lines under it when it is empty."""
+    entries: list[tuple[str, str, list[str]]] = []
+    for line in lines:
+        if found := KEY.fullmatch(line):
+            entries.append((found.group(1), found.group(2).strip(), []))
+        elif line.startswith("- ") and entries and not _uncomment(entries[-1][1]):
+            entries[-1][2].append(_scalar(line[2:]))
+    return entries
+
+
 def parse_front_matter(text: str) -> FrontMatter | None:
     """Read ``key: value`` lines and list keys from the leading block.
 
@@ -65,25 +76,17 @@ def parse_front_matter(text: str) -> FrontMatter | None:
     if lines is None:
         return None
     fields: dict[str, str] = {}
-    lists: dict[str, list[str]] = {}
+    lists: dict[str, tuple[str, ...]] = {}
     seen: set[str] = set()
     repeated: list[str] = []
-    open_key = ""
-    for line in lines:
-        if open_key and line.startswith("- "):
-            lists.setdefault(open_key, []).append(_scalar(line[2:]))
-            continue
-        found = KEY.fullmatch(line)
-        if found is None:
-            continue
-        key, value = found.group(1), found.group(2).strip()
+    for key, value, items in _entries(lines):
         if key in seen:
             repeated.append(key)
         seen.add(key)
-        open_key = "" if _uncomment(value) else key
         if key != "paths":
             fields[key] = _scalar(value)
-        if key == "paths" or value.startswith("["):
-            lists.setdefault(key, []).extend(_inline_list(value))
-    frozen = {key: tuple(items) for key, items in lists.items()}
-    return FrontMatter(fields, frozen.get("paths", ()), tuple(repeated), frozen)
+        is_list = key == "paths" or value.startswith("[")
+        if is_list or items:
+            inline = _inline_list(value) if is_list else []
+            lists[key] = (*lists.get(key, ()), *inline, *items)
+    return FrontMatter(fields, lists.get("paths", ()), tuple(repeated), lists)

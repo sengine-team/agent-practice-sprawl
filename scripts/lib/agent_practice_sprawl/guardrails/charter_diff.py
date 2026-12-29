@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Iterator, Sequence
 
     from agent_practice_sprawl.config import Module
 SIBLING_FIELDS: Final = frozenset({"consumers", "may_import"})
@@ -37,6 +37,36 @@ def _compare_owns_writes(
         out.append(Weakening(f"{pfx}.owns_writes", ", ".join(removed), "removed"))
 
 
+def _list_weakening(
+    where: str,
+    before: tuple[str, ...] | None,
+    after: tuple[str, ...] | None,
+    siblings: frozenset[str],
+) -> Weakening | None:
+    """The names a charter list gained, or that it stopped restricting."""
+    if before is None:
+        return None
+    if after is None:
+        return Weakening(where, "restricted", "unrestricted")
+    added = sorted(set(after) - set(before) - siblings)
+    return Weakening(where, "none", f"added {', '.join(added)}") if added else None
+
+
+def _exception_weakenings(
+    pfx: str, before: Module, after: Module
+) -> Iterator[Weakening]:
+    old_ex = {(e.import_, e.from_): e.expires for e in before.exceptions}
+    for exc in after.exceptions:
+        where = f"{pfx}.exceptions.{exc.import_}"
+        old = old_ex.get((exc.import_, exc.from_))
+        if old is None:
+            yield Weakening(where, "none", "added")
+        elif exc.expires > old:
+            yield Weakening(
+                f"{where}.expires", old.isoformat(), exc.expires.isoformat()
+            )
+
+
 def compare_module_charter(
     before: Module,
     after: Module,
@@ -56,32 +86,13 @@ def compare_module_charter(
     for name in ("capabilities", "consumers", "may_import", "public", "external"):
         old_val: tuple[str, ...] | None = getattr(before, name)
         new_val: tuple[str, ...] | None = getattr(after, name)
-        if old_val is None:
-            continue
-        if new_val is None:
-            out.append(Weakening(f"{pfx}.{name}", "restricted", "unrestricted"))
-            continue
-        allowed = (
-            set(old_val) | sibling_names if name in SIBLING_FIELDS else set(old_val)
-        )
-        if added := sorted(set(new_val) - allowed):
-            out.append(Weakening(f"{pfx}.{name}", "none", f"added {', '.join(added)}"))
+        siblings = sibling_names if name in SIBLING_FIELDS else frozenset[str]()
+        if found := _list_weakening(f"{pfx}.{name}", old_val, new_val, siblings):
+            out.append(found)
     old_cycles = {a.module for a in before.cycles_allowed}
     if new_cycles := sorted({a.module for a in after.cycles_allowed} - old_cycles):
         out.append(
             Weakening(f"{pfx}.cycles_allowed", "none", f"added {', '.join(new_cycles)}")
         )
     _compare_owns_writes(pfx, before.owns_writes, after.owns_writes, out)
-    old_ex = {(e.import_, e.from_): e.expires for e in before.exceptions}
-    for exc in after.exceptions:
-        key = (exc.import_, exc.from_)
-        if key not in old_ex:
-            out.append(Weakening(f"{pfx}.exceptions.{exc.import_}", "none", "added"))
-        elif exc.expires > old_ex[key]:
-            out.append(
-                Weakening(
-                    f"{pfx}.exceptions.{exc.import_}.expires",
-                    old_ex[key].isoformat(),
-                    exc.expires.isoformat(),
-                )
-            )
+    out.extend(_exception_weakenings(pfx, before, after))

@@ -17,7 +17,7 @@ from agent_practice_sprawl.lines import is_test_module, module_of
 if TYPE_CHECKING:
     from collections.abc import Collection, Iterable
 
-    from agent_practice_sprawl.config import Config
+    from agent_practice_sprawl.config import Config, Module
 
 FAN_IN: Final = "module-fan-in"
 FAN_OUT: Final = "module-fan-out"
@@ -74,6 +74,15 @@ def module_links(
     return importers, imported
 
 
+def _limits(cfg: Config, module: Module) -> tuple[int, int]:
+    """The module's own fan-in and fan-out limits, else the repo's."""
+    own_in, own_out = module.max_fan_in, module.max_fan_out
+    return (
+        cfg.modshape.max_fan_in if own_in is None else own_in,
+        cfg.modshape.max_fan_out if own_out is None else own_out,
+    )
+
+
 def module_fan(cfg: Config, edges: Iterable[Edge], tests: Collection[str]) -> Fan:
     """Every module over its fan-in or fan-out limit, and every static hub."""
     importers, imported = module_links(cfg, edges, tests)
@@ -88,8 +97,7 @@ def module_fan(cfg: Config, edges: Iterable[Edge], tests: Collection[str]) -> Fa
         count_in = len(importers.get(name, ()))
         count_out = len(imported.get(name, ()))
         max_in, max_out = max(max_in, count_in), max(max_out, count_out)
-        limit_in = module.max_fan_in if module.max_fan_in is not None else cfg.modshape.max_fan_in  # fmt: skip
-        limit_out = module.max_fan_out if module.max_fan_out is not None else cfg.modshape.max_fan_out  # fmt: skip
+        limit_in, limit_out = _limits(cfg, module)
         if count_out and count_in > limit_in:
             fan_in[name] = count_in
         if not module.entry and count_out > limit_out:

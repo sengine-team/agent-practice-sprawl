@@ -14,8 +14,9 @@ symbols, test modules, charterless modules and ``entry`` modules are skipped.
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Final, Protocol, cast
+from typing import TYPE_CHECKING, Final, NamedTuple, Protocol, cast
 
 from agent_practice_sprawl.config import CHARTERLESS_MODULES
 from agent_practice_sprawl.lines import is_test_module, module_of
@@ -24,7 +25,7 @@ from agent_practice_sprawl.modshape.fan import module_links
 if TYPE_CHECKING:
     from collections.abc import Collection, Iterable, Mapping
 
-    from agent_practice_sprawl.config import Config
+    from agent_practice_sprawl.config import Config, Modshape
     from agent_practice_sprawl.modshape.fan import Edge
 
 MODULE_SHALLOW: Final = "module-shallow"
@@ -69,21 +70,43 @@ def _per_module(
     return totals
 
 
+class _Shape(NamedTuple):
+    """One module's code lines, functions, pass-throughs, public symbols and callers."""
+
+    lines: int
+    functions: int
+    forwards: int
+    surface: int
+    callers: list[str]
+
+
+def _fired(shape: _Shape, limits: Modshape) -> list[str]:
+    """The measures that call the module shallow."""
+    lines, total, forward, surface, callers = shape
+    fired: list[str] = []
+    if (depth := lines / surface) < limits.min_depth:
+        fired.append(f"depth {depth:.1f} < {limits.min_depth}")
+    if total and forward / total >= limits.max_forwarding:
+        fired.append(f"forwarding {forward}/{total} >= {limits.max_forwarding}")
+    if len(callers) == 1 and lines < limits.min_lines:
+        fired.append(f"single caller {callers[0]}, {lines} lines < {limits.min_lines}")
+    return fired
+
+
 def module_shallow(
     cfg: Config, scan: Scan, edges: Iterable[Edge], tests: Collection[str]
 ) -> Shallow:
     """Every module that two of the three shallow measures flag."""
-    nloc: dict[str, int] = {}
-    count: dict[str, int] = {}
+    nloc: Counter[str] = Counter()
+    count: Counter[str] = Counter()
     for f in scan.funcs:
         if f.path not in tests:
             name = module_of(cfg, f.path)
-            nloc[name] = nloc.get(name, 0) + f.nloc
-            count[name] = count.get(name, 0) + 1
+            nloc[name] += f.nloc
+            count[name] += 1
     symbols = _per_module(cfg, scan.public, tests)
     forwards = _per_module(cfg, scan.forwarding, tests)
     importers, _ = module_links(cfg, edges, tests)
-    ms = cfg.modshape
     counts: dict[str, int] = {}
     reasons: dict[str, str] = {}
     for module in cfg.modules:
@@ -91,15 +114,9 @@ def module_shallow(
         surface = symbols.get(name, 0)
         if name in CHARTERLESS_MODULES or is_test_module(name) or module.entry or not surface:  # fmt: skip
             continue
-        lines, total, forward = nloc.get(name, 0), count.get(name, 0), forwards.get(name, 0)  # fmt: skip
         callers = sorted(importers.get(name, ()))
-        fired: list[str] = []
-        if (depth := lines / surface) < ms.min_depth:
-            fired.append(f"depth {depth:.1f} < {ms.min_depth}")
-        if total and forward / total >= ms.max_forwarding:
-            fired.append(f"forwarding {forward}/{total} >= {ms.max_forwarding}")
-        if len(callers) == 1 and lines < ms.min_lines:
-            fired.append(f"single caller {callers[0]}, {lines} lines < {ms.min_lines}")
+        shape = _Shape(nloc[name], count[name], forwards.get(name, 0), surface, callers)
+        fired = _fired(shape, cfg.modshape)
         if len(fired) >= _TO_FIRE:
             counts[name] = 1
             reasons[name] = "; ".join(fired)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
@@ -70,47 +71,57 @@ def file_exports(dts: Path, seen: set[Path] | None = None) -> Exports:
     if dts in seen:
         return {}
     seen.add(dts)
-    decls: Decls = {}
-    exported: Exports = {}
-    pending: list[tuple[str, str]] = []
+    file = _DtsFile(dts, seen)
     for stmt in statements(dts.read_text(encoding="utf-8", errors="replace")):
+        file.read(stmt)
+    for name, local in file.pending:
+        file.exported[name] = " ".join(file.decls.get(local, [local]))
+    return file.exported
+
+
+@dataclass
+class _DtsFile:
+    """What the statements of one ``.d.ts`` file declare and export so far."""
+
+    dts: Path
+    seen: set[Path]
+    decls: Decls = field(default_factory=dict)
+    exported: Exports = field(default_factory=dict)
+    pending: list[tuple[str, str]] = field(default_factory=list)
+
+    def read(self, stmt: str) -> None:
+        """Record one statement."""
         if star := EXPORT_STAR.match(stmt):
-            target = _resolve(dts, star[2])
-            if star[1]:
-                exported[star[1]] = f"* from {star[2]}"
-            elif target is not None:
-                exported.update(file_exports(target, seen))
+            self._star(star[1], star[2])
         elif listed := EXPORT_LIST.match(stmt):
-            _export_list(dts, listed[1], listed[2], exported, pending, seen)
+            self._listed(listed[1], listed[2])
         elif default := EXPORT_DEFAULT.match(stmt):
-            pending.append(("default", default[1]))
+            self.pending.append(("default", default[1]))
         elif decl := DECL.match(stmt):
-            text = LEAD.sub("", stmt)
-            decls.setdefault(decl[1], []).append(text)
-            if stmt.startswith("export"):
-                name = "default" if stmt.startswith(("export default", "export declare default")) else decl[1]  # fmt: skip
-                exported[name] = " ".join(decls[decl[1]])
-    for name, local in pending:
-        exported[name] = " ".join(decls.get(local, [local]))
-    return exported
+            self._declaration(decl[1], stmt)
 
+    def _star(self, name: str | None, spec: str) -> None:
+        target = _resolve(self.dts, spec)
+        if name:
+            self.exported[name] = f"* from {spec}"
+        elif target is not None:
+            self.exported.update(file_exports(target, self.seen))
 
-def _export_list(
-    dts: Path,
-    names: str,
-    spec: str | None,
-    exported: Exports,
-    pending: list[tuple[str, str]],
-    seen: set[Path],
-) -> None:
-    target = _resolve(dts, spec) if spec else None
-    theirs = file_exports(target, seen.copy()) if target is not None else {}
-    for item in (part.strip() for part in names.split(",")):
-        local, _, alias = item.removeprefix("type ").partition(" as ")
-        name = (alias or local).strip()
-        if not name:
-            continue
-        if spec is None:
-            pending.append((name, local.strip()))
-        else:
-            exported[name] = theirs.get(local.strip(), f"{local.strip()} from {spec}")
+    def _declaration(self, name: str, stmt: str) -> None:
+        self.decls.setdefault(name, []).append(LEAD.sub("", stmt))
+        if stmt.startswith("export"):
+            is_default = stmt.startswith(("export default", "export declare default"))
+            self.exported["default" if is_default else name] = " ".join(self.decls[name])  # fmt: skip
+
+    def _listed(self, names: str, spec: str | None) -> None:
+        target = _resolve(self.dts, spec) if spec else None
+        theirs = file_exports(target, self.seen.copy()) if target is not None else {}
+        for item in (part.strip() for part in names.split(",")):
+            local, _, alias = item.removeprefix("type ").partition(" as ")
+            name = (alias or local).strip()
+            if not name:
+                continue
+            if spec is None:
+                self.pending.append((name, local.strip()))
+            else:
+                self.exported[name] = theirs.get(local.strip(), f"{local.strip()} from {spec}")  # fmt: skip

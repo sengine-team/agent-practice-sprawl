@@ -37,6 +37,11 @@ def _header_path(raw: bytes) -> str | None:
     return raw[2:].decode("utf-8", errors="replace")
 
 
+def _hunk_body(lines: Iterator[bytes], want: int) -> list[bytes]:
+    """The next ``want`` lines, passing over ``\\ No newline`` notes."""
+    return list(islice((b for b in lines if not b.startswith(b"\\")), want))
+
+
 def _hunks(out: bytes) -> Iterator[tuple[str, list[bytes]]]:
     """``(path, changed lines)`` per hunk of ``git diff -U0`` output."""
     old = new = None
@@ -47,12 +52,7 @@ def _hunks(out: bytes) -> Iterator[tuple[str, list[bytes]]]:
         elif line.startswith(b"+++ "):
             new = _header_path(line)
         elif (hunk := HUNK.match(line)) and (path := new or old):
-            want = int(hunk[1] or 1) + int(hunk[2] or 1)
-            body = [b for b in islice(lines, want) if not b.startswith(b"\\")]
-            while len(body) < want and (more := next(lines, None)) is not None:
-                if not more.startswith(b"\\"):
-                    body.append(more)
-            yield path, body
+            yield path, _hunk_body(lines, int(hunk[1] or 1) + int(hunk[2] or 1))
 
 
 def changed_lines(root: Path, base: str, head: str) -> list[tuple[str, int, int]]:

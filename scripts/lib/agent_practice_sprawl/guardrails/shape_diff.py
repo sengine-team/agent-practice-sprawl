@@ -9,7 +9,7 @@ from agent_practice_sprawl.guardrails.charter_diff import Weakening
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from agent_practice_sprawl.config import Config
+    from agent_practice_sprawl.config import Config, Module
 
 
 def compare_lists(head: Config, cur: Config, out: list[Weakening]) -> None:
@@ -72,20 +72,22 @@ def compare_modshape(head: Config, cur: Config, out: list[Weakening]) -> None:
     _compare_module_shape_keys(head, cur, out)
 
 
+def _fan_limit(cfg: Config, module: Module | None, name: str) -> tuple[int, bool]:
+    """The fan limit in force, and whether the module sets its own."""
+    own: int | None = None if module is None else getattr(module, name)
+    return (getattr(cfg.modshape, name), False) if own is None else (own, True)
+
+
 def _compare_module_shape_keys(head: Config, cur: Config, out: list[Weakening]) -> None:
     """A module's own fan limit compares by its effective value, default included."""
-    h_ms, c_ms = head.modshape, cur.modshape
     previous = {m.name: m for m in head.modules}
     for mod in cur.modules:
         old = previous.get(mod.name)
         pfx = f"module.{mod.name}"
         for name in ("max_fan_in", "max_fan_out"):
-            own_before = None if old is None else getattr(old, name)
-            own_after = getattr(mod, name)
-            before = getattr(h_ms, name) if own_before is None else own_before
-            after = getattr(c_ms, name) if own_after is None else own_after
-            explicit = own_after is not None or own_before is not None
-            if explicit and after > before:
+            before, was_own = _fan_limit(head, old, name)
+            after, is_own = _fan_limit(cur, mod, name)
+            if (was_own or is_own) and after > before:
                 out.append(Weakening(f"{pfx}.{name}", str(before), str(after)))
         if mod.entry and (old is None or not old.entry):
             out.append(Weakening(f"{pfx}.entry", "false", "true"))

@@ -22,21 +22,19 @@ def _dotted_names(root: Path, cfg: Config, path: str) -> Iterator[str]:
     A file in no package and under no python root has no name, so a loose
     ``cli.py`` never takes the imports of another module of that name.
     """
-    pure = PurePosixPath(path).with_suffix("")
-    parts = list(pure.parts if pure.name != "__init__" else pure.parent.parts)
     folder = PurePosixPath(path).parent
-    depth = 0 if pure.name == "__init__" else 1
+    is_init = PurePosixPath(path).stem == "__init__"
+    named = folder if is_init else PurePosixPath(path).with_suffix("")
+    packages = 0
     while folder.parts and (root / folder / "__init__.py").is_file():
-        depth += 1
+        packages += 1
         folder = folder.parent
-    if parts and depth > (pure.name != "__init__"):
-        yield ".".join(parts[-depth:])
+    if packages:
+        depth = packages if is_init else packages + 1
+        yield ".".join(named.parts[-depth:])
     for base in cfg.python_roots:
-        if pure.is_relative_to(base):
-            rest = pure.relative_to(base).parts
-            rest = rest[:-1] if rest and rest[-1] == "__init__" else rest
-            if rest:
-                yield ".".join(rest)
+        if named.is_relative_to(base) and named != PurePosixPath(base):
+            yield ".".join(named.relative_to(base).parts)
 
 
 def _source_index(root: Path, cfg: Config, listed: Sequence[str]) -> dict[str, str]:

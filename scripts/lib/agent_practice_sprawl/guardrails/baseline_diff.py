@@ -15,7 +15,7 @@ from agent_practice_sprawl.guardrails.charter_diff import Weakening
 from agent_practice_sprawl.readers.gitcalls import run_git
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Iterator, Mapping
     from pathlib import Path
 
     from agent_practice_sprawl.baseline import Entry, Seen
@@ -52,6 +52,31 @@ def _review_new_section_entry(section: str, ident: str, entry: Entry) -> bool:
     return entry.accepted is not None or is_residual_pair(section, ident)
 
 
+def _entry_weakenings(where: str, old: Entry, entry: Entry) -> Iterator[Weakening]:
+    if entry.value > old.value:
+        yield Weakening(where, str(old.value), str(entry.value))
+    if old.expires is None:
+        return
+    if entry.expires is None or entry.expires > old.expires:
+        yield Weakening(
+            f"{where}.expires",
+            old.expires,
+            "none" if entry.expires is None else entry.expires,
+        )
+
+
+def _section_weakenings(
+    section: str, before: Mapping[str, Entry] | None, ids: Mapping[str, Entry]
+) -> Iterator[Weakening]:
+    for ident, entry in sorted(ids.items()):
+        where = f"baseline:{section}/{ident}"
+        old = None if before is None else before.get(ident)
+        if old is not None:
+            yield from _entry_weakenings(where, old, entry)
+        elif before is not None or _review_new_section_entry(section, ident, entry):
+            yield Weakening(where, "none", str(entry.value))
+
+
 def baseline_weakenings(root: Path, cur: Baseline, out: list[Weakening]) -> None:
     head_text = text_at_head(root, BASELINE_PATH.as_posix())
     if head_text is None:
@@ -65,26 +90,4 @@ def baseline_weakenings(root: Path, cur: Baseline, out: list[Weakening]) -> None
         return
     _first_seen_weakenings(head.first_seen, cur.first_seen, out)
     for section, ids in sorted(cur.sections.items()):
-        before = head.sections.get(section)
-        for ident, entry in sorted(ids.items()):
-            where = f"baseline:{section}/{ident}"
-            if before is None:
-                if _review_new_section_entry(section, ident, entry):
-                    out.append(Weakening(where, "none", str(entry.value)))
-                continue
-            old = before.get(ident)
-            if old is None:
-                out.append(Weakening(where, "none", str(entry.value)))
-                continue
-            if entry.value > old.value:
-                out.append(Weakening(where, str(old.value), str(entry.value)))
-            if old.expires is not None and (
-                entry.expires is None or entry.expires > old.expires
-            ):
-                out.append(
-                    Weakening(
-                        f"{where}.expires",
-                        old.expires,
-                        "none" if entry.expires is None else entry.expires,
-                    )
-                )
+        out.extend(_section_weakenings(section, head.sections.get(section), ids))

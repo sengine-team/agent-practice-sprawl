@@ -20,27 +20,32 @@ from agent_practice_sprawl.names import CONFIG
 from agent_practice_sprawl.readers.gitcalls import run_git
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable, Iterator
     from pathlib import Path
+
+
+def _named_tables(tables: list[dict[str, object]]) -> Iterator[tuple[str, object]]:
+    """Each table under its name or ``[[exception]]`` edge, else its position."""
+    for index, table in enumerate(tables):
+        key = "name" if "name" in table else "edge"
+        name = table.get(key)
+        label = name if isinstance(name, str) else str(index)
+        yield label, {k: v for k, v in table.items() if k != key}
 
 
 def _flatten(node: object, prefix: str, out: dict[str, str]) -> None:
     """Flatten TOML into key paths. Arrays of tables use the name, or the
     ``[[exception]]`` edge, else the position."""
+    tables = [item for item in node if is_object(item)] if is_list(node) else []
     if is_object(node):
-        for key, value in node.items():
-            _flatten(value, f"{prefix}.{key}" if prefix else key, out)
+        children: Iterable[tuple[str, object]] = node.items()
+    elif is_list(node) and tables and len(tables) == len(node):
+        children = _named_tables(tables)
+    else:
+        out[prefix] = json.dumps(node, sort_keys=True, default=str)
         return
-    if is_list(node):
-        tables = [item for item in node if is_object(item)]
-        if tables and len(tables) == len(node):
-            for index, table in enumerate(tables):
-                key = "name" if "name" in table else "edge"
-                name = table.get(key)
-                label = name if isinstance(name, str) else str(index)
-                rest = {k: v for k, v in table.items() if k != key}
-                _flatten(rest, f"{prefix}.{label}", out)
-            return
-    out[prefix] = json.dumps(node, sort_keys=True, default=str)
+    for key, value in children:
+        _flatten(value, f"{prefix}.{key}" if prefix else key, out)
 
 
 def _toml_keys(text: str | None) -> dict[str, str]:

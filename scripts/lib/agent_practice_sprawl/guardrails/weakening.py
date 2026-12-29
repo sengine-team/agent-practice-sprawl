@@ -49,6 +49,28 @@ def weakening_digest(items: Sequence[Weakening]) -> str:
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:DIGEST_LEN]
 
 
+type _ConfigDiff = tuple[
+    list[Weakening], bool, tuple[ModuleSplit, ...], tuple[ModuleSplit, ...]
+]
+
+
+def _config_diff(root: Path, cfg_root: Path, cur_cfg: Config) -> _ConfigDiff:
+    """Compare the config file with ``HEAD``; one that cannot be compared gives nothing."""
+    head_text = text_at_head(cfg_root, CONFIG)
+    if head_text is None:
+        return [], False, (), ()
+    try:
+        cur_text = (cfg_root / CONFIG).read_text(encoding="utf-8")
+    except OSError:
+        return [Weakening(CONFIG, "present", "deleted")], True, (), ()
+    try:
+        head_cfg = parse_config(head_text)
+    except ConfigError:
+        return [], False, (), ()
+    files = collect_repo_files(root, head_cfg, cur_cfg)
+    return config_weakenings(head_cfg, cur_cfg, head_text, cur_text, files)
+
+
 def detect_weakenings(
     root: Path,
     cur_cfg: Config,
@@ -58,30 +80,7 @@ def detect_weakenings(
 ) -> WeakeningReport:
     """Compare current config and baseline against HEAD and report every weakening."""
     cfg_root = root if state_root is None else state_root
-    items: list[Weakening] = []
-    mode_downgraded = False
-    verified_splits: tuple[ModuleSplit, ...] = ()
-    blocked_splits: tuple[ModuleSplit, ...] = ()
-    head_text = text_at_head(cfg_root, CONFIG)
-    if head_text is not None:
-        try:
-            cur_text: str | None = (cfg_root / CONFIG).read_text(encoding="utf-8")
-        except OSError:
-            cur_text = None
-        if cur_text is None:
-            items.append(Weakening(CONFIG, "present", "deleted"))
-            mode_downgraded = True
-        else:
-            try:
-                head_cfg = parse_config(head_text)
-            except ConfigError:
-                head_cfg = None
-            if head_cfg is not None:
-                files = collect_repo_files(root, head_cfg, cur_cfg)
-                found, mode_downgraded, verified_splits, blocked_splits = (
-                    config_weakenings(head_cfg, cur_cfg, head_text, cur_text, files)
-                )
-                items.extend(found)
+    items, mode_downgraded, verified, blocked = _config_diff(root, cfg_root, cur_cfg)
     baseline_weakenings(cfg_root, cur_baseline, items)
     cur_max = cur_cfg.guardrails.max_expiry_days
     over = cur_max > DEFAULT_MAX_EXPIRY_DAYS
@@ -91,9 +90,7 @@ def detect_weakenings(
         )
     ordered = tuple(sorted(items, key=lambda w: (w.identity, w.before, w.after)))
     digest = weakening_digest(ordered) if ordered else ""
-    return WeakeningReport(
-        ordered, digest, mode_downgraded, verified_splits, blocked_splits, over
-    )
+    return WeakeningReport(ordered, digest, mode_downgraded, verified, blocked, over)
 
 
 def max_expiry_approved(

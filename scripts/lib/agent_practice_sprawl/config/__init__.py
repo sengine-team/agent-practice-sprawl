@@ -28,6 +28,7 @@ from agent_practice_sprawl.config.model import (
     Exception_ as Exception_,
     HardLimits as HardLimits,
     Mode as Mode,
+    Modshape as Modshape,
     Module as Module,
     Rejected as Rejected,
     Severity as Severity,

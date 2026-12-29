@@ -21,25 +21,28 @@ def _week(text: object) -> tuple[int, int] | None:
     return year, week
 
 
+def _debt_delta(row: Json, older: Sequence[Json]) -> int | None:
+    """The change since the first of ``older`` that has the row's repo."""
+    found = (_row_for(snap, row.get("repo")) for snap in older)
+    old = next((item for item in found if item is not None), None)
+    if old is None:
+        return None
+    now, before = row.get("seeded_debt"), old.get("seeded_debt")
+    return now - before if isinstance(now, int) and isinstance(before, int) else None
+
+
 def add_weekly_deltas(snapshot: Json, day: date, earlier: Sequence[Json]) -> None:
     """Set ``seeded_debt_delta`` from the newest snapshot of an earlier ISO week.
 
     ``earlier`` is newest first; ``None`` when no earlier week has the repo's row.
     """
     this_week = day.isocalendar()[:2]
+    weeks = [(_week(snap.get("date")), snap) for snap in earlier]
+    older = [snap for week, snap in weeks if week is not None and week < this_week]
     rows = snapshot.get("scorecard")
-    for row in [r for r in rows if is_object(r)] if is_list(rows) else []:
-        row["seeded_debt_delta"] = None
-        for snap in earlier:
-            week = _week(snap.get("date"))
-            if week is None or week >= this_week:
-                continue
-            old = _row_for(snap, row.get("repo"))
-            if old is not None:
-                now, before = row.get("seeded_debt"), old.get("seeded_debt")
-                if isinstance(now, int) and isinstance(before, int):
-                    row["seeded_debt_delta"] = now - before
-                break
+    for row in rows if is_list(rows) else []:
+        if is_object(row):
+            row["seeded_debt_delta"] = _debt_delta(row, older)
 
 
 def _row_for(snap: Json, repo: object) -> Json | None:

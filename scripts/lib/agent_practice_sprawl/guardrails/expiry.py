@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import datetime
+from itertools import chain
 from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.config import DEFAULT_MAX_EXPIRY_DAYS
 from agent_practice_sprawl.findings import Finding
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from agent_practice_sprawl.baseline import Baseline
     from agent_practice_sprawl.config import Config
 
@@ -103,33 +106,42 @@ def _missing_expiry(kind: str, identity: str, mode: str) -> Finding:
     return Finding(kind, identity, detail, "fail" if enf else "warn")
 
 
+def _exception_findings(
+    cfg: Config, today: datetime.date, max_days: int
+) -> Iterator[Finding | None]:
+    kind = "exception-expiry"
+    for item in cfg.exceptions:
+        if item.expires is None:
+            yield _missing_expiry(kind, item.edge, cfg.mode)
+        else:
+            yield _check_expiry_bounds(kind, item.edge, item.expires, today, max_days)
+
+
+def _accepted_findings(
+    cfg: Config, baseline: Baseline, today: datetime.date, max_days: int
+) -> Iterator[Finding | None]:
+    kind = "accepted-expiry"
+    accepted = (
+        (section, f"{section}/{ident}", entry.expires)
+        for section, ids in sorted(baseline.sections.items())
+        for ident, entry in sorted(ids.items())
+        if entry.accepted is not None
+    )
+    for section, where, expires in accepted:
+        if expires is not None:
+            day = datetime.date.fromisoformat(expires)
+            yield _check_expiry_bounds(kind, where, day, today, max_days)
+        elif section != EXCEPTION_SECTION:
+            yield _missing_expiry(kind, where, cfg.mode)
+
+
 def expiry_findings(
     cfg: Config, baseline: Baseline, today: datetime.date, *, approved: bool = False
 ) -> list[Finding]:
     """Check mandatory expiry dates and lifetimes on ``[[exception]]`` and accepted entries."""
-    findings: list[Finding] = []
     max_days = expiry_day_limit(cfg, approved)
-    for item in cfg.exceptions:
-        if item.expires is None:
-            findings.append(_missing_expiry("exception-expiry", item.edge, cfg.mode))
-        elif hit := _check_expiry_bounds(
-            "exception-expiry", item.edge, item.expires, today, max_days
-        ):
-            findings.append(hit)
-    for section, ids in sorted(baseline.sections.items()):
-        for ident, entry in sorted(ids.items()):
-            if entry.accepted is None:
-                continue
-            where = f"{section}/{ident}"
-            if entry.expires is None:
-                if section != EXCEPTION_SECTION:
-                    findings.append(_missing_expiry("accepted-expiry", where, cfg.mode))
-            elif hit := _check_expiry_bounds(
-                "accepted-expiry",
-                where,
-                datetime.date.fromisoformat(entry.expires),
-                today,
-                max_days,
-            ):
-                findings.append(hit)
-    return findings
+    found = chain(
+        _exception_findings(cfg, today, max_days),
+        _accepted_findings(cfg, baseline, today, max_days),
+    )
+    return [finding for finding in found if finding is not None]

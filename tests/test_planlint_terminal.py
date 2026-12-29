@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 from agent_practice_sprawl.cli import main
-from agent_practice_sprawl.plans import rules
+from agent_practice_sprawl.plans import lint as plan_lint, rules
 from agent_practice_sprawl.readers import gitcalls
 from test_planlint import OWNER, _commit_all, _git
 from test_planlint_modules import BUDGETS, CROSS, FILES, plan
@@ -75,7 +75,7 @@ def test_status_only(
     write(root, (ACTIVE.replace("active", status) + BODY).replace("\n", ending))
     assert f"warning: {status}" in lint(root, "", True)
     write(root, (ACTIVE + BODY + "Changed decision\n").replace("\n", ending))
-    lint(root, "", False)
+    assert CROSS in lint(root, "", False)
 
 
 @pytest.mark.parametrize("ending", ["\n", "\r\n"])
@@ -132,7 +132,7 @@ def test_invalid_front_matter(
 ) -> None:
     root = terminal_repo(ACTIVE + BODY)
     write(root, front + BODY)
-    lint(root, "", False)
+    assert CROSS in lint(root, "", False)
 
 
 @pytest.mark.parametrize(
@@ -157,7 +157,7 @@ def test_changed_sections(
 ) -> None:
     root = terminal_repo(ACTIVE + BODY)
     write(root, RETIRED + BODY.replace(before, after))
-    lint(root, "", False)
+    assert CROSS in lint(root, "", False)
 
 
 def test_fenced_heading_and_edit(terminal_repo: RepoFactory, lint: Lint) -> None:
@@ -165,18 +165,18 @@ def test_fenced_heading_and_edit(terminal_repo: RepoFactory, lint: Lint) -> None
     body = BODY.replace("## Decisions", fence + "\n## Decisions")
     root = terminal_repo(ACTIVE + body)
     write(root, RETIRED + body)
-    lint(root, "", True)
+    assert SKIP in lint(root, "", True)
     write(root, RETIRED + body.replace("example", "revised"))
-    lint(root, "", False)
+    assert CROSS in lint(root, "", False)
 
 
 def test_added_and_absent_budget(terminal_repo: RepoFactory, lint: Lint) -> None:
     body = BODY.replace(BUDGETS, "")
     root = terminal_repo(ACTIVE + body)
     write(root, RETIRED + body)
-    lint(root, "", True)
+    assert SKIP in lint(root, "", True)
     write(root, RETIRED + BODY)
-    lint(root, "", False)
+    assert CROSS in lint(root, "", False)
 
 
 def test_all_uses_head_and_default_uses_merge_base(
@@ -186,29 +186,29 @@ def test_all_uses_head_and_default_uses_merge_base(
     committed = RETIRED + BODY.replace("| u1 | a", "| u1 | revised")
     write(root, committed)
     _commit_all(root, "Change Units and retire")
-    lint(root, "", False)
-    lint(root, "--all", True)
+    assert CROSS in lint(root, "", False)
+    assert SKIP in lint(root, "--all", True)
     write(root, committed.replace("revised", "uncommitted"))
-    lint(root, "--all", False)
+    assert CROSS in lint(root, "--all", False)
     _git(root, "add", PATH)
-    lint(root, "--all", False)
+    assert CROSS in lint(root, "--all", False)
 
 
 def test_default_falls_back_to_head(terminal_repo: RepoFactory, lint: Lint) -> None:
     root = terminal_repo(ACTIVE + BODY)
     _git(root, "branch", "-D", "comparison")
     write(root, RETIRED + BODY)
-    lint(root, "", True)
+    assert SKIP in lint(root, "", True)
 
 
 def test_missing_comparison_path(terminal_repo: RepoFactory, lint: Lint) -> None:
     root = terminal_repo(None)
     write(root, RETIRED + BODY)
-    lint(root, "--all", False)
+    assert CROSS in lint(root, "--all", False)
     _git(root, "add", PATH)
-    lint(root, "--all", False)
+    assert CROSS in lint(root, "--all", False)
     _commit_all(root, "Add terminal plan")
-    lint(root, "", False)
+    assert CROSS in lint(root, "", False)
 
 
 @pytest.mark.parametrize("result", ["empty", "failed", "timeout", "invalid UTF-8"])
@@ -226,8 +226,8 @@ def test_unusable_comparison_blob(
             deadline.ran_out = True
         return {"empty": b"", "invalid UTF-8": b"\xff"}.get(result)
 
-    monkeypatch.setattr(lint, "run_git", run)
-    lint(root, "", False)
+    monkeypatch.setattr(plan_lint, "run_git", run)
+    assert CROSS in lint(root, "", False)
 
 
 @pytest.mark.parametrize(
