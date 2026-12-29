@@ -8,19 +8,21 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from agent_practice_sprawl.checks import (
+    code_sources,
+    design_sources,
+    runner,
+)
+from agent_practice_sprawl.checks.details import section_severity
+from agent_practice_sprawl.checks.measurement import measure, measurement_to_json
+from agent_practice_sprawl.checks.model import (
     ALL_IDS_PREFIX,
-    REGISTRY,
     UNPACKAGED_PYTHON,
     SharedInputs,
     Source,
-    code_sources,
-    design_sources,
-    run_sources,
-    runner,
-    section_severity,
 )
-from agent_practice_sprawl.checks.measurement import measure, measurement_to_json
+from agent_practice_sprawl.checks.registry import REGISTRY
 from agent_practice_sprawl.checks.repo_checks import run_boundaries
+from agent_practice_sprawl.checks.runner import run_sources
 from agent_practice_sprawl.config import Config, Module, Severity
 from agent_practice_sprawl.config.model import Boundary, Hygiene
 from agent_practice_sprawl.readers.functions import FunctionMetric

@@ -11,7 +11,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.baseline import ID_SEP, Baseline, Entry
-from agent_practice_sprawl.checks import ALL_IDS_PREFIX
+from agent_practice_sprawl.checks.model import ALL_IDS_PREFIX
 from agent_practice_sprawl.config import BOUNDARY_EDGE_SECTIONS
 from agent_practice_sprawl.findings import judged_sections
 from agent_practice_sprawl.jsonshape import strings

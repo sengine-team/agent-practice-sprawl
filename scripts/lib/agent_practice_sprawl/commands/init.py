@@ -32,7 +32,8 @@ from agent_practice_sprawl.init.source_roots import resolve_roots
 from agent_practice_sprawl.init.testing import propose_test_modules
 from agent_practice_sprawl.lines import count_lines
 from agent_practice_sprawl.names import CONFIG
-from agent_practice_sprawl.ratchet import record_first_seen, snapshot_commit
+from agent_practice_sprawl.ratchet.commits import snapshot_commit
+from agent_practice_sprawl.ratchet.seeding import record_first_seen
 from agent_practice_sprawl.readers.graph import GRAPH_RULE
 from agent_practice_sprawl.readers.package_coverage import python_packages
 from agent_practice_sprawl.scope import CAPABILITY_SECTION, CONSUMER_SECTION, module_id

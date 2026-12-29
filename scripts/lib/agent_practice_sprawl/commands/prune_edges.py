@@ -13,7 +13,10 @@ from agent_practice_sprawl.baseline import (
     prune_edge_rows,
     write_baseline_bytes,
 )
-from agent_practice_sprawl.checks import PRUNE_SOURCES, measure
+from agent_practice_sprawl.checks.measurement import (
+    PRUNE_SOURCES,
+    measure,
+)
 from agent_practice_sprawl.commands.common import (
     EXIT_OK,
     CliError,
@@ -22,14 +25,14 @@ from agent_practice_sprawl.commands.common import (
 )
 from agent_practice_sprawl.commands.judge import judged_prunable_edges
 from agent_practice_sprawl.names import CONFIG
-from agent_practice_sprawl.ratchet import (
-    edge_importers,
-    follow_moves,
-    moves_since_baseline,
-    snapshot_commit,
+from agent_practice_sprawl.ratchet.carry import follow_moves
+from agent_practice_sprawl.ratchet.commits import snapshot_commit
+from agent_practice_sprawl.ratchet.moved_consumers import (
     trace,
     with_consumers,
 )
+from agent_practice_sprawl.ratchet.moved_edges import edge_importers
+from agent_practice_sprawl.ratchet.moves import moves_since_baseline
 from agent_practice_sprawl.readers.gitcalls import Deadline
 from agent_practice_sprawl.readers.graph import GRAPH_RULE
 

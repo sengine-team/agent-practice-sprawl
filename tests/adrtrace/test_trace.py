@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
-from agent_practice_sprawl.checks import SharedInputs
+from agent_practice_sprawl.checks.model import SharedInputs
 from agent_practice_sprawl.checks.registry import adr_trace_source
 from agent_practice_sprawl.config import load_config
 from agent_practice_sprawl.decisions.trace import ADR_TRACE

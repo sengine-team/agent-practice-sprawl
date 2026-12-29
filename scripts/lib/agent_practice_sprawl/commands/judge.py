@@ -6,17 +6,21 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.baseline import Baseline, BaselineError, Entry
-from agent_practice_sprawl.checks import (
-    DECLARED_IMPORTS,
-    EXCEPTION_SECTION,
-    UNPACKAGED_PYTHON,
-    UNPARSED_PATHS,
+from agent_practice_sprawl.checks.details import (
     RatchetValue,
-    edges as excepted_edges,
-    extra_findings,
     ratchet_detail,
     section_severity,
 )
+from agent_practice_sprawl.checks.exceptions import (
+    EXCEPTION_SECTION,
+    edges as excepted_edges,
+)
+from agent_practice_sprawl.checks.extras import extra_findings
+from agent_practice_sprawl.checks.model import (
+    DECLARED_IMPORTS,
+    UNPACKAGED_PYTHON,
+)
+from agent_practice_sprawl.checks.unparsed import UNPARSED_PATHS
 from agent_practice_sprawl.config import BOUNDARY_EDGE_SECTIONS, is_residual_pair
 from agent_practice_sprawl.findings import Finding, judged_sections, sort_key
 from agent_practice_sprawl.jsonshape import strings

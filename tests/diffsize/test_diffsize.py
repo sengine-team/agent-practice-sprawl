@@ -5,7 +5,10 @@ import subprocess
 from typing import TYPE_CHECKING
 
 from agent_practice_sprawl.config import Config, parse_config
-from agent_practice_sprawl.diffsize import budget as diffsize, orphans
+from agent_practice_sprawl.diffsize import (
+    budget as diffsize,
+    orphans,
+)
 from agent_practice_sprawl.diffsize.trees import (
     ObjectStore,
     diff_between,

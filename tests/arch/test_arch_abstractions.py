@@ -7,8 +7,10 @@ import shutil
 from typing import TYPE_CHECKING
 
 import pytest
-from agent_practice_sprawl import checks
-from agent_practice_sprawl.checks import SharedInputs, design_sources, section_severity
+from agent_practice_sprawl.checks import design_sources
+from agent_practice_sprawl.checks.details import section_severity
+from agent_practice_sprawl.checks.model import SharedInputs
+from agent_practice_sprawl.checks.registry import REGISTRY
 from agent_practice_sprawl.config import Config, parse_config
 from agent_practice_sprawl.inspect.abstractions import single_impl
 from agent_practice_sprawl.inspect.architecture import (
@@ -304,7 +306,7 @@ def test_details_are_worded_for_each_section() -> None:
 
 
 def test_structure_source_needs_the_scan_and_lizard(tmp_path: Path) -> None:
-    source = next(s for s in checks.REGISTRY if s.name == "structure")
+    source = next(s for s in REGISTRY if s.name == "structure")
     assert source.requires == ("astgrep", "lizard")
     shared = SharedInputs(files=["pkg/a.py"], test_files=[])
     result = design_sources.structure_source(tmp_path, CFG, shared)

@@ -10,8 +10,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from agent_practice_sprawl.checks import SharedInputs
 from agent_practice_sprawl.checks.code_sources import astgrep_source
+from agent_practice_sprawl.checks.model import SharedInputs
 from agent_practice_sprawl.config import parse_config
 from agent_practice_sprawl.readers.astgrep import (
     ASTGREP_DEFAULT,

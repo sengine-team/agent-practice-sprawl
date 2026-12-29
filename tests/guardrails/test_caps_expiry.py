@@ -28,8 +28,9 @@ from agent_practice_sprawl.guardrails import (
 from agent_practice_sprawl.guardrails.expiry import expiry_findings
 from agent_practice_sprawl.guardrails.limits import cap_findings
 from agent_practice_sprawl.names import APPROVAL_CONTEXT_ENV
-from agent_practice_sprawl.ratchet import follow_moves, improve
+from agent_practice_sprawl.ratchet.carry import follow_moves
 from agent_practice_sprawl.ratchet.seeding import seed_baseline
+from agent_practice_sprawl.ratchet.update import improve
 from agent_practice_sprawl.readers.graph import GRAPH_RULE
 from agent_practice_sprawl.records import Measurement
 from agent_practice_sprawl.sidecar import ConfigError

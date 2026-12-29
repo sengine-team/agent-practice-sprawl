@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 from agent_practice_sprawl.baseline import Baseline, Entry
-from agent_practice_sprawl.checks import SharedInputs
+from agent_practice_sprawl.checks.model import SharedInputs
 from agent_practice_sprawl.checks.smell_sources import smells_python_source
 from agent_practice_sprawl.checks.unparsed import (
     UNPARSED_NOTES,
@@ -20,7 +20,7 @@ from agent_practice_sprawl.checks.unparsed import (
 )
 from agent_practice_sprawl.commands.report import info_notes, render_text
 from agent_practice_sprawl.config import parse_config
-from agent_practice_sprawl.ratchet import improve
+from agent_practice_sprawl.ratchet.update import improve
 from agent_practice_sprawl.readers.functions import FunctionMetric
 from agent_practice_sprawl.readers.tool_result import ToolResult
 from agent_practice_sprawl.records import Measurement

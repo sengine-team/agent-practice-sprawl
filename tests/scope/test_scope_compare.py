@@ -5,16 +5,15 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
-from agent_practice_sprawl import checks
 from agent_practice_sprawl.baseline import Baseline, Entry, load_baseline, save_baseline
 from agent_practice_sprawl.checks import (
-    REGISTRY,
-    SharedInputs,
     code_sources,
     measurement as measure_module,
-    run_sources,
 )
 from agent_practice_sprawl.checks.measurement import measure
+from agent_practice_sprawl.checks.model import SharedInputs, Source
+from agent_practice_sprawl.checks.registry import REGISTRY
+from agent_practice_sprawl.checks.runner import run_sources
 from agent_practice_sprawl.cli import main
 from agent_practice_sprawl.commands.config_history import config_changes
 from agent_practice_sprawl.commands.judge import compare
@@ -23,8 +22,9 @@ from agent_practice_sprawl.config import Config, Mode, Module, load_config
 from agent_practice_sprawl.config.model import Hygiene
 from agent_practice_sprawl.findings import Finding
 from agent_practice_sprawl.init.scaffold import detected_charters
-from agent_practice_sprawl.ratchet import follow_moves, improve
+from agent_practice_sprawl.ratchet.carry import follow_moves
 from agent_practice_sprawl.ratchet.seeding import seed_baseline
+from agent_practice_sprawl.ratchet.update import improve
 from agent_practice_sprawl.readers.capabilities import load_capabilities
 from agent_practice_sprawl.readers.graph import GRAPH_NOTES, GRAPH_RULE, FileEdge
 from agent_practice_sprawl.readers.matches import Match
@@ -658,7 +658,7 @@ def test_measure_passes_the_baseline_to_sources(tmp_path: Path) -> None:
         seen.append(shared.baseline)
         return SourceResult(counts={}, extra={})
 
-    probe = checks.Source("probe", "fast", run)
+    probe = Source("probe", "fast", run)
     b = make_b({"module-cluster": {"svc::clusters": 1}})
     git(tmp_path, "init", "-q")
     measure(tmp_path, make_cfg(), registry=[probe], baseline=b)
@@ -975,7 +975,7 @@ def test_init_does_not_block_on_a_full_source(
         return ToolResult(ok=False, stdout="", error="timeout")
 
     registry = [s for s in REGISTRY if s.name != "cochange"]
-    full = checks.Source("cochange", "full", broken, (COCHANGE_SECTION,))
+    full = Source("cochange", "full", broken, (COCHANGE_SECTION,))
     monkeypatch.setattr(measure_module, "REGISTRY", [*registry, full])
     code, out = run_cli(capsys, "init", "--root", str(root))
     assert code == 0

@@ -22,7 +22,9 @@ from agent_practice_sprawl.baseline import (
     parse_baseline,
     save_baseline,
 )
-from agent_practice_sprawl.checks import SharedInputs, code_sources, section_severity
+from agent_practice_sprawl.checks import code_sources
+from agent_practice_sprawl.checks.details import section_severity
+from agent_practice_sprawl.checks.model import SharedInputs
 from agent_practice_sprawl.commands.config_history import config_changes
 from agent_practice_sprawl.commands.judge import compare
 from agent_practice_sprawl.config import Config, parse_config
@@ -50,8 +52,9 @@ from agent_practice_sprawl.inspect.version_pairs import (
     strip_markers,
     version_pairs,
 )
-from agent_practice_sprawl.ratchet import follow_moves, improve
+from agent_practice_sprawl.ratchet.carry import follow_moves
 from agent_practice_sprawl.ratchet.seeding import record_first_seen
+from agent_practice_sprawl.ratchet.update import improve
 from agent_practice_sprawl.readers.astgrep import ASTGREP_ENV, SGCONFIG, run_astgrep
 from agent_practice_sprawl.readers.depcruise_graph import ts_read_files
 from agent_practice_sprawl.readers.duplication import run_jscpd

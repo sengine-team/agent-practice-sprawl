@@ -7,7 +7,7 @@ import sys
 from typing import TYPE_CHECKING
 
 from agent_practice_sprawl.baseline import load_baseline
-from agent_practice_sprawl.checks import EXCEPTION_SECTION
+from agent_practice_sprawl.checks.exceptions import EXCEPTION_SECTION
 from agent_practice_sprawl.commands.common import (
     EXIT_OK,
     CliError,
@@ -18,12 +18,14 @@ from agent_practice_sprawl.commands.common import (
 )
 from agent_practice_sprawl.guardrails import AcceptCheck, GuardrailError, prepare_accept
 from agent_practice_sprawl.perf import PERF_SECTION, perf_measurement, run_perf
-from agent_practice_sprawl.ratchet import (
-    Acceptance,
-    accept,
-    prepared_baseline,
+from agent_practice_sprawl.ratchet.preparation import prepared_baseline
+from agent_practice_sprawl.ratchet.saving import (
     save_improved,
     save_partial,
+)
+from agent_practice_sprawl.ratchet.update import (
+    Acceptance,
+    accept,
 )
 
 if TYPE_CHECKING:

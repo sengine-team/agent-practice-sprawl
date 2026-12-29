@@ -6,8 +6,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from agent_practice_sprawl.baseline import Baseline
-from agent_practice_sprawl.checks import SharedInputs
 from agent_practice_sprawl.checks.code_sources import repo_checks_source
+from agent_practice_sprawl.checks.model import SharedInputs
 from agent_practice_sprawl.checks.repo_checks import (
     hygiene_check,
     rejected_present,

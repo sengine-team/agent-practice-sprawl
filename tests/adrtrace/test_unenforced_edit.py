@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 from agent_practice_sprawl.baseline import Baseline, Entry
-from agent_practice_sprawl.checks import SharedInputs
+from agent_practice_sprawl.checks.model import SharedInputs
 from agent_practice_sprawl.checks.registry import adr_trace_source
 from agent_practice_sprawl.commands.judge import compare
 from agent_practice_sprawl.commands.report import info_notes

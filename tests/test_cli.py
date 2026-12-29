@@ -18,12 +18,14 @@ from agent_practice_sprawl.baseline import (
     save_baseline,
 )
 from agent_practice_sprawl.checks import (
-    REGISTRY,
-    SharedInputs,
-    Source,
     code_sources,
     measurement as measure_module,
 )
+from agent_practice_sprawl.checks.model import (
+    SharedInputs,
+    Source,
+)
+from agent_practice_sprawl.checks.registry import REGISTRY
 from agent_practice_sprawl.cli import main
 from agent_practice_sprawl.commands import common
 from agent_practice_sprawl.commands.report import render_text

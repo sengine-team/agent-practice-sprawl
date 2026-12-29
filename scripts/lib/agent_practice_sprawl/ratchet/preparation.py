@@ -6,7 +6,7 @@ import datetime
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from agent_practice_sprawl.checks import keep_unparsed_after_moves
+from agent_practice_sprawl.checks.unparsed import keep_unparsed_after_moves
 from agent_practice_sprawl.findings import Finding, judged_sections
 from agent_practice_sprawl.ratchet.carry import follow_moves
 from agent_practice_sprawl.ratchet.moved_consumers import Traced, trace, with_consumers

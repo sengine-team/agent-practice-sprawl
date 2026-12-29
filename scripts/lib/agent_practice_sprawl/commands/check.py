@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 from agent_practice_sprawl.baseline import load_baseline
 from agent_practice_sprawl.budget_guard import budget_guard_findings
-from agent_practice_sprawl.checks import EXCEPTION_SECTION
+from agent_practice_sprawl.checks.exceptions import EXCEPTION_SECTION
 from agent_practice_sprawl.commands.common import (
     EXIT_OK,
     EXIT_REGRESSION,
@@ -28,12 +28,17 @@ from agent_practice_sprawl.commands.report import (
 )
 from agent_practice_sprawl.config import BOUNDARY_EDGE_SECTIONS
 from agent_practice_sprawl.decisions.lint import adr_findings
-from agent_practice_sprawl.diffsize import DIFF_NOTE_KEY, check_diff
+from agent_practice_sprawl.diffsize.budget import (
+    DIFF_NOTE_KEY,
+    check_diff,
+)
 from agent_practice_sprawl.edgecheck import edge_findings
 from agent_practice_sprawl.findings import Finding, sort_key
 from agent_practice_sprawl.guardrails import GuardrailContext, guardrail_findings
 from agent_practice_sprawl.plans import PLAN_NOTE_KEY, branch_base, plan_findings
-from agent_practice_sprawl.ratchet import improve, prepared_baseline, save_improved
+from agent_practice_sprawl.ratchet.preparation import prepared_baseline
+from agent_practice_sprawl.ratchet.saving import save_improved
+from agent_practice_sprawl.ratchet.update import improve
 from agent_practice_sprawl.rulegen import cli as rules
 
 if TYPE_CHECKING:

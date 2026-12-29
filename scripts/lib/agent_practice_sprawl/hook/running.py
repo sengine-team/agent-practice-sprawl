@@ -14,7 +14,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.commands import common
-from agent_practice_sprawl.diffsize import scratch_dir, unwind_on_sigterm
+from agent_practice_sprawl.diffsize.scratch import (
+    scratch_dir,
+    unwind_on_sigterm,
+)
 from agent_practice_sprawl.names import APP, APPROVAL_CONTEXT_ENV, APPROVAL_ROOT_ENV
 from agent_practice_sprawl.root import SHIM
 

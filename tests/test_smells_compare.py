@@ -10,23 +10,24 @@ from typing import TYPE_CHECKING
 
 import pytest
 from agent_practice_sprawl.baseline import Baseline, Entry, load_baseline
-from agent_practice_sprawl.checks import (
+from agent_practice_sprawl.checks import measurement as measure_module
+from agent_practice_sprawl.checks.details import section_severity
+from agent_practice_sprawl.checks.measurement import measure, measurement_to_json
+from agent_practice_sprawl.checks.model import (
     ALL_IDS_PREFIX,
-    REGISTRY,
     SharedInputs,
     Source,
-    measurement as measure_module,
-    section_severity,
 )
-from agent_practice_sprawl.checks.measurement import measure, measurement_to_json
+from agent_practice_sprawl.checks.registry import REGISTRY
 from agent_practice_sprawl.cli import main
 from agent_practice_sprawl.commands.judge import compare
 from agent_practice_sprawl.commands.report import render_text, with_fixes
 from agent_practice_sprawl.config import parse_config
 from agent_practice_sprawl.findings import Finding, judged_sections
 from agent_practice_sprawl.jsonshape import is_object
-from agent_practice_sprawl.ratchet import follow_moves, improve
+from agent_practice_sprawl.ratchet.carry import follow_moves
 from agent_practice_sprawl.ratchet.seeding import seed_baseline
+from agent_practice_sprawl.ratchet.update import improve
 from agent_practice_sprawl.readers.tool_result import ToolResult, failed
 from agent_practice_sprawl.records import Measurement, SourceResult
 from agent_practice_sprawl.sidecar import ConfigError

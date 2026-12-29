@@ -18,7 +18,7 @@ from agent_practice_sprawl.baseline import (
     load_baseline,
     save_baseline,
 )
-from agent_practice_sprawl.checks import UNPACKAGED_PYTHON
+from agent_practice_sprawl.checks.model import UNPACKAGED_PYTHON
 from agent_practice_sprawl.commands.config_history import config_changes
 from agent_practice_sprawl.commands.findings_text import format_findings
 from agent_practice_sprawl.commands.judge import compare
@@ -32,11 +32,11 @@ from agent_practice_sprawl.cycles.check import (
     module_cycles,
 )
 from agent_practice_sprawl.findings import Finding
-from agent_practice_sprawl.ratchet import (
+from agent_practice_sprawl.ratchet.carry import follow_moves
+from agent_practice_sprawl.ratchet.update import (
     Acceptance,
     AcceptError,
     accept,
-    follow_moves,
     improve,
 )
 from agent_practice_sprawl.readers.graph import GRAPH_RULE, FileEdge

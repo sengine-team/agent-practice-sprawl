@@ -10,12 +10,13 @@ from pathlib import Path
 
 import pytest
 from agent_practice_sprawl.baseline import Baseline, Entry
-from agent_practice_sprawl.checks import SharedInputs, section_severity
 from agent_practice_sprawl.checks.contract_sources import (
     api_break_source,
     contract_drift_source,
     dead_code_source,
 )
+from agent_practice_sprawl.checks.details import section_severity
+from agent_practice_sprawl.checks.model import SharedInputs
 from agent_practice_sprawl.commands.judge import compare
 from agent_practice_sprawl.config import Config, parse_config
 from agent_practice_sprawl.config.model import Architecture, Contracts, CppLibrary

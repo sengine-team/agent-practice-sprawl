@@ -14,7 +14,7 @@ from agent_practice_sprawl.baseline import BASELINE_PATH, Baseline, Entry, load_
 from agent_practice_sprawl.cli import main
 from agent_practice_sprawl.commands.judge import compare
 from agent_practice_sprawl.config import parse_config
-from agent_practice_sprawl.ratchet import follow_moves
+from agent_practice_sprawl.ratchet.carry import follow_moves
 from agent_practice_sprawl.ratchet.commits import baseline_commit
 from agent_practice_sprawl.ratchet.moved_edges import (
     edge_importers,

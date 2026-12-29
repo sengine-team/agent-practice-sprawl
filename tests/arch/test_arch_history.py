@@ -2,11 +2,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from agent_practice_sprawl.checks import SharedInputs
 from agent_practice_sprawl.checks.design_sources import (
     arch_history_source,
     history_source,
 )
+from agent_practice_sprawl.checks.model import SharedInputs
 from agent_practice_sprawl.inspect.arch_history import (
     HISTORY_NOTE_KEY,
     crossings,

@@ -15,7 +15,11 @@ from agent_practice_sprawl.config import parse_config
 from agent_practice_sprawl.perf import measurement as perf_measure
 from agent_practice_sprawl.perf.budgets import judge_perf, orphan_findings, ratchet_perf
 from agent_practice_sprawl.perf.measurement import run_budget
-from agent_practice_sprawl.ratchet import Acceptance, AcceptError, accept
+from agent_practice_sprawl.ratchet.update import (
+    Acceptance,
+    AcceptError,
+    accept,
+)
 from agent_practice_sprawl.readers.tool_result import ToolResult, failed
 from agent_practice_sprawl.records import Measurement
 from agent_practice_sprawl.sidecar import ConfigError

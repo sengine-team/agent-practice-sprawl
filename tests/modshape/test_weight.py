@@ -14,7 +14,7 @@ from agent_practice_sprawl.modshape.weight import (
     module_weight,
     weight_detail,
 )
-from agent_practice_sprawl.ratchet import improve
+from agent_practice_sprawl.ratchet.update import improve
 from agent_practice_sprawl.readers.functions import FunctionMetric
 from agent_practice_sprawl.records import Measurement
 from agent_practice_sprawl.weakening.config_diff import config_weakenings

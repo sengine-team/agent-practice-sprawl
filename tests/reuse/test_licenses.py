@@ -10,7 +10,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 from agent_practice_sprawl.baseline import Baseline
-from agent_practice_sprawl.checks import REGISTRY, SharedInputs
+from agent_practice_sprawl.checks.model import SharedInputs
+from agent_practice_sprawl.checks.registry import REGISTRY
 from agent_practice_sprawl.commands.judge import compare
 from agent_practice_sprawl.config import parse_config
 from agent_practice_sprawl.readers.tool_result import ToolResult

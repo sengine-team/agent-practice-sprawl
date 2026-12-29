@@ -13,7 +13,11 @@ from typing import TYPE_CHECKING
 
 import pytest
 from agent_practice_sprawl.cli import main as cli_main
-from agent_practice_sprawl.diffsize import budget as diffsize, scratch, since_pass
+from agent_practice_sprawl.diffsize import (
+    budget as diffsize,
+    scratch,
+    since_pass,
+)
 from agent_practice_sprawl.findings import Finding
 from agent_practice_sprawl.hook import entry, report, running
 from agent_practice_sprawl.hook.entry import handle

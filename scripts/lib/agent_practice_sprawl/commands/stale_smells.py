@@ -6,7 +6,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.baseline import ID_SEP, Baseline
-from agent_practice_sprawl.checks import UNPARSED_NOTES, UNPARSED_PATHS
+from agent_practice_sprawl.checks.unparsed import (
+    UNPARSED_NOTES,
+    UNPARSED_PATHS,
+)
 from agent_practice_sprawl.commands.common import CliError
 from agent_practice_sprawl.files import matches
 from agent_practice_sprawl.findings import judged_sections

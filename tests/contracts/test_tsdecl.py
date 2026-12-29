@@ -12,8 +12,8 @@ from typing import TYPE_CHECKING, NamedTuple
 
 import pytest
 from agent_practice_sprawl.baseline import Baseline, Entry
-from agent_practice_sprawl.checks import SharedInputs
 from agent_practice_sprawl.checks.contract_sources import contract_drift_source
+from agent_practice_sprawl.checks.model import SharedInputs
 from agent_practice_sprawl.config import Contracts, parse_config
 from agent_practice_sprawl.contracts.check import NO_BASE, Drift, contract_drift
 from agent_practice_sprawl.contracts.ts_differences import compare_exports

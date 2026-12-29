@@ -8,8 +8,9 @@ import stat
 from pathlib import Path
 
 import pytest
-from agent_practice_sprawl.checks import REGISTRY, SharedInputs
 from agent_practice_sprawl.checks.details import RatchetValue, ratchet_detail
+from agent_practice_sprawl.checks.model import SharedInputs
+from agent_practice_sprawl.checks.registry import REGISTRY
 from agent_practice_sprawl.config import Config, parse_config
 from agent_practice_sprawl.readers.astgrep import ASTGREP_ENV, SGCONFIG, run_astgrep
 from agent_practice_sprawl.readers.matches import Match

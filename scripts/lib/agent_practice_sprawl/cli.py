@@ -35,7 +35,7 @@ from agent_practice_sprawl.library_search import search_command as search
 from agent_practice_sprawl.perf import PerfError
 from agent_practice_sprawl.planfit import command as plan_reconcile
 from agent_practice_sprawl.portfolio import command as portfolio
-from agent_practice_sprawl.ratchet import AcceptError
+from agent_practice_sprawl.ratchet.update import AcceptError
 from agent_practice_sprawl.rulegen import cli as rules
 from agent_practice_sprawl.sidecar import ConfigError
 

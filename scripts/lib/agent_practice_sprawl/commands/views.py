@@ -7,9 +7,14 @@ import json
 import sys
 from typing import TYPE_CHECKING
 
-from agent_practice_sprawl.audit import audit_to_dict, format_audit_text, run_audit
+from agent_practice_sprawl.audit.report import (
+    audit_to_dict,
+    format_audit_text,
+)
+from agent_practice_sprawl.audit.run import run_audit
 from agent_practice_sprawl.baseline import load_baseline
-from agent_practice_sprawl.checks import measurement_to_json, proposed_exceptions
+from agent_practice_sprawl.checks.exceptions import proposed_exceptions
+from agent_practice_sprawl.checks.measurement import measurement_to_json
 from agent_practice_sprawl.commands.common import (
     EXIT_OK,
     EXIT_REGRESSION,
@@ -26,7 +31,7 @@ from agent_practice_sprawl.guardrails import expiry_approved, resolve_expiry
 from agent_practice_sprawl.init.excluded import render_status
 from agent_practice_sprawl.inspect.architecture import warm_symbols
 from agent_practice_sprawl.plans import branch_base, plan_findings
-from agent_practice_sprawl.ratchet import prepared_baseline
+from agent_practice_sprawl.ratchet.preparation import prepared_baseline
 from agent_practice_sprawl.shscan import sh_scan
 
 if TYPE_CHECKING:

@@ -6,7 +6,10 @@ import os
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
-from agent_practice_sprawl.checks import DEFAULT_BUDGET_S, measure
+from agent_practice_sprawl.checks.measurement import (
+    DEFAULT_BUDGET_S,
+    measure,
+)
 from agent_practice_sprawl.config import Config, load_config, previous_config_message
 from agent_practice_sprawl.guardrails import parse_approval_grants
 from agent_practice_sprawl.names import APPROVAL_CONTEXT_ENV, APPROVAL_ROOT_ENV, CONFIG

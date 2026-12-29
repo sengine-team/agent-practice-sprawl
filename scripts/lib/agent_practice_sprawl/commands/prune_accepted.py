@@ -25,11 +25,9 @@ from agent_practice_sprawl.commands.stale_smells import (
 )
 from agent_practice_sprawl.config import Config, parse_config
 from agent_practice_sprawl.names import CONFIG
-from agent_practice_sprawl.ratchet import (
-    follow_moves,
-    moves_since_baseline,
-    snapshot_commit,
-)
+from agent_practice_sprawl.ratchet.carry import follow_moves
+from agent_practice_sprawl.ratchet.commits import snapshot_commit
+from agent_practice_sprawl.ratchet.moves import moves_since_baseline
 from agent_practice_sprawl.readers.gitcalls import Deadline, run_git
 
 if TYPE_CHECKING:
@@ -37,7 +35,7 @@ if TYPE_CHECKING:
     from collections.abc import Collection, Mapping
     from pathlib import Path
 
-    from agent_practice_sprawl.ratchet import Moves
+    from agent_practice_sprawl.ratchet.moves import Moves
     from agent_practice_sprawl.records import Measurement
     from agent_practice_sprawl.target import Target
 

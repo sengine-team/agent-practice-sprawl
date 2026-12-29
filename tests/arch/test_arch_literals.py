@@ -7,8 +7,9 @@ import shutil
 from pathlib import Path
 
 import pytest
-from agent_practice_sprawl.checks import SharedInputs, section_severity
 from agent_practice_sprawl.checks.design_sources import literals_source
+from agent_practice_sprawl.checks.details import section_severity
+from agent_practice_sprawl.checks.model import SharedInputs
 from agent_practice_sprawl.config import Config, parse_config
 from agent_practice_sprawl.inspect.architecture import REPEATED_LITERAL
 from agent_practice_sprawl.inspect.leftovers import arch_detail

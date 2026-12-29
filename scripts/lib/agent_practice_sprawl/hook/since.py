@@ -5,7 +5,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
-from agent_practice_sprawl.diffsize import IDENTITY, Measured, discard, measure, promote
+from agent_practice_sprawl.diffsize.since_pass import (
+    IDENTITY,
+    Measured,
+    discard,
+    measure,
+    promote,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

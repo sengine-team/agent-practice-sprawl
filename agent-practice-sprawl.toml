@@ -709,7 +709,10 @@ may_import = ["agent_practice_sprawl.config", "agent_practice_sprawl.core", "age
 name = "agent_practice_sprawl.audit"
 tests = ["tests/audit/test_audit.py"]
 paths = ["scripts/lib/agent_practice_sprawl/audit/**"]
-public = ["scripts/lib/agent_practice_sprawl/audit/__init__.py"]
+public = [
+    "scripts/lib/agent_practice_sprawl/audit/report.py",
+    "scripts/lib/agent_practice_sprawl/audit/run.py",
+]
 budget_lines = 500
 reason = "Split from the command module"
 owns = "Compares a repo with per-language base standards, without a baseline"
@@ -869,7 +872,11 @@ may_import = ["agent_practice_sprawl.core"]
 name = "agent_practice_sprawl.diffsize"
 tests = ["tests/diffsize/**"]
 paths = ["scripts/lib/agent_practice_sprawl/diffsize/**", "scripts/diffsize_bench/**"]
-public = ["scripts/lib/agent_practice_sprawl/diffsize/__init__.py"]
+public = [
+    "scripts/lib/agent_practice_sprawl/diffsize/budget.py",
+    "scripts/lib/agent_practice_sprawl/diffsize/scratch.py",
+    "scripts/lib/agent_practice_sprawl/diffsize/since_pass.py",
+]
 budget_lines = 455
 reason = "Split from the check runner on 2026-12-01: the two diff-size files form their own import cluster. Budget is current size plus 15%."
 owns = "Measures how big the work is: the branch diff against its merge base and the change since the Stop hook's last pass."
@@ -888,7 +895,17 @@ may_import = [
 name = "agent_practice_sprawl.ratchet"
 tests = ["tests/test_moved_consumers.py", "tests/test_moves.py"]
 paths = ["scripts/lib/agent_practice_sprawl/ratchet/**"]
-public = ["scripts/lib/agent_practice_sprawl/ratchet/__init__.py"]
+public = [
+    "scripts/lib/agent_practice_sprawl/ratchet/carry.py",
+    "scripts/lib/agent_practice_sprawl/ratchet/commits.py",
+    "scripts/lib/agent_practice_sprawl/ratchet/moved_consumers.py",
+    "scripts/lib/agent_practice_sprawl/ratchet/moved_edges.py",
+    "scripts/lib/agent_practice_sprawl/ratchet/moves.py",
+    "scripts/lib/agent_practice_sprawl/ratchet/preparation.py",
+    "scripts/lib/agent_practice_sprawl/ratchet/saving.py",
+    "scripts/lib/agent_practice_sprawl/ratchet/seeding.py",
+    "scripts/lib/agent_practice_sprawl/ratchet/update.py",
+]
 budget_lines = 1200
 reason = "Baseline upkeep, joined with the rename tracing only it uses"
 owns = "Keeps the baseline in step with the code: follows renamed files, seeds, tightens and writes it"
@@ -917,7 +934,15 @@ tests = [
     "tests/test_sources.py",
 ]
 paths = ["scripts/lib/agent_practice_sprawl/checks/**"]
-public = ["scripts/lib/agent_practice_sprawl/checks/__init__.py"]
+public = [
+    "scripts/lib/agent_practice_sprawl/checks/details.py",
+    "scripts/lib/agent_practice_sprawl/checks/exceptions.py",
+    "scripts/lib/agent_practice_sprawl/checks/extras.py",
+    "scripts/lib/agent_practice_sprawl/checks/measurement.py",
+    "scripts/lib/agent_practice_sprawl/checks/model.py",
+    "scripts/lib/agent_practice_sprawl/checks/repo_checks.py",
+    "scripts/lib/agent_practice_sprawl/checks/unparsed.py",
+]
 budget_lines = 1200
 reason = "Set on 2026-12-15 for charter-declared import handling (b-20261215-2341-1aaf). The module has grown well past it since, and simpler code is to close the gap."
 owns = "Runs a check: measures every source, seeds new sections and compares the result with the baseline."
