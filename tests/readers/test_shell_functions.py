@@ -86,6 +86,58 @@ def test_branches_and_nesting_still_count(tmp_path: Path) -> None:
     assert (deep.ccn, deep.nesting) == (5, 2)
 
 
+SCORES = [
+    ("for f in 20??????T??????Z; do x; done", 2),
+    ("rc=$?", 1),
+    ("(( $? ))", 1),
+    ("((a); ls b?)", 1),
+    ("[[ $x == a? || $y =~ ^b?$ ]]", 2),
+    ("case $x in a?) y ;; b|c) z ;; esac", 2),
+    ("x=${a?no} y=${a:?no or if}", 1),
+    ("x=${a:-b&&c||d}", 1),
+    ("x=${a:-$(b && c d? 'e && f')}", 2),
+    ("(( x = a ? 1 : 2 ))", 2),
+    ("x=$(( (a ? 1 : 2) + (b ? 1 : 2) ))", 3),
+    ("x=${a:$((b ? 1 : 2))}", 2),
+    ("wait-for-cpu a; git for-each-ref; b --if-exists", 1),
+    ("echo if for while case catch", 1),
+    ("echo a \\\n    for b", 1),
+    ("time -p for a in b; do while c; do d; done; done", 3),
+    ("a=for; ls /x/for/y ./if.sh $if", 1),
+    ("git switch main", 1),
+    ('echo "a && b || c ? if x"', 1),
+    ("x && if a; then b; fi", 3),
+    ("x || \\\n    if a; then b; fi", 3),
+    ("x=`if a; then b; fi`", 2),
+    ("! while(a); do if b; then c; fi; done", 3),
+    ("x=$((10#$n)); if a; then b; fi", 2),
+]
+
+
+@pytest.mark.parametrize(("line", "score"), SCORES)
+def test_a_character_or_word_counts_only_where_shell_branches_on_it(
+    tmp_path: Path, line: str, score: int
+) -> None:
+    found = measured(tmp_path, a=f"first() {{\n  {line}\n}}\n{NEXT}")
+    assert found[("a.sh", "first")].ccn == score
+    next_one = found[("a.sh", "next_one")]
+    assert (next_one.ccn, next_one.nesting) == (2, 1)
+
+
+def test_a_word_that_c_reads_as_a_structure_adds_no_nesting(tmp_path: Path) -> None:
+    text = "f() {\n  if a; then\n    git switch b with for else do\n  fi\n}\n"
+    assert measured(tmp_path, a=text)[("a.sh", "f")].nesting == 1
+
+
+def test_a_function_keeps_a_name_that_holds_a_keyword(tmp_path: Path) -> None:
+    text = "".join(
+        f"{start} {{\n  x\n}}\n"
+        for start in ("with()", "function switch", "catch ()", "wait_for_it()")
+    )
+    names = [name for _, name in measured(tmp_path, a=text)]
+    assert names == ["with", "switch", "catch", "wait_for_it"]
+
+
 def test_nesting_is_not_carried_from_one_file_to_the_next(tmp_path: Path) -> None:
     unfinished = (
         "n() {\n  if x; then\n    for f in 1; do\n      while y; do\n        z\n"
