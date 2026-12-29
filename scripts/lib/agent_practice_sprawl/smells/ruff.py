@@ -10,6 +10,7 @@ from agent_practice_sprawl.jsonshape import is_list, is_object
 from agent_practice_sprawl.readers.tool_result import ToolResult, failed
 from agent_practice_sprawl.readers.tools import run_tool
 from agent_practice_sprawl.smells.common import Tally, batches, is_int
+from agent_practice_sprawl.smells.handlers import reporting_handlers
 from agent_practice_sprawl.smells.python_output import OutputError, UnparsedFiles
 
 if TYPE_CHECKING:
@@ -21,6 +22,7 @@ RUFF_DEFAULT: Final = ("uvx", "ruff@0.17.6")
 TOOL_TIMEOUT: Final = 15.0
 RUFF = "ruff"
 RUFF_SYNTAX_CODE: Final = "invalid-syntax"
+BROAD_EXCEPT: Final = "BLE001"
 
 
 def _ruff_findings(text: str, root: Path) -> list[tuple[str, int, str]]:
@@ -54,6 +56,19 @@ def smell_for_code(rules: Mapping[str, str], code: str) -> str | None:
         if smell_id is not None:
             return smell_id
     return None
+
+
+def _without_reported(
+    root: Path, findings: list[tuple[str, int, str]]
+) -> list[tuple[str, int, str]]:
+    """Drop each broad ``except`` that logs, returns or stores its error."""
+    paths = {path for path, _, code in findings if code == BROAD_EXCEPT}
+    reported = {path: reporting_handlers(root / path) for path in paths}
+    return [
+        (path, line, code)
+        for path, line, code in findings
+        if code != BROAD_EXCEPT or line not in reported[path]
+    ]
 
 
 def scan_ruff(
@@ -98,7 +113,7 @@ def scan_ruff(
             return failed("ruff: unparseable output")
         broken = {path for path, _, code in findings if code == RUFF_SYNTAX_CODE}
         unparsed.add(RUFF, broken)
-        for path, line, code in findings:
+        for path, line, code in _without_reported(root, findings):
             if path in broken:
                 continue
             smell_id = smell_for_code(rules, code)

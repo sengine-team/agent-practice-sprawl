@@ -1236,7 +1236,7 @@ may_import = ["agent_practice_sprawl.config", "agent_practice_sprawl.core", "age
 
 [[module]]
 name = "agent_practice_sprawl.smells"
-tests = ["tests/smells/test_fanout_perf_lints.py", "tests/smells/test_function_smells.py", "tests/test_smells_compare.py", "tests/smells/test_smells_python.py", "tests/smells/test_smells_ts.py", "tests/smells/test_smells_astgrep.py", "tests/smells/test_smell_catalogue.py", "tests/smells/test_or_true.py"]
+tests = ["tests/smells/test_fanout_perf_lints.py", "tests/smells/test_function_smells.py", "tests/test_smells_compare.py", "tests/smells/test_smells_python.py", "tests/smells/test_smells_ts.py", "tests/smells/test_smells_astgrep.py", "tests/smells/test_smell_catalogue.py", "tests/smells/test_or_true.py", "tests/smells/test_swallowed_exception.py"]
 paths = ["scripts/lib/agent_practice_sprawl/smells/**"]
 public = ["scripts/lib/agent_practice_sprawl/smells/__init__.py"]
 budget_lines = 1297
