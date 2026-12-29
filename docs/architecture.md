@@ -80,7 +80,7 @@ The file names may move between groups as the package is refactored. The respons
 2. **Measure.** The fast sources always run in parallel. `--full` adds the slow ones, such as history, ESLint, API breaks and dead code. A source that cannot run is reported as `tool-unavailable`, never as a pass, and its baseline sections stay as they were.
 3. **Compare.** A new identity or a higher value is a finding. Its severity, `FAIL` or `WARN`, comes from the section and the config.
 4. **Add the change checks.** These are plan-lint, adr-lint, the diff size, the budget guard and `config-change`. A `config-change` warning names every edit to the config or the baseline since `HEAD`.
-5. **Save.** Without `--no-update`, lower values replace higher ones and sections seen for the first time are seeded. A regression is never written. Only `accept` writes a higher value.
+5. **Save.** With `--update`, lower values replace higher ones and sections seen for the first time are seeded. A read-only check seeds in memory only and says so. A regression is never written. Only `accept` writes a higher value.
 6. **Exit.** The command exits 1 in enforce mode when any finding is a `FAIL`. With `--strict`, it also exits 1 when a fast source was unavailable. Otherwise it exits 0, so observe mode never blocks.
 
 ## What the Stop hook does

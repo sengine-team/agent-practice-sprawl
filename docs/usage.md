@@ -71,7 +71,8 @@ INFO unpushed-commits check skipped: no remote
 
 | Option | Effect |
 | --- | --- |
-| `--no-update` | Report only. Without it, `check` also lowers the baseline where values improved. |
+| `--no-update` | Report only. This is the default. |
+| `--update` | Also do what `update` does. |
 | `--full` | Also run the slow sources: history and co-change, ESLint, Rust and native boundaries, API breaks, dead code, dependency licenses and `vendor-or-clean-room`. |
 | `--strict` | Exit 1 when a fast measuring tool is unavailable or times out, in any mode. Use it in CI. |
 | `--format json` | Print the findings and the full measurement as JSON. |
@@ -121,14 +122,17 @@ Rerun `check --no-update` after each fix.
 
 ## Accept a regression or record an improvement
 
-Two commands write the baseline on purpose. `accept` lets selected values rise. `update` only lowers values.
+Two commands write the baseline on purpose. `accept` lets selected values rise. `update` lowers values and
+never raises one, warnings included: a module's public surface or cluster count that grew stays a warning until
+someone accepts it. A section or a module the baseline has never held is recorded as it is now, with one line of
+output each, because there is no earlier value to compare it with.
 
 | Command | Writes | Use it when |
 | --- | --- | --- |
 | `accept <section> <identity> [<identity> ...] --reason '<at least 5 words>'` | The current values of the listed identities, with today's date and a shared reason | The team agrees these values can rise for the same reason. |
 | `accept exceptions --reason '...'` | Every new `[[exception]]` entry. Only this section can omit the identity. | You are recording a batch of reviewed exceptions. |
 | `update` | Lower values where the code improved, and newly seen sections | You fixed something and want to stop it slipping back. |
-| `check`, without `--no-update` | The same as `update`, plus a report | You want both in one step. |
+| `check --update` | The same as `update`, plus a report | You want both in one step. |
 
 Accepting a function's complexity:
 
@@ -207,7 +211,7 @@ A second stop with the same working tree goes through, and the hook logs the fai
 agent-practice-sprawl: 1 fail still unresolved after one block. See ~/.local/state/agent-practice-sprawl/docs-trial-0b8d680b/reports.jsonl
 ```
 
-The hook skips the check when the tree has not changed since its last run. It runs without `--no-update`, so a passing check can lower the baseline. The [agent plugin guide](agent-plugin.md) covers the time limit, the state folder and the generated-rules guard. [Architecture](architecture.md#what-the-stop-hook-does) shows the whole flow.
+The hook skips the check when the tree has not changed since its last run. It runs a read-only check, so it never changes the baseline. The [agent plugin guide](agent-plugin.md) covers the time limit, the state folder and the generated-rules guard. [Architecture](architecture.md#what-the-stop-hook-does) shows the whole flow.
 
 ## Lint a plan before you build it
 

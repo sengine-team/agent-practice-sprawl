@@ -60,7 +60,7 @@ def prepared_baseline(
     moved = with_consumers(moved, traced.consumers, moves.before)
     keep_unparsed_after_moves(m, moved, cfg)
     seeded, findings = seed_baseline(moved, m, cfg)
-    findings = [_unsaved_reseed(f, saved=saved) for f in findings]
+    findings = [_unsaved_seed(f, saved=saved) for f in findings]
     if moves.skipped:
         findings.append(Finding("moves", "renames", SKIPPED_DETAIL, "warn"))
     traced_sections = {s for s in ("edges", CONSUMER_SECTION) if loaded.sections.get(s)}
@@ -73,12 +73,14 @@ def prepared_baseline(
     return record_first_seen(seeded, m, datetime.date.today()), findings, normalized
 
 
-def _unsaved_reseed(f: Finding, *, saved: bool) -> Finding:
-    """Fail a first-charter re-seed that a read-only check would never save.
+def _unsaved_seed(f: Finding, *, saved: bool) -> Finding:
+    """Say that a read-only check did not record what it seeded in memory.
 
-    Otherwise every gate run would re-seed in memory and accept new crossings.
+    Until it is recorded, each run seeds again, so nothing in it is judged. A
+    first-charter re-seed fails: it would accept new crossings every time.
     """
-    if saved or f.kind != "baseline" or not f.detail.startswith(FIRST_CHARTER):
+    if saved:
         return f
     detail = f"{f.detail}; not saved: run update or check --update to record it"
-    return replace(f, detail=detail, severity="fail")
+    severity = "fail" if f.detail.startswith(FIRST_CHARTER) else f.severity
+    return replace(f, detail=detail, severity=severity)

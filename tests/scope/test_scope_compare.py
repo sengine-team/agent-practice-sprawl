@@ -888,6 +888,41 @@ def test_plan_one_baseline_is_seeded_once(
     assert "seeded" not in out
 
 
+def test_a_read_only_check_says_that_its_seed_was_not_saved(
+    git_repo: GitRepo,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    root = scoped_repo(git_repo, monkeypatch)
+    assert run_cli(capsys, "init", "--root", str(root))[0] == 0
+    base = load_baseline(root)
+    known = {s: ids for s, ids in base.sections.items() if s != "module-surface"}
+    save_baseline(root, Baseline(sections=known))
+    for _ in range(2):
+        code, out = run_cli(capsys, "check", "--all-warnings", "--root", str(root))
+        assert "WARN baseline module-surface: seeded section" in out
+        assert "not saved: run update or check --update to record it" in out
+        assert code == 0
+    assert "module-surface" not in load_baseline(root).sections
+
+
+def test_an_update_never_records_a_grown_design_count(
+    git_repo: GitRepo,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    root = scoped_repo(git_repo, monkeypatch)
+    found = [export("svc/a.py")]
+    monkeypatch.setattr(code_sources, "run_astgrep", lambda *_a, **_kw: found)
+    assert run_cli(capsys, "init", "--root", str(root))[0] == 0
+    before = load_baseline(root).sections["module-surface"]
+    found += [export("svc/a.py", line) for line in range(2, 40)]
+    assert run_cli(capsys, "update", "--root", str(root))[0] == 0
+    assert load_baseline(root).sections["module-surface"] == before
+    _, out = run_cli(capsys, "check", "--all-warnings", "--root", str(root))
+    assert "WARN module-surface svc::export" in out
+
+
 def add_module(root: Path, name: str) -> None:
     path = root / "agent-practice-sprawl.toml"
     path.write_text(
