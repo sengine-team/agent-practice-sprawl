@@ -203,6 +203,8 @@ argument `a=a` forwards `a`; `a=b` does not. An argument `this->x` forwards `x`,
 template arguments. A bare `move(x)` or `forward<T>(x)` stays as written. Reordered, added, dropped or computed
 arguments are not a forward. A function with no parameters counts only when it calls a method
 on an object (the callee has a `.` or `->`), so a bare `run()` entry point does not.
+A callee built with arguments or a string of its own, such as
+`build_opener(HttpsOnly).open(request)` or `Path("/x").exists()`, is not a forward.
 Constructors, destructors, operators, `virtual` and `override` functions, and Python functions
 with a decorator other than `staticmethod`, `classmethod`, `property` or `override` are left
 out. A function the lizard list does not contain is not counted. Pass-throughs and middle men

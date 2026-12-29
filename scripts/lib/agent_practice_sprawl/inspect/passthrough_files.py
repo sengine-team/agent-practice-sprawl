@@ -21,6 +21,8 @@ exactly the function's own parameters, in order. How the text is compared:
 - A function with no parameters counts only when it calls a method on an
   object (the callee has a ``.`` or ``->``); a bare ``run()`` wrapper is an
   entry point.
+- A callee built with arguments or a string of its own is not a forward:
+  ``build_opener(HttpsOnly).open(request)`` or ``Path("/x").exists()``.
 - Constructors, destructors, operators, ``virtual`` and ``override`` functions,
   and Python functions with a decorator that changes behavior, are left out
   by the rules.

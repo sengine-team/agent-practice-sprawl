@@ -16,7 +16,11 @@ from agent_practice_sprawl.inspect.architecture import (
     PASSTHROUGH,
     SINGLE_IMPL,
 )
-from agent_practice_sprawl.inspect.forwards import argument_names, parameter_names
+from agent_practice_sprawl.inspect.forwards import (
+    argument_names,
+    is_forward,
+    parameter_names,
+)
 from agent_practice_sprawl.inspect.leftovers import arch_detail
 from agent_practice_sprawl.inspect.passthrough_files import middle_men, passthroughs
 from agent_practice_sprawl.inspect.structure import structure_counts
@@ -156,6 +160,38 @@ def test_self_and_keywords_in_the_comparison() -> None:
         "...r",
     ]
     assert parameter_names("(a: Dict[str, int], b)") == ["a", "b"]
+
+
+@pytest.mark.parametrize(
+    ("params", "args", "callee"),
+    [
+        ("(request, *, timeout)", "(request, timeout=timeout)", "opener(Https).open"),
+        ("()", "()", "dt.datetime.now(tz=dt.UTC).date().isoformat"),
+        ("()", "()", 'Path("/dev/nvidia0").exists'),
+        ("()", "()", '(PROC_ROOT / "self").exists'),
+        ("(self, key)", "(key)", "self.many((key,)).get"),
+    ],
+)
+def test_a_function_that_builds_its_callee_is_no_forward(
+    params: str, args: str, callee: str
+) -> None:
+    assert not is_forward(forwarder("a.py", 1, params, args, callee=callee))
+
+
+@pytest.mark.parametrize(
+    ("params", "args", "callee"),
+    [
+        ("(self, a)", "(a)", "self.client().send"),
+        ("(a)", "(a)", "make()"),
+        ("()", "()", "time.time_ns"),
+        ("(a)", "(a)", "other.name"),
+        ("(a)", "(a)", "(await client).send"),
+    ],
+)
+def test_a_plain_receiver_is_still_a_forward(
+    params: str, args: str, callee: str
+) -> None:
+    assert is_forward(forwarder("a.py", 1, params, args, callee=callee))
 
 
 def test_cpp_parameter_text_and_forwarding_arguments() -> None:

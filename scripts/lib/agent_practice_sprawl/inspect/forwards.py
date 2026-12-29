@@ -19,6 +19,9 @@ _FORWARDED: Final = re.compile(
     r"^(?:::)?std::(?:forward\s*<.*>|move)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)$"
 )
 
+_CHOSEN: Final = re.compile(r"""[\w\])>]\s*\(\s*[^\s)]|["']""")
+"""A call with arguments, or a string, inside a callee: ``open_with(X).send``."""
+
 
 def split_list(text: str) -> list[str]:
     """Split a parameter or argument list on its top-level commas.
@@ -91,9 +94,16 @@ def argument_names(text: str) -> list[str]:
 
 
 def is_forward(match: Match) -> bool:
-    """True when the call passes exactly the function's own parameters in order."""
+    """True when the call passes exactly the function's own parameters in order.
+
+    A function that builds what it calls, as ``Path("/x").exists()`` does,
+    adds a choice of its own, so it is not a forward.
+    """
+    callee = match.captures.get("CALLEE", "")
+    if _CHOSEN.search(callee):
+        return False
     params = parameter_names(match.captures.get("PARAMS", ""))
     args = argument_names(match.captures.get("ARGS", ""))
     if params != args:
         return False
-    return bool(params) or _calls_on_object(match.captures.get("CALLEE", ""))
+    return bool(params) or _calls_on_object(callee)
