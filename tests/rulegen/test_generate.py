@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import json
 import shlex
+import sys
 from datetime import date
 from typing import TYPE_CHECKING
 
+import pytest
 from agent_practice_sprawl.cli import main
 from agent_practice_sprawl.config import parse_config
 from agent_practice_sprawl.edgecheck.findings import boundary_findings
@@ -20,7 +22,6 @@ from agent_practice_sprawl.rulegen.python import only_unmatched
 if TYPE_CHECKING:
     from pathlib import Path
 
-    import pytest
     from agent_practice_sprawl.config import Config
 
 PY = ("app/__init__", "app/cli", "store/__init__", "store/db", "util/__init__")
@@ -94,6 +95,75 @@ def test_exceptions_become_ignore_imports_with_unmatched_alerting_error() -> Non
     text = render_rules(_cfg(extra), FILES)["importlinter.ini"]
     assert "ignore_imports =\n    app.** -> store.db\n    app.cli -> store\n" in text
     assert "unmatched_ignore_imports_alerting = error\n" in text
+
+
+SPLIT = {
+    "pkg/__init__.py": "",
+    "pkg/low.py": "",
+    "pkg/high.py": "import pkg.low\n",
+    "pkg/sub/__init__.py": "",
+    "pkg/sub/deep.py": "",
+    "user/__init__.py": "",
+    "user/go.py": "import pkg.sub.deep\n",
+}
+
+
+def _split_findings(
+    root: Path, monkeypatch: pytest.MonkeyPatch, changed: dict[str, str]
+) -> set[str]:
+    """What the real import-linter says of a package three modules share."""
+    charters = {
+        "marker": ("pkg/__init__.py", "[]"),
+        "low": ("pkg/low.py", "[]"),
+        "high": ("pkg/high.py", '["low"]'),
+        "sub": ("pkg/sub/**", "[]"),
+        "user": ("user/**", '["sub"]'),
+    }
+    cfg = parse_config(
+        "[growth]\n"
+        + "".join(
+            f'[[module]]\nname = "{name}"\npaths = ["{path}"]\nbudget_lines = 9\n'
+            f'reason = "r"\nowns = "One job."\nmay_import = {may}\n'
+            for name, (path, may) in charters.items()
+        )
+    )
+    for path, text in {**SPLIT, **changed}.items():
+        (root / path).parent.mkdir(parents=True, exist_ok=True)
+        (root / path).write_text(text, encoding="utf-8")
+    for path, text in render_rules(cfg, tuple(SPLIT)).items():
+        rules = root / ".agent-practice-sprawl/rules" / path
+        rules.parent.mkdir(parents=True, exist_ok=True)
+        rules.write_text(text, encoding="utf-8")
+    lint = f"{sys.executable} -c 'from importlinter.cli import lint_imports_command as c; c()'"
+    monkeypatch.setenv(
+        "AGENT_PRACTICE_SPRAWL_LINT_IMPORTS", f"env PYTHONPATH={root} {lint}"
+    )
+    found = native_findings(root, cfg, tuple(SPLIT))
+    assert {f.kind for f in found} <= {"boundary"}, found
+    return {f.identity.removeprefix("lint-imports: ").split(" (")[0] for f in found}
+
+
+def test_a_rule_on_a_package_marker_does_not_cover_other_modules_below_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert _split_findings(tmp_path, monkeypatch, {}) == set()
+
+
+@pytest.mark.parametrize(
+    ("path", "text", "broken"),
+    [
+        ("pkg/low.py", "import pkg.high\n", "pkg.low -> pkg.high"),
+        ("pkg/__init__.py", "import pkg.low\n", "pkg -> pkg.low"),
+        ("user/go.py", "import pkg.low\n", "user.go -> pkg.low"),
+        ("user/go.py", "import pkg\n", "user.go -> pkg"),
+        ("pkg/high.py", "import pkg.sub.deep\n", "pkg.high -> pkg.sub.deep"),
+        ("pkg/sub/deep.py", "import user.go\n", "pkg.sub.deep -> user.go"),
+    ],
+)
+def test_a_real_break_in_a_shared_package_is_still_found(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, path: str, text: str, broken: str
+) -> None:
+    assert _split_findings(tmp_path, monkeypatch, {path: text}) == {broken}
 
 
 def test_broken_contract_guidance_quotes_owns() -> None:

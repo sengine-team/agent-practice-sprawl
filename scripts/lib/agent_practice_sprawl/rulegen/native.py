@@ -79,9 +79,7 @@ def _python(
     pkgs = packages(files, owner_of(cfg))
 
     def importer(line: str) -> str | None:
-        d = line.split()[0]
-        found = (m for m, v in pkgs.items() for n in v if f"{d}.".startswith(f"{n}."))
-        return next(found, None)
+        return pkgs.owner(line.split()[0])
 
     def pick(line: str) -> bool:
         return " -> " in line and UNMATCHED not in line

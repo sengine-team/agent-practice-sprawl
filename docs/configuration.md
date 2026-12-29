@@ -329,6 +329,10 @@ change and writes nothing. `--charters FILE` reads the charters from a proposed 
 | Rust | `deny/<crate>.toml`, `[bans]` per crate | cargo-deny 0.22, and cargo-modules 0.28 `dependencies --acyclic` and `orphans --deny` | `AGENT_PRACTICE_SPRAWL_CARGO_DENY`, `AGENT_PRACTICE_SPRAWL_CARGO_MODULES` |
 | Shell | none | shellcheck 0.11 with `-x`, reporting only sources it cannot follow | `AGENT_PRACTICE_SPRAWL_SHELLCHECK` |
 
+When two modules own files in one Python package, its `__init__.py` belongs to one of them and says
+nothing about the other. The contracts that name such a package list modules one by one, with
+`as_packages = false`, so a rule on the marker does not cover the files below it.
+
 Agent Practice Sprawl also checks edges itself. The fast check reads Python, TypeScript and shell edges
 from the import graph, ast-grep and `agent-practice-sprawl sh-scan`. `check --full` adds Rust module edges from
 cargo-modules' `dependencies` output, since stable Rust has no way to forbid a sibling import.
