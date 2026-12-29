@@ -79,8 +79,8 @@ Source paths below are relative to the checkout.
 
 | Feature document | Source paths |
 | --- | --- |
-| docs/features/repository-check.md | scripts/lib/agent_practice_sprawl/cli.py, scripts/lib/agent_practice_sprawl/init/scaffold.py, scripts/lib/agent_practice_sprawl/judge.py, scripts/lib/agent_practice_sprawl/commands/report.py |
-| docs/features/import-exceptions.md | scripts/lib/agent_practice_sprawl/cli.py, scripts/lib/agent_practice_sprawl/checks/exceptions.py, scripts/lib/agent_practice_sprawl/judge.py, scripts/lib/agent_practice_sprawl/baseline.py |
+| docs/features/repository-check.md | scripts/lib/agent_practice_sprawl/cli.py, scripts/lib/agent_practice_sprawl/init/scaffold.py, scripts/lib/agent_practice_sprawl/commands/judge.py, scripts/lib/agent_practice_sprawl/commands/report.py |
+| docs/features/import-exceptions.md | scripts/lib/agent_practice_sprawl/cli.py, scripts/lib/agent_practice_sprawl/checks/exceptions.py, scripts/lib/agent_practice_sprawl/commands/judge.py, scripts/lib/agent_practice_sprawl/baseline.py |
 | docs/features/anti-auto-growth.md | scripts/lib/agent_practice_sprawl/guardrails/__init__.py, scripts/lib/agent_practice_sprawl/guardrails/weakening.py, scripts/lib/agent_practice_sprawl/guardrails/config_diff.py, scripts/lib/agent_practice_sprawl/guardrails/splits.py, scripts/lib/agent_practice_sprawl/guardrails/limits.py, scripts/lib/agent_practice_sprawl/guardrails/hard_limits.py, scripts/lib/agent_practice_sprawl/guardrails/radar.py, scripts/lib/agent_practice_sprawl/readers/gitcalls.py, scripts/lib/agent_practice_sprawl/config.py |
 | docs/features/stop-report.md | hooks/hooks.json, hooks/common/stop_hook.py, scripts/lib/agent_practice_sprawl/hook.py, scripts/lib/agent_practice_sprawl/diffsize/budget.py |
 | docs/features/unified-install.md | install.sh, scripts/install_args.sh, scripts/install_select.sh, scripts/install_plan.sh, scripts/install_cli.sh, scripts/install_stage.sh, scripts/install_hosts.sh |

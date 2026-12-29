@@ -8,9 +8,9 @@ from typing import TYPE_CHECKING
 import pytest
 from agent_practice_sprawl.baseline import Baseline
 from agent_practice_sprawl.checks.measurement import measure, measurement_to_json
+from agent_practice_sprawl.commands.judge import compare
 from agent_practice_sprawl.config import parse_config
 from agent_practice_sprawl.findings import Finding
-from agent_practice_sprawl.judge import compare
 from agent_practice_sprawl.lines import large_modules
 from agent_practice_sprawl.records import Measurement
 from agent_practice_sprawl.sidecar import ConfigError

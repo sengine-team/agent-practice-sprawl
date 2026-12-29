@@ -26,31 +26,28 @@ from agent_practice_sprawl.readers.gitcalls import Deadline
 from agent_practice_sprawl.scope import CONSUMER_SECTION
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
     from agent_practice_sprawl.baseline import Baseline
-    from agent_practice_sprawl.config import Config
+    from agent_practice_sprawl.config import Config, Target
     from agent_practice_sprawl.records import Measurement
 
 
 def prepared_baseline(
-    root: Path,
+    target: Target,
     loaded: Baseline,
     m: Measurement,
     cfg: Config,
     *,
-    state_root: Path | None = None,
     saved: bool = True,
 ) -> tuple[Baseline, list[Finding], bool]:
     """Follow moves since the baseline's commit, seed unjudged sections and new
     modules, then record first sightings."""
-    deadline = Deadline()
+    root, deadline = target.app_root, Deadline()
     moves = moves_since_baseline(
         root,
         cfg,
         identity_origin=loaded.identity_origin,
         deadline=deadline,
-        state_root=state_root,
+        state_root=target.state_root,
     )
     traced = trace(root, moves, cfg, edge_importers(m.extra), deadline)
     notes = list(moves.notes)

@@ -24,15 +24,21 @@ def folder_sprawl(root: Path, cfg: Config) -> dict[str, int]:
 
     paths = [PurePosixPath(rel).parts for rel in listed_files(root)]
     paths = [parts for parts in paths if parts and parts[0] not in _IGNORED_ROOTS]
-    counts: dict[str, int] = {}
-    if max_files > 0:
-        sizes = Counter("/".join(parts[:-1]) or "." for parts in paths)
-        counts |= {f"dir:{d}": n for d, n in sorted(sizes.items()) if n > max_files}
-    if allowed_top:
-        tops = {parts[0] for parts in paths if len(parts) > 1}
-        extra = [t for t in sorted(tops - allowed_top) if not t.startswith(".")]
-        counts |= {f"top-dir:{name}": 1 for name in extra}
-    return counts
+    crowded = _crowded(paths, max_files) if max_files > 0 else {}
+    extra = _extra_tops(paths, allowed_top) if allowed_top else []
+    return crowded | {f"top-dir:{name}": 1 for name in extra}
+
+
+def _crowded(paths: list[tuple[str, ...]], max_files: int) -> dict[str, int]:
+    """Each folder with more than ``max_files`` direct files, with its count."""
+    sizes = Counter("/".join(parts[:-1]) or "." for parts in paths)
+    return {f"dir:{d}": n for d, n in sorted(sizes.items()) if n > max_files}
+
+
+def _extra_tops(paths: list[tuple[str, ...]], allowed: frozenset[str]) -> list[str]:
+    """The top-level folders that are neither allowed nor hidden."""
+    tops = {parts[0] for parts in paths if len(parts) > 1}
+    return [name for name in sorted(tops - allowed) if not name.startswith(".")]
 
 
 def folder_sprawl_detail(

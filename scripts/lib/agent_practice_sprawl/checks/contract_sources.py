@@ -11,11 +11,8 @@ from agent_practice_sprawl.contracts.check import (
     CONTRACT_NOTE_KEY,
     contract_drift,
 )
-from agent_practice_sprawl.contracts.schemas import (
-    SCHEMA_COEXISTENCE,
-    coexistence,
-    shapes,
-)
+from agent_practice_sprawl.contracts.schema_shapes import shapes
+from agent_practice_sprawl.contracts.schemas import SCHEMA_COEXISTENCE, coexistence
 from agent_practice_sprawl.deadcode.scan import dead_code
 from agent_practice_sprawl.decisions.front_matter import parse_front_matter
 from agent_practice_sprawl.decisions.lint import ADR_DIR
@@ -117,10 +114,7 @@ def contract_drift_source(
     contracts = cfg.contracts
     wants_base = contracts.ts_packages or any(gen.inputs for gen in contracts.generated)
     base = merge_base(root) if wants_base else None
-    found = contract_drift(
-        root, contracts.ts_packages, contracts.cpp_libraries, base,
-        contracts.generated, contracts.generated_timeout,
-    )  # fmt: skip
+    found = contract_drift(root, contracts, base)
     if isinstance(found, ToolResult):
         return found
     gate = GateOutput({CONTRACT_DRIFT: found.counts}, found.notes, found.carry)

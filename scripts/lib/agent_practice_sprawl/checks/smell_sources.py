@@ -18,6 +18,7 @@ from agent_practice_sprawl.smells import (
     FUNCTIONS_SOURCE,
     PYTHON_SOURCE,
     TS_SOURCE,
+    Tally,
     UnparsedFiles,
     astgrep_smells,
     function_smells,
@@ -51,8 +52,7 @@ def smells_python_source(
         root,
         files,
         cat,
-        shared.functions or [],
-        test_files=shared.test_files,
+        Tally(shared.functions or [], shared.test_files, cat),
         unparsed=skipped_files,
     )
     if isinstance(found, ToolResult):

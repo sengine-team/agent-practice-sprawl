@@ -154,11 +154,10 @@ def radar_findings(
     today: datetime.date,
     window_days: int | None,
     measurement: Measurement | None,
-    *,
-    near: bool,
 ) -> list[Finding]:
+    """The dates and ceilings that come near; nothing without a window."""
     hits = list(expiring_hits(cfg, baseline, today, window_days))
-    if near and measurement is not None:
+    if window_days is not None and measurement is not None:
         hits.extend(
             near_ceiling_hits(
                 cfg, measurement.module_source_lines, measurement.module_source_exts

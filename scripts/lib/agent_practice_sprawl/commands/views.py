@@ -19,12 +19,12 @@ from agent_practice_sprawl.commands.common import (
     measure_target,
     target_of,
 )
+from agent_practice_sprawl.commands.judge import compare
 from agent_practice_sprawl.decisions.lint import lint_adrs
 from agent_practice_sprawl.findings import judged_sections
 from agent_practice_sprawl.guardrails import expiry_approved, resolve_expiry
 from agent_practice_sprawl.init.excluded import render_status
 from agent_practice_sprawl.inspect.architecture import warm_symbols
-from agent_practice_sprawl.judge import compare
 from agent_practice_sprawl.plans import branch_base, plan_findings
 from agent_practice_sprawl.ratchet import prepared_baseline
 from agent_practice_sprawl.shscan import sh_scan
@@ -83,13 +83,11 @@ def exceptions_command(args: argparse.Namespace) -> int:
             sys.stdout.write(f"{item.since.isoformat()}{exp} {item.edge}: {item.reason}\n")  # fmt: skip
         return EXIT_OK
     loaded = load_baseline(state)
-    m = measure_target(app, state, cfg, baseline=loaded)
+    m = measure_target(target, cfg, baseline=loaded)
     if "edges" not in judged_sections(m):
         why = m.unavailable.get("graph", "not judged")
         raise CliError(f"the import graph did not run: {why}")
-    prepared, _seeded, _normalized = prepared_baseline(
-        app, loaded, m, cfg, state_root=state
-    )
+    prepared, _seeded, _normalized = prepared_baseline(target, loaded, m, cfg)
     new = sorted(f.identity for f in compare(m, prepared, cfg) if f.kind == "edges")
     today = datetime.date.today()
     ok = expiry_approved(app, cfg, loaded, approval_grants(app, state), state_root=state)  # fmt: skip
@@ -101,8 +99,7 @@ def exceptions_command(args: argparse.Namespace) -> int:
 def measure_command(args: argparse.Namespace) -> int:
     target = target_of(args)
     m = measure_target(
-        target.app_root,
-        target.state_root,
+        target,
         checked_config(target.state_root),
         budget_s=args.budget_seconds,
     )

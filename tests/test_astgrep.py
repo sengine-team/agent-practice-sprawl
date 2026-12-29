@@ -164,19 +164,14 @@ def plan3_rule_files() -> list[Path]:
     portfolio/test_placement.py, the writes pack's in writes/test_sites.py, and the toctou pack's in
     writes/test_toctou.py.
     """
+    tested_elsewhere = {
+        SMELLS_DIR, ARCH_DIR, PURPOSE_DIR, INTERNALS_DIR, LINKS_DIR,
+        PRIVACY_DIR, SCHEMAS_DIR, WRITES_DIR, TOCTOU_DIR,
+    }  # fmt: skip
     return [
         f
         for f in RULES_DIR.rglob("*.yml")
-        if f.name != "sgconfig.yml"
-        and SMELLS_DIR not in f.parents
-        and ARCH_DIR not in f.parents
-        and PURPOSE_DIR not in f.parents
-        and INTERNALS_DIR not in f.parents
-        and LINKS_DIR not in f.parents
-        and PRIVACY_DIR not in f.parents
-        and SCHEMAS_DIR not in f.parents
-        and WRITES_DIR not in f.parents
-        and TOCTOU_DIR not in f.parents
+        if f.name != "sgconfig.yml" and tested_elsewhere.isdisjoint(f.parents)
     ]
 
 

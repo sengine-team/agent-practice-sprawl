@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Final, NamedTuple
 from agent_practice_sprawl.files import listed_files, matches
 from agent_practice_sprawl.findings import Finding
 from agent_practice_sprawl.plans.impact import RepoView
-from agent_practice_sprawl.plans.rules import lint_plan
+from agent_practice_sprawl.plans.rules import PlanRules, lint_plan
 from agent_practice_sprawl.plans.status import approval_lines, skip_status
 from agent_practice_sprawl.readers.gitcalls import (
     GIT_TIMEOUT,
@@ -18,7 +18,7 @@ from agent_practice_sprawl.readers.gitcalls import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Mapping
     from pathlib import Path
 
     from agent_practice_sprawl.config import Config
@@ -106,35 +106,31 @@ def _blob_at(root: Path, since: str, path: str, deadline: Deadline) -> bytes | N
     return run_git(root, "show", f"{since}:./{path}", deadline=budget)
 
 
+class _ChangedPlan(NamedTuple):
+    """A plan to lint: its text in the comparison commit and its approved budget."""
+
+    path: str
+    before: bytes | None
+    overseer: str | None
+
+
 def _plan_findings_for(
-    root: Path,
-    cfg: Config,
-    path: str,
-    base_blob: Callable[[str], bytes | None],
-    overseer: str | None,
-    view: RepoView,
+    root: Path, cfg: Config, plan: _ChangedPlan, view: RepoView
 ) -> list[Finding]:
     """The plan's problems, and a warning for each approval line it
     has that it did not have in its base text."""
-    plan = root / path
+    path, blob, overseer = plan
+    file = root / path
     try:
-        raw = plan.read_bytes().decode("utf-8")
+        raw = file.read_bytes().decode("utf-8")
     except (UnicodeDecodeError, OSError):
         return [Finding("plan", path, "plan is not readable text", "fail")]
-    blob = base_blob(path)
     skip = skip_status(raw, blob)
     text = raw.replace("\r\n", "\n").replace("\r", "\n")
+    rules = PlanRules(cfg.plan_new_modules, overseer, skip_impact=skip is not None)
     found = [
         Finding("plan", path, p, "fail")
-        for p in lint_plan(
-            text,
-            root,
-            plan.parent,
-            new_modules=cfg.plan_new_modules,
-            overseer=overseer,
-            view=view,
-            skip_impact=skip is not None,
-        )
+        for p in lint_plan(text, root, file.parent, rules=rules, view=view)
     ]
     if skip is not None:
         detail = (
@@ -197,17 +193,20 @@ def plan_findings(
     else:
         deadline = base.deadline
         paths, since, note = _selected(root, cfg, base)
-
-    def base_blob(path: str) -> bytes | None:
-        return _blob_at(root, since, path, deadline)
-
     scopes = grants or {}
     view = RepoView(root if app_root is None else app_root, cfg)
     found = [
         f
         for path in paths
         for f in _plan_findings_for(
-            root, cfg, path, base_blob, scopes.get(f"plan-budget:{path}"), view
+            root,
+            cfg,
+            _ChangedPlan(
+                path,
+                _blob_at(root, since, path, deadline),
+                scopes.get(f"plan-budget:{path}"),
+            ),
+            view,
         )
     ]
     if note == OUT_OF_TIME_NOTE:

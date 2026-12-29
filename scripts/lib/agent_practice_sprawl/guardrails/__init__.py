@@ -260,15 +260,12 @@ def guardrail_findings(ctx: GuardrailContext) -> GuardrailCheck:
         else []
     )
     window = choose_window(ctx.expiring_within, ctx.cfg, None)
-    near = window is not None
     expiry_ok = max_expiry_approved(report, ctx.grants, ctx.approve_weakening)
     findings = [
         *hard,
         *weak_findings,
         *cap_findings(ctx.cfg, ctx.prepared),
         *expiry_findings(ctx.cfg, ctx.prepared, ctx.today, approved=expiry_ok),
-        *radar_findings(
-            ctx.cfg, ctx.prepared, ctx.today, window, ctx.measurement, near=near
-        ),
+        *radar_findings(ctx.cfg, ctx.prepared, ctx.today, window, ctx.measurement),
     ]
     return GuardrailCheck(findings, force_enforce)

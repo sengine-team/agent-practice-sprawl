@@ -122,8 +122,8 @@ def test_expiring_and_near_ceiling_boundaries() -> None:
     measured = Measurement(
         src, {}, {}, {}, {}, {}, module_source_lines=src, module_source_exts=exts
     )
-    assert radar.radar_findings(cfg, _base(), DAY, None, measured, near=False) == []
-    loud = radar.radar_findings(cfg, _base(), DAY, 14, measured, near=True)
+    assert radar.radar_findings(cfg, _base(), DAY, None, measured) == []
+    loud = radar.radar_findings(cfg, _base(), DAY, 14, measured)
     kinds = {item.kind for item in loud}
     assert kinds == {"exception-expiring", "accepted-expiring", "near-ceiling"}
     assert {item.severity for item in loud} == {"warn"}

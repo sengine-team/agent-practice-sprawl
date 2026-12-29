@@ -12,6 +12,7 @@ from agent_practice_sprawl.ratchet.update import improve
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from agent_practice_sprawl.config import Target
     from agent_practice_sprawl.records import Measurement
 
 
@@ -27,8 +28,7 @@ def save_partial(
 
 
 def save_improved(
-    app_root: Path,
-    state_root: Path,
+    target: Target,
     loaded: Baseline,
     prepared: Baseline,
     m: Measurement,
@@ -36,6 +36,7 @@ def save_improved(
     normalized: bool,
 ) -> None:
     """Improve the prepared baseline and save it when it differs from ``loaded``."""
+    app_root, state_root = target.app_root, target.state_root
     new = improve(prepared, m)
     if baseline_text(new) == baseline_text(loaded):
         return

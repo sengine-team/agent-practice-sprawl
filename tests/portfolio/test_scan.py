@@ -72,7 +72,7 @@ def quiet(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
 def run_scan(found: Portfolio, farm: Path) -> dict[str, object]:
     farm.mkdir()
-    return scan(found.repos, NOW, farm, Clock(), owners=found.owners)
+    return scan(found, NOW, farm, Clock())
 
 
 def ids(snapshot: dict[str, object], key: str) -> list[object]:
@@ -280,7 +280,7 @@ def test_supply_findings_are_in_the_snapshot_with_timings(
     farm = tmp_path / "farm"
     farm.mkdir()
     found = discover(cfg(root), NOW)
-    snapshot = scan(found.repos, NOW, farm, clock, owners=found.owners)
+    snapshot = scan(found, NOW, farm, clock)
     assert snapshot["copied_files"] == [
         {
             "id": "app",
@@ -419,7 +419,7 @@ def test_scancode_results_are_cached_in_the_state_folder(
         farm = state / f"farm{number}"
         farm.mkdir()
         found = discover(cfg(root), NOW)
-        scan(found.repos, NOW, farm, Clock(), owners=found.owners)
+        scan(found, NOW, farm, Clock())
         if number == 1:
             assert argv.is_file()
             argv.unlink()

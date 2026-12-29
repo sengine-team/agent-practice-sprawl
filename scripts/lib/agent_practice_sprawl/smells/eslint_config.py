@@ -65,10 +65,12 @@ def config_text(rules: dict[str, str], cat: dict[str, Smell]) -> str | None:
             chosen[rule] = value
     if not chosen:
         return None
-    template = TEMPLATE.read_text(encoding="utf-8")
-    return template.replace(PLACEHOLDER, json.dumps(chosen)).replace(
-        PINS_PLACEHOLDER, json.dumps(PINS)
-    )
+    return _filled(TEMPLATE.read_text(encoding="utf-8"), chosen)
+
+
+def _filled(template: str, chosen: dict[str, object]) -> str:
+    with_rules = template.replace(PLACEHOLDER, json.dumps(chosen))
+    return with_rules.replace(PINS_PLACEHOLDER, json.dumps(PINS))
 
 
 def extensions(cat: dict[str, Smell], rules: dict[str, str]) -> tuple[str, ...]:

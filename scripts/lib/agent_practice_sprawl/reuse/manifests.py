@@ -11,12 +11,11 @@ extras in ``DEV_EXTRAS``, Cargo's ``dev-dependencies`` and npm's
 
 from __future__ import annotations
 
-import json
 import re
 import tomllib
 from typing import TYPE_CHECKING, Final
 
-from agent_practice_sprawl.jsonshape import is_list, is_object
+from agent_practice_sprawl.jsonshape import is_list, is_object, read_object
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -66,11 +65,7 @@ def dev_extras(root: Path) -> list[str]:
 
 
 def package_name(root: Path) -> str:
-    try:
-        data: object = json.loads((root / "package.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return ""
-    name = data.get("name") if is_object(data) else None
+    name = (read_object(root / "package.json") or {}).get("name")
     return name if isinstance(name, str) else ""
 
 
@@ -117,11 +112,7 @@ def _rust_direct(root: Path) -> set[str]:
 
 def npm_runtime(root: Path) -> set[str]:
     """``dependencies`` and ``optionalDependencies`` of ``package.json``, as ids."""
-    try:
-        data: object = json.loads((root / "package.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return set()
-    table = _table_of(data)
+    table = read_object(root / "package.json") or {}
     return {
         ident("npm", name)
         for key in ("dependencies", "optionalDependencies")

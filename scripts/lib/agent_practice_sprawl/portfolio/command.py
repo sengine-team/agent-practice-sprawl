@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import shutil
 import sys
 import tempfile
@@ -31,6 +30,7 @@ from agent_practice_sprawl.portfolio.snapshot import (
 )
 from agent_practice_sprawl.portfolio.tools.repo_config import load_portfolio_config
 from agent_practice_sprawl.portfolio.tools.repos import discover
+from agent_practice_sprawl.userdirs import state_home, xdg_folder
 
 if TYPE_CHECKING:
     from collections.abc import Generator
@@ -84,22 +84,14 @@ def state_lock(state: Path) -> Generator[None]:
             fcntl.flock(handle, fcntl.LOCK_UN)
 
 
-def _xdg(variable: str, fallback: str) -> Path:
-    """``$variable`` when it is an absolute path, else ``~/<fallback>``, per the XDG spec."""
-    value = os.environ.get(variable, "")
-    return (
-        Path(value) if value and Path(value).is_absolute() else Path.home() / fallback
-    )
-
-
 def default_config() -> Path:
     """``$XDG_CONFIG_HOME/agent-practice-sprawl/portfolio.toml``."""
-    return _xdg("XDG_CONFIG_HOME", ".config") / APP / CONFIG_NAME
+    return xdg_folder("XDG_CONFIG_HOME", ".config") / APP / CONFIG_NAME
 
 
 def default_state() -> Path:
     """``$XDG_STATE_HOME/agent-practice-sprawl/portfolio``, where each run writes."""
-    return _xdg("XDG_STATE_HOME", ".local/state") / APP / STATE_NAME
+    return state_home() / APP / STATE_NAME
 
 
 def clock_for(day: date) -> datetime:
@@ -174,11 +166,10 @@ def _scan_in_farm(
     farm = Path(tempfile.mkdtemp(prefix=FARM_PREFIX, dir=state))
     try:
         snapshot = scan(
-            found.repos,
+            found,
             now,
             farm,
             clock,
-            owners=found.owners,
             vulnerability_lookup=cfg.vulnerability_lookup,
         )
     except BaseException as error:

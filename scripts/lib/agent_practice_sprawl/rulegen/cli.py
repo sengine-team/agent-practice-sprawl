@@ -11,6 +11,7 @@ from agent_practice_sprawl.config import load_config, parse_config
 from agent_practice_sprawl.files import tracked_files
 from agent_practice_sprawl.findings import Finding
 from agent_practice_sprawl.jsonshape import is_list
+from agent_practice_sprawl.names import NO_FILE
 from agent_practice_sprawl.records import SourceResult
 from agent_practice_sprawl.rulegen.charter import RULES_DIR, charted
 from agent_practice_sprawl.rulegen.generate import on_disk, rendered_for, stale_rules
@@ -56,8 +57,8 @@ def _diff(old: str | None, new: str | None, path: str) -> str:
     lines = difflib.unified_diff(
         (old or "").splitlines(keepends=True),
         (new or "").splitlines(keepends=True),
-        fromfile=path if old is not None else "/dev/null",
-        tofile=path if new is not None else "/dev/null",
+        fromfile=path if old is not None else NO_FILE,
+        tofile=path if new is not None else NO_FILE,
     )
     return "".join(lines)
 

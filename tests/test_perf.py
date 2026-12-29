@@ -15,7 +15,7 @@ from agent_practice_sprawl.config import parse_config
 from agent_practice_sprawl.perf import measurement as perf_measure
 from agent_practice_sprawl.perf.budgets import judge_perf, orphan_findings, ratchet_perf
 from agent_practice_sprawl.perf.measurement import run_budget
-from agent_practice_sprawl.ratchet import AcceptError, accept
+from agent_practice_sprawl.ratchet import Acceptance, AcceptError, accept
 from agent_practice_sprawl.readers.tool_result import ToolResult, failed
 from agent_practice_sprawl.records import Measurement
 from agent_practice_sprawl.sidecar import ConfigError
@@ -187,10 +187,14 @@ def test_nonzero_exit_is_unavailable_with_stderr(tmp_path: Path) -> None:
 def test_accept_raises_perf_baseline() -> None:
     m = Measurement({}, {"perf": {"p.a": 7}}, {}, {}, {}, {})
     base = Baseline(sections={"perf": {"p.a": Entry(5)}})
-    new = accept(base, m, "perf", "p.a", REASON, datetime.date(2026, 11, 23))
+    new = accept(
+        base, m, "perf", "p.a", Acceptance(REASON, datetime.date(2026, 11, 23))
+    )
     assert new.sections["perf"]["p.a"].value == 7
     with pytest.raises(AcceptError):
-        accept(base, m, "perf", "p.zzz", REASON, datetime.date(2026, 11, 23))
+        accept(
+            base, m, "perf", "p.zzz", Acceptance(REASON, datetime.date(2026, 11, 23))
+        )
 
 
 def repo(tmp_path: Path, toml: str) -> Path:

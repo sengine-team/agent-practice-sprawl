@@ -133,7 +133,7 @@ def init_command(args: argparse.Namespace) -> int:
     today = datetime.date.today()
     text = agent_practice_sprawl_toml(layout, lines, today, test_lines)
     draft = parse_config(text)
-    m = measure_target(root, state, draft, full=True)
+    m = measure_target(target, draft, full=True)
     missing = sorted(
         n for n in m.unavailable
         if (m.sections_by_source.get(n) or n in PRODUCERS) and n not in m.full_only

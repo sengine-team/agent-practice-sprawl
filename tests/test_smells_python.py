@@ -24,6 +24,7 @@ from agent_practice_sprawl.ratchet import improve
 from agent_practice_sprawl.readers.functions import FunctionMetric
 from agent_practice_sprawl.readers.tool_result import ToolResult
 from agent_practice_sprawl.records import Measurement
+from agent_practice_sprawl.smells import Tally
 from agent_practice_sprawl.smells.catalogue import load_catalogue
 from agent_practice_sprawl.smells.python import python_smells
 from agent_practice_sprawl.smells.python_output import UnparsedFiles
@@ -87,9 +88,10 @@ def use_fakes(
 
 
 def run(
-    tmp_path: Path, cat: dict[str, Smell] | None = None, **kwargs: Sequence[str]
+    tmp_path: Path, cat: dict[str, Smell] | None = None, test_files: Sequence[str] = ()
 ) -> dict[str, dict[str, int]]:
-    result = python_smells(tmp_path, FILES, cat or catalogue(), FUNCS, **kwargs)
+    cat = cat or catalogue()
+    result = python_smells(tmp_path, FILES, cat, Tally(FUNCS, test_files, cat))
     assert not isinstance(result, ToolResult), result.error
     return result
 
@@ -232,7 +234,7 @@ def test_ruff_unavailable_reported(
 ) -> None:
     use_fakes(monkeypatch, tmp_path)
     monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_RUFF", str(tmp_path / "no-such-ruff"))
-    result = python_smells(tmp_path, FILES, catalogue(), FUNCS)
+    result = python_smells(tmp_path, FILES, catalogue(), Tally(FUNCS, (), catalogue()))
     assert isinstance(result, ToolResult)
     assert not result.ok
     assert "not found" in result.error
@@ -242,7 +244,7 @@ def test_ruff_usage_error_exit_is_a_failure(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     use_fakes(monkeypatch, tmp_path, ruff_code=2)
-    result = python_smells(tmp_path, FILES, catalogue(), FUNCS)
+    result = python_smells(tmp_path, FILES, catalogue(), Tally(FUNCS, (), catalogue()))
     assert isinstance(result, ToolResult)
     assert "exit 2" in result.error
 
@@ -255,7 +257,9 @@ def test_garbage_output_is_unparseable_not_a_crash(
     for text in ("not json", "{}", "[1]", '[{"code": "S110", "filename": 3}]'):
         bad.write_text(text, encoding="utf-8")
         monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_RUFF", command(bad, None))
-        result = python_smells(tmp_path, FILES, catalogue(), FUNCS)
+        result = python_smells(
+            tmp_path, FILES, catalogue(), Tally(FUNCS, (), catalogue())
+        )
         assert isinstance(result, ToolResult), text
         assert result.error == "ruff: unparseable output", text
 
@@ -265,7 +269,7 @@ def test_complexipy_without_report_is_a_failure(
 ) -> None:
     use_fakes(monkeypatch, tmp_path)
     monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_COMPLEXIPY", command(None, None))
-    result = python_smells(tmp_path, FILES, catalogue(), FUNCS)
+    result = python_smells(tmp_path, FILES, catalogue(), Tally(FUNCS, (), catalogue()))
     assert isinstance(result, ToolResult)
     assert result.error == "complexipy: no report written"
 
@@ -293,7 +297,9 @@ def test_complexipy_failed_file_is_left_out(
     argv = tmp_path / "complexipy-argv.json"
     monkeypatch.setenv("FAKE_TOOL_ARGV", str(argv))
     noted = UnparsedFiles()
-    result = python_smells(tmp_path, FILES, catalogue(), FUNCS, unparsed=noted)
+    result = python_smells(
+        tmp_path, FILES, catalogue(), Tally(FUNCS, (), catalogue()), unparsed=noted
+    )
     assert not isinstance(result, ToolResult)
     args: list[str] = json.loads(argv.read_text(encoding="utf-8"))
     assert args[args.index("--color") + 1] == "no"
@@ -319,7 +325,7 @@ def test_complexipy_failure_without_a_named_file_still_fails(
         "AGENT_PRACTICE_SPRAWL_COMPLEXIPY",
         command(stdout, tmp_path / "complexipy.json", 1),
     )
-    result = python_smells(tmp_path, FILES, catalogue(), FUNCS)
+    result = python_smells(tmp_path, FILES, catalogue(), Tally(FUNCS, (), catalogue()))
     assert isinstance(result, ToolResult)
     assert "exit 1" in result.error
     assert "exploded" in result.error
@@ -332,7 +338,7 @@ def test_pydoclint_crash_is_not_a_report(
     crash = tmp_path / "crash.txt"
     crash.write_text("Traceback (most recent call last):\nValueError: boom\n")
     monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_PYDOCLINT", command(crash, None, 1))
-    result = python_smells(tmp_path, FILES, catalogue(), FUNCS)
+    result = python_smells(tmp_path, FILES, catalogue(), Tally(FUNCS, (), catalogue()))
     assert isinstance(result, ToolResult)
     assert result.error.startswith("pydoclint: no report")
     assert "ValueError: boom" in result.error
@@ -365,7 +371,9 @@ def test_ruff_invalid_syntax_leaves_that_file_out(
         "AGENT_PRACTICE_SPRAWL_RUFF", command(tmp_path / "syntax.json", None, 1)
     )
     noted = UnparsedFiles()
-    result = python_smells(tmp_path, FILES, catalogue(), FUNCS, unparsed=noted)
+    result = python_smells(
+        tmp_path, FILES, catalogue(), Tally(FUNCS, (), catalogue()), unparsed=noted
+    )
     assert not isinstance(result, ToolResult)
     assert result["smell-swallowed-exception"] == {"a.py::swallow": 1}
     assert "b.py::two" not in result["smell-commented-out-code"]
@@ -385,7 +393,9 @@ def test_pydoclint_doc002_leaves_that_file_out(
     )
     monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_PYDOCLINT", command(broken, None, 1))
     noted = UnparsedFiles()
-    result = python_smells(tmp_path, FILES, catalogue(), FUNCS, unparsed=noted)
+    result = python_smells(
+        tmp_path, FILES, catalogue(), Tally(FUNCS, (), catalogue()), unparsed=noted
+    )
     assert not isinstance(result, ToolResult)
     assert result["smell-doc-signature-mismatch"] == {"a.py::documented": 1}
     assert noted.note_lines() == ["pydoclint left out b.py: cannot parse it"]
@@ -503,7 +513,7 @@ def test_listed_file_that_does_not_exist_fails(
 ) -> None:
     use_fakes(monkeypatch, tmp_path)
     (tmp_path / "b.py").unlink()
-    result = python_smells(tmp_path, FILES, catalogue(), FUNCS)
+    result = python_smells(tmp_path, FILES, catalogue(), Tally(FUNCS, (), catalogue()))
     assert isinstance(result, ToolResult)
     assert "not found: b.py" in result.error
 
@@ -512,7 +522,9 @@ def test_no_python_files_runs_nothing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_RUFF", str(tmp_path / "no-such-ruff"))
-    result = python_smells(tmp_path, ["notes.md"], catalogue(), [])
+    result = python_smells(
+        tmp_path, ["notes.md"], catalogue(), Tally([], (), catalogue())
+    )
     assert result
     assert isinstance(result, dict)
     assert all(not section for section in result.values())
@@ -526,7 +538,7 @@ def test_real_tools_on_sample(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
     shutil.copytree(SAMPLE, tmp_path / "repo")
     root = tmp_path / "repo"
     subprocess.run(["git", "init", "-q"], cwd=root, check=True)
-    result = python_smells(root, FILES, catalogue(), FUNCS)
+    result = python_smells(root, FILES, catalogue(), Tally(FUNCS, (), catalogue()))
     assert not isinstance(result, ToolResult), result.error
     assert result["smell-swallowed-exception"] == {"a.py::swallow": 1}
     assert result["smell-doc-signature-mismatch"] == {"a.py::documented": 1}
@@ -583,7 +595,8 @@ def test_pydoclint_runs_under_the_repos_minimum_python(
     record = fake_uvx(tmp_path, monkeypatch)
     if pyproject is not None:
         (tmp_path / "pyproject.toml").write_text(pyproject, encoding="utf-8")
-    python_smells(tmp_path, FILES, catalogue(PYDOCLINT_ONLY), FUNCS)
+    cat = catalogue(PYDOCLINT_ONLY)
+    python_smells(tmp_path, FILES, cat, Tally(FUNCS, (), cat))
     args: list[str] = json.loads(record.read_text(encoding="utf-8"))
     assert args[: len(expected) + 1] == [*expected, "pydoclint==0.12.0"]
 
@@ -597,7 +610,8 @@ def test_pydoclint_override_is_used_as_given(
     )
     argv = tmp_path / "argv.json"
     monkeypatch.setenv("FAKE_TOOL_ARGV", str(argv))
-    python_smells(tmp_path, FILES, catalogue(PYDOCLINT_ONLY), FUNCS)
+    cat = catalogue(PYDOCLINT_ONLY)
+    python_smells(tmp_path, FILES, cat, Tally(FUNCS, (), cat))
     args: list[str] = json.loads(argv.read_text(encoding="utf-8"))
     assert "--python" not in args
     assert args[0] == "--config"
@@ -662,6 +676,8 @@ def test_real_tools_parse_python_314_syntax(
     )
     (tmp_path / "new.py").write_text(NEW_SYNTAX, encoding="utf-8")
     funcs = [FunctionMetric("new.py", "handle", 3, 8, 1, 10)]
-    result = python_smells(tmp_path, ["new.py"], catalogue(), funcs)
+    result = python_smells(
+        tmp_path, ["new.py"], catalogue(), Tally(funcs, (), catalogue())
+    )
     assert not isinstance(result, ToolResult), result.error
     print("slow python 3.14 syntax test ran")

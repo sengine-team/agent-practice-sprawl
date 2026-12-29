@@ -6,6 +6,8 @@ import tomllib
 from pathlib import Path
 from typing import TYPE_CHECKING, Final, TypeGuard
 
+from agent_practice_sprawl.userdirs import STATE_HOME_ENV
+
 if TYPE_CHECKING:
     from collections.abc import Mapping
 _CONFIG_FILE: Final = "agent-practice-sprawl.toml"
@@ -74,7 +76,7 @@ def find_sidecar_dir(start: Path, stop: Path | None) -> Path | None:
 
 def agent_ops_entries(env: Mapping[str, str]) -> list[tuple[Path, Path]]:
     """Read ``[sidecars.*]`` from ``~/.config/agent-ops/config.toml`` if present."""
-    cfg_raw, st_raw = env.get("XDG_CONFIG_HOME", "").strip(), env.get("XDG_STATE_HOME", "").strip()  # fmt: skip
+    cfg_raw, st_raw = env.get("XDG_CONFIG_HOME", "").strip(), env.get(STATE_HOME_ENV, "").strip()  # fmt: skip
     cfg_path = (Path(cfg_raw) if cfg_raw else Path.home() / ".config") / "agent-ops" / "config.toml"  # fmt: skip
     st_base = (Path(st_raw) if st_raw else Path.home() / ".local" / "state") / "agent-ops" / "sidecars"  # fmt: skip
     if not cfg_path.is_file():

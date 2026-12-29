@@ -6,6 +6,7 @@ import pytest
 from agent_practice_sprawl.baseline import Baseline, Entry
 from agent_practice_sprawl.checks import SharedInputs
 from agent_practice_sprawl.checks.registry import adr_trace_source
+from agent_practice_sprawl.commands.judge import compare
 from agent_practice_sprawl.commands.report import info_notes
 from agent_practice_sprawl.config import load_config
 from agent_practice_sprawl.decisions.trace import (
@@ -14,7 +15,6 @@ from agent_practice_sprawl.decisions.trace import (
     ADR_TRACE,
     EDIT_KIND,
 )
-from agent_practice_sprawl.judge import compare
 from agent_practice_sprawl.records import Measurement
 
 if TYPE_CHECKING:

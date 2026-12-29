@@ -19,7 +19,7 @@ from agent_practice_sprawl.readers.tool_result import ToolResult, failed, parse_
 from agent_practice_sprawl.readers.tools import run_tool
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Set
+    from collections.abc import Callable, Iterable, Iterator, Set
 
     from agent_practice_sprawl.config import Config
 
@@ -73,6 +73,25 @@ def _str_list(value: object) -> list[str]:
     return [str(item) for item in value]
 
 
+def _local_edges(entry: object) -> Iterator[FileEdge]:
+    """The local, non-``node_modules`` edges of one module in the report."""
+    if not is_object(entry):
+        raise OutputError("module is not an object")
+    source = entry.get("source")
+    dependencies = entry.get("dependencies", [])
+    if not isinstance(source, str) or not is_list(dependencies):
+        raise OutputError("module has no source or dependencies")
+    for dep in dependencies:
+        if not is_object(dep):
+            raise OutputError("dependency is not an object")
+        resolved = dep.get("resolved")
+        if not isinstance(resolved, str):
+            raise OutputError("dependency has no resolved path")
+        is_local = "local" in _str_list(dep.get("dependencyTypes", []))
+        if is_local and NODE_MODULES not in PurePosixPath(resolved).parts:
+            yield FileEdge(importer=source, imported=resolved)
+
+
 def parse_depcruise(text: str) -> tuple[int, list[FileEdge]]:
     """Return the module count and the local, non-``node_modules`` edges.
 
@@ -84,26 +103,7 @@ def parse_depcruise(text: str) -> tuple[int, list[FileEdge]]:
     modules = data.get("modules")
     if not is_list(modules):
         raise OutputError("report has no modules list")
-    edges: list[FileEdge] = []
-    for entry in modules:
-        if not is_object(entry):
-            raise OutputError("module is not an object")
-        source = entry.get("source")
-        dependencies = entry.get("dependencies", [])
-        if not isinstance(source, str) or not is_list(dependencies):
-            raise OutputError("module has no source or dependencies")
-        for dep in dependencies:
-            if not is_object(dep):
-                raise OutputError("dependency is not an object")
-            resolved = dep.get("resolved")
-            if not isinstance(resolved, str):
-                raise OutputError("dependency has no resolved path")
-            if "local" not in _str_list(dep.get("dependencyTypes", [])):
-                continue
-            if NODE_MODULES in PurePosixPath(resolved).parts:
-                continue
-            edges.append(FileEdge(importer=source, imported=resolved))
-    return len(modules), edges
+    return len(modules), [edge for entry in modules for edge in _local_edges(entry)]
 
 
 def _ts_groups(root: Path, paths: Iterable[str]) -> dict[tuple[str, str], list[str]]:

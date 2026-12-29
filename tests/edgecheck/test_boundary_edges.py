@@ -10,6 +10,7 @@ import pytest
 from agent_practice_sprawl.baseline import Baseline, Entry
 from agent_practice_sprawl.checks import SharedInputs, Source
 from agent_practice_sprawl.checks.measurement import measure
+from agent_practice_sprawl.commands.judge import compare
 from agent_practice_sprawl.config import parse_config, residual_pair_id
 from agent_practice_sprawl.edgecheck import check as edgecheck
 from agent_practice_sprawl.edgecheck.check import (
@@ -30,8 +31,7 @@ from agent_practice_sprawl.edgecheck.findings import (
     edge_counts,
 )
 from agent_practice_sprawl.edgecheck.languages import module_langs
-from agent_practice_sprawl.judge import compare
-from agent_practice_sprawl.ratchet import AcceptError, accept, improve
+from agent_practice_sprawl.ratchet import Acceptance, AcceptError, accept, improve
 from agent_practice_sprawl.ratchet.seeding import seed_baseline
 from agent_practice_sprawl.readers.graph import FileEdge, edge_id, module_edges
 from agent_practice_sprawl.readers.matches import Match
@@ -508,8 +508,7 @@ def test_partial_boundary_scans_keep_existing_debt(
                 measured,
                 EDGE_SECTION,
                 PAIR,
-                "keep this debt until migration",
-                TODAY,
+                Acceptance("keep this debt until migration", TODAY),
             )
         assert ("boundaries-rust" in measured.unavailable) == full
 

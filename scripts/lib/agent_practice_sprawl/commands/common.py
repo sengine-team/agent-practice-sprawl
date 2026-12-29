@@ -71,14 +71,14 @@ def approval_grants(root: Path, state_root: Path | None = None) -> dict[str, str
 
 
 def measure_target(
-    app: Path,
-    state: Path,
+    target: Target,
     cfg: Config,
     *,
     full: bool = False,
     baseline: Baseline | None = None,
     budget_s: float = DEFAULT_BUDGET_S,
 ) -> Measurement:
+    app, state = target.app_root, target.state_root
     return measure(
         app,
         cfg,

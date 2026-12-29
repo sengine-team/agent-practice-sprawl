@@ -134,6 +134,16 @@ def _active_limits(cat: Mapping[str, Smell]) -> dict[str, tuple[int, Smell]]:
     return active
 
 
+def _over_limit(
+    active: Mapping[str, tuple[int, Smell]], smell_id: str, path: str, value: int | None
+) -> bool:
+    """Whether an enabled smell covers ``path`` and ``value`` is above its threshold."""
+    if value is None or smell_id not in active:
+        return False
+    limit, smell = active[smell_id]
+    return value > limit and _in_languages(path, smell)
+
+
 def function_smells(
     funcs: Sequence[FunctionMetric], cat: Mapping[str, Smell]
 ) -> dict[str, dict[str, int]]:
@@ -160,15 +170,9 @@ def function_smells(
     for identity, m in function_ids(funcs):
         totals[m.path] += m.ccn
         for smell_id, value in ((PARAMETERS, m.params), (NESTING, m.nesting)):
-            if smell_id not in active or value is None:
-                continue
-            limit, smell = active[smell_id]
-            if value > limit and _in_languages(m.path, smell):
+            if _over_limit(active, smell_id, m.path, value):
                 sections[SECTION_PREFIX + smell_id][identity] = 1
-    if FILE_COMPLEXITY in active:
-        limit, smell = active[FILE_COMPLEXITY]
-        section = sections[SECTION_PREFIX + FILE_COMPLEXITY]
-        for path, total in totals.items():
-            if total > limit and _in_languages(path, smell):
-                section[f"{path}::{MODULE_SCOPE}"] = 1
+    for path, total in totals.items():
+        if _over_limit(active, FILE_COMPLEXITY, path, total):
+            sections[SECTION_PREFIX + FILE_COMPLEXITY][f"{path}::{MODULE_SCOPE}"] = 1
     return sections

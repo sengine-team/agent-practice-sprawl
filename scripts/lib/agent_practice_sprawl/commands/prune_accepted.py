@@ -34,46 +34,42 @@ from agent_practice_sprawl.readers.gitcalls import Deadline, run_git
 
 if TYPE_CHECKING:
     import argparse
-    from collections.abc import Mapping
+    from collections.abc import Collection, Mapping
     from pathlib import Path
 
+    from agent_practice_sprawl.ratchet import Moves
     from agent_practice_sprawl.records import Measurement
     from agent_practice_sprawl.target import Target
 
 
-def _require_smell_history(
-    target: Target,
+def _verified_moves(
+    target: Target, cfg: Config, loaded: Baseline, snapshot: str, deadline: Deadline
+) -> Moves:
+    """The renames since the baseline's commit; refused when any is uncertain."""
+    app, origin = target.app_root, loaded.identity_origin
+    moves = moves_since_baseline(
+        app,
+        cfg,
+        identity_origin=origin,
+        deadline=deadline,
+        state_root=target.state_root,
+    )
+    unsure = moves.notes or moves.skipped or moves.commit == "HEAD"
+    if unsure or origin not in {None, moves.commit} or run_git(
+        app, "merge-base", "--is-ancestor", moves.commit, snapshot, deadline=deadline
+    ) is None:  # fmt: skip
+        raise CliError("cannot verify baseline identity history for prune-accepted")
+    return moves
+
+
+def _require_same_rows(
     cfg: Config,
     loaded: Baseline,
     m: Measurement,
     stale: Mapping[str, set[str]],
-    snapshot: str,
+    moves: Moves,
 ) -> None:
-    app = target.app_root
-    deadline = Deadline()
-    moves = moves_since_baseline(
-        app,
-        cfg,
-        identity_origin=loaded.identity_origin,
-        deadline=deadline,
-        state_root=target.state_root,
-    )
-    if (
-        moves.notes
-        or moves.skipped
-        or moves.commit == "HEAD"
-        or loaded.identity_origin not in {None, moves.commit}
-        or run_git(
-            app,
-            "merge-base",
-            "--is-ancestor",
-            moves.commit,
-            snapshot,
-            deadline=deadline,
-        )
-        is None
-    ):
-        raise CliError("cannot verify baseline identity history for prune-accepted")
+    """Refuse when a pending rename or a changed smell setting explains a stale row."""
     moved = follow_moves(loaded, m, moves.renames)
     if any(
         moved.sections.get(section) != loaded.sections.get(section) for section in stale
@@ -87,7 +83,12 @@ def _require_smell_history(
             raise CliError(
                 f"smell settings changed since baseline identity origin: {section}"
             )
-    paths = prune_smell_paths(app, cfg, m, stale)
+
+
+def _require_same_paths(
+    app: Path, paths: Collection[str], since: str, snapshot: str, deadline: Deadline
+) -> None:
+    """Refuse when a file of a stale row was added, deleted or changed its type."""
     changed = run_git(
         app,
         "diff",
@@ -95,7 +96,7 @@ def _require_smell_history(
         "--diff-filter=ADT",
         "--name-only",
         "-z",
-        moves.commit,
+        since,
         snapshot,
         "--",
         *sorted(paths),
@@ -128,11 +129,15 @@ def prune_accepted_command(args: argparse.Namespace) -> int:
     snapshot = snapshot_commit(app)
     if snapshot is None:
         raise CliError("prune-accepted requires a clean app checkout")
-    m = measure_target(app, state, cfg, baseline=loaded)
+    m = measure_target(target, cfg, baseline=loaded)
     stale = prune_smell_rows(loaded, m, set(args.section))
     candidate, removed = prune_rows(text, stale)
     if removed:
-        _require_smell_history(target, cfg, loaded, m, stale, snapshot)
+        deadline = Deadline()
+        moves = _verified_moves(target, cfg, loaded, snapshot, deadline)
+        _require_same_rows(cfg, loaded, m, stale, moves)
+        paths = prune_smell_paths(app, cfg, m, stale)
+        _require_same_paths(app, paths, moves.commit, snapshot, deadline)
 
     def validate() -> None:
         if (

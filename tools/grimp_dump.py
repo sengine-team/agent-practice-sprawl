@@ -74,8 +74,8 @@ def _skip(name: str, why: str) -> None:
     sys.stderr.write(f"skipped {name}: {why}\n")
 
 
-def main(argv: list[str]) -> int:
-    packages = _parse(argv)
+def _single_roots(packages: list[tuple[str, str]]) -> dict[str, str]:
+    """Each package name with its source root; one given under two roots is left out."""
     roots_of: dict[str, set[str]] = {}
     for root, name in packages:
         roots_of.setdefault(name, set()).add(root)
@@ -85,16 +85,11 @@ def main(argv: list[str]) -> int:
             roots[name] = next(iter(where))
         else:
             _skip(name, f"under {', '.join(sorted(where))}")
-    for root in dict.fromkeys(roots.values()):
-        sys.path.insert(0, str(Path(root).resolve()))
-    for name, root in list(roots.items()):
-        if not _resolves_under(name, root):
-            _skip(name, f"imports from outside {root}")
-            del roots[name]
-    if not roots:
-        json.dump({"edges": []}, sys.stdout)
-        sys.stdout.write("\n")
-        return 0
+    return roots
+
+
+def _edges(roots: dict[str, str]) -> set[tuple[str, str]]:
+    """The imports between files of the packages in ``roots``."""
     names = list(roots)
     graph = grimp.build_graph(*names, include_external_packages=False, cache_dir=None)
     edges: set[tuple[str, str]] = set()
@@ -106,7 +101,21 @@ def main(argv: list[str]) -> int:
             imported_path = _module_path(imported, roots)
             if imported_path is not None and imported_path != importer_path:
                 edges.add((importer_path, imported_path))
-    json.dump({"edges": sorted(edges)}, sys.stdout, indent=2)
+    return edges
+
+
+def main(argv: list[str]) -> int:
+    roots = _single_roots(_parse(argv))
+    for root in dict.fromkeys(roots.values()):
+        sys.path.insert(0, str(Path(root).resolve()))
+    for name, root in list(roots.items()):
+        if not _resolves_under(name, root):
+            _skip(name, f"imports from outside {root}")
+            del roots[name]
+    if roots:
+        json.dump({"edges": sorted(_edges(roots))}, sys.stdout, indent=2)
+    else:
+        json.dump({"edges": []}, sys.stdout)
     sys.stdout.write("\n")
     return 0
 

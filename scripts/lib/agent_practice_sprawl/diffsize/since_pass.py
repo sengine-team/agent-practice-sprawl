@@ -95,6 +95,31 @@ def _finding(lines: int, files: int, mode: str) -> list[Finding]:
     return [Finding("diff-size", IDENTITY, detail, severity)]
 
 
+def _base_tree(root: Path, base: str | None, folder: Path, deadline: float) -> str | None:  # fmt: skip
+    """The tree to size against, or ``None`` when git could not read ``base``."""
+    if base is None:
+        return "HEAD"
+    present = _tree_present(root, base, folder, deadline)
+    if present is None:
+        return None
+    return base if present else "HEAD"
+
+
+def _unsized(tree: str, old: str, deadline: float) -> Measured:
+    """What to report when the diff gave no size."""
+    if time.monotonic() >= deadline:
+        return Measured(note="diff-size since-last-pass skipped: out of time")
+    if old == "HEAD":
+        return Measured(note="diff-size since-last-pass skipped: diff failed")
+    # The base tree is there but an object it needs is gone, as after a
+    # git gc. Start again from this snapshot.
+    return Measured(
+        snapshot=tree,
+        reset=True,
+        note="diff-size since-last-pass: base objects lost, base reset",
+    )
+
+
 def measure(
     root: Path, cfg: Config, base: str | None, folder: Path, deadline: float
 ) -> Measured:
@@ -107,34 +132,17 @@ def measure(
     discard(folder)
     if (note := untracked_note(root, deadline)) is not None:
         return Measured(note=f"diff-size since-last-pass skipped: {note}")
-    fresh = folder / NEXT_OBJECTS
-    tree = snapshot_tree(
-        root, objects=fresh, alternates=_alternates(folder), deadline=deadline
-    )
+    fresh, kept = folder / NEXT_OBJECTS, _alternates(folder)
+    tree = snapshot_tree(root, objects=fresh, alternates=kept, deadline=deadline)
     if tree is None:
         return Measured(note="diff-size since-last-pass skipped: snapshot failed")
-    old = "HEAD"
-    if base is not None:
-        present = _tree_present(root, base, folder, deadline)
-        if present is None:
-            return Measured(
-                note="diff-size since-last-pass skipped: base tree unreadable"
-            )
-        old = base if present else "HEAD"
-    store = ObjectStore(fresh, _alternates(folder), deadline)
+    old = _base_tree(root, base, folder, deadline)
+    if old is None:
+        return Measured(note="diff-size since-last-pass skipped: base tree unreadable")
+    store = ObjectStore(fresh, kept, deadline)
     size = diff_between(root, cfg, old, tree, store)
-    if size is None and time.monotonic() >= deadline:
-        return Measured(note="diff-size since-last-pass skipped: out of time")
-    if size is None and old != "HEAD":
-        # The base tree is there but an object it needs is gone, as after a
-        # git gc. Start again from this snapshot.
-        return Measured(
-            snapshot=tree,
-            reset=True,
-            note="diff-size since-last-pass: base objects lost, base reset",
-        )
     if size is None:
-        return Measured(note="diff-size since-last-pass skipped: diff failed")
+        return _unsized(tree, old, deadline)
     return Measured(_finding(*size, cfg.mode), tree)
 
 

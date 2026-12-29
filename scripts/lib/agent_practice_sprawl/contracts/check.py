@@ -18,11 +18,9 @@ from agent_practice_sprawl.contracts.tsdecl import ts_drift
 from agent_practice_sprawl.readers.tool_result import ToolResult
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
     from pathlib import Path
 
-    from agent_practice_sprawl.contracts.cppabi import CppLibrary
-    from agent_practice_sprawl.contracts.generated import Generator
+    from agent_practice_sprawl.config import Contracts
 
 CONTRACT_DRIFT: Final = "contract-drift"
 CONTRACT_NOTE_KEY: Final = "contract-drift-note"
@@ -30,18 +28,14 @@ NO_BASE: Final = "contract-drift skipped for TypeScript: no merge-base with orig
 
 
 def contract_drift(
-    root: Path,
-    ts_packages: Sequence[str],
-    cpp_libraries: Sequence[CppLibrary],
-    base: str | None,
-    generators: Sequence[Generator] = (),
-    generated_timeout: int = 120,
+    root: Path, contracts: Contracts, base: str | None
 ) -> Drift | ToolResult:
     """Run every configured gate; ``base`` is the merge-base, ``None`` when there is none."""
     found: dict[str, int] = {}
     notes: list[str] = []
     carry: list[str] = []
     restored: list[str] = []
+    ts_packages = contracts.ts_packages
     if ts_packages and base is None:
         notes.append(NO_BASE)
         carry.extend(f"{package}{ID_SEP}" for package in ts_packages)
@@ -53,7 +47,7 @@ def contract_drift(
         notes.extend(ts[1])
         carry.extend(f"{package}{ID_SEP}" for package in ts[2])
         restored.extend(ts[3])
-    for lib in cpp_libraries:
+    for lib in contracts.cpp_libraries:
         one = library_drift(root, lib)
         if isinstance(one, ToolResult):
             return one
@@ -62,7 +56,7 @@ def contract_drift(
             carry.append(f"{lib.name}{ID_SEP}")
         else:
             found.update(one)
-    gen = generated_drift(root, generators, generated_timeout, base)
+    gen = generated_drift(root, contracts.generated, contracts.generated_timeout, base)
     if isinstance(gen, ToolResult):
         return gen
     found.update(gen.counts)

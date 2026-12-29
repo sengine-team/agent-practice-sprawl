@@ -4,7 +4,7 @@ status: accepted
 date: 2026-12-02
 last_verified: 2026-12-20
 applies_to:
-  - scripts/lib/agent_practice_sprawl/judge.py
+  - scripts/lib/agent_practice_sprawl/commands/judge.py
   - scripts/lib/agent_practice_sprawl/config/**
   - scripts/lib/agent_practice_sprawl/init/scaffold.py
   - scripts/lib/agent_practice_sprawl/init/testing.py

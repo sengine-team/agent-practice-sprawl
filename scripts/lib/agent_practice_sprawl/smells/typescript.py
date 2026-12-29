@@ -36,7 +36,7 @@ from agent_practice_sprawl.smells.eslint_config import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Sequence
+    from collections.abc import Collection, Iterator, Sequence
 
     from agent_practice_sprawl.readers.functions import FunctionMetric
     from agent_practice_sprawl.smells.entries import Smell
@@ -52,27 +52,66 @@ class _OutputError(ValueError):
     """ESLint's report does not have the expected shape."""
 
 
-def _messages(text: str, root: Path) -> list[tuple[str, int, str | None, bool]]:
-    """Return ``(path, line, rule id, is fatal)`` for each ESLint message."""
+type _Message = tuple[str, int, str | None, bool]
+"""``(path, line, rule id, is fatal)``"""
+
+
+def _file_messages(entry: object, root: Path) -> Iterator[_Message]:
+    """The messages of one file in ESLint's report."""
+    if not is_object(entry):
+        raise _OutputError("eslint entry is not an object")
+    name, messages = entry.get("filePath"), entry.get("messages")
+    if not isinstance(name, str) or not is_list(messages):
+        raise _OutputError("eslint entry has no file or messages")
+    path = relative_posix(name, root)
+    for message in messages:
+        if not is_object(message):
+            raise _OutputError("eslint message is not an object")
+        rule, line = message.get("ruleId"), message.get("line", 0)
+        if (rule is not None and not isinstance(rule, str)) or not is_int(line):
+            raise _OutputError("eslint message has a bad rule or line")
+        yield path, line, rule, message.get("fatal") is True
+
+
+def _messages(text: str, root: Path) -> list[_Message]:
     data: object = json.loads(text)
     if not is_list(data):
         raise _OutputError("eslint report is not a list")
-    found: list[tuple[str, int, str | None, bool]] = []
-    for entry in data:
-        if not is_object(entry):
-            raise _OutputError("eslint entry is not an object")
-        name, messages = entry.get("filePath"), entry.get("messages")
-        if not isinstance(name, str) or not is_list(messages):
-            raise _OutputError("eslint entry has no file or messages")
-        path = relative_posix(name, root)
-        for message in messages:
-            if not is_object(message):
-                raise _OutputError("eslint message is not an object")
-            rule, line = message.get("ruleId"), message.get("line", 0)
-            if (rule is not None and not isinstance(rule, str)) or not is_int(line):
-                raise _OutputError("eslint message has a bad rule or line")
-            found.append((path, line, rule, message.get("fatal") is True))
-    return found
+    return [message for entry in data for message in _file_messages(entry, root)]
+
+
+def _run_eslint(
+    root: Path, batch: Sequence[str], config: Path
+) -> list[_Message] | ToolResult:
+    """ESLint's messages on ``batch``, or a failure when it could not check a file."""
+    result = run_tool(
+        ESLINT_ENV,
+        ESLINT_DEFAULT,
+        [
+            "--no-config-lookup",
+            "-c",
+            str(config),
+            "--no-inline-config",
+            "--no-warn-ignored",
+            "-f",
+            "json",
+            *batch,
+        ],
+        root,
+        TOOL_TIMEOUT,
+        ok_codes=(0, 1),
+    )
+    if not result.ok:
+        return result
+    try:
+        messages = _messages(result.stdout, root.resolve())
+    except ValueError:
+        return failed("eslint: unparseable output")
+    if broken := {path for path, _, _, fatal in messages if fatal}:
+        return unparsed(ESLINT, broken)
+    if skipped := {path for path, _, rule, _ in messages if rule is None}:
+        return failed(f"eslint: could not check {', '.join(sorted(skipped))}")
+    return messages
 
 
 def _scan(
@@ -83,37 +122,10 @@ def _scan(
     tally: Tally,
 ) -> ToolResult | None:
     """Run ESLint on ``files``; return its failed ``ToolResult``, else ``None``."""
-    resolved = root.resolve()
     for batch in batches(files):
-        result = run_tool(
-            ESLINT_ENV,
-            ESLINT_DEFAULT,
-            [
-                "--no-config-lookup",
-                "-c",
-                str(config),
-                "--no-inline-config",
-                "--no-warn-ignored",
-                "-f",
-                "json",
-                *batch,
-            ],
-            root,
-            TOOL_TIMEOUT,
-            ok_codes=(0, 1),
-        )
-        if not result.ok:
-            return result
-        try:
-            messages = _messages(result.stdout, resolved)
-        except ValueError:
-            return failed("eslint: unparseable output")
-        broken = {path for path, _, _, fatal in messages if fatal}
-        if broken:
-            return unparsed(ESLINT, broken)
-        skipped = {path for path, _, rule, _ in messages if rule is None}
-        if skipped:
-            return failed(f"eslint: could not check {', '.join(sorted(skipped))}")
+        messages = _run_eslint(root, batch, config)
+        if isinstance(messages, ToolResult):
+            return messages
         for path, line, rule, _ in messages:
             smell_id = rules.get(rule) if rule is not None else None
             if smell_id is not None:

@@ -33,12 +33,11 @@ from agent_practice_sprawl.portfolio.tools.repos import repo_names
 from agent_practice_sprawl.portfolio.tools.scancache import CACHE_NAME, ScanCache
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
     from datetime import datetime
     from pathlib import Path
 
     from agent_practice_sprawl.config import Config
-    from agent_practice_sprawl.portfolio.tools.repos import Repo
+    from agent_practice_sprawl.portfolio.tools.repos import Portfolio
 FARM_KEYS: Final = (
     "clone_groups",
     "helper_groups",
@@ -60,28 +59,27 @@ def _scorecard(run: PortfolioRun, configs: dict[str, Config]) -> list[Json]:
 
 
 def scan(
-    repos: list[Repo],
+    found: Portfolio,
     now: datetime,
     farm_dir: Path,
     clock: Clock,
     *,
-    owners: Mapping[Path, str] | None = None,
     vulnerability_lookup: bool = True,
 ) -> Json:
-    """Scan ``repos`` and return the snapshot body, without date or timings.
+    """Scan ``found.repos`` and return the snapshot body, without date or timings.
 
     ``farm_dir`` is an empty folder outside every scanned repo; the caller
-    deletes it. ``clock`` collects the time spent in each tool. ``owners``
+    deletes it. ``clock`` collects the time spent in each tool. ``found.owners``
     maps every git folder under the roots to its repo's stable name, so
     links into clones that are not read, or into repos not scanned, are
     still attributed. ScanCode results are cached by blob sha in the folder
     that holds ``farm_dir``, which is the state folder in a real run. A transient farm skip leaves the farm scans marked
     not scanned; a lasting one, such as the size cap, is only a note.
     """
-    named = repo_names(repos)
+    named = repo_names(found.repos)
     with clock.tool("farm"):
-        farm = build_farm(repos, farm_dir)
-    run = PortfolioRun(named, farm_dir, farm, now, clock, owners)
+        farm = build_farm(found.repos, farm_dir)
+    run = PortfolioRun(named, farm_dir, farm, now, clock, found.owners)
     if any(item.transient for item in farm.skipped):
         run.failed.update(FARM_KEYS)
     clone_groups = clone_step(run)

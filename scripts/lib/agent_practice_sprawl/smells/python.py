@@ -19,10 +19,9 @@ from agent_practice_sprawl.smells.python_output import UnparsedFiles
 from agent_practice_sprawl.smells.ruff import RUFF, scan_ruff
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Sequence
+    from collections.abc import Sequence
     from pathlib import Path
 
-    from agent_practice_sprawl.readers.functions import FunctionMetric
     from agent_practice_sprawl.smells.entries import Smell
 
 
@@ -30,9 +29,8 @@ def python_smells(
     root: Path,
     files: Sequence[str],
     cat: dict[str, Smell],
-    funcs: Sequence[FunctionMetric],
+    tally: Tally,
     *,
-    test_files: Collection[str] = (),
     unparsed: UnparsedFiles | None = None,
 ) -> Counts | ToolResult:
     """Count Python smells in ``files`` (repo-relative) per smell, then identity.
@@ -40,7 +38,7 @@ def python_smells(
     The result maps ``smell-<id>`` to ``{<path>::<function>: count}``. Every
     smell that is not ``off`` and whose tool ran gets a section, empty when
     nothing was found. A smell that is ``off`` gets none, and a tool whose
-    smells are all ``off`` is not run. Comment smells ignore ``test_files``.
+    smells are all ``off`` is not run. ``tally`` starts empty.
     A file ruff marks ``invalid-syntax``, pydoclint marks ``DOC002``, or
     complexipy says it failed to process, is left out of that tool's counts.
     Pass ``unparsed`` to record those files.
@@ -53,7 +51,6 @@ def python_smells(
         return failed(f"python smells: listed files not found: {', '.join(missing)}")
     noted = unparsed if unparsed is not None else UnparsedFiles()
     index = rule_index(cat)
-    tally = Tally(funcs, test_files, cat)
     ruff_rules = tool_rules(cat, index, RUFF)
     doc_rules = tool_rules(cat, index, PYDOCLINT)
     cognitive = cognitive_smell(cat, index)

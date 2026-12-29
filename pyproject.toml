@@ -98,7 +98,7 @@ layers = [
     "agent_practice_sprawl.cli",
     "agent_practice_sprawl.commands",
     "agent_practice_sprawl.planfit | agent_practice_sprawl.testselect | agent_practice_sprawl.charter_reader",
-    "agent_practice_sprawl.budget_guard : agent_practice_sprawl.checks : agent_practice_sprawl.judge : agent_practice_sprawl.ratchet : agent_practice_sprawl.doc_sprawl : agent_practice_sprawl.audit : agent_practice_sprawl.guardrails : agent_practice_sprawl.plans : agent_practice_sprawl.init : agent_practice_sprawl.library_search : agent_practice_sprawl.perf : agent_practice_sprawl.diffsize : agent_practice_sprawl.decisions",
+    "agent_practice_sprawl.budget_guard : agent_practice_sprawl.checks : agent_practice_sprawl.ratchet : agent_practice_sprawl.doc_sprawl : agent_practice_sprawl.audit : agent_practice_sprawl.guardrails : agent_practice_sprawl.plans : agent_practice_sprawl.init : agent_practice_sprawl.library_search : agent_practice_sprawl.perf : agent_practice_sprawl.diffsize : agent_practice_sprawl.decisions",
     "agent_practice_sprawl.rulegen",
     "agent_practice_sprawl.edgecheck",
     "agent_practice_sprawl.boundaries",

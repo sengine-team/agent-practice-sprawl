@@ -249,6 +249,39 @@ def test_prune_accepted_retains_exact_survivors_and_strict_checks(
     assert ("lines", "new.py") in failures
 
 
+def spoil_measurement(measured: Measurement, scenario: str) -> None:
+    """Leave out what the scenario says the measurement lacks."""
+    if scenario == "unavailable":
+        measured.unavailable["smells-python"] = "timeout"
+    elif scenario == "skipped":
+        measured.sections_by_source["smells"].remove(COGNITIVE)
+    elif scenario == "missing-counts":
+        del measured.counts[COGNITIVE]
+    elif scenario == "unparsed":
+        measured.extra["unparsed-paths"] = {"complexipy": ["app.py"]}
+    elif scenario == "no-position-data":
+        measured.extra.clear()
+    elif scenario == "missing-position":
+        measured.extra["all_ids:smells"] = [LIVE]
+    elif scenario == "overload":
+        measured.function_metrics[f"{FIXED}#2"] = (1, 1)
+
+
+def change_repo(repo: Path, scenario: str) -> None:
+    """Bring the checkout into the state the scenario names."""
+    if scenario == "renamed":
+        subprocess.run(["git", "mv", "app.py", "moved.py"], cwd=repo, check=True)
+        subprocess.run(["git", "commit", "-qm", "rename"], cwd=repo, check=True)
+    elif scenario == "dirty":
+        (repo / "app.py").write_text("changed\n", encoding="utf-8")
+    elif scenario == "changed-policy":
+        config = repo / "agent-practice-sprawl.toml"
+        config.write_text(
+            "[smells.cognitive-complexity]\nthreshold = 20\n", encoding="utf-8"
+        )
+        commit_path(repo, config)
+
+
 @pytest.mark.parametrize(
     ("scenario", "problem"),
     [
@@ -289,31 +322,8 @@ def test_prune_accepted_refuses_uncertainty(
     )
     path = repo / BASELINE_PATH
     measured = smell_measurement()
-    if scenario == "unavailable":
-        measured.unavailable["smells-python"] = "timeout"
-    elif scenario == "skipped":
-        measured.sections_by_source["smells"].remove(COGNITIVE)
-    elif scenario == "missing-counts":
-        del measured.counts[COGNITIVE]
-    elif scenario == "unparsed":
-        measured.extra["unparsed-paths"] = {"complexipy": ["app.py"]}
-    elif scenario == "no-position-data":
-        measured.extra.clear()
-    elif scenario == "missing-position":
-        measured.extra["all_ids:smells"] = [LIVE]
-    elif scenario == "overload":
-        measured.function_metrics[f"{FIXED}#2"] = (1, 1)
-    elif scenario == "renamed":
-        subprocess.run(["git", "mv", "app.py", "moved.py"], cwd=repo, check=True)
-        subprocess.run(["git", "commit", "-qm", "rename"], cwd=repo, check=True)
-    elif scenario == "dirty":
-        (repo / "app.py").write_text("changed\n", encoding="utf-8")
-    elif scenario == "changed-policy":
-        config = repo / "agent-practice-sprawl.toml"
-        config.write_text(
-            "[smells.cognitive-complexity]\nthreshold = 20\n", encoding="utf-8"
-        )
-        commit_path(repo, config)
+    spoil_measurement(measured, scenario)
+    change_repo(repo, scenario)
 
     expected = original.encode()
 

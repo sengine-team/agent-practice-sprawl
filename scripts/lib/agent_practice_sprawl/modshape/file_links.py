@@ -5,7 +5,8 @@ from __future__ import annotations
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Final
 
-from agent_practice_sprawl.modshape.startup import has_own_code, used_imports
+from agent_practice_sprawl.modshape.read_imports import used_imports
+from agent_practice_sprawl.modshape.startup import has_own_code
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping

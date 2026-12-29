@@ -89,18 +89,12 @@ def _app_for_sidecar(sidecar_dir: Path, env: Mapping[str, str]) -> Path:
     raise ConfigError(f"sidecar {sidecar_dir} has no {SIDECAR_FILE} with app_root; pass --root <upstream>")  # fmt: skip
 
 
-def _explicit_target(
-    start: Path, root: Path | None, raw_sidecar: Path, source: SidecarSource,
-    toplevel: Path | None, env: Mapping[str, str], *, allow_missing_sidecar: bool,
-) -> Target:  # fmt: skip
-    sdir = raw_sidecar.expanduser().resolve()
-    if not allow_missing_sidecar and not sdir.is_dir():
-        raise ConfigError(f"sidecar directory does not exist: {sdir}")
-    if start.is_relative_to(sdir) or find_sidecar_dir(start, toplevel) is not None:
-        app = _app_for_sidecar(sdir, env)
-    else:
-        app = start if root is not None else (toplevel or start)
-    return Target(app, sdir, sdir, source)
+def _sidecar_folder(given: Path, *, allow_missing: bool) -> Path:
+    """The folder a flag or the environment names."""
+    folder = given.expanduser().resolve()
+    if not allow_missing and not folder.is_dir():
+        raise ConfigError(f"sidecar directory does not exist: {folder}")
+    return folder
 
 
 def resolve_target(
@@ -112,16 +106,35 @@ def resolve_target(
     given = Path.cwd() if root is None else root
     start = given.resolve() if given.exists() else given.absolute()
     toplevel, common = _git_context(start) if start.is_dir() else (None, None)
-    env_val = environ.get(_SIDECAR_ENV, "").strip()
-    if sidecar is not None or env_val:
-        raw, src = (sidecar, "flag") if sidecar is not None else (Path(env_val), "env")
-        return _explicit_target(
-            start, root, raw, src, toplevel, environ, allow_missing_sidecar=allow_missing_sidecar,
-        )  # fmt: skip
+    if (named := _named_sidecar(sidecar, environ)) is not None:
+        raw, src = named
+        folder = _sidecar_folder(raw, allow_missing=allow_missing_sidecar)
+        inside = start.is_relative_to(folder) or find_sidecar_dir(start, toplevel)
+        beside = start if root is not None else (toplevel or start)
+        app = _app_for_sidecar(folder, environ) if inside else beside
+        return Target(app, folder, folder, src)
+    found = _found_sidecar(start, toplevel, common, environ)
+    return Target(given, given) if found is None else found
+
+
+def _named_sidecar(
+    sidecar: Path | None, env: Mapping[str, str]
+) -> tuple[Path, SidecarSource] | None:
+    """The sidecar folder the flag names, else the environment."""
+    if sidecar is not None:
+        return sidecar, "flag"
+    value = env.get(_SIDECAR_ENV, "").strip()
+    return (Path(value), "env") if value else None
+
+
+def _found_sidecar(
+    start: Path, toplevel: Path | None, common: Path | None, env: Mapping[str, str]
+) -> Target | None:
+    """The sidecar that git, a parent folder or the agent-ops config points at."""
     if common is not None and (pointed := read_pointer(common)) is not None:
         return Target(toplevel or start, pointed, pointed, "git-pointer")
-    if start.is_dir() and (sdir := find_sidecar_dir(start, toplevel)) is not None:
-        return Target(read_sidecar_toml(sdir), sdir, sdir, "sidecar-toml")
-    if start.is_dir() and (ops := _from_agent_ops(start, toplevel, common, environ)):
-        return ops
-    return Target(given, given)
+    if not start.is_dir():
+        return None
+    if (folder := find_sidecar_dir(start, toplevel)) is not None:
+        return Target(read_sidecar_toml(folder), folder, folder, "sidecar-toml")
+    return _from_agent_ops(start, toplevel, common, env)

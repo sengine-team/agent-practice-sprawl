@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.files import is_source, matches
 from agent_practice_sprawl.lines import UNASSIGNED, module_of, module_of_test
+from agent_practice_sprawl.names import NO_FILE
 from agent_practice_sprawl.planfit.commits import git
 
 if TYPE_CHECKING:
@@ -25,7 +26,7 @@ ESCAPES: Final = {b"t": b"\t", b"n": b"\n", b"r": b"\r", b"a": b"\a", b"b": b"\b
 def _header_path(raw: bytes) -> str | None:
     """The path in a ``---``/``+++`` line, C-unquoted, without its ``a/``/``b/``."""
     raw = raw[4:].rstrip(b"\t")
-    if raw == b"/dev/null":
+    if raw == NO_FILE.encode():
         return None
     if raw.startswith(b'"') and raw.endswith(b'"'):
         raw = ESCAPE.sub(

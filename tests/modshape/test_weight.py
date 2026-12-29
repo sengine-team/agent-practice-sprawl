@@ -6,9 +6,9 @@ from typing import TYPE_CHECKING
 
 from agent_practice_sprawl.baseline import Baseline, Entry
 from agent_practice_sprawl.cli import main
+from agent_practice_sprawl.commands.judge import compare
 from agent_practice_sprawl.config import parse_config
 from agent_practice_sprawl.guardrails.config_diff import config_weakenings
-from agent_practice_sprawl.judge import compare
 from agent_practice_sprawl.modshape.weight import (
     MODULE_WEIGHT,
     TEST_LINE_LIMIT,

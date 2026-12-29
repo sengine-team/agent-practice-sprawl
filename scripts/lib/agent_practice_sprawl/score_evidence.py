@@ -6,10 +6,14 @@ import hashlib
 import json
 import os
 from datetime import date
-from pathlib import Path
 from statistics import mean, pvariance
+from typing import TYPE_CHECKING
 
 from agent_practice_sprawl.jsonshape import is_list, is_object
+from agent_practice_sprawl.userdirs import state_home
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def _project(root: Path) -> Path:
@@ -26,12 +30,9 @@ def _project(root: Path) -> Path:
 
 
 def _file(root: Path) -> Path:
-    state = Path(os.environ.get("XDG_STATE_HOME", ""))
-    if not state.is_absolute():
-        state = Path.home() / ".local/state"
     key = hashlib.sha256(os.fsencode(_project(root))).hexdigest()
     return (
-        state
+        state_home()
         / "agent-practice-sprawl"
         / "scorecard"
         / key

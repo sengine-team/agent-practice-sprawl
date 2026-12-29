@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 
+from agent_practice_sprawl.commands.judge import compare
 from agent_practice_sprawl.config import Config, parse_config
-from agent_practice_sprawl.judge import compare
 from agent_practice_sprawl.modshape.fan import FAN_IN, FAN_OUT, fan_detail, module_fan
 from test_compare import make_b, make_m
 

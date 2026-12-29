@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 from agent_practice_sprawl.config import parse_config
 from agent_practice_sprawl.readers.functions import FunctionMetric
 from agent_practice_sprawl.readers.tool_result import ToolResult
+from agent_practice_sprawl.smells import Tally
 from agent_practice_sprawl.smells.catalogue import load_catalogue, rule_index
 from agent_practice_sprawl.smells.python import python_smells
 from agent_practice_sprawl.smells.ruff import smell_for_code
@@ -56,7 +57,7 @@ def run_with(
         "AGENT_PRACTICE_SPRAWL_RUFF", f"{sys.executable} {FAKE} {report} - 1"
     )
     cat: dict[str, Smell] = load_catalogue(CATALOGUE, parse_config("[growth]\n"))
-    result = python_smells(tmp_path, ["a.py"], cat, FUNCS)
+    result = python_smells(tmp_path, ["a.py"], cat, Tally(FUNCS, (), cat))
     assert not isinstance(result, ToolResult), result.error
     return result
 

@@ -9,9 +9,10 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
-from agent_practice_sprawl.jsonshape import is_object
+from agent_practice_sprawl.jsonshape import is_object, parse_object
 from agent_practice_sprawl.names import APP
 from agent_practice_sprawl.rulesguard.targets import first, generated, written
+from agent_practice_sprawl.userdirs import state_home
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -21,15 +22,6 @@ GROK_HOST: Final = "grok"
 AGY_HOST: Final = "agy"
 DIR_MODE: Final = 0o755
 ERROR_LOG: Final = "hook-errors.log"
-
-
-def _decode(raw: str) -> dict[str, object]:
-    """The hook's JSON payload, or an empty one, as the Stop hook reads it."""
-    try:
-        data: object = json.loads(raw) if raw.strip() else {}
-    except ValueError:
-        return {}
-    return data if is_object(data) else {}
 
 
 def _deny(host: str, reason: str) -> str:
@@ -71,11 +63,7 @@ def guard_reply(event: Mapping[str, object], host: str) -> str:
 
 def _error_logger() -> logging.Logger:
     """A logger writing to agent-practice-sprawl's hook error log, or to stderr when it can't."""
-    xdg = os.environ.get("XDG_STATE_HOME", "")
-    state = (
-        Path(xdg) if xdg and Path(xdg).is_absolute() else Path.home() / ".local/state"
-    )
-    folder = state / APP
+    folder = state_home() / APP
     handler: logging.Handler
     try:
         folder.mkdir(mode=DIR_MODE, parents=True, exist_ok=True)
@@ -97,7 +85,7 @@ def main() -> int:
     """
     try:
         out = guard_reply(
-            _decode(sys.stdin.buffer.read().decode(errors="replace")),
+            parse_object(sys.stdin.buffer.read().decode(errors="replace")) or {},
             os.getenv(HOST_ENV, "") or "unknown",
         )
     except Exception:

@@ -13,11 +13,11 @@ from agent_practice_sprawl.checks.repo_checks import (
     rejected_present,
     run_boundaries,
 )
+from agent_practice_sprawl.commands.judge import compare
 from agent_practice_sprawl.commands.report import info_notes
 from agent_practice_sprawl.config import Config, Rejected
 from agent_practice_sprawl.config.model import Boundary, Hygiene
 from agent_practice_sprawl.findings import Finding
-from agent_practice_sprawl.judge import compare
 from agent_practice_sprawl.records import Measurement
 from agent_practice_sprawl.shscan.scan import UNRESOLVED_KEY
 

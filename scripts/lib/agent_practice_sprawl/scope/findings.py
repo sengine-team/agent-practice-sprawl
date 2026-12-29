@@ -15,25 +15,20 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
-from agent_practice_sprawl.baseline import ID_SEP
 from agent_practice_sprawl.config import CHARTERLESS_MODULES
 from agent_practice_sprawl.findings import Finding, judged_sections
-from agent_practice_sprawl.jsonshape import is_list, is_map
-from agent_practice_sprawl.lines import module_of
-from agent_practice_sprawl.readers.duplication import PAIR_SEP
+from agent_practice_sprawl.jsonshape import is_map
 from agent_practice_sprawl.scope.measurement import (
     CAPABILITY_SECTION,
-    CLUSTER_RATIO_KEY,
     CLUSTER_RATIO_REASON_KEY,
     CLUSTER_SECTION,
     CLUSTERS_NAME,
-    COCHANGE_SECTION,
     CONSUMER_SECTION,
     PREFIX_SECTION,
     SCOPE_SECTIONS,
-    SURFACE_SECTION,
     module_id,
 )
+from agent_practice_sprawl.scope.scoring import SIGNALS, ratio_modules, scored, signals
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -49,16 +44,6 @@ REFACTOR_ADVICE: Final = (
 NO_CHARTER_DETAIL: Final = (
     "owns is empty; record the module's one job in agent-practice-sprawl.toml"
 )
-CLUSTERS_LABEL: Final = "clusters"
-# Section -> (label, points), in the order the detail lists them.
-SIGNALS: Final[dict[str, tuple[str, int]]] = {
-    CLUSTER_SECTION: (CLUSTERS_LABEL, 2),
-    CAPABILITY_SECTION: ("capability", 2),
-    CONSUMER_SECTION: ("consumer", 1),
-    SURFACE_SECTION: ("public surface", 1),
-    PREFIX_SECTION: ("prefix groups", 1),
-    COCHANGE_SECTION: ("co-change", 1),
-}
 
 
 FIRST_CHECK_SECTIONS: Final = (CAPABILITY_SECTION, CONSUMER_SECTION, PREFIX_SECTION)
@@ -70,58 +55,9 @@ history from before the module existed, so neither applies to a new module.
 """
 
 
-def _ratio_modules(m: Measurement) -> set[str]:
-    listed = m.extra.get(CLUSTER_RATIO_KEY)
-    if not is_list(listed):
-        return set()
-    return {item for item in listed if isinstance(item, str)}
-
-
-def _signals(
-    m: Measurement, cfg: Config, ratchet: Sequence[Finding], scoped: set[str]
-) -> dict[str, dict[str, list[str]]]:
-    """Return module -> section -> the names that fired, for scoring."""
-    fired: dict[str, dict[str, list[str]]] = {name: {} for name in scoped}
-    reasons = m.extra.get(CLUSTER_RATIO_REASON_KEY)
-    for name in _ratio_modules(m) & scoped:
-        reason = reasons.get(name) if is_map(reasons) else None
-        fired[name][CLUSTER_SECTION] = [reason] if isinstance(reason, str) else []
-    for f in ratchet:
-        if f.kind == COCHANGE_SECTION:
-            owners = {module_of(cfg, path) for path in f.identity.split(PAIR_SEP)}
-            for owner in owners & scoped:
-                fired[owner].setdefault(f.kind, []).append(f.identity)
-        elif f.kind in SIGNALS:
-            owner, _sep, name = f.identity.partition(ID_SEP)
-            if owner in scoped:
-                names = fired[owner].setdefault(f.kind, [])
-                if f.kind != CLUSTER_SECTION:
-                    names.append(name)
-    return fired
-
-
-def _scored(by_section: dict[str, list[str]]) -> tuple[int, str]:
-    """Return the module's score and the signals that scored, for the detail."""
-    total = 0
-    parts: list[str] = []
-    for section, (label, points) in SIGNALS.items():
-        if section not in by_section:
-            continue
-        total += points
-        names = ", ".join(sorted(by_section[section]))
-        if section == CLUSTER_SECTION:
-            # The cluster names are the ratio rule's reason, not identities.
-            parts.append(
-                f"{label} ({points}): {names}" if names else f"{label} ({points})"
-            )
-        else:
-            parts.append(f"{label} {names} ({points})")
-    return total, ", ".join(parts)
-
-
 def _first_clusters(m: Measurement, name: str) -> list[str] | None:
     """The cluster signal of a new module: the ratio rule, or 2+ big clusters."""
-    if name in _ratio_modules(m):
+    if name in ratio_modules(m):
         reasons = m.extra.get(CLUSTER_RATIO_REASON_KEY)
         reason = reasons.get(name) if is_map(reasons) else None
         return [reason] if isinstance(reason, str) else []
@@ -153,7 +89,7 @@ def first_check_detail(m: Measurement, name: str) -> str | None:
             fired[section] = names
     if not fired:
         return None
-    total, listed = _scored(fired)
+    total, listed = scored(fired)
     stated = f"{listed}; score {total}; refactor-due starts at {REFACTOR_SCORE}."
     return f"{stated} {REFACTOR_ADVICE}" if total >= REFACTOR_SCORE else stated
 
@@ -181,9 +117,9 @@ def scope_findings(
     if not judged_sections(m) & set(SIGNALS):
         return findings
     severity: Severity = "fail" if cfg.mode == "enforce" else "warn"
-    fired = _signals(m, cfg, ratchet, {mod.name for mod in modules})
+    fired = signals(m, cfg, ratchet, {mod.name for mod in modules})
     for name in sorted(fired):
-        total, listed = _scored(fired[name])
+        total, listed = scored(fired[name])
         if total >= REFACTOR_SCORE:
             detail = f"score {total}: {listed}. {REFACTOR_ADVICE}"
             findings.append(Finding("refactor-due", name, detail, severity))

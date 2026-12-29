@@ -15,7 +15,7 @@ import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
-from agent_practice_sprawl.jsonshape import is_object
+from agent_practice_sprawl.jsonshape import read_object
 
 if TYPE_CHECKING:
     from datetime import date
@@ -77,15 +77,8 @@ def _read(state: Path, names: list[str]) -> list[dict[str, object]]:
 
     A half-written or hand-edited snapshot must not stop the scan.
     """
-    loaded: list[dict[str, object]] = []
-    for name in names:
-        try:
-            parsed: object = json.loads((state / name).read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
-            continue
-        if is_object(parsed):
-            loaded.append(parsed)
-    return loaded
+    parsed = (read_object(state / name) for name in names)
+    return [snapshot for snapshot in parsed if snapshot is not None]
 
 
 def load_snapshots(state: Path, weeks: int) -> list[dict[str, object]]:

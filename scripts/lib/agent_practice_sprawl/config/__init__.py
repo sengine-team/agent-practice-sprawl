@@ -25,6 +25,7 @@ from agent_practice_sprawl.config.model import (
     DEFAULT_PLAN_NEW_MODULES as DEFAULT_PLAN_NEW_MODULES,
     MIN_REASON_WORDS as MIN_REASON_WORDS,
     Config as Config,
+    Contracts as Contracts,
     Exception_ as Exception_,
     HardLimits as HardLimits,
     Mode as Mode,

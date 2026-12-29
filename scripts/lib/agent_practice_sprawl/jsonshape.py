@@ -1,8 +1,12 @@
-"""Type guards for parsed JSON, shared by every module that reads a tool's output."""
+"""Type guards and a file reader for JSON, shared by every module that reads a tool's output."""
 
 from __future__ import annotations
 
-from typing import TypeGuard
+import json
+from typing import TYPE_CHECKING, TypeGuard
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def is_object(value: object) -> TypeGuard[dict[str, object]]:
@@ -25,3 +29,20 @@ def strings(value: object) -> list[str]:
     if not is_list(value):
         return []
     return [item for item in value if isinstance(item, str)]
+
+
+def parse_object(text: str) -> dict[str, object] | None:
+    """The JSON object ``text`` spells, or ``None`` when it spells none."""
+    try:
+        data: object = json.loads(text)
+    except ValueError:
+        return None
+    return data if is_object(data) else None
+
+
+def read_object(path: Path) -> dict[str, object] | None:
+    """The JSON object in ``path``, or ``None`` when it holds none or cannot be read."""
+    try:
+        return parse_object(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError):
+        return None

@@ -9,13 +9,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from agent_practice_sprawl.contracts.schemas import (
-    MAX_MESSAGE,
-    Shape,
-    coexistence,
-    normalize,
-    shapes,
-)
+from agent_practice_sprawl.contracts.schema_shapes import Shape, shapes
+from agent_practice_sprawl.contracts.schemas import MAX_MESSAGE, coexistence, normalize
 from agent_practice_sprawl.readers.astgrep import ASTGREP_ENV, SGCONFIG, run_astgrep
 from agent_practice_sprawl.readers.tool_result import ToolResult
 

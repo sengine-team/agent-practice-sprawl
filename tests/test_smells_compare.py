@@ -20,11 +20,11 @@ from agent_practice_sprawl.checks import (
 )
 from agent_practice_sprawl.checks.measurement import measure, measurement_to_json
 from agent_practice_sprawl.cli import main
+from agent_practice_sprawl.commands.judge import compare
 from agent_practice_sprawl.commands.report import render_text, with_fixes
 from agent_practice_sprawl.config import parse_config
 from agent_practice_sprawl.findings import Finding, judged_sections
 from agent_practice_sprawl.jsonshape import is_object
-from agent_practice_sprawl.judge import compare
 from agent_practice_sprawl.ratchet import follow_moves, improve
 from agent_practice_sprawl.ratchet.seeding import seed_baseline
 from agent_practice_sprawl.readers.tool_result import ToolResult, failed

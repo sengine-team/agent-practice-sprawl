@@ -22,7 +22,7 @@ import time
 from pathlib import Path
 from typing import Final
 
-from agent_practice_sprawl.diffsize import scratch_candidates
+from agent_practice_sprawl.diffsize.scratch import scratch_candidates
 
 from diffsize_bench.fixture import MIB, build_fixture
 

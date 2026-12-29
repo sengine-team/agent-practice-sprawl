@@ -38,7 +38,7 @@ _DELETE: Final = frozenset(
 _CALLEE_SPLIT: Final = re.compile(r"\.|::|->")
 _WRAPPED: Final = re.compile(
     r"^(?:(?:pathlib\.)?(?:Pure)?Path|(?:std::path::)?Path(?:Buf)?::(?:new|from))\((?P<arg>.*)\)$",
-    re.S,
+    re.DOTALL,
 )
 _SPACE: Final = re.compile(r"\s+")
 

@@ -21,11 +21,12 @@ _COMMAND: Final = "CMD"
 # Commands whose last argument is the path they write; the rest write their first.
 _LAST_ARGUMENT: Final = frozenset({"mv", "cp", "ln", "install"})
 _STRING: Final = re.compile(
-    r"""^(?:[rRbBuU]{0,2}|r\#*)(?P<q>'''|\"\"\"|'|"|`)(?P<body>.*)(?P=q)\#*$""", re.S
+    r"""^(?:[rRbBuU]{0,2}|r\#*)(?P<q>'''|\"\"\"|'|"|`)(?P<body>.*)(?P=q)\#*$""",
+    re.DOTALL,
 )
 _PATH_CALL: Final = re.compile(
     r"^(?:pathlib\.)?(?:Pure)?Path\((?P<arg>.*)\)$|^(?:std::path::)?Path(?:Buf)?::new\((?P<rarg>.*)\)$",
-    re.S,
+    re.DOTALL,
 )
 # A slash outside string literals: the text after it holds only closed quotes.
 _SLASH: Final = re.compile(r"""/(?=(?:[^'"]|'[^']*'|"[^"]*")*\Z)""")
@@ -35,7 +36,7 @@ _SQL_TABLE: Final = re.compile(
     r"""\b(?:insert\s+(?:or\s+\w+\s+)?into|replace\s+into|update(?:\s+or\s+\w+)?|delete\s+from"""
     r"""|(?:create|drop|alter)\s+(?:(?:temp|temporary|virtual)\s+)?(?:table|view)"""
     r"""(?:\s+if\s+(?:not\s+)?exists)?)\s+[`"\[]?(?P<table>[\w.]+)""",
-    re.I | re.S,
+    re.IGNORECASE | re.DOTALL,
 )
 _CALLEE_SPLIT: Final = re.compile(r"\.|::|->")
 

@@ -453,7 +453,7 @@ def test_the_stop_hook_and_check_never_search(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     scripts = Path(__file__).parents[1] / "scripts" / "lib" / "agent_practice_sprawl"
-    check = [scripts / "judge.py", scripts / "commands" / "check.py"]
+    check = [scripts / "commands/judge.py", scripts / "commands" / "check.py"]
     for path in (Path(hook.__file__), *check, *(scripts / "checks").glob("*.py")):
         text = path.read_text(encoding="utf-8")
         assert "library_search" not in text

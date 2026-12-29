@@ -18,6 +18,7 @@ from agent_practice_sprawl.commands.common import (
     target_of,
 )
 from agent_practice_sprawl.commands.config_history import config_changes
+from agent_practice_sprawl.commands.judge import compare
 from agent_practice_sprawl.commands.report import (
     info_notes,
     render_json,
@@ -31,7 +32,6 @@ from agent_practice_sprawl.diffsize import DIFF_NOTE_KEY, check_diff
 from agent_practice_sprawl.edgecheck import edge_findings
 from agent_practice_sprawl.findings import Finding, sort_key
 from agent_practice_sprawl.guardrails import GuardrailContext, guardrail_findings
-from agent_practice_sprawl.judge import compare
 from agent_practice_sprawl.plans import PLAN_NOTE_KEY, branch_base, plan_findings
 from agent_practice_sprawl.ratchet import improve, prepared_baseline, save_improved
 from agent_practice_sprawl.rulegen import cli as rules
@@ -61,10 +61,10 @@ def check_command(args: argparse.Namespace) -> int:
     grants = approval_grants(app, state)
     cfg, loaded = checked_config(state), load_baseline(state)
     m = measure_target(
-        app, state, cfg, full=args.full, baseline=loaded, budget_s=args.budget_seconds
+        target, cfg, full=args.full, baseline=loaded, budget_s=args.budget_seconds
     )
     prepared, seeded, normalized = prepared_baseline(
-        app, loaded, m, cfg, state_root=state, saved=args.update
+        target, loaded, m, cfg, saved=args.update
     )
     diff_base = branch_base(app, cfg)
     plan_base = diff_base if state == app else branch_base(state, cfg)
@@ -92,7 +92,7 @@ def check_command(args: argparse.Namespace) -> int:
     ]  # fmt: skip
     findings = with_fixes([*judged, *changes], m.smell_fixes)
     if args.update:
-        save_improved(app, state, loaded, prepared, m, normalized=normalized)
+        save_improved(target, loaded, prepared, m, normalized=normalized)
     effective_mode = "enforce" if guard.force_enforce else cfg.mode
     _emit_check(args, findings, m, effective_mode)
     blocking = effective_mode == "enforce" and any(f.severity == "fail" for f in findings)  # fmt: skip

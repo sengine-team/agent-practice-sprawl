@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from typing import TYPE_CHECKING, NamedTuple
 
 from agent_practice_sprawl.contracts.ts_alternatives import (
@@ -11,7 +10,7 @@ from agent_practice_sprawl.contracts.ts_alternatives import (
 )
 from agent_practice_sprawl.contracts.ts_exports import Exports, file_exports
 from agent_practice_sprawl.contracts.ts_layout import Layout, emitted_file
-from agent_practice_sprawl.jsonshape import is_object
+from agent_practice_sprawl.jsonshape import read_object
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -34,13 +33,8 @@ def map_entries(package_dir: Path, out: Path, config: Layout) -> dict[str, Entry
     ``tsc`` emitted for it. Alternatives with one label must all map. A string
     result says why there is nothing to map.
     """
-    try:
-        manifest: object = json.loads(
-            (package_dir / "package.json").read_text(encoding="utf-8")
-        )
-    except (OSError, ValueError):
-        return "package.json cannot be read"
-    if not is_object(manifest):
+    manifest = read_object(package_dir / "package.json")
+    if manifest is None:
         return "package.json cannot be read"
     labelled: dict[str, list[Alternative]] = {}
     for alternative in entry_alternatives(manifest):

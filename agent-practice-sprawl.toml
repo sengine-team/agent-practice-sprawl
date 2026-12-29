@@ -720,6 +720,7 @@ paths = [
     "scripts/lib/agent_practice_sprawl/root.py",
     "scripts/lib/agent_practice_sprawl/sidecar.py",
     "scripts/lib/agent_practice_sprawl/target.py",
+    "scripts/lib/agent_practice_sprawl/userdirs.py",
 ]
 public = [
     "scripts/lib/agent_practice_sprawl/baseline/__init__.py",
@@ -730,6 +731,7 @@ public = [
     "scripts/lib/agent_practice_sprawl/score_evidence.py",
     "scripts/lib/agent_practice_sprawl/sidecar.py",
     "scripts/lib/agent_practice_sprawl/target.py",
+    "scripts/lib/agent_practice_sprawl/userdirs.py",
 ]
 budget_lines = 560
 reason = "Split from the original catch-all module on 2026-11-27 along the bottom import-linter layer, plus renamed and root. Config, lines, files and findings moved to agent_practice_sprawl.config on 2026-12-19 (decision b-20261219-0303-3b3c)."
@@ -751,7 +753,6 @@ consumers = [
     "agent_practice_sprawl.hook",
     "agent_practice_sprawl.init",
     "agent_practice_sprawl.inspect",
-    "agent_practice_sprawl.judge",
     "agent_practice_sprawl.library_search",
     "agent_practice_sprawl.perf",
     "agent_practice_sprawl.planfit",
@@ -812,7 +813,6 @@ consumers = [
     "agent_practice_sprawl.hook",
     "agent_practice_sprawl.init",
     "agent_practice_sprawl.inspect",
-    "agent_practice_sprawl.judge",
     "agent_practice_sprawl.library_search",
     "agent_practice_sprawl.modshape",
     "agent_practice_sprawl.perf",
@@ -856,7 +856,7 @@ may_import = ["agent_practice_sprawl.core"]
 [[module]]
 name = "agent_practice_sprawl.diffsize"
 tests = ["tests/test_diffsize.py", "tests/test_diffsize_base.py"]
-paths = ["scripts/lib/agent_practice_sprawl/diffsize/**"]
+paths = ["scripts/lib/agent_practice_sprawl/diffsize/**", "scripts/diffsize_bench/**"]
 public = ["scripts/lib/agent_practice_sprawl/diffsize/__init__.py"]
 budget_lines = 455
 reason = "Split from the check runner on 2026-12-01: the two diff-size files form their own import cluster. Budget is current size plus 15%."
@@ -870,26 +870,6 @@ may_import = [
     "agent_practice_sprawl.config",
     "agent_practice_sprawl.core",
     "agent_practice_sprawl.readers",
-]
-
-[[module]]
-name = "agent_practice_sprawl.judge"
-tests = ["tests/test_compare.py", "tests/test_size_warnings.py"]
-paths = ["scripts/lib/agent_practice_sprawl/judge.py"]
-public = ["scripts/lib/agent_practice_sprawl/judge.py"]
-budget_lines = 200
-reason = "Judging, split from the checks that measure"
-owns = "Judges a measurement against the baseline and words each finding"
-layer = "check"
-parent = ""
-capabilities = []
-consumers = ["agent-practice-sprawl"]
-may_import = [
-    "agent_practice_sprawl.checks",
-    "agent_practice_sprawl.config",
-    "agent_practice_sprawl.core",
-    "agent_practice_sprawl.readers",
-    "agent_practice_sprawl.scope",
 ]
 
 [[module]]
@@ -932,7 +912,7 @@ owns = "Runs a check: measures every source, seeds new sections and compares the
 layer = "check"
 parent = ""
 capabilities = ["subprocess"]
-consumers = ["agent-practice-sprawl", "agent_practice_sprawl.judge", "agent_practice_sprawl.ratchet"]
+consumers = ["agent-practice-sprawl", "agent_practice_sprawl.ratchet"]
 may_import = [
     "agent_practice_sprawl.config",
     "agent_practice_sprawl.contracts",
@@ -959,6 +939,7 @@ tests = ["tests/contracts/**"]
 paths = ["scripts/lib/agent_practice_sprawl/contracts/**"]
 public = [
     "scripts/lib/agent_practice_sprawl/contracts/check.py",
+    "scripts/lib/agent_practice_sprawl/contracts/schema_shapes.py",
     "scripts/lib/agent_practice_sprawl/contracts/schemas.py",
 ]
 budget_lines = 900
@@ -1187,7 +1168,6 @@ consumers = [
     "agent-practice-sprawl",
     "agent_practice_sprawl.checks",
     "agent_practice_sprawl.init",
-    "agent_practice_sprawl.judge",
     "agent_practice_sprawl.portfolio_deps",
     "agent_practice_sprawl.ratchet",
 ]
@@ -1318,7 +1298,6 @@ consumers = [
     "agent_practice_sprawl.guardrails",
     "agent_practice_sprawl.init",
     "agent_practice_sprawl.inspect",
-    "agent_practice_sprawl.judge",
     "agent_practice_sprawl.perf",
     "agent_practice_sprawl.plans",
     "agent_practice_sprawl.portfolio",
@@ -1640,7 +1619,6 @@ may_import = [
     "agent_practice_sprawl.guardrails",
     "agent_practice_sprawl.init",
     "agent_practice_sprawl.inspect",
-    "agent_practice_sprawl.judge",
     "agent_practice_sprawl.library_search",
     "agent_practice_sprawl.modshape",
     "agent_practice_sprawl.perf",

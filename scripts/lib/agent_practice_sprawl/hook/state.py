@@ -10,8 +10,9 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
-from agent_practice_sprawl.jsonshape import is_object
+from agent_practice_sprawl.jsonshape import is_object, read_object
 from agent_practice_sprawl.names import APP
+from agent_practice_sprawl.userdirs import state_home
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -24,17 +25,9 @@ def json_line(data: Mapping[str, object]) -> str:
     return json.dumps(data, ensure_ascii=False)
 
 
-def _xdg_state() -> Path:
-    """Return ``$XDG_STATE_HOME``, defaulting to ``~/.local/state``."""
-    xdg = os.environ.get("XDG_STATE_HOME", "")
-    return (
-        Path(xdg) if xdg and Path(xdg).is_absolute() else Path.home() / ".local/state"
-    )
-
-
 def state_base() -> Path:
     """Return ``$XDG_STATE_HOME/agent-practice-sprawl``."""
-    return _xdg_state() / APP
+    return state_home() / APP
 
 
 def state_dir(root: Path) -> Path:
@@ -55,11 +48,8 @@ class HookState:
 
 def load_state(folder: Path) -> HookState:
     """Read ``state.json``. A missing or damaged file starts fresh state."""
-    try:
-        data: object = json.loads((folder / "state.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return HookState()
-    if not is_object(data):
+    data = read_object(folder / "state.json")
+    if data is None:
         return HookState()
     last = data.get("last_tree_hash")
     raw_blocks = data.get("blocks")

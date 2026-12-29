@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, NamedTuple
 
 from agent_practice_sprawl.config import DEFAULT_PLAN_NEW_MODULES
 from agent_practice_sprawl.names import CONFIG
@@ -29,7 +29,7 @@ if TYPE_CHECKING:
 EXECPLAN_SIBLINGS: Final = ("Surprises", "Decision log", "Outcomes")
 LINK: Final = re.compile(r"\]\(([^)\s]+)\)")
 CLARIFY: Final = "[NEEDS CLARIFICATION"
-NOT_NEEDED: Final = re.compile(r"not needed:\s*(.*)", re.I)
+NOT_NEEDED: Final = re.compile(r"not needed:\s*(.*)", re.IGNORECASE)
 
 
 def _local_link_missing(target: str, root: Path, plan_dir: Path | None) -> bool:
@@ -100,32 +100,43 @@ def _progress_problems(sections: Sequence[Section]) -> list[str]:
     ]
 
 
+class PlanRules(NamedTuple):
+    """How strictly to read a plan.
+
+    ``new_modules`` is the ``[plans] new_modules`` limit on new modules or
+    packages. ``skip_impact`` omits the module budget and test impact checks.
+    """
+
+    new_modules: int = DEFAULT_PLAN_NEW_MODULES
+    overseer: str | None = None
+    skip_impact: bool = False
+
+
+DEFAULT_RULES: Final = PlanRules()
+
+
 def lint_plan(
     text: str,
     root: Path,
     plan_dir: Path | None = None,
     *,
-    new_modules: int = DEFAULT_PLAN_NEW_MODULES,
-    overseer: str | None = None,
+    rules: PlanRules = DEFAULT_RULES,
     view: RepoView | None = None,
-    skip_impact: bool = False,
 ) -> list[str]:
     """Return one line per problem in a plan; an empty list means it passes.
 
     ``root`` is the repo root: library-search links and ``agent-practice-sprawl.toml`` module
     names are read from it. A link also resolves from ``plan_dir`` when given.
-    ``new_modules`` is the ``[plans] new_modules`` limit on new modules or packages.
     A ``## Units`` table also gets the module budget and test impact checks of
     ``planimpact``, which measure ``view``: by default ``root`` read with its
-    own config, but the app checkout in sidecar mode. ``skip_impact`` omits
-    those two checks.
+    own config, but the app checkout in sidecar mode.
     """
     sections = split_sections(text)
     budget = find_section(sections, BUDGET_HEADING)
     problems = (
         [f'missing "## {BUDGET_HEADING}"']
         if budget is None
-        else budget_problems(budget, text, new_modules, overseer)
+        else budget_problems(budget, text, rules.new_modules, rules.overseer)
     )
     problems += _library_problems(
         find_section(sections, "Library search"), root, plan_dir
@@ -134,7 +145,7 @@ def lint_plan(
     units = find_section(sections, "Units")
     if units is not None:
         problems += units_problems(units, module_names(root))
-    if not skip_impact:
+    if not rules.skip_impact:
         if view is None and (root / CONFIG).is_file():
             view = RepoView(root)
         problems += plan_module_problems(sections, view)

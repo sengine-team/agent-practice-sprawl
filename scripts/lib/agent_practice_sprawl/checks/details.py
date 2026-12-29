@@ -68,19 +68,20 @@ def _fixed_detail(section: str, value: int, was: str, limit: int) -> str | None:
 def ratchet_detail(item: RatchetValue, m: Measurement, cfg: Config) -> str:
     section, ident, value = item.section, item.ident, item.value
     was = "none" if item.base is None else str(item.base)
-    detail = (
-        _fixed_detail(section, value, was, cfg.cyclomatic_limit)
-        or arch_detail(section, ident, value, was, m.extra)
-        or scope_detail(section, ident, value, was, m.extra)
-        or cycle_detail(section, ident, value, was, m.extra)
-        or fan_detail(section, ident, value, was, cfg)
-        or cohesion_detail(section, ident, value, was, m.extra)
-        or shallow_detail(section, ident, value, was, m.extra)
-        or weight_detail(section, ident, value, was, cfg)
-        or folder_sprawl_detail(section, ident, value, was, cfg)
-        or toctou_detail(section, ident, value, was)
-        or write_detail(section, ident, value, was, cfg)
-        or contract_detail(section, ident)
-        or reuse_detail(section, ident, value, m.extra, cfg)
+    # Each one words its own sections and gives nothing for the rest.
+    worded = (
+        _fixed_detail(section, value, was, cfg.cyclomatic_limit),
+        arch_detail(section, ident, value, was, m.extra),
+        scope_detail(section, ident, value, was, m.extra),
+        cycle_detail(section, ident, value, was, m.extra),
+        fan_detail(section, ident, value, was, cfg),
+        cohesion_detail(section, ident, value, was, m.extra),
+        shallow_detail(section, ident, value, was, m.extra),
+        weight_detail(section, ident, value, was, cfg),
+        folder_sprawl_detail(section, ident, value, was, cfg),
+        toctou_detail(section, ident, value, was),
+        write_detail(section, ident, value, was, cfg),
+        contract_detail(section, ident),
+        reuse_detail(section, ident, value, m.extra, cfg),
     )
-    return f"{value} (baseline {was})" if detail is None else detail
+    return next(filter(None, worded), f"{value} (baseline {was})")

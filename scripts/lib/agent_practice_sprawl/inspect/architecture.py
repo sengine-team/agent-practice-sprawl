@@ -26,6 +26,7 @@ from agent_practice_sprawl.jsonshape import is_object
 from agent_practice_sprawl.readers.launching import platform_argv
 from agent_practice_sprawl.readers.tool_result import ToolResult, failed, parse_output
 from agent_practice_sprawl.readers.tools import run_tool
+from agent_practice_sprawl.userdirs import path_entries
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -160,9 +161,7 @@ def _ctags_on_path() -> str | None:
     """``ctags`` from PATH, including an extensionless Windows file."""
     if sys.platform != "win32":
         return shutil.which("ctags")
-    for directory in os.environ.get("PATH", "").split(os.pathsep):
-        if not directory:
-            continue
+    for directory in path_entries():
         found = shutil.which("ctags", path=directory)
         if found is not None:
             return found

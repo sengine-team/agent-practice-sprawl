@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import sys
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING
 
 import pytest
+from agent_practice_sprawl.config.model import Contracts, CppLibrary
 from agent_practice_sprawl.contracts.check import Drift, contract_drift
 
 if TYPE_CHECKING:
@@ -28,13 +29,7 @@ Functions changes summary: 1 Removed, 1 Changed, 0 Added functions
 """
 
 
-class Library(NamedTuple):
-    name: str
-    lib: str
-    headers: tuple[str, ...]
-
-
-LIB = Library("engine", "build/libengine.so", ("include/engine",))
+LIB = CppLibrary("engine", "build/libengine.so", ("include/engine",))
 
 
 def fake_tool(tmp_path: Path, name: str, text: str, code: int) -> str:
@@ -64,7 +59,7 @@ def run(root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, code: int) 
     (root / ".sprawl" / "abi").mkdir(parents=True, exist_ok=True)
     (root / ".sprawl" / "abi" / "engine.abi").write_text("<abi-corpus/>\n", encoding="utf-8")  # fmt: skip
     monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_ABIDIFF", fake_tool(tmp_path, "abidiff", REPORT, code))  # fmt: skip
-    return contract_drift(root, (), (LIB,), None)
+    return contract_drift(root, Contracts(cpp_libraries=(LIB,)), None)
 
 
 def test_incompatible_gives_one_finding_per_symbol(root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:  # fmt: skip
@@ -92,16 +87,16 @@ def test_missing_abidiff_is_unavailable(root: Path, monkeypatch: pytest.MonkeyPa
     (root / ".sprawl" / "abi").mkdir(parents=True)
     (root / ".sprawl" / "abi" / "engine.abi").write_text("x", encoding="utf-8")
     monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_ABIDIFF", str(root / "no-such-abidiff"))
-    assert not isinstance(contract_drift(root, (), (LIB,), None), Drift)  # fmt: skip
+    assert not isinstance(contract_drift(root, Contracts(cpp_libraries=(LIB,)), None), Drift)  # fmt: skip
 
 
 def test_unbuilt_library_is_unavailable(root: Path) -> None:
     (root / "build" / "libengine.so").unlink()
-    assert not isinstance(contract_drift(root, (), (LIB,), None), Drift)  # fmt: skip
+    assert not isinstance(contract_drift(root, Contracts(cpp_libraries=(LIB,)), None), Drift)  # fmt: skip
 
 
 def test_no_stored_dump_writes_one_and_notes(root: Path) -> None:
-    found = contract_drift(root, (), (LIB,), None)
+    found = contract_drift(root, Contracts(cpp_libraries=(LIB,)), None)
     assert isinstance(found, Drift)
     assert found.counts == {}
     assert found.carry == ("engine::",)

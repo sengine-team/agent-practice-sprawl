@@ -20,6 +20,7 @@ from agent_practice_sprawl.smells.combine import (
 from agent_practice_sprawl.smells.common import (
     LANGUAGE_SUFFIXES as LANGUAGE_SUFFIXES,
     Counts as Counts,
+    Tally as Tally,
     function_smells as function_smells,
 )
 from agent_practice_sprawl.smells.complexipy import COMPLEXIPY as COMPLEXIPY

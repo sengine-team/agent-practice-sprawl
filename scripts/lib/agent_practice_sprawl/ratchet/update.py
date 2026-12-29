@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 from agent_practice_sprawl.baseline import Baseline, Entry
 from agent_practice_sprawl.config import BOUNDARY_EDGE_SECTIONS, MIN_REASON_WORDS
@@ -48,15 +48,20 @@ def _normal(reason: str) -> str:
     return " ".join(reason.split()).casefold()
 
 
+class Acceptance(NamedTuple):
+    """Why a value is accepted, the day it was, and when that ends."""
+
+    reason: str
+    today: date
+    expires: date | None = None
+
+
 def accept(
     b: Baseline,
     m: Measurement,
     section: str,
     identity: str | Sequence[str] | None,
-    reason: str,
-    today: date,
-    *,
-    expires: date | None = None,
+    why: Acceptance,
 ) -> Baseline:
     """Record measured values for one or more identities with a reason and a date.
 
@@ -81,7 +86,7 @@ def accept(
     for ident in idents:
         if ident not in measured:
             raise AcceptError(f"{section}/{ident} is not in the current measurement")
-    if len(reason.split()) < MIN_REASON_WORDS:
+    if len(why.reason.split()) < MIN_REASON_WORDS:
         raise AcceptError(f"the reason needs at least {MIN_REASON_WORDS} words")
     used = {
         _normal(entry.reason)
@@ -89,15 +94,15 @@ def accept(
         for entry in ids.values()
         if entry.reason is not None
     }
-    if _normal(reason) in used:
+    if _normal(why.reason) in used:
         raise AcceptError("the reason must differ from every reason in the baseline")
     sections = copy(b)
-    exp_text = None if expires is None else expires.isoformat()
+    exp_text = None if why.expires is None else why.expires.isoformat()
     for ident in idents:
         sections.setdefault(section, {})[ident] = Entry(
             value=measured[ident],
-            reason=reason.strip(),
-            accepted=today.isoformat(),
+            reason=why.reason.strip(),
+            accepted=why.today.isoformat(),
             expires=exp_text,
         )
     return replace(b, sections=sections)

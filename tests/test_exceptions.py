@@ -15,10 +15,10 @@ from agent_practice_sprawl.checks.exceptions import (
     proposed_exceptions,
 )
 from agent_practice_sprawl.cli import main
+from agent_practice_sprawl.commands.judge import compare
 from agent_practice_sprawl.commands.parser import UNREVIEWED
 from agent_practice_sprawl.config import parse_config
 from agent_practice_sprawl.config.model import ImportException
-from agent_practice_sprawl.judge import compare
 from agent_practice_sprawl.ratchet.seeding import seed_baseline
 from agent_practice_sprawl.readers.graph import edge_id
 from agent_practice_sprawl.sidecar import ConfigError

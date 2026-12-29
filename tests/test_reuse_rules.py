@@ -10,8 +10,8 @@ from pathlib import Path
 import pytest
 from agent_practice_sprawl.baseline import Baseline, Entry
 from agent_practice_sprawl.checks import REGISTRY, SharedInputs
+from agent_practice_sprawl.commands.judge import compare
 from agent_practice_sprawl.config import Config, parse_config
-from agent_practice_sprawl.judge import compare
 from agent_practice_sprawl.ratchet import follow_moves
 from agent_practice_sprawl.readers.astgrep import ASTGREP_ENV, SGCONFIG, run_astgrep
 from agent_practice_sprawl.readers.capabilities import RULES_DIR

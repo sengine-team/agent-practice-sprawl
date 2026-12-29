@@ -10,7 +10,6 @@ logged result and exit 0.
 from __future__ import annotations
 
 import datetime
-import json
 import os
 import sys
 import time
@@ -45,7 +44,7 @@ from agent_practice_sprawl.hook.state import (
     state_base,
     state_dir,
 )
-from agent_practice_sprawl.jsonshape import is_object
+from agent_practice_sprawl.jsonshape import parse_object
 from agent_practice_sprawl.perf import Stop, keep_snapshot, measure_since
 from agent_practice_sprawl.sidecar import ConfigError
 
@@ -182,14 +181,6 @@ def _decide(
     return "ok", "", parsed
 
 
-def _decode(raw: str) -> dict[str, object]:
-    try:
-        data: object = json.loads(raw) if raw.strip() else {}
-    except ValueError:
-        return {}
-    return data if is_object(data) else {}
-
-
 def _log_crash(text: str) -> Path:
     folder = state_base()
     make_dir(folder)
@@ -203,11 +194,11 @@ def _log_crash(text: str) -> Path:
 def main() -> int:
     """Read the Stop event on stdin, print the hook's JSON, return 0."""
     try:
-        event = _decode(sys.stdin.read())
+        event = parse_object(sys.stdin.read()) or {}
         host = os.getenv(HOST_ENV) or "unknown"
         code, out = handle(event, host, time.time())
         if host == AGY_HOST and out:
-            parsed_out = _decode(out)
+            parsed_out = parse_object(out) or {}
             if parsed_out.get("decision") == "block":
                 out = json_line(
                     {"decision": "continue", "reason": parsed_out.get("reason", "")}

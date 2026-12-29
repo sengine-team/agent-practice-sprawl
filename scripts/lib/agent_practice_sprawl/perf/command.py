@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from agent_practice_sprawl.baseline import Baseline
-    from agent_practice_sprawl.config import Config
+    from agent_practice_sprawl.config import Config, Target
 
 EXIT_OK: Final = 0
 EXIT_REGRESSION: Final = 1
@@ -46,28 +46,26 @@ def perf_measurement(root: Path, cfg: Config, identities: Sequence[str]) -> Meas
 
 
 def run_perf(
-    root: Path,
+    target: Target,
     cfg: Config,
     named: str | None,
     *,
     update: bool,
-    save: Callable[[Path, Baseline], None],
-    state_root: Path | None = None,
+    save: Callable[[Baseline], None],
 ) -> int:
     """Run the ``[[perf]]`` budgets, ratchet them when ``update``, and print the result."""
-    cfg_root = root if state_root is None else state_root
     budgets = [b for b in cfg.perf if named in (None, b.name)]
     if not budgets:
         raise PerfError(
             f"no [[perf]] budget {named}" if named else "no [[perf]] budgets"
         )
-    loaded = load_baseline(cfg_root)
-    run = measure_perf(root, budgets, loaded.sections.get(PERF_SECTION, {}))
+    loaded = load_baseline(target.state_root)
+    section = loaded.sections.get(PERF_SECTION, {})
+    run = measure_perf(target.app_root, budgets, section)
     if update:
         new = ratchet_perf(loaded, run.values)
         if baseline_text(new) != baseline_text(loaded):
-            save(cfg_root, new)
-    section = loaded.sections.get(PERF_SECTION, {})
+            save(new)
     for ident, shown in sorted(run.seeded.items()):
         sys.stdout.write(f"seeded {ident} at {shown}\n")
     for finding in [*run.findings, *orphan_findings(cfg.perf, section)]:

@@ -21,6 +21,7 @@ from agent_practice_sprawl.baseline import (
 from agent_practice_sprawl.checks import UNPACKAGED_PYTHON
 from agent_practice_sprawl.commands.config_history import config_changes
 from agent_practice_sprawl.commands.findings_text import format_findings
+from agent_practice_sprawl.commands.judge import compare
 from agent_practice_sprawl.commands.report import render_text
 from agent_practice_sprawl.config import Config, Module, Severity
 from agent_practice_sprawl.config.model import CycleAllowance, Hygiene
@@ -31,8 +32,13 @@ from agent_practice_sprawl.cycles.check import (
     module_cycles,
 )
 from agent_practice_sprawl.findings import Finding
-from agent_practice_sprawl.judge import compare
-from agent_practice_sprawl.ratchet import AcceptError, accept, follow_moves, improve
+from agent_practice_sprawl.ratchet import (
+    Acceptance,
+    AcceptError,
+    accept,
+    follow_moves,
+    improve,
+)
 from agent_practice_sprawl.readers.graph import GRAPH_RULE, FileEdge
 from agent_practice_sprawl.records import Measurement
 
@@ -279,11 +285,21 @@ def test_accept_rejects_short_and_repeated_reason() -> None:
     )
     m = make_m({"functions": {"a.py::f": 20, "a.py::g": 16}})
     with pytest.raises(AcceptError, match="at least 5 words"):
-        accept(b, m, "functions", "a.py::f", "too short reason", TODAY)
+        accept(b, m, "functions", "a.py::f", Acceptance("too short reason", TODAY))
     with pytest.raises(AcceptError, match="differ"):
-        accept(b, m, "functions", "a.py::f", "Legacy  parser kept until rewrite", TODAY)
+        accept(
+            b,
+            m,
+            "functions",
+            "a.py::f",
+            Acceptance("Legacy  parser kept until rewrite", TODAY),
+        )
     done = accept(
-        b, m, "functions", "a.py::f", "parser grows until the split lands", TODAY
+        b,
+        m,
+        "functions",
+        "a.py::f",
+        Acceptance("parser grows until the split lands", TODAY),
     )
     assert done.sections["functions"]["a.py::f"] == Entry(
         20, "parser grows until the split lands", "2026-11-23"
@@ -295,10 +311,20 @@ def test_accept_identity_missing_is_error() -> None:
     m = make_m({"functions": {"a.py::f": 20}})
     with pytest.raises(AcceptError, match="not in the current measurement"):
         accept(
-            make_b({}), m, "functions", "a.py::nope", "one two three four five", TODAY
+            make_b({}),
+            m,
+            "functions",
+            "a.py::nope",
+            Acceptance("one two three four five", TODAY),
         )
     with pytest.raises(AcceptError, match="not in the current measurement"):
-        accept(make_b({}), m, "clones", "a.py::f", "one two three four five", TODAY)
+        accept(
+            make_b({}),
+            m,
+            "clones",
+            "a.py::f",
+            Acceptance("one two three four five", TODAY),
+        )
 
 
 def test_module_budget_warn_at_90_and_fail_over_100() -> None:

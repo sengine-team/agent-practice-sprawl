@@ -20,7 +20,7 @@ from agent_practice_sprawl.commands.common import (
     checked_config,
     target_of,
 )
-from agent_practice_sprawl.judge import judged_prunable_edges
+from agent_practice_sprawl.commands.judge import judged_prunable_edges
 from agent_practice_sprawl.names import CONFIG
 from agent_practice_sprawl.ratchet import (
     edge_importers,

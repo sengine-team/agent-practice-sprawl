@@ -14,7 +14,7 @@ import pytest
 from agent_practice_sprawl.baseline import Baseline, Entry
 from agent_practice_sprawl.checks import SharedInputs
 from agent_practice_sprawl.checks.contract_sources import contract_drift_source
-from agent_practice_sprawl.config import parse_config
+from agent_practice_sprawl.config import Contracts, parse_config
 from agent_practice_sprawl.contracts.check import NO_BASE, Drift, contract_drift
 from agent_practice_sprawl.contracts.ts_differences import compare_exports
 from agent_practice_sprawl.contracts.ts_exports import file_exports
@@ -77,7 +77,7 @@ def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 def drift_after(repo: Path, index: str) -> Drift:
     base = commit(repo, package_files(BASE_DTS))
     commit(repo, package_files(index))
-    found = contract_drift(repo, ("pkg",), (), base)
+    found = contract_drift(repo, Contracts(ts_packages=("pkg",)), base)
     assert isinstance(found, Drift)
     assert not (repo / ".git" / "worktrees").exists() or not any((repo / ".git" / "worktrees").iterdir())  # fmt: skip
     return found
@@ -107,12 +107,12 @@ def test_whitespace_comments_and_additions_are_quiet(repo: Path) -> None:
 def test_package_new_since_base_is_a_note(repo: Path) -> None:
     base = commit(repo, {"README": "x"})
     commit(repo, package_files(BASE_DTS))
-    found = contract_drift(repo, ("pkg",), (), base)
+    found = contract_drift(repo, Contracts(ts_packages=("pkg",)), base)
     assert found == Drift({}, ("contract-drift skipped for pkg: new since merge-base",))
 
 
 def test_no_base_skips_typescript_and_carries(repo: Path) -> None:
-    found = contract_drift(repo, ("pkg",), (), None)
+    found = contract_drift(repo, Contracts(ts_packages=("pkg",)), None)
     assert found == Drift({}, (NO_BASE,), ("pkg::",))
 
 
@@ -122,7 +122,9 @@ def test_failing_or_missing_tsc_is_unavailable(
 ) -> None:
     base = commit(repo, package_files(BASE_DTS))
     monkeypatch.setenv(broken, "9")
-    assert not isinstance(contract_drift(repo, ("pkg",), (), base), Drift)
+    assert not isinstance(
+        contract_drift(repo, Contracts(ts_packages=("pkg",)), base), Drift
+    )
 
 
 def test_local_export_list_and_default(tmp_path: Path) -> None:
@@ -189,7 +191,7 @@ def test_real_tsc_maps_dist_entries_to_sources(
     base = commit(repo, built(exports, options))
     gone = ("src/internal.ts", "stories/demo.ts", "src/canvas/index.ts")
     commit(repo, {f"pkg/{name}": "export {};\n" for name in gone})
-    found = contract_drift(repo, ("pkg",), (), base)
+    found = contract_drift(repo, Contracts(ts_packages=("pkg",)), base)
     assert isinstance(found, Drift)
     assert (found.counts, found.notes) == ({"pkg::draw: removed": 1}, ())
     assert not (repo / "pkg" / "types").exists()
@@ -293,7 +295,7 @@ CHANGES = {
 def test_manifest_shape(repo: Path, shape: Shape, change: str) -> None:
     base = commit(repo, shaped(shape.base))
     commit(repo, shaped(shape.head) | CHANGES[change])
-    found = contract_drift(repo, ("pkg",), (), base)
+    found = contract_drift(repo, Contracts(ts_packages=("pkg",)), base)
     assert isinstance(found, Drift)
     expected = {
         "removal": {"pkg::draw: removed"},
@@ -329,7 +331,7 @@ def test_manifest_edit(
     files = shaped(exp(after))
     path = f"pkg/types/{source}.d.ts"
     commit(repo, files | ({path: without(files[path], dropped)} if dropped else {}))
-    found = contract_drift(repo, ("pkg",), (), base)
+    found = contract_drift(repo, Contracts(ts_packages=("pkg",)), base)
     assert isinstance(found, Drift)
     assert set(found.counts) == {f"pkg::{finding}" for finding in expected}
 
@@ -349,7 +351,9 @@ def test_drift_ignores_inherited_git_dir(
 ) -> None:
     base = commit(repo, package_files(BASE_DTS))
     monkeypatch.setenv("GIT_DIR", str(repo / "other.git"))
-    assert isinstance(contract_drift(repo, ("pkg",), (), base), Drift)
+    assert isinstance(
+        contract_drift(repo, Contracts(ts_packages=("pkg",)), base), Drift
+    )
 
 
 def test_manifest_lookup_failure_is_not_a_new_package(
@@ -364,7 +368,7 @@ def test_manifest_lookup_failure_is_not_a_new_package(
         return run(args, **kwargs)
 
     monkeypatch.setattr(subprocess, "run", interrupted)
-    result = contract_drift(repo, ("pkg",), (), base)
+    result = contract_drift(repo, Contracts(ts_packages=("pkg",)), base)
     assert isinstance(result, ToolResult)
     assert "manifest" in result.error
     assert git(repo, "worktree", "list", "--porcelain").count("worktree ") == 1

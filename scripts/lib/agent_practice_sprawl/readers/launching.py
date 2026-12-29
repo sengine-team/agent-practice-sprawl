@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from agent_practice_sprawl.readers.tool_result import ToolResult, failure
+from agent_practice_sprawl.userdirs import path_entries
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -69,8 +70,8 @@ def _script_file(program: str) -> Path | None:
     direct = Path(program)
     if direct.is_file() or program != direct.name:
         return direct if direct.is_file() else None
-    for directory in os.environ.get("PATH", "").split(os.pathsep):
-        if directory and (Path(directory) / program).is_file():
+    for directory in path_entries():
+        if (Path(directory) / program).is_file():
             return Path(directory) / program
     return None
 

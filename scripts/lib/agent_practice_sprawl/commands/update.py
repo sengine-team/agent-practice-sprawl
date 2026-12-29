@@ -19,6 +19,7 @@ from agent_practice_sprawl.commands.common import (
 from agent_practice_sprawl.guardrails import AcceptCheck, GuardrailError, prepare_accept
 from agent_practice_sprawl.perf import PERF_SECTION, perf_measurement, run_perf
 from agent_practice_sprawl.ratchet import (
+    Acceptance,
     accept,
     prepared_baseline,
     save_improved,
@@ -31,13 +32,11 @@ if TYPE_CHECKING:
 
 def update_command(args: argparse.Namespace) -> int:
     target = target_of(args)
-    app, state = target.app_root, target.state_root
+    state = target.state_root
     cfg, loaded = checked_config(state), load_baseline(state)
-    m = measure_target(app, state, cfg, baseline=loaded)
-    prepared, seeded, normalized = prepared_baseline(
-        app, loaded, m, cfg, state_root=state
-    )
-    save_improved(app, state, loaded, prepared, m, normalized=normalized)
+    m = measure_target(target, cfg, baseline=loaded)
+    prepared, seeded, normalized = prepared_baseline(target, loaded, m, cfg)
+    save_improved(target, loaded, prepared, m, normalized=normalized)
     sys.stdout.writelines(f"{f.kind} {f.identity}: {f.detail}\n" for f in seeded)
     sys.stdout.write("baseline tightened\n")
     return EXIT_OK
@@ -69,7 +68,7 @@ def accept_command(args: argparse.Namespace) -> int:
     m = (
         perf_measurement(app, cfg, identities)
         if section == PERF_SECTION
-        else measure_target(app, state, cfg, full=True, baseline=loaded)
+        else measure_target(target, cfg, full=True, baseline=loaded)
     )
     today = datetime.date.today()
     req = AcceptCheck(
@@ -77,7 +76,8 @@ def accept_command(args: argparse.Namespace) -> int:
         root=app, state_root=state,
     )  # fmt: skip
     expires = prepare_accept(cfg, loaded, m, req, grants)
-    new = accept(loaded, m, section, identities or None, args.reason, today, expires=expires)  # fmt: skip
+    why = Acceptance(args.reason, today, expires)
+    new = accept(loaded, m, section, identities or None, why)
     save_partial(state, new, app_root=app)
     before = loaded.sections.get(section, {})
     for ident, entry in sorted(new.sections[section].items()):
@@ -91,6 +91,9 @@ def perf_command(args: argparse.Namespace) -> int:
     target = target_of(args)
     app, state = target.app_root, target.state_root
     return run_perf(
-        app, checked_config(state), args.name, update=not args.no_update,
-        save=lambda r, b: save_partial(r, b, app_root=app), state_root=state,
-    )  # fmt: skip
+        target,
+        checked_config(state),
+        args.name,
+        update=not args.no_update,
+        save=lambda b: save_partial(state, b, app_root=app),
+    )

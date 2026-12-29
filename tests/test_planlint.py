@@ -10,7 +10,7 @@ import pytest
 from agent_practice_sprawl.cli import main
 from agent_practice_sprawl.plans import lint, lint as planlint
 from agent_practice_sprawl.plans.lint import changed_plans
-from agent_practice_sprawl.plans.rules import lint_plan
+from agent_practice_sprawl.plans.rules import PlanRules, lint_plan
 from agent_practice_sprawl.plans.tables import number
 from agent_practice_sprawl.readers import gitcalls
 
@@ -153,8 +153,8 @@ def test_new_modules_limit_defaults_to_six_whatever_the_column_says(
 
 def test_new_modules_limit_comes_from_the_argument(tmp_path: Path) -> None:
     three = f"# P\n\n{budget(modules='3')}\n{SEARCH_OK}"
-    assert MODULES_OVER in lint_plan(three, tmp_path, new_modules=2)
-    assert lint_plan(three, tmp_path, new_modules=3) == []
+    assert MODULES_OVER in lint_plan(three, tmp_path, rules=PlanRules(new_modules=2))
+    assert lint_plan(three, tmp_path, rules=PlanRules(new_modules=3)) == []
 
 
 def test_plan_lint_and_check_read_the_configured_new_modules_limit(

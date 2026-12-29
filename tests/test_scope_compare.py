@@ -17,12 +17,12 @@ from agent_practice_sprawl.checks import (
 from agent_practice_sprawl.checks.measurement import measure
 from agent_practice_sprawl.cli import main
 from agent_practice_sprawl.commands.config_history import config_changes
+from agent_practice_sprawl.commands.judge import compare
 from agent_practice_sprawl.commands.report import info_notes, render_text
 from agent_practice_sprawl.config import Config, Mode, Module, load_config
 from agent_practice_sprawl.config.model import Hygiene
 from agent_practice_sprawl.findings import Finding
 from agent_practice_sprawl.init.scaffold import detected_charters
-from agent_practice_sprawl.judge import compare
 from agent_practice_sprawl.ratchet import follow_moves, improve
 from agent_practice_sprawl.ratchet.seeding import seed_baseline
 from agent_practice_sprawl.readers.capabilities import load_capabilities

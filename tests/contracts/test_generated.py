@@ -4,22 +4,15 @@ from __future__ import annotations
 
 import subprocess
 import sys
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING
 
 import pytest
+from agent_practice_sprawl.config.model import Contracts, Generator
 from agent_practice_sprawl.contracts.check import contract_detail, contract_drift
 from agent_practice_sprawl.contracts.generated import Drift, generated_drift
 
 if TYPE_CHECKING:
     from pathlib import Path
-
-
-class Generator(NamedTuple):
-    name: str
-    command: tuple[str, ...]
-    outputs: tuple[str, ...]
-    inputs: tuple[str, ...] = ()
-    tier: str = "fast"
 
 
 GEN = """\
@@ -147,7 +140,9 @@ def test_full_tier_is_skipped_in_fast_tier(root: Path) -> None:
 
 def test_contract_drift_joins_generated_findings(root: Path) -> None:
     (root / "gen" / "a.txt").write_text("hand edit\n", encoding="utf-8")
-    found = contract_drift(root, (), (), None, (make(),), 30)
+    found = contract_drift(
+        root, Contracts(generated=(make(),), generated_timeout=30), None
+    )
     assert isinstance(found, Drift)
     assert found.counts == {"generated:client::gen/a.txt: stale": 1}
     detail = contract_detail("contract-drift", "generated:client::gen/a.txt: stale")

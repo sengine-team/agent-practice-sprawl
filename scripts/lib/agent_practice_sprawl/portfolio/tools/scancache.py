@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
-from agent_practice_sprawl.jsonshape import is_list, is_object
+from agent_practice_sprawl.jsonshape import is_list, is_object, read_object
 
 CACHE_NAME: Final = "scancode-cache.json"
 FILE_MODE: Final = 0o644
@@ -61,14 +61,10 @@ class ScanCache:
     def _load(self) -> None:
         if self.path is None:
             return
-        try:
-            data: object = json.loads(self.path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return  # no cache yet, or an unreadable one: scan afresh
-        files = data.get("files") if is_object(data) else None
-        if not is_object(data) or data.get("version") != self.version:
-            return
-        if not is_object(files):
+        # No cache yet, an unreadable one or another version: scan afresh.
+        data = read_object(self.path) or {}
+        files = data.get("files")
+        if data.get("version") != self.version or not is_object(files):
             return
         for sha, item in files.items():
             if is_object(item):

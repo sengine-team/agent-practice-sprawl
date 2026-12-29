@@ -104,7 +104,7 @@ def integration_hotspots(
         if (h.fan_in + h.fan_out) >= HOTSPOT_MIN_DEGREE
         and h.decisions >= HOTSPOT_MIN_DECISIONS
     ]
-    selected = strict if strict else all_hotspots
+    selected = strict or all_hotspots
     selected.sort(
         key=lambda item: (-item.integration_score, -item.hub_pressure, item.module)
     )
