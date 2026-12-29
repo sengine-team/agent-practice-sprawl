@@ -12,13 +12,8 @@ import pytest
 from agent_practice_sprawl.apibreaks import griffe_breaks, semver_breaks
 from agent_practice_sprawl.baseline import Baseline, Entry
 from agent_practice_sprawl.compare import compare
-from agent_practice_sprawl.config import (
-    Architecture,
-    Config,
-    Contracts,
-    CppLibrary,
-    parse_config,
-)
+from agent_practice_sprawl.config import Config, parse_config
+from agent_practice_sprawl.config.model import Architecture, Contracts, CppLibrary
 from agent_practice_sprawl.contracts.check import NOTE_KEY, SECTION
 from agent_practice_sprawl.deadcode import knip_unused, machete_unused
 from agent_practice_sprawl.deadpython import (

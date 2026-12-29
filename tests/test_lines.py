@@ -7,7 +7,8 @@ from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
 
 import pytest
-from agent_practice_sprawl.config import Config, Hygiene, Module
+from agent_practice_sprawl.config import Config, Module
+from agent_practice_sprawl.config.model import Hygiene
 from agent_practice_sprawl.files import matches, tracked_files
 from agent_practice_sprawl.lines import (
     count_lines,

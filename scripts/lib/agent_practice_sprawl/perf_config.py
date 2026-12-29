@@ -5,16 +5,16 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, Literal
 
-from agent_practice_sprawl.config import (
-    ConfigError,
+from agent_practice_sprawl.config.values import (
     read_int,
     read_named,
     read_str,
     read_strs,
 )
+from agent_practice_sprawl.root import ConfigError
 
 if TYPE_CHECKING:
-    from agent_practice_sprawl.config import Table
+    from agent_practice_sprawl.config.values import Table
 
 PerfKind = Literal["instructions", "count", "bytes", "wall"]
 

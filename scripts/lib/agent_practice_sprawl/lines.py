@@ -7,14 +7,14 @@ from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Final
 from weakref import WeakKeyDictionary
 
-from agent_practice_sprawl.config import declares_public_import
+from agent_practice_sprawl.config.crossings import declares_public_import
 from agent_practice_sprawl.files import matches
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
     from pathlib import Path
 
-    from agent_practice_sprawl.config import Config, Module
+    from agent_practice_sprawl.config.model import Config, Module
 
 _MODULE_OF_CACHE: WeakKeyDictionary[Config, dict[str, str]] = WeakKeyDictionary()
 

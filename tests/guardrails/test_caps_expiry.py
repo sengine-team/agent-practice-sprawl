@@ -18,7 +18,8 @@ from agent_practice_sprawl.baseline import (
 )
 from agent_practice_sprawl.cli import main
 from agent_practice_sprawl.compare import follow_moves, improve
-from agent_practice_sprawl.config import ConfigError, ImportException, parse_config
+from agent_practice_sprawl.config import ConfigError, parse_config
+from agent_practice_sprawl.config.model import ImportException
 from agent_practice_sprawl.graph import GRAPH_RULE
 from agent_practice_sprawl.guardrails import (
     AcceptCheck,

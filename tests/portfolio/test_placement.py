@@ -10,7 +10,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from agent_practice_sprawl.config import Config, Hygiene, Module, Risk
+from agent_practice_sprawl.config import Config, Module
+from agent_practice_sprawl.config.model import Hygiene, Risk
 from agent_practice_sprawl.portfolio.farm import build_farm
 from agent_practice_sprawl.portfolio.links import (
     LinkScan,

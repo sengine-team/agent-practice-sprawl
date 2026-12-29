@@ -7,7 +7,8 @@ from typing import TYPE_CHECKING
 
 from agent_practice_sprawl.baseline import Baseline
 from agent_practice_sprawl.compare import compare
-from agent_practice_sprawl.config import Boundary, Config, Hygiene, Rejected
+from agent_practice_sprawl.config import Config, Rejected
+from agent_practice_sprawl.config.model import Boundary, Hygiene
 from agent_practice_sprawl.findings import Finding
 from agent_practice_sprawl.records import Measurement
 from agent_practice_sprawl.repo_checks import (

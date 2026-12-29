@@ -8,7 +8,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from agent_practice_sprawl import sources
-from agent_practice_sprawl.config import Boundary, Config, Hygiene, Module, Severity
+from agent_practice_sprawl.config import Config, Module, Severity
+from agent_practice_sprawl.config.model import Boundary, Hygiene
 from agent_practice_sprawl.functions import FunctionMetric
 from agent_practice_sprawl.graph import (
     EDGE_IMPORTERS,

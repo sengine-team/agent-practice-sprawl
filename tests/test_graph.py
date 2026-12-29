@@ -10,7 +10,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 from agent_practice_sprawl import graph
-from agent_practice_sprawl.config import Config, Hygiene, Module, parse_config
+from agent_practice_sprawl.config import Config, Module, parse_config
+from agent_practice_sprawl.config.model import Hygiene
 from agent_practice_sprawl.graph import (
     GRAPH_TIMEOUT,
     GRIMP_DEFAULT,

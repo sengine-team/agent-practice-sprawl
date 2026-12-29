@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
 if TYPE_CHECKING:
-    from agent_practice_sprawl.config import Severity
+    from agent_practice_sprawl.config.model import Severity
     from agent_practice_sprawl.records import Measurement
 
 SEVERITY_ORDER: Final[dict[Severity, int]] = {"fail": 0, "warn": 1}

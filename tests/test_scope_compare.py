@@ -5,8 +5,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
-from agent_practice_sprawl import measure as measure_module
-from agent_practice_sprawl import scope, sources
+from agent_practice_sprawl import measure as measure_module, scope, sources
 from agent_practice_sprawl.astgrep import Match, load_capabilities
 from agent_practice_sprawl.baseline import Baseline, Entry, load_baseline, save_baseline
 from agent_practice_sprawl.cli import main
@@ -17,7 +16,8 @@ from agent_practice_sprawl.compare import (
     follow_moves,
     improve,
 )
-from agent_practice_sprawl.config import Config, Hygiene, Mode, Module, load_config
+from agent_practice_sprawl.config import Config, Mode, Module, load_config
+from agent_practice_sprawl.config.model import Hygiene
 from agent_practice_sprawl.graph import GRAPH_NOTES, GRAPH_RULE, FileEdge
 from agent_practice_sprawl.measure import measure
 from agent_practice_sprawl.records import Measurement

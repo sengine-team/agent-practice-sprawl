@@ -9,13 +9,8 @@ from typing import TYPE_CHECKING
 import pytest
 from agent_practice_sprawl.baseline import Baseline, Entry, save_baseline
 from agent_practice_sprawl.cli import main
-from agent_practice_sprawl.config import (
-    ConfigError,
-    ImportException,
-    LanguageHardLimits,
-    Module,
-    parse_config,
-)
+from agent_practice_sprawl.config import ConfigError, Module, parse_config
+from agent_practice_sprawl.config.model import ImportException, LanguageHardLimits
 from agent_practice_sprawl.guardrails import (
     GuardrailError,
     check_accept_hard_limits,

@@ -27,10 +27,10 @@ from typing import TYPE_CHECKING, Final, Literal
 
 from agent_practice_sprawl.adrfront import parse_front_matter
 from agent_practice_sprawl.adrlint import ADR_DIR
-from agent_practice_sprawl.adrtrace import EDITS_KEY as ADR_EDITS
-from agent_practice_sprawl.adrtrace import NOTE_KEY as ADR_NOTE
-from agent_practice_sprawl.adrtrace import SECTION as ADR_TRACE
 from agent_practice_sprawl.adrtrace import (
+    EDITS_KEY as ADR_EDITS,
+    NOTE_KEY as ADR_NOTE,
+    SECTION as ADR_TRACE,
     TraceRecord,
     governing_note,
     trace_counts,
@@ -47,10 +47,10 @@ from agent_practice_sprawl.arch_history import (
 from agent_practice_sprawl.architecture import (
     DEAD_SHIM,
     LITERAL_SECTIONS,
+    SECTIONS as ARCH_SECTIONS,
     STRUCTURE_SECTIONS,
     VERSION_PAIR,
 )
-from agent_practice_sprawl.architecture import SECTIONS as ARCH_SECTIONS
 from agent_practice_sprawl.astgrep import (
     ASTGREP_TIMEOUT,
     SGCONFIG,
@@ -60,15 +60,22 @@ from agent_practice_sprawl.astgrep import (
     run_astgrep,
 )
 from agent_practice_sprawl.baseline import ID_SEP
-from agent_practice_sprawl.contracts.check import NOTE_KEY as CONTRACT_NOTE_KEY
-from agent_practice_sprawl.contracts.check import SECTION as CONTRACT_DRIFT
-from agent_practice_sprawl.contracts.check import contract_drift
-from agent_practice_sprawl.contracts.schemas import SECTION as SCHEMA_COEXISTENCE
-from agent_practice_sprawl.contracts.schemas import coexistence, shapes
-from agent_practice_sprawl.cycles.check import NOTES_KEY as CYCLE_NOTES
-from agent_practice_sprawl.cycles.check import PATHS_KEY as CYCLE_PATHS
-from agent_practice_sprawl.cycles.check import SECTION as MODULE_CYCLES
-from agent_practice_sprawl.cycles.check import module_cycles
+from agent_practice_sprawl.contracts.check import (
+    NOTE_KEY as CONTRACT_NOTE_KEY,
+    SECTION as CONTRACT_DRIFT,
+    contract_drift,
+)
+from agent_practice_sprawl.contracts.schemas import (
+    SECTION as SCHEMA_COEXISTENCE,
+    coexistence,
+    shapes,
+)
+from agent_practice_sprawl.cycles.check import (
+    NOTES_KEY as CYCLE_NOTES,
+    PATHS_KEY as CYCLE_PATHS,
+    SECTION as MODULE_CYCLES,
+    module_cycles,
+)
 from agent_practice_sprawl.deadcode import dead_code
 from agent_practice_sprawl.duplication import run_jscpd
 from agent_practice_sprawl.edgecheck.check import (
@@ -78,13 +85,17 @@ from agent_practice_sprawl.edgecheck.check import (
 )
 from agent_practice_sprawl.edgecheck.edges import cpp_edges
 from agent_practice_sprawl.edgecheck.findings import EDGE_SECTION, EDGE_SECTION_FULL
-from agent_practice_sprawl.exceptions import SECTION as EXCEPTION_SECTION
-from agent_practice_sprawl.exceptions import exception_counts
-from agent_practice_sprawl.files import listed_files, tracked_files
-from agent_practice_sprawl.files import matches as glob_matches
+from agent_practice_sprawl.exceptions import (
+    SECTION as EXCEPTION_SECTION,
+    exception_counts,
+)
+from agent_practice_sprawl.files import (
+    listed_files,
+    matches as glob_matches,
+    tracked_files,
+)
 from agent_practice_sprawl.functions import function_ids, run_lizard
-from agent_practice_sprawl.gitcalls import merge_base as git_merge_base
-from agent_practice_sprawl.gitcalls import run_git
+from agent_practice_sprawl.gitcalls import merge_base as git_merge_base, run_git
 from agent_practice_sprawl.graph import (
     EDGE_IMPORTERS,
     GRAPH_NOTES,
@@ -100,22 +111,36 @@ from agent_practice_sprawl.graph import (
 from agent_practice_sprawl.history import cochange_pairs, commit_file_sets
 from agent_practice_sprawl.leftovers import ArchInputs, leftover_counts
 from agent_practice_sprawl.literals import literal_counts
-from agent_practice_sprawl.modshape.cohesion import GROUPS_KEY as COHESION_GROUPS
-from agent_practice_sprawl.modshape.cohesion import SECTION as MODULE_COHESION
-from agent_practice_sprawl.modshape.cohesion import module_cohesion, repo_text
+from agent_practice_sprawl.modshape.cohesion import (
+    GROUPS_KEY as COHESION_GROUPS,
+    SECTION as MODULE_COHESION,
+    module_cohesion,
+    repo_text,
+)
 from agent_practice_sprawl.modshape.fan import FAN_IN, FAN_OUT, module_fan
-from agent_practice_sprawl.modshape.folder_sprawl import SECTION as FOLDER_SPRAWL
-from agent_practice_sprawl.modshape.folder_sprawl import folder_sprawl
-from agent_practice_sprawl.modshape.shallow import REASONS_KEY as SHALLOW_REASONS
-from agent_practice_sprawl.modshape.shallow import SECTION as MODULE_SHALLOW
-from agent_practice_sprawl.modshape.shallow import Scan, module_shallow
-from agent_practice_sprawl.modshape.weight import SECTION as MODULE_WEIGHT
-from agent_practice_sprawl.modshape.weight import module_weight
+from agent_practice_sprawl.modshape.folder_sprawl import (
+    SECTION as FOLDER_SPRAWL,
+    folder_sprawl,
+)
+from agent_practice_sprawl.modshape.shallow import (
+    REASONS_KEY as SHALLOW_REASONS,
+    SECTION as MODULE_SHALLOW,
+    Scan,
+    module_shallow,
+)
+from agent_practice_sprawl.modshape.weight import (
+    SECTION as MODULE_WEIGHT,
+    module_weight,
+)
 from agent_practice_sprawl.passthroughs import passthroughs
-from agent_practice_sprawl.privacy.access import SECTION as PRIVATE_ACCESS
-from agent_practice_sprawl.privacy.access import private_access
-from agent_practice_sprawl.privacy.deprecations import SECTIONS as DEPRECATIONS
-from agent_practice_sprawl.privacy.deprecations import deprecation_counts
+from agent_practice_sprawl.privacy.access import (
+    SECTION as PRIVATE_ACCESS,
+    private_access,
+)
+from agent_practice_sprawl.privacy.deprecations import (
+    SECTIONS as DEPRECATIONS,
+    deprecation_counts,
+)
 from agent_practice_sprawl.records import SourceResult, SourceRun
 from agent_practice_sprawl.repo_checks import (
     HYGIENE_NOTE_KEY,
@@ -174,12 +199,13 @@ from agent_practice_sprawl.unparsed import (
     UNPARSED_PATHS,
     restore_unparsed,
 )
-from agent_practice_sprawl.writes.check import NOTES_KEY as WRITE_NOTES
-from agent_practice_sprawl.writes.check import SECTIONS as WRITE_SECTIONS
-from agent_practice_sprawl.writes.check import write_findings
+from agent_practice_sprawl.writes.check import (
+    NOTES_KEY as WRITE_NOTES,
+    SECTIONS as WRITE_SECTIONS,
+    write_findings,
+)
 from agent_practice_sprawl.writes.sites import write_sites
-from agent_practice_sprawl.writes.toctou import SECTION as TOCTOU
-from agent_practice_sprawl.writes.toctou import toctou_counts
+from agent_practice_sprawl.writes.toctou import SECTION as TOCTOU, toctou_counts
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence

@@ -6,16 +6,15 @@ from datetime import date
 from pathlib import Path
 
 import pytest
-from agent_practice_sprawl.config import (
+from agent_practice_sprawl.config import ConfigError, load_config
+from agent_practice_sprawl.config.model import (
     AdrTrace,
-    ConfigError,
     Contracts,
     CppLibrary,
     CycleAllowance,
     Generator,
     Privacy,
     SchemaSource,
-    load_config,
 )
 from agent_practice_sprawl.files import TEST_GLOBS
 from agent_practice_sprawl.proposal import PathScope, propose

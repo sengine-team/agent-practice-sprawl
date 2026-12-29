@@ -66,6 +66,10 @@ ignore = [
     "COM812",
 ]
 
+[tool.ruff.lint.isort]
+# A package's public names re-export as `X as X`; keep them in one import per file.
+combine-as-imports = true
+
 [tool.ruff.lint.per-file-ignores]
 "tests/**/*.py" = ["PT011"]
 "**/__init__.py" = ["F401"]

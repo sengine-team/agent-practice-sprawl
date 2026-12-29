@@ -8,8 +8,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from agent_practice_sprawl import cli as cli_module
-from agent_practice_sprawl import measure as measure_module
+from agent_practice_sprawl import cli as cli_module, measure as measure_module
 from agent_practice_sprawl.baseline import load_baseline
 from agent_practice_sprawl.cli import main
 from agent_practice_sprawl.config import load_config

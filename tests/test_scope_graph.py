@@ -3,7 +3,8 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from agent_practice_sprawl.config import Config, Hygiene, Module
+from agent_practice_sprawl.config import Config, Module
+from agent_practice_sprawl.config.model import Hygiene
 from agent_practice_sprawl.graph import FileEdge
 from agent_practice_sprawl.scope import (
     big_cluster_count,

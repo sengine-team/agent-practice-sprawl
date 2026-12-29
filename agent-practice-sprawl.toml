@@ -761,14 +761,14 @@ may_import = []
 name = "agent_practice_sprawl.config"
 tests = ["tests/test_config.py"]
 paths = [
-    "scripts/lib/agent_practice_sprawl/config.py",
+    "scripts/lib/agent_practice_sprawl/config/**",
     "scripts/lib/agent_practice_sprawl/files.py",
     "scripts/lib/agent_practice_sprawl/findings.py",
     "scripts/lib/agent_practice_sprawl/lines.py",
     "scripts/lib/agent_practice_sprawl/perf_config.py",
 ]
 public = [
-    "scripts/lib/agent_practice_sprawl/config.py",
+    "scripts/lib/agent_practice_sprawl/config/__init__.py",
     "scripts/lib/agent_practice_sprawl/files.py",
     "scripts/lib/agent_practice_sprawl/findings.py",
     "scripts/lib/agent_practice_sprawl/lines.py",
@@ -865,7 +865,6 @@ tests = ["tests/test_compare.py", "tests/test_exceptions.py", "tests/test_genera
 paths = [
     "scripts/lib/agent_practice_sprawl/compare.py",
     "scripts/lib/agent_practice_sprawl/exceptions.py",
-    "scripts/lib/agent_practice_sprawl/excluded.py",
     "scripts/lib/agent_practice_sprawl/measure.py",
     "scripts/lib/agent_practice_sprawl/repo_checks.py",
     "scripts/lib/agent_practice_sprawl/seeding.py",
@@ -875,7 +874,6 @@ paths = [
 public = [
     "scripts/lib/agent_practice_sprawl/compare.py",
     "scripts/lib/agent_practice_sprawl/exceptions.py",
-    "scripts/lib/agent_practice_sprawl/excluded.py",
     "scripts/lib/agent_practice_sprawl/measure.py",
     "scripts/lib/agent_practice_sprawl/repo_checks.py",
     "scripts/lib/agent_practice_sprawl/seeding.py",
@@ -1063,11 +1061,13 @@ may_import = [
 name = "agent_practice_sprawl.init"
 tests = ["tests/test_init_proposal.py", "tests/test_test_modules.py"]
 paths = [
+    "scripts/lib/agent_practice_sprawl/excluded.py",
     "scripts/lib/agent_practice_sprawl/proposal.py",
     "scripts/lib/agent_practice_sprawl/scaffold.py",
     "scripts/lib/agent_practice_sprawl/testmodules.py",
 ]
 public = [
+    "scripts/lib/agent_practice_sprawl/excluded.py",
     "scripts/lib/agent_practice_sprawl/proposal.py",
     "scripts/lib/agent_practice_sprawl/scaffold.py",
     "scripts/lib/agent_practice_sprawl/testmodules.py",

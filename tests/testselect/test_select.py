@@ -8,7 +8,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from agent_practice_sprawl.config import Config, Hygiene, Module, load_config
+from agent_practice_sprawl.config import Config, Module, load_config
+from agent_practice_sprawl.config.model import Hygiene
 from agent_practice_sprawl.testselect.command import pytest_files, render
 from agent_practice_sprawl.testselect.select import select
 

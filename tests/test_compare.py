@@ -28,17 +28,14 @@ from agent_practice_sprawl.compare import (
     format_findings,
     improve,
 )
-from agent_practice_sprawl.config import (
-    Config,
-    CycleAllowance,
-    Hygiene,
-    Module,
-    Severity,
+from agent_practice_sprawl.config import Config, Module, Severity
+from agent_practice_sprawl.config.model import CycleAllowance, Hygiene
+from agent_practice_sprawl.cycles.check import (
+    NOTES_KEY as CYCLE_NOTES,
+    PATHS_KEY as CYCLE_PATHS,
+    SECTION as MODULE_CYCLES,
+    module_cycles,
 )
-from agent_practice_sprawl.cycles.check import NOTES_KEY as CYCLE_NOTES
-from agent_practice_sprawl.cycles.check import PATHS_KEY as CYCLE_PATHS
-from agent_practice_sprawl.cycles.check import SECTION as MODULE_CYCLES
-from agent_practice_sprawl.cycles.check import module_cycles
 from agent_practice_sprawl.graph import GRAPH_RULE, FileEdge
 from agent_practice_sprawl.records import Measurement
 from agent_practice_sprawl.report import render_text

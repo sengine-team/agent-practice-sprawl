@@ -11,7 +11,8 @@ import pytest
 from agent_practice_sprawl.baseline import Baseline, Entry, load_baseline
 from agent_practice_sprawl.cli import UNREVIEWED, main
 from agent_practice_sprawl.compare import compare
-from agent_practice_sprawl.config import ConfigError, ImportException, parse_config
+from agent_practice_sprawl.config import ConfigError, parse_config
+from agent_practice_sprawl.config.model import ImportException
 from agent_practice_sprawl.exceptions import SECTION, exception_counts, proposed
 from agent_practice_sprawl.graph import edge_id
 from agent_practice_sprawl.seeding import seed_baseline

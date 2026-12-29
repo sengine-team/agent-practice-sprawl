@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Final
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from agent_practice_sprawl.config import Config
+    from agent_practice_sprawl.config.model import Config
 
 TEST_GLOBS: Final = (
     "tests/**",

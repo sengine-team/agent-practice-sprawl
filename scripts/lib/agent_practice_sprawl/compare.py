@@ -32,8 +32,7 @@ from agent_practice_sprawl.config import (
 from agent_practice_sprawl.contracts.check import contract_detail
 from agent_practice_sprawl.cycles.check import cycle_detail
 from agent_practice_sprawl.duplication import PAIR_SEP, pair_id
-from agent_practice_sprawl.exceptions import SECTION
-from agent_practice_sprawl.exceptions import edges as excepted_edges
+from agent_practice_sprawl.exceptions import SECTION, edges as excepted_edges
 from agent_practice_sprawl.findings import Finding, judged_sections, sort_key
 from agent_practice_sprawl.gitcalls import run_git
 from agent_practice_sprawl.graph import EDGE_ARROW, EDGE_SEP, GRAPH_NOTES

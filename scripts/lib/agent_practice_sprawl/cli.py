@@ -10,8 +10,7 @@ import stat
 import subprocess
 import sys
 from dataclasses import replace
-from importlib.metadata import PackageNotFoundError
-from importlib.metadata import version as dist_version
+from importlib.metadata import PackageNotFoundError, version as dist_version
 from pathlib import Path
 from threading import TIMEOUT_MAX
 from typing import TYPE_CHECKING, Final, NoReturn, override
@@ -57,16 +56,11 @@ from agent_practice_sprawl.config import (
 from agent_practice_sprawl.diffsize import (
     DIFF_NOTE_KEY,
     check_diff,
-)
-from agent_practice_sprawl.diffsize import (
     scratch_dir as scratch_dir,
-)
-from agent_practice_sprawl.diffsize import (
     unwind_on_sigterm as unwind_on_sigterm,
 )
 from agent_practice_sprawl.edgecheck.check import edge_findings
-from agent_practice_sprawl.exceptions import SECTION as EXCEPTION_SECTION
-from agent_practice_sprawl.exceptions import proposed
+from agent_practice_sprawl.exceptions import SECTION as EXCEPTION_SECTION, proposed
 from agent_practice_sprawl.excluded import propose_excluded, render_status
 from agent_practice_sprawl.files import TEST_GLOBS, listed_files, matches
 from agent_practice_sprawl.findings import judged_sections, sort_key
@@ -77,6 +71,7 @@ from agent_practice_sprawl.guardrails import (
     AcceptCheck,
     GuardrailContext,
     GuardrailError,
+    add_arguments as add_guardrail_arguments,
     expiry_approved,
     guardrail_findings,
     parse_approval_grants,
@@ -84,7 +79,6 @@ from agent_practice_sprawl.guardrails import (
     resolve_expiry,
     split_check_command,
 )
-from agent_practice_sprawl.guardrails import add_arguments as add_guardrail_arguments
 from agent_practice_sprawl.jsonshape import is_list
 from agent_practice_sprawl.library_search import search_command as search
 from agent_practice_sprawl.lines import count_lines
@@ -144,9 +138,11 @@ from agent_practice_sprawl.seeding import (
     record_first_seen,
     seed_baseline,
 )
-from agent_practice_sprawl.shscan_cli import HELP as SH_SCAN_HELP
-from agent_practice_sprawl.shscan_cli import add_arguments as sh_scan_arguments
-from agent_practice_sprawl.shscan_cli import cli_main as sh_scan
+from agent_practice_sprawl.shscan_cli import (
+    HELP as SH_SCAN_HELP,
+    add_arguments as sh_scan_arguments,
+    cli_main as sh_scan,
+)
 from agent_practice_sprawl.smells_combine import (
     ASTGREP_SOURCE,
     COMBINED,
