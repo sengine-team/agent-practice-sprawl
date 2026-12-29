@@ -4,11 +4,10 @@ from __future__ import annotations
 
 import re
 import tempfile
-import tomllib
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Final
 
-from agent_practice_sprawl.jsonshape import is_object
+from agent_practice_sprawl.readers.python_target import requires_python
 from agent_practice_sprawl.readers.tool_result import ToolResult, failed
 from agent_practice_sprawl.readers.tools import run_tool
 from agent_practice_sprawl.smells.common import Tally, batches
@@ -24,33 +23,9 @@ PYDOCLINT_DEFAULT: Final = ("uvx", "pydoclint==0.12.0")
 repo's minimum Python (``pydoclint_command``). ruff and complexipy have their
 own parsers: ruff with ``--isolated`` and no ``--target-version`` accepts the
 newest syntax, and complexipy does too, so they get no version (Ruling 1b-Y)."""
-_MINIMUM: Final = re.compile(r"^\s*(?:>=|~=|==)\s*(3\.\d+)")
 PYDOCLINT = "pydoclint"
 PYDOCLINT_SYNTAX_CODE: Final = "DOC002"
 _PYDOCLINT_LINE: Final = re.compile(r"^(?P<path>.+?):(?P<line>\d+): (?P<code>DOC\d+):")
-
-
-def requires_python(root: Path) -> str | None:
-    """Return the ``X.Y`` minimum of ``[project] requires-python``, or ``None``.
-
-    The minimum is the first ``>=``, ``~=`` or ``==`` clause, such as ``3.14``
-    from ``>=3.14``. A missing or unreadable ``pyproject.toml``, no such key,
-    or no such clause gives ``None``.
-    """
-    try:
-        text = (root / "pyproject.toml").read_text(encoding="utf-8")
-        data: dict[str, object] = tomllib.loads(text)
-    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
-        return None
-    project = data.get("project")
-    spec = project.get("requires-python") if is_object(project) else None
-    if not isinstance(spec, str):
-        return None
-    for clause in spec.split(","):
-        found = _MINIMUM.match(clause)
-        if found is not None:
-            return found.group(1)
-    return None
 
 
 def pydoclint_command(root: Path) -> tuple[str, ...]:

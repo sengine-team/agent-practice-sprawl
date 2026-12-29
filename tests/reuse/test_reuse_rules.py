@@ -98,7 +98,7 @@ def test_every_purpose_has_a_python_rule() -> None:
             r"^id: (\S+)$", f.read_text(encoding="utf-8"), re.MULTILINE
         )
     }
-    assert ids == {f"purpose-{p}" for p in PURPOSES}
+    assert ids == {f"purpose-{p}" for p in PURPOSES} | {"recommended-json-io"}
 
 
 @ast_grep_needed
@@ -131,7 +131,10 @@ def test_the_utilities_atomic_write_is_exempt_only_through_utilities() -> None:
 def test_json_read_inside_a_40_line_function_is_not_counted() -> None:
     found = run_astgrep(SAMPLE, ["src/long_json.py"], PURPOSE_SGCONFIG)
     assert not isinstance(found, ToolResult), found
-    assert [(m.rule, m.line) for m in found] == [("purpose-json-io", 7)]
+    assert {(m.rule, m.line) for m in found} == {
+        ("purpose-json-io", 7),
+        ("recommended-json-io", 7),
+    }
     long = [function("src/long_json.py", "load_report", 7, 46)]
     assert reimplementations(found, cfg_of(), long) == {}
 

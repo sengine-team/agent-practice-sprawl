@@ -9,8 +9,8 @@ for the `reimplementation` section. Rule ids are `purpose-<purpose>`, with a
 | Purpose | Python rule matches | Use instead |
 | --- | --- | --- |
 | `atomic-write` | a rename or replace into place after a write; `$P.replace` counts only when `$P` came from `tempfile` or `.with_suffix(...)` in the same function, so `str.replace` never matches. Also `-ts` and `-rust`. | `tempfile.NamedTemporaryFile` plus `os.replace`, from the utilities module |
-| `json-io` | `json.load`, `loads`, `dump` or `dumps` with `open(...)` or a `Path` read or write in the same function (`Image.open` does not count). Also `-ts`. | `json.load` and `json.dump` on an open file, or `Path.read_text` with `json.loads` |
-| `file-hash` | a `hashlib` digest fed from a file: a read passed to the hash or to `update`, or `update` in a loop over reads. `hashlib.file_digest` itself does not count. Also `-ts`. | `hashlib.file_digest` |
+| `json-io` | `json.load`, `loads`, `dump` or `dumps` with `open(...)` or a `Path` read or write in the same function (`Image.open` does not count, and `check` leaves out a function that only does `json.loads(path.read_text())` in one expression). Also `-ts`. | `json.loads(path.read_text())` where the file is read, or a JSON helper in the utilities module |
+| `file-hash` | a `hashlib` digest fed from a file: a read passed to the hash or to `update`, or `update` in a loop over reads. `hashlib.file_digest` itself does not count, and no match counts in a file that must run on a Python before 3.11, by the type checker's `executionEnvironments` or `requires-python`. Also `-ts`. | `hashlib.file_digest` |
 | `backoff` | a loop that sleeps for a delay it grows in the same loop (`*= 2`, `min(delay * 2, ...)`, `sleep(2 ** n)`) | a retry helper in the utilities module, or the `tenacity` package |
 | `argv-parse` | reading `sys.argv` and comparing it with `--option` strings; a function using `argparse`, `click` or `typer` is skipped | `argparse` |
 | `path-contain` | `".." in` a plain string (`".." in path.parts` does not count), or `startswith` on a resolved path or on a name bound to one in the same function | `Path.resolve()` with `Path.is_relative_to` |

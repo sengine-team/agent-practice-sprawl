@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Literal, Protocol
 
+from agent_practice_sprawl.readers.python_target import PythonTargets
 from agent_practice_sprawl.readers.tool_result import ToolResult
 from agent_practice_sprawl.reuse.internals import (
     FORK_OR_UPSTREAM,
@@ -73,7 +74,9 @@ def reuse_sources[S](source: SourceFactory[S], result: type[SourceResult]) -> li
 
     def reuse(root: Path, cfg: Config, shared: Inputs) -> SourceResult:
         matches = shared.matches or []
-        found = reimplementations(matches, cfg, shared.functions or [])
+        found = reimplementations(
+            matches, cfg, shared.functions or [], PythonTargets(root)
+        )
         forks = fork_counts(root, cfg, shared.files, matches)
         return result(
             counts={REIMPLEMENTATION: found, FORK_OR_UPSTREAM: forks}, extra={}

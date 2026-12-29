@@ -29,3 +29,36 @@ rule:
           - pattern: $F.read_bytes($$$)
           - pattern: $F.write_text($$$)
           - pattern: $F.write_bytes($$$)
+---
+# A function whose only JSON call and file access are `json.loads(path.read_text())`
+# in one expression, the form README.md asks for. `check` drops the purpose-json-io
+# match of such a function. The portfolio scan still reads it: the same helper in
+# three repos is a copy, however well each is written.
+id: recommended-json-io
+language: python
+severity: hint
+message: JSON file read in the recommended form
+rule:
+  kind: function_definition
+  all:
+    - has:
+        stopBy: &function
+          any:
+            - kind: function_definition
+            - kind: lambda
+        pattern: json.loads($P.read_text($$$))
+    - not:
+        has:
+          stopBy: *function
+          any:
+            - pattern: json.load($$$)
+            - pattern: json.loads($$$)
+              not: {pattern: json.loads($P.read_text($$$))}
+            - pattern: json.dump($$$)
+            - pattern: open($$$)
+            - pattern: Path($$$).open($$$)
+            - pattern: $F.read_text($$$)
+              not: {inside: {kind: argument_list, inside: {pattern: json.loads($P.read_text($$$))}}}
+            - pattern: $F.read_bytes($$$)
+            - pattern: $F.write_text($$$)
+            - pattern: $F.write_bytes($$$)
