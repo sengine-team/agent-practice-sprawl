@@ -9,11 +9,7 @@
     "arch-dead-shim": {},
     "arch-divergent": {},
     "arch-middle-man": {},
-    "arch-passthrough": {
-      "scripts/lib/agent_practice_sprawl/library_search/fetching.py::<module>": {
-        "value": 1
-      }
-    },
+    "arch-passthrough": {},
     "arch-repeated-literal": {},
     "arch-shim": {},
     "arch-single-impl": {},
@@ -326,9 +322,6 @@
     },
     "module-cochange": {},
     "module-cohesion": {
-      "agent_practice_sprawl.guardrails": {
-        "value": 2
-      },
       "agent_practice_sprawl.portfolio_deps": {
         "value": 1
       }
@@ -415,12 +408,6 @@
     "smell-skipped-test": {},
     "smell-suppression": {},
     "smell-swallowed-exception": {
-      "scripts/lib/agent_practice_sprawl/checks/runner.py::_outcome": {
-        "value": 1
-      },
-      "scripts/lib/agent_practice_sprawl/hook/entry.py::main": {
-        "value": 1
-      },
       "tests/fixtures/smells_python_sample/a.py::<module>": {
         "value": 1
       }
@@ -437,9 +424,6 @@
         "value": 1
       },
       "scripts/lib/agent_practice_sprawl/checks/runner.py::run_sources": {
-        "value": 1
-      },
-      "scripts/lib/agent_practice_sprawl/library_search/fetching.py::redirect_request": {
         "value": 1
       },
       "scripts/lib/agent_practice_sprawl/readers/tools.py::run_tool": {
