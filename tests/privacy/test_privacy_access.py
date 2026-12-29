@@ -48,6 +48,15 @@ def test_python_from_import_of_private_name_counts() -> None:
     }
 
 
+def test_a_dunder_name_is_public() -> None:
+    names = "__version__, __all__ as names, __mangled, _helper"
+    found = [py_import("user/use.py", "pkg.core", names)]
+    assert private_access(found, config(), FILES, []) == {
+        "user -> own: pkg.core.__mangled": 1,
+        "user -> own: pkg.core._helper": 1,
+    }
+
+
 def test_python_attribute_read_through_bound_module_counts() -> None:
     found = [
         py_import("user/use.py", "pkg", "core"),

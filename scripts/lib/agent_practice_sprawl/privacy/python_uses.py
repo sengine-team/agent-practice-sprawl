@@ -59,6 +59,12 @@ def python_file(module: str, index: PythonIndex) -> str | None:
     return found.pop() if len(found) == 1 else None
 
 
+def _is_private(name: str, cfg: Config) -> bool:
+    """A name with a private prefix. ``__version__`` is public by convention."""
+    dunder = name.startswith("__") and name.endswith("__")
+    return name.startswith(cfg.privacy.private_prefixes) and not dunder
+
+
 def _python_imports(
     matches: Sequence[Match], cfg: Config, files: PythonIndex
 ) -> tuple[dict[str, dict[str, str]], list[Use]]:
@@ -77,7 +83,7 @@ def _python_imports(
         for item in names.split(","):
             name, local = split_alias(item)
             bound[match.path][local] = f"{module}.{name}"
-            if name.startswith(cfg.privacy.private_prefixes) and owner is not None:
+            if _is_private(name, cfg) and owner is not None:
                 uses.append((match.path, owner, f"{module}.{name}"))
     return bound, uses
 
@@ -90,6 +96,6 @@ def python_uses(matches: Sequence[Match], cfg: Config, files: PythonIndex) -> li
         attr, obj = match.captures.get("ATTR", ""), match.captures.get("OBJ", "")
         module = bound[match.path].get(obj)
         owner = None if module is None else python_file(module, files)
-        if attr.startswith(cfg.privacy.private_prefixes) and owner and module:
+        if _is_private(attr, cfg) and owner and module:
             uses.append((match.path, owner, f"{module}.{attr}"))
     return uses
