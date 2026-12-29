@@ -34,6 +34,8 @@ Sprawl keeps its present parts. `portfolio` builds the [scorecard](../usage.md#r
 
 After the last step, decide whether Sprawl should check that charters exist and stay current. Until then it only reads them.
 
+The reader is `charter_reader/`. Only its tests call it today. If the decision is to add the check, the check calls it. If not, delete the folder and its tests.
+
 ## Tech Stack
 
 The existing Python command, `hyperfine` for CI times, a systemd user timer and GitHub Actions.
