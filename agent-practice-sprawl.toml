@@ -55,8 +55,6 @@ loose = [
     "hooks/common/stop_hook.py",
     "scripts/agent_practice_sprawl_main.py",
     "tools/grimp_dump.py",
-    "tools/lizard_rows.py",
-    "tools/shell_text.py",
     "tools/symbols_dump.py",
 ]
 
