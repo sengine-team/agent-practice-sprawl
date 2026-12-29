@@ -62,7 +62,7 @@ class Match(Protocol):
     def captures(self) -> dict[str, str]: ...
 
 
-SECTION: Final = "private-access"
+PRIVATE_ACCESS: Final = "private-access"
 _WORD: Final = re.compile(r"\w+")
 _TS_SUFFIXES: Final = ("", ".ts", ".tsx", "/index.ts", "/index.tsx")
 

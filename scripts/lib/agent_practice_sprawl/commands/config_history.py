@@ -14,10 +14,10 @@ from agent_practice_sprawl.baseline import (
     parse_baseline,
 )
 from agent_practice_sprawl.findings import Finding, sort_key
-from agent_practice_sprawl.gitcalls import run_git
+from agent_practice_sprawl.inspect.leftovers import first_seen_changes
 from agent_practice_sprawl.jsonshape import is_list, is_object
-from agent_practice_sprawl.leftovers import first_seen_changes
 from agent_practice_sprawl.names import CONFIG
+from agent_practice_sprawl.readers.gitcalls import run_git
 
 if TYPE_CHECKING:
     from pathlib import Path

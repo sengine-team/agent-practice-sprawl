@@ -9,7 +9,7 @@ from __future__ import annotations
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Final
 
-from agent_practice_sprawl.edgecheck.rules import owner_of
+from agent_practice_sprawl.edgecheck import owner_of
 from agent_practice_sprawl.files import tracked_files
 from agent_practice_sprawl.findings import Finding
 from agent_practice_sprawl.rulegen.charter import (

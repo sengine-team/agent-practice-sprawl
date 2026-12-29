@@ -35,8 +35,8 @@ if TYPE_CHECKING:
     from collections.abc import Collection, Mapping, Sequence
     from pathlib import Path
 
-    from agent_practice_sprawl.astgrep import Match
     from agent_practice_sprawl.config import Config
+    from agent_practice_sprawl.readers.astgrep import Match
 
 FORK_OR_UPSTREAM: Final = "fork-or-upstream"
 VENDOR_OR_CLEAN_ROOM: Final = "vendor-or-clean-room"

@@ -13,21 +13,21 @@ from agent_practice_sprawl.baseline import load_baseline
 from agent_practice_sprawl.cli import main
 from agent_practice_sprawl.config import load_config, parse_config
 from agent_practice_sprawl.files import SOURCE_SUFFIXES, TEST_GLOBS
-from agent_practice_sprawl.graph import python_packages
-from agent_practice_sprawl.lines import module_of
-from agent_practice_sprawl.proposal import (
+from agent_practice_sprawl.init.proposal import (
     PathScope,
     PathsError,
     ProposedModule,
     parse_paths,
     propose,
 )
-from agent_practice_sprawl.scaffold import agent_practice_sprawl_toml
+from agent_practice_sprawl.init.scaffold import agent_practice_sprawl_toml
+from agent_practice_sprawl.lines import module_of
+from agent_practice_sprawl.readers.graph import python_packages
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
-    from agent_practice_sprawl.proposal import Layout
+    from agent_practice_sprawl.init.proposal import Layout
 
     type GitRepo = Callable[[dict[str, str]], Path]
 

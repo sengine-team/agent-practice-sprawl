@@ -5,10 +5,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
-from agent_practice_sprawl.architecture import Definition
-from agent_practice_sprawl.astgrep import Match, run_astgrep
-from agent_practice_sprawl.portfolio.farm import build_farm
-from agent_practice_sprawl.portfolio.helper_groups import (
+from agent_practice_sprawl.inspect.architecture import Definition
+from agent_practice_sprawl.portfolio.reuse.helper_groups import (
     DEFAULT_IGNORE,
     PURPOSE_SGCONFIG,
     HelperGroup,
@@ -16,8 +14,10 @@ from agent_practice_sprawl.portfolio.helper_groups import (
     normalize,
     scan_helpers,
 )
-from agent_practice_sprawl.portfolio.repos import find_repos
-from agent_practice_sprawl.tools import ToolResult
+from agent_practice_sprawl.portfolio.tools.farm import build_farm
+from agent_practice_sprawl.portfolio.tools.repos import find_repos
+from agent_practice_sprawl.readers.astgrep import Match, run_astgrep
+from agent_practice_sprawl.readers.tools import ToolResult
 from test_repos import NOW, cfg, make_repo
 
 if TYPE_CHECKING:

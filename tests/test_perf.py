@@ -9,18 +9,18 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from agent_practice_sprawl import perf_measure
 from agent_practice_sprawl.baseline import Baseline, Entry, load_baseline, save_baseline
 from agent_practice_sprawl.cli import main
 from agent_practice_sprawl.config import ConfigError, parse_config
-from agent_practice_sprawl.perf import judge_perf, orphan_findings, ratchet_perf
-from agent_practice_sprawl.perf_measure import run_budget
+from agent_practice_sprawl.perf import measurement as perf_measure
+from agent_practice_sprawl.perf.budgets import judge_perf, orphan_findings, ratchet_perf
+from agent_practice_sprawl.perf.measurement import run_budget
 from agent_practice_sprawl.ratchet import AcceptError, accept
+from agent_practice_sprawl.readers.tools import ToolResult, failed
 from agent_practice_sprawl.records import Measurement
-from agent_practice_sprawl.tools import ToolResult, failed
 
 if TYPE_CHECKING:
-    from agent_practice_sprawl.perf_config import PerfBudget
+    from agent_practice_sprawl.config.perf import PerfBudget
 
 REASON = "the owner agreed this stays for now"
 WALL = '[[perf]]\nname = "w"\nkind = "wall"\ncommand = ["prog"]\nreason = "r"\n'

@@ -13,26 +13,27 @@ from typing import TYPE_CHECKING
 
 import pytest
 from agent_practice_sprawl.config import parse_config
-from agent_practice_sprawl.portfolio import osv, scan, supply
+from agent_practice_sprawl.portfolio import scan
 from agent_practice_sprawl.portfolio.command import Outcome, run_portfolio
-from agent_practice_sprawl.portfolio.osv import (
+from agent_practice_sprawl.portfolio.deps import osv, supply
+from agent_practice_sprawl.portfolio.deps.osv import (
     Advisory,
     stage_lockfiles,
     vulnerabilities,
 )
-from agent_practice_sprawl.portfolio.repos import Repo, discover
-from agent_practice_sprawl.portfolio.scancache import (
+from agent_practice_sprawl.portfolio.deps.supply import (
+    CopiedFile,
+    CopiedScan,
+    copied_files,
+)
+from agent_practice_sprawl.portfolio.tools.repos import Repo, discover
+from agent_practice_sprawl.portfolio.tools.scancache import (
     MAX_SCAN_ERRORS,
     ScanCache,
     Seen,
     blob_sha,
 )
-from agent_practice_sprawl.portfolio.supply import (
-    CopiedFile,
-    CopiedScan,
-    copied_files,
-)
-from agent_practice_sprawl.tools import ToolResult, tool_deadline
+from agent_practice_sprawl.readers.tools import ToolResult, tool_deadline
 from test_repos import NOW, cfg, git, make_repo
 
 if TYPE_CHECKING:

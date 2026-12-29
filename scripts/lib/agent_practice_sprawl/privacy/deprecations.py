@@ -47,7 +47,7 @@ if TYPE_CHECKING:
 
 CALLERS: Final = "deprecated-callers"
 SHIMS: Final = "shim-without-deprecation"
-SECTIONS: Final = (CALLERS, SHIMS)
+DEPRECATIONS: Final = (CALLERS, SHIMS)
 _PREFIX: Final = "privacy-deprecated-"
 
 

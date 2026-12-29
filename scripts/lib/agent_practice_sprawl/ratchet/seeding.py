@@ -13,7 +13,6 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, Final
 
-from agent_practice_sprawl.architecture import PAIR_CALLERS_KEY, VERSION_PAIR
 from agent_practice_sprawl.baseline import (
     BOUNDARY_RULE,
     ID_SEP,
@@ -23,20 +22,21 @@ from agent_practice_sprawl.baseline import (
 )
 from agent_practice_sprawl.checks import EXCEPTION_SECTION
 from agent_practice_sprawl.config import CHARTERLESS_MODULES, is_residual_pair
-from agent_practice_sprawl.duplication import PAIR_SEP
-from agent_practice_sprawl.edgecheck.findings import EDGE_SECTION, EDGE_SECTION_FULL
+from agent_practice_sprawl.edgecheck import EDGE_SECTION, EDGE_SECTION_FULL
 from agent_practice_sprawl.findings import Finding, judged_sections
-from agent_practice_sprawl.graph import GRAPH_RULE
+from agent_practice_sprawl.inspect.architecture import PAIR_CALLERS_KEY, VERSION_PAIR
 from agent_practice_sprawl.jsonshape import is_map
 from agent_practice_sprawl.lines import module_of
-from agent_practice_sprawl.scope_findings import first_check_detail
-from agent_practice_sprawl.scope_measure import (
+from agent_practice_sprawl.readers.duplication import PAIR_SEP
+from agent_practice_sprawl.readers.graph import GRAPH_RULE
+from agent_practice_sprawl.scope import (
     CLUSTER_SECTION,
     CLUSTERS_NAME,
     COCHANGE_SECTION,
     CONSUMER_SECTION,
     PREFIX_SECTION,
     SCOPE_SECTIONS,
+    first_check_detail,
     module_id,
 )
 

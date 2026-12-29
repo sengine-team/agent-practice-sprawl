@@ -13,12 +13,12 @@ from bisect import bisect_right
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Final
 
-from agent_practice_sprawl.astgrep import split_top_level
+from agent_practice_sprawl.readers.astgrep import split_top_level
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
 
-    from agent_practice_sprawl.astgrep import Match
+    from agent_practice_sprawl.readers.astgrep import Match
 
 NSIMPORT: Final = "nsimport"
 FSIMPORT: Final = "fsimport"

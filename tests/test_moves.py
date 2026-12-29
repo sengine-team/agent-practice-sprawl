@@ -10,12 +10,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from agent_practice_sprawl import gitcalls
 from agent_practice_sprawl.baseline import BASELINE_PATH, Baseline, Entry, load_baseline
 from agent_practice_sprawl.cli import main
 from agent_practice_sprawl.config import parse_config
-from agent_practice_sprawl.gitcalls import Deadline
-from agent_practice_sprawl.graph import EDGE_IMPORTERS
 from agent_practice_sprawl.judge import compare
 from agent_practice_sprawl.ratchet import follow_moves
 from agent_practice_sprawl.ratchet.moved_edges import (
@@ -30,6 +27,9 @@ from agent_practice_sprawl.ratchet.moves import (
     moves_since_baseline,
 )
 from agent_practice_sprawl.ratchet.renames import SKIPPED_DETAIL, renamed_since
+from agent_practice_sprawl.readers import gitcalls
+from agent_practice_sprawl.readers.gitcalls import Deadline
+from agent_practice_sprawl.readers.graph import EDGE_IMPORTERS
 from agent_practice_sprawl.records import Measurement
 
 if TYPE_CHECKING:

@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from agent_practice_sprawl.config import parse_config
-from agent_practice_sprawl.gitcalls import merge_base
+from agent_practice_sprawl.readers.gitcalls import merge_base
 from test_diffsize import add_lines, cfg, check_diff, diff_size, git, make_repo
 
 if TYPE_CHECKING:

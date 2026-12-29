@@ -5,8 +5,8 @@ from typing import TYPE_CHECKING
 
 from agent_practice_sprawl.config import Config, Module
 from agent_practice_sprawl.config.model import Hygiene
-from agent_practice_sprawl.graph import FileEdge
-from agent_practice_sprawl.scope import (
+from agent_practice_sprawl.readers.graph import FileEdge
+from agent_practice_sprawl.scope.signals import (
     big_cluster_count,
     cluster_signal,
     clusters,

@@ -20,8 +20,6 @@ from agent_practice_sprawl.commands.common import (
     checked_config,
     target_of,
 )
-from agent_practice_sprawl.gitcalls import Deadline
-from agent_practice_sprawl.graph import GRAPH_RULE
 from agent_practice_sprawl.judge import judged_prunable_edges
 from agent_practice_sprawl.names import CONFIG
 from agent_practice_sprawl.ratchet import (
@@ -32,6 +30,8 @@ from agent_practice_sprawl.ratchet import (
     trace,
     with_consumers,
 )
+from agent_practice_sprawl.readers.gitcalls import Deadline
+from agent_practice_sprawl.readers.graph import GRAPH_RULE
 
 if TYPE_CHECKING:
     import argparse

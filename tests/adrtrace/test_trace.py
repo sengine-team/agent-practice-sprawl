@@ -3,10 +3,10 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
-from agent_practice_sprawl.adrtrace import SECTION
 from agent_practice_sprawl.checks import SharedInputs
 from agent_practice_sprawl.checks.registry import adr_trace_source
 from agent_practice_sprawl.config import load_config
+from agent_practice_sprawl.decisions.trace import ADR_TRACE
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -41,7 +41,7 @@ def problems(root: Path, text: str, toml: str = TOML) -> set[str]:
     (root / REC).write_text(text, encoding="utf-8")
     shared = SharedInputs(files=[], test_files=[])
     result = adr_trace_source(root, load_config(root), shared)
-    return {ident.removeprefix(f"{REC}::") for ident in result.counts[SECTION]}
+    return {ident.removeprefix(f"{REC}::") for ident in result.counts[ADR_TRACE]}
 
 
 def test_traced_record_has_no_problem(root: Path) -> None:

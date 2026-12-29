@@ -5,14 +5,14 @@ from pathlib import Path
 
 import pytest
 from agent_practice_sprawl.config import parse_config
-from agent_practice_sprawl.functions import (
+from agent_practice_sprawl.readers.functions import (
     LIZARD_ENV,
     FunctionMetric,
     parse_lizard_csv,
     run_lizard,
 )
-from agent_practice_sprawl.smells import Smell, load_catalogue
-from agent_practice_sprawl.smells_common import function_smells
+from agent_practice_sprawl.smells.catalogue import Smell, load_catalogue
+from agent_practice_sprawl.smells.common import function_smells
 
 CATALOGUE = (
     Path(__file__).resolve().parent.parent / "rules" / "smells" / "catalogue.toml"

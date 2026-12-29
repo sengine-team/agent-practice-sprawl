@@ -5,13 +5,14 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from agent_practice_sprawl import planlint
 from agent_practice_sprawl.cli import main
+from agent_practice_sprawl.plans import lint as planlint, rules
+from agent_practice_sprawl.readers import gitcalls
 from test_planlint import OWNER, _commit_all, _git
 from test_planlint_modules import BUDGETS, CROSS, FILES, plan
 
 if TYPE_CHECKING:
-    from agent_practice_sprawl.gitcalls import Deadline
+    from agent_practice_sprawl.readers.gitcalls import Deadline
 
 PATH = "docs/plans/terminal.md"
 BODY = plan() + "\n## Decisions\n"
@@ -216,7 +217,7 @@ def test_unusable_comparison_blob(
 ) -> None:
     root = terminal_repo(ACTIVE + BODY)
     write(root, RETIRED + BODY)
-    git = planlint.run_git
+    git = gitcalls.run_git
 
     def run(root: Path, *args: str, deadline: Deadline | None = None) -> bytes | None:
         if args[0] != "show":
@@ -283,4 +284,4 @@ def test_approval_compares_against_selected_commit(
 
 
 def test_direct_lint_defaults_to_full_checks(terminal_repo: RepoFactory) -> None:
-    assert CROSS in planlint.lint_plan(RETIRED + BODY, terminal_repo(ACTIVE + BODY))
+    assert CROSS in rules.lint_plan(RETIRED + BODY, terminal_repo(ACTIVE + BODY))

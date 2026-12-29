@@ -7,15 +7,17 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from agent_practice_sprawl import planlint
 from agent_practice_sprawl.cli import main
-from agent_practice_sprawl.planlint import changed_plans, lint_plan
-from agent_practice_sprawl.planmarkdown import number
+from agent_practice_sprawl.plans import lint as planlint
+from agent_practice_sprawl.plans.lint import changed_plans
+from agent_practice_sprawl.plans.markdown import number
+from agent_practice_sprawl.plans.rules import lint_plan
+from agent_practice_sprawl.readers import gitcalls
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from agent_practice_sprawl.gitcalls import Deadline
+    from agent_practice_sprawl.readers.gitcalls import Deadline
 
 TOML = (
     '[growth]\nmode = "observe"\n'
@@ -520,7 +522,7 @@ def test_git_out_of_time_on_the_branch_diff_lints_nothing_with_a_note(
 ) -> None:
     root = git_repo({"agent-practice-sprawl.toml": TOML})
     _branch_with_bad_plan(root)
-    real_git = planlint.run_git
+    real_git = gitcalls.run_git
 
     def slow_diff(
         git_root: Path, *args: str, deadline: Deadline | None = None
@@ -546,7 +548,7 @@ def test_zero_git_budget_lints_nothing_with_a_note(
     root = git_repo({"agent-practice-sprawl.toml": TOML})
     _branch_with_bad_plan(root)
     (root / "docs/x/plans/dirty.md").write_text(BAD_PLAN, encoding="utf-8")
-    monkeypatch.setattr("agent_practice_sprawl.planlint.GIT_SECONDS", 0.0)
+    monkeypatch.setattr("agent_practice_sprawl.plans.lint.GIT_SECONDS", 0.0)
     assert main(["plan-lint", "--root", str(root)]) == 0
     assert "so no plans were linted" in capsys.readouterr().err
     main(["check", "--root", str(root), "--no-update"])
@@ -669,7 +671,7 @@ def test_approval_lines_are_read_under_the_shared_deadline(
 ) -> None:
     root = git_repo({"agent-practice-sprawl.toml": TOML})
     _branch_with_bad_plan(root)
-    real_git = planlint.run_git
+    real_git = gitcalls.run_git
     budgets: list[float | None] = []
 
     def watched(

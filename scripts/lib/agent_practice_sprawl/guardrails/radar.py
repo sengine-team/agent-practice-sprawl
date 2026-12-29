@@ -9,7 +9,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Final, Protocol
 
-from agent_practice_sprawl import gitcalls
 from agent_practice_sprawl.baseline import load_baseline
 from agent_practice_sprawl.config import (
     CHARTERLESS_MODULES,
@@ -19,6 +18,7 @@ from agent_practice_sprawl.config import (
 from agent_practice_sprawl.findings import Finding
 from agent_practice_sprawl.guardrails.hard_limits import module_limit
 from agent_practice_sprawl.guardrails.limits import EXCEPTION_SECTION, GuardrailError
+from agent_practice_sprawl.readers import gitcalls
 
 if TYPE_CHECKING:
     import argparse

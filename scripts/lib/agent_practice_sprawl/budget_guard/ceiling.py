@@ -15,7 +15,7 @@ from agent_practice_sprawl.findings import Finding
 from agent_practice_sprawl.jsonshape import is_list, is_object
 from agent_practice_sprawl.lines import UNASSIGNED
 from agent_practice_sprawl.names import CONFIG
-from agent_practice_sprawl.planmarkdown import words
+from agent_practice_sprawl.plans import words
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

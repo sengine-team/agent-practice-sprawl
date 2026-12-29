@@ -12,22 +12,22 @@ from typing import TYPE_CHECKING
 
 import pytest
 from agent_practice_sprawl.portfolio import scan as scan_module
-from agent_practice_sprawl.portfolio.clones import groups_from_pairs
-from agent_practice_sprawl.portfolio.helper_groups import HelperScan
-from agent_practice_sprawl.portfolio.osv import Advisory
-from agent_practice_sprawl.portfolio.repos import Portfolio, discover
+from agent_practice_sprawl.portfolio.deps.osv import Advisory
+from agent_practice_sprawl.portfolio.deps.supply import CopiedFile, CopiedScan
+from agent_practice_sprawl.portfolio.reuse.clones import groups_from_pairs
+from agent_practice_sprawl.portfolio.reuse.helper_groups import HelperScan
 from agent_practice_sprawl.portfolio.scan import Clock, commit_history, scan
-from agent_practice_sprawl.portfolio.supply import CopiedFile, CopiedScan
-from agent_practice_sprawl.tools import ToolResult, failed
+from agent_practice_sprawl.portfolio.tools.repos import Portfolio, discover
+from agent_practice_sprawl.readers.tools import ToolResult, failed
 from test_clones import BLOCK
 from test_repos import NOW, cfg, clone, commit_in, git, make_repo
 
 if TYPE_CHECKING:
     from agent_practice_sprawl.config import Config
-    from agent_practice_sprawl.portfolio.clones import CloneGroup
-    from agent_practice_sprawl.portfolio.farm import Farm
-    from agent_practice_sprawl.portfolio.packages import Candidate
-    from agent_practice_sprawl.portfolio.scancache import ScanCache
+    from agent_practice_sprawl.portfolio.deps.packages import Candidate
+    from agent_practice_sprawl.portfolio.reuse.clones import CloneGroup
+    from agent_practice_sprawl.portfolio.tools.farm import Farm
+    from agent_practice_sprawl.portfolio.tools.scancache import ScanCache
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 FAKE_TOOL = f"{sys.executable} {FIXTURES / 'fake_tool.py'}"
@@ -191,7 +191,9 @@ def test_size_cap_is_a_note_and_a_failed_listing_pauses(
     root = tmp_path / "w"
     make_repo(root / "big", {"big.py": "x = 1\n" * 100})
     make_repo(root / "small", {"s.py": "s = 1\n"})
-    monkeypatch.setattr("agent_practice_sprawl.portfolio.farm.MAX_REPO_BYTES", 100)
+    monkeypatch.setattr(
+        "agent_practice_sprawl.portfolio.tools.farm.MAX_REPO_BYTES", 100
+    )
     found = discover(cfg(root), NOW)
     snapshot = run_scan(found, tmp_path / "farm")
     assert snapshot["skipped"] == [

@@ -36,18 +36,18 @@ from agent_practice_sprawl.edgecheck.rules import owner_of
 from agent_practice_sprawl.edgecheck.rust import rust_edges
 from agent_practice_sprawl.findings import Finding
 from agent_practice_sprawl.jsonshape import is_list
+from agent_practice_sprawl.readers.tools import ToolResult
 from agent_practice_sprawl.records import SourceResult
 from agent_practice_sprawl.shscan import scan_shell, shell_files
-from agent_practice_sprawl.tools import ToolResult
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
     from pathlib import Path
 
-    from agent_practice_sprawl.astgrep import Match
     from agent_practice_sprawl.config import Config, Severity
     from agent_practice_sprawl.edgecheck.edges import Lang
-    from agent_practice_sprawl.graph import FileEdge
+    from agent_practice_sprawl.readers.astgrep import Match
+    from agent_practice_sprawl.readers.graph import FileEdge
     from agent_practice_sprawl.records import Measurement
 
 CHARTER_KEY: Final = "charter-findings"

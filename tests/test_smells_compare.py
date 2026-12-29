@@ -27,9 +27,14 @@ from agent_practice_sprawl.jsonshape import is_object
 from agent_practice_sprawl.judge import compare
 from agent_practice_sprawl.ratchet import follow_moves, improve
 from agent_practice_sprawl.ratchet.seeding import seed_baseline
+from agent_practice_sprawl.readers.tools import ToolResult, failed
 from agent_practice_sprawl.records import Measurement, SourceResult
-from agent_practice_sprawl.smells import CATALOGUE_PATH, FULL_SUFFIX, load_catalogue
-from agent_practice_sprawl.smells_combine import (
+from agent_practice_sprawl.smells.catalogue import (
+    CATALOGUE_PATH,
+    FULL_SUFFIX,
+    load_catalogue,
+)
+from agent_practice_sprawl.smells.combine import (
     ASTGREP_SOURCE,
     COMBINED,
     FUNCTIONS_SOURCE,
@@ -38,7 +43,6 @@ from agent_practice_sprawl.smells_combine import (
     TS_SOURCE,
     combine_smells,
 )
-from agent_practice_sprawl.tools import ToolResult, failed
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence

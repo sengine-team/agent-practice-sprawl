@@ -33,7 +33,7 @@ from agent_practice_sprawl.commands.views import (
 from agent_practice_sprawl.config import ConfigError
 from agent_practice_sprawl.guardrails import GuardrailError, split_check_command
 from agent_practice_sprawl.library_search import search_command as search
-from agent_practice_sprawl.perf_cli import PerfError
+from agent_practice_sprawl.perf import PerfError
 from agent_practice_sprawl.planfit import command as plan_reconcile
 from agent_practice_sprawl.portfolio import command as portfolio
 from agent_practice_sprawl.ratchet import AcceptError

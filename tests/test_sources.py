@@ -23,23 +23,23 @@ from agent_practice_sprawl.checks.measurement import measure, measurement_to_jso
 from agent_practice_sprawl.checks.repo_checks import run_boundaries
 from agent_practice_sprawl.config import Config, Module, Severity
 from agent_practice_sprawl.config.model import Boundary, Hygiene
-from agent_practice_sprawl.functions import FunctionMetric
-from agent_practice_sprawl.graph import (
+from agent_practice_sprawl.readers.functions import FunctionMetric
+from agent_practice_sprawl.readers.graph import (
     EDGE_IMPORTERS,
     GRAPH_NOTES,
     FileEdge,
     Package,
     PythonPackages,
 )
+from agent_practice_sprawl.readers.tools import ToolResult, run_tool, tool_deadline
 from agent_practice_sprawl.records import SourceResult
-from agent_practice_sprawl.tools import ToolResult, run_tool, tool_deadline
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
     import pytest
     from agent_practice_sprawl.baseline import Counts
-    from agent_practice_sprawl.scope_measure import ScopeInputs
+    from agent_practice_sprawl.scope.measurement import ScopeInputs
 
 
 def make_cfg(
@@ -691,7 +691,7 @@ def test_graph_source_skips_a_package_with_an_overdeep_relative_import(
 
 
 def test_cpp_and_python_edges_share_one_cycle(tmp_path: Path) -> None:
-    from agent_practice_sprawl.astgrep import Match
+    from agent_practice_sprawl.readers.astgrep import Match
 
     for name in ("a", "b"):
         (tmp_path / name).mkdir()

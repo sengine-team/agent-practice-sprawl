@@ -7,9 +7,13 @@ from pathlib import Path
 
 import pytest
 from agent_practice_sprawl.config import ConfigError, parse_config
-from agent_practice_sprawl.smells import FULL_SUFFIX, load_catalogue, rule_index
-from agent_practice_sprawl.smells_combine import PRODUCER_OF_TOOL
-from agent_practice_sprawl.smells_common import LANGUAGE_SUFFIXES
+from agent_practice_sprawl.smells.catalogue import (
+    FULL_SUFFIX,
+    load_catalogue,
+    rule_index,
+)
+from agent_practice_sprawl.smells.combine import PRODUCER_OF_TOOL
+from agent_practice_sprawl.smells.common import LANGUAGE_SUFFIXES
 
 RULES = Path(__file__).resolve().parent.parent / "rules" / "smells"
 CATALOGUE = RULES / "catalogue.toml"

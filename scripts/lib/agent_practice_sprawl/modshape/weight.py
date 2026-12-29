@@ -27,7 +27,7 @@ if TYPE_CHECKING:
 
     from agent_practice_sprawl.config import Config
 
-SECTION: Final = "module-weight"
+MODULE_WEIGHT: Final = "module-weight"
 TEST_LINE_LIMIT: Final = 2500
 FALLBACK_LINES_PER_DECISION: Final = 4
 FALLBACK_SUFFIXES: Final = frozenset(
@@ -114,7 +114,7 @@ def weight_detail(
     section: str, ident: str, value: int, was: str, cfg: Config
 ) -> str | None:
     """The finding detail for ``module-weight``, else ``None``."""
-    if section != SECTION:
+    if section != MODULE_WEIGHT:
         return None
     if is_test_module(ident):
         return (

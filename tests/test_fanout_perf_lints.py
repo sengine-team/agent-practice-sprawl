@@ -6,10 +6,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from agent_practice_sprawl.config import parse_config
-from agent_practice_sprawl.functions import FunctionMetric
-from agent_practice_sprawl.smells import Smell, load_catalogue, rule_index
-from agent_practice_sprawl.smells_python import python_smells, smell_for_code
-from agent_practice_sprawl.tools import ToolResult
+from agent_practice_sprawl.readers.functions import FunctionMetric
+from agent_practice_sprawl.readers.tools import ToolResult
+from agent_practice_sprawl.smells.catalogue import Smell, load_catalogue, rule_index
+from agent_practice_sprawl.smells.python import python_smells, smell_for_code
 
 if TYPE_CHECKING:
     import pytest

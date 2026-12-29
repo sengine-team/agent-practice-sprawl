@@ -11,8 +11,8 @@ from agent_practice_sprawl.commands.common import (
     checked_config,
     target_of,
 )
-from agent_practice_sprawl.gitcalls import Deadline, git_result
 from agent_practice_sprawl.names import CONFIG
+from agent_practice_sprawl.readers.gitcalls import Deadline, git_result
 from agent_practice_sprawl.score_evidence import record_selection
 from agent_practice_sprawl.testselect import command as test_select
 

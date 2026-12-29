@@ -7,14 +7,19 @@ import shutil
 from pathlib import Path
 
 import pytest
-from agent_practice_sprawl.astgrep import ASTGREP_ENV, SGCONFIG, Match, run_astgrep
 from agent_practice_sprawl.config import Config, parse_config
 from agent_practice_sprawl.privacy.deprecations import (
     deprecated_callers,
     deprecation_counts,
     shims_without_deprecation,
 )
-from agent_practice_sprawl.tools import ToolResult
+from agent_practice_sprawl.readers.astgrep import (
+    ASTGREP_ENV,
+    SGCONFIG,
+    Match,
+    run_astgrep,
+)
+from agent_practice_sprawl.readers.tools import ToolResult
 
 SAMPLE = Path(__file__).parent / "fixtures" / "deprecation-sample"
 ast_grep_needed = pytest.mark.skipif(

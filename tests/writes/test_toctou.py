@@ -7,11 +7,16 @@ import shutil
 from pathlib import Path
 
 import pytest
-from agent_practice_sprawl.astgrep import ASTGREP_ENV, SGCONFIG, Match, run_astgrep
-from agent_practice_sprawl.tools import ToolResult
+from agent_practice_sprawl.readers.astgrep import (
+    ASTGREP_ENV,
+    SGCONFIG,
+    Match,
+    run_astgrep,
+)
+from agent_practice_sprawl.readers.tools import ToolResult
 from agent_practice_sprawl.writes.toctou import (
     FIXES,
-    SECTION,
+    TOCTOU,
     normalize,
     operation,
     rule_for,
@@ -204,7 +209,7 @@ def test_unknown_guard_rules_are_ignored() -> None:
 
 
 def test_detail_names_the_fix() -> None:
-    detail = toctou_detail(SECTION, "a.py::toctou-mkdir::f", 1, "none")
+    detail = toctou_detail(TOCTOU, "a.py::toctou-mkdir::f", 1, "none")
     assert detail is not None
     assert FIXES["toctou-mkdir"] in detail
     assert toctou_detail("edges", "a.py::toctou-mkdir::f", 1, "none") is None

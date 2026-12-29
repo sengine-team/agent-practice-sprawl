@@ -7,7 +7,7 @@ from agent_practice_sprawl.cycles.scc import (
     shortest_cycle,
     strongly_connected,
 )
-from agent_practice_sprawl.graph import FileEdge
+from agent_practice_sprawl.readers.graph import FileEdge
 
 
 def _owner(path: str) -> str:

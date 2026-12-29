@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
-from agent_practice_sprawl.planlint import lint_plan
+from agent_practice_sprawl.plans.rules import lint_plan
 from test_planlint import TOML, good
 
 if TYPE_CHECKING:

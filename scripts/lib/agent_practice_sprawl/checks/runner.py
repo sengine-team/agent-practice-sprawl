@@ -12,14 +12,14 @@ import time
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final
 
-from agent_practice_sprawl.astgrep import ASTGREP_TIMEOUT
 from agent_practice_sprawl.checks.model import SharedInputs, Source
 from agent_practice_sprawl.checks.registry import REGISTRY, selected_sources
 from agent_practice_sprawl.files import tracked_files
-from agent_practice_sprawl.graph import GRAPH_TIMEOUT
+from agent_practice_sprawl.readers.astgrep import ASTGREP_TIMEOUT
+from agent_practice_sprawl.readers.graph import GRAPH_TIMEOUT
+from agent_practice_sprawl.readers.tools import ToolResult, failed, tool_deadline
 from agent_practice_sprawl.records import SourceResult, SourceRun
 from agent_practice_sprawl.smells import CATALOGUE_PATH, load_catalogue
-from agent_practice_sprawl.tools import ToolResult, failed, tool_deadline
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence

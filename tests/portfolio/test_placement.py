@@ -12,25 +12,25 @@ from typing import TYPE_CHECKING
 import pytest
 from agent_practice_sprawl.config import Config, Module
 from agent_practice_sprawl.config.model import Hygiene, Risk
-from agent_practice_sprawl.portfolio.farm import build_farm
-from agent_practice_sprawl.portfolio.links import (
+from agent_practice_sprawl.portfolio.reuse.links import (
     LinkScan,
     Unresolved,
     undeclared_links,
 )
-from agent_practice_sprawl.portfolio.repos import Repo, discover, find_repos
-from agent_practice_sprawl.portfolio.sizer import (
+from agent_practice_sprawl.portfolio.tools.farm import build_farm
+from agent_practice_sprawl.portfolio.tools.repos import Repo, discover, find_repos
+from agent_practice_sprawl.portfolio.tools.sizer import (
     GIT_SIZER_DEFAULT,
     GIT_SIZER_ENV,
     GIT_SIZER_VERSION,
     history_size,
 )
-from agent_practice_sprawl.portfolio.splits import split_candidates
-from agent_practice_sprawl.tools import ToolResult
+from agent_practice_sprawl.portfolio.tools.splits import split_candidates
+from agent_practice_sprawl.readers.tools import ToolResult
 from test_repos import NOW, cfg, commit_in, git, make_repo
 
 if TYPE_CHECKING:
-    from agent_practice_sprawl.portfolio.splits import SplitCandidate
+    from agent_practice_sprawl.portfolio.tools.splits import SplitCandidate
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 FAKE_TOOL = f"{sys.executable} {FIXTURES / 'fake_tool.py'}"

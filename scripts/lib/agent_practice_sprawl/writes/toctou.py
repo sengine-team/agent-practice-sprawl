@@ -32,9 +32,9 @@ from typing import TYPE_CHECKING, Final
 if TYPE_CHECKING:
     from collections.abc import Collection, Iterable, Sequence
 
-    from agent_practice_sprawl.astgrep import Match
+    from agent_practice_sprawl.readers.astgrep import Match
 
-SECTION: Final = "toctou"
+TOCTOU: Final = "toctou"
 PREFIX: Final = "toctou-"
 _WRITE_PREFIX: Final = "write-fs-"
 _FUNC: Final = "func"
@@ -238,7 +238,7 @@ def toctou_counts(
 
 def toctou_detail(section: str, ident: str, value: int, was: str) -> str | None:
     """The finding detail for ``toctou``, else ``None``."""
-    if section != SECTION:
+    if section != TOCTOU:
         return None
     rule = ident.split("::")[-2] if ident.count("::") >= 2 else ""
     fix = FIXES.get(rule, "act on the path in one step")

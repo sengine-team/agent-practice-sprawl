@@ -4,8 +4,8 @@ from dataclasses import dataclass
 import pytest
 from agent_practice_sprawl.config import Config, parse_config
 from agent_practice_sprawl.modshape.cohesion import (
-    GROUPS_KEY,
-    SECTION,
+    COHESION_GROUPS,
+    MODULE_COHESION,
     cohesion_detail,
     cohesion_value,
     module_cohesion,
@@ -316,16 +316,16 @@ def test_cohesion_value(files: int, internal: int, value: float) -> None:
 
 
 def test_detail_lists_groups() -> None:
-    extra = {GROUPS_KEY: {"m": [["a.py"], ["b.py", "c.py"]]}}
-    assert cohesion_detail(SECTION, "m", 2, "none", extra) == (
+    extra = {COHESION_GROUPS: {"m": [["a.py"], ["b.py", "c.py"]]}}
+    assert cohesion_detail(MODULE_COHESION, "m", 2, "none", extra) == (
         "2 file groups (baseline none); split the charter along: a.py; b.py, c.py"
     )
     assert cohesion_detail("other", "m", 2, "none", extra) is None
 
 
 def test_detail_of_one_group_names_no_split() -> None:
-    extra = {GROUPS_KEY: {"m": [["a.py", "b.py", "c.py"]]}}
-    assert cohesion_detail(SECTION, "m", 1, "none", extra) == (
+    extra = {COHESION_GROUPS: {"m": [["a.py", "b.py", "c.py"]]}}
+    assert cohesion_detail(MODULE_COHESION, "m", 1, "none", extra) == (
         "1 file group (baseline none), but its files rarely import each other; "
         "check that they share one job: a.py, b.py, c.py"
     )

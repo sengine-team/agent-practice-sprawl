@@ -38,7 +38,7 @@ from agent_practice_sprawl.writes.rust_paths import (
 if TYPE_CHECKING:
     from collections.abc import Collection, Iterable, Mapping, Sequence
 
-    from agent_practice_sprawl.astgrep import Match
+    from agent_practice_sprawl.readers.astgrep import Match
     from agent_practice_sprawl.writes.lexical import Lexical
 
 WRITE_PREFIX: Final = "write-"

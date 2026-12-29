@@ -13,8 +13,8 @@ from typing import TYPE_CHECKING
 
 from agent_practice_sprawl.config import ConfigError, parse_config
 from agent_practice_sprawl.files import matches
-from agent_practice_sprawl.gitcalls import run_git
 from agent_practice_sprawl.names import CONFIG
+from agent_practice_sprawl.readers.gitcalls import run_git
 
 if TYPE_CHECKING:
     from pathlib import Path

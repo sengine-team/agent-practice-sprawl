@@ -17,8 +17,8 @@ from agent_practice_sprawl.config.model import (
     SchemaSource,
 )
 from agent_practice_sprawl.files import TEST_GLOBS
-from agent_practice_sprawl.proposal import PathScope, propose
-from agent_practice_sprawl.scaffold import agent_practice_sprawl_toml
+from agent_practice_sprawl.init.proposal import PathScope, propose
+from agent_practice_sprawl.init.scaffold import agent_practice_sprawl_toml
 
 CYCLE_REASON = "the two parsers share one token table today"
 CYCLE_MODULES = '[[module]]\nname = "a"\npaths = ["a/**"]\nbudget_lines = 10\nreason = "r"\n{extra}\n[[module]]\nname = "b"\npaths = ["b/**"]\nbudget_lines = 10\nreason = "r"\n'

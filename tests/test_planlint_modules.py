@@ -4,8 +4,9 @@ from typing import TYPE_CHECKING
 
 import pytest
 from agent_practice_sprawl.config import load_config
-from agent_practice_sprawl.planimpact import RepoView
-from agent_practice_sprawl.planlint import lint_plan, plan_findings
+from agent_practice_sprawl.plans.impact import RepoView
+from agent_practice_sprawl.plans.lint import plan_findings
+from agent_practice_sprawl.plans.rules import lint_plan
 from test_planlint import good
 
 if TYPE_CHECKING:

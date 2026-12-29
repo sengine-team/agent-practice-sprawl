@@ -38,8 +38,8 @@ if TYPE_CHECKING:
 
 type Pair = tuple[str, str]
 
-SECTION: Final = "module-cohesion"
-GROUPS_KEY: Final = "cohesion_groups"
+MODULE_COHESION: Final = "module-cohesion"
+COHESION_GROUPS: Final = "cohesion_groups"
 _SURFACE_SUFFIXES: Final = frozenset({".h", ".hh", ".hpp", ".hxx"})
 
 
@@ -230,9 +230,9 @@ def cohesion_detail(
     section: str, ident: str, value: int, was: str, extra: Mapping[str, object]
 ) -> str | None:
     """The finding detail for ``module-cohesion``, else ``None``."""
-    if section != SECTION:
+    if section != MODULE_COHESION:
         return None
-    found = extra.get(GROUPS_KEY)
+    found = extra.get(COHESION_GROUPS)
     listed = (
         cast("dict[str, object]", found).get(ident) if isinstance(found, dict) else None
     )

@@ -8,14 +8,6 @@ from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.config import CHARTERLESS_MODULES
 from agent_practice_sprawl.files import listed_files, matches
-from agent_practice_sprawl.functions import FunctionMetric, run_lizard
-from agent_practice_sprawl.graph import (
-    FileEdge,
-    graph_python_files,
-    python_file_edges,
-    python_packages,
-    ts_file_edges,
-)
 from agent_practice_sprawl.lines import is_test_module, module_of
 from agent_practice_sprawl.modshape.fan import module_links
 from agent_practice_sprawl.modshape.standards import (
@@ -26,7 +18,15 @@ from agent_practice_sprawl.modshape.standards import (
     language_for_path,
 )
 from agent_practice_sprawl.modshape.weight import source_decisions
-from agent_practice_sprawl.tools import ToolResult
+from agent_practice_sprawl.readers.functions import FunctionMetric, run_lizard
+from agent_practice_sprawl.readers.graph import (
+    FileEdge,
+    graph_python_files,
+    python_file_edges,
+    python_packages,
+    ts_file_edges,
+)
+from agent_practice_sprawl.readers.tools import ToolResult
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

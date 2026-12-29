@@ -12,7 +12,7 @@ import tempfile
 from pathlib import Path
 from typing import Final, NamedTuple
 
-from agent_practice_sprawl.gitcalls import Deadline, git_result, run_git
+from agent_practice_sprawl.readers.gitcalls import Deadline, git_result, run_git
 
 SKIPPED_DETAIL: Final = (
     "git skipped inexact rename detection, too many files changed since the "

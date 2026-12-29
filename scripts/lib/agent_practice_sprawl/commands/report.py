@@ -6,8 +6,6 @@ import json
 from dataclasses import asdict, replace
 from typing import TYPE_CHECKING
 
-from agent_practice_sprawl.adrtrace import NOTE_KEY as ADR_NOTE_KEY
-from agent_practice_sprawl.arch_history import HISTORY_NOTE_KEY
 from agent_practice_sprawl.checks import (
     EXCEPTION_NOTES,
     HYGIENE_NOTE_KEY,
@@ -16,19 +14,21 @@ from agent_practice_sprawl.checks import (
     measurement_to_json,
 )
 from agent_practice_sprawl.commands.findings_text import format_findings
-from agent_practice_sprawl.contracts.check import NOTE_KEY as CONTRACT_NOTE_KEY
-from agent_practice_sprawl.cycles.check import NOTES_KEY as CYCLE_NOTES
+from agent_practice_sprawl.contracts.check import CONTRACT_NOTE_KEY
+from agent_practice_sprawl.cycles import CYCLE_NOTES
+from agent_practice_sprawl.decisions.trace import ADR_NOTE_KEY
 from agent_practice_sprawl.diffsize import DIFF_NOTE_KEY
-from agent_practice_sprawl.graph import GRAPH_NOTES
 from agent_practice_sprawl.guardrails import GUARDRAIL_NOTES
+from agent_practice_sprawl.inspect.arch_history import HISTORY_NOTE_KEY
+from agent_practice_sprawl.inspect.toolgates import API_NOTE_KEY
 from agent_practice_sprawl.jsonshape import is_list
-from agent_practice_sprawl.modshape.fan import NOTES_KEY as MODSHAPE_NOTES
-from agent_practice_sprawl.planlint import PLAN_NOTE_KEY
+from agent_practice_sprawl.modshape.fan import MODSHAPE_NOTES
+from agent_practice_sprawl.plans import PLAN_NOTE_KEY
 from agent_practice_sprawl.ratchet import MOVES_NOTES
-from agent_practice_sprawl.scope_measure import COCHANGE_NOTE_KEY
+from agent_practice_sprawl.readers.graph import GRAPH_NOTES
+from agent_practice_sprawl.scope import COCHANGE_NOTE_KEY
 from agent_practice_sprawl.smells import smell_of
-from agent_practice_sprawl.toolgates import API_NOTE_KEY
-from agent_practice_sprawl.writes.check import NOTES_KEY as WRITE_NOTES
+from agent_practice_sprawl.writes.check import WRITE_NOTES
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence

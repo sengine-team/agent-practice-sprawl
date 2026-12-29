@@ -6,8 +6,8 @@ from dataclasses import dataclass
 from datetime import date
 from typing import TYPE_CHECKING, Final
 
-from agent_practice_sprawl.gitcalls import Deadline, git_result
 from agent_practice_sprawl.names import CONFIG, PREVIOUS_CONFIGS
+from agent_practice_sprawl.readers.gitcalls import Deadline, git_result
 
 if TYPE_CHECKING:
     from pathlib import Path

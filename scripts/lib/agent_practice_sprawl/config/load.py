@@ -94,7 +94,7 @@ def parse_config(text: str) -> Config:
         data: Table = tomllib.loads(text)
     except tomllib.TOMLDecodeError as error:
         raise ConfigError(f"agent-practice-sprawl.toml is not valid TOML: {error}") from error  # fmt: skip
-    from agent_practice_sprawl.perf_config import parse_perf
+    from agent_practice_sprawl.config.perf import parse_perf
 
     if unknown := sorted(set(data) - TOP_LEVEL_TABLES - REUSE_TABLES):
         raise ConfigError(f"agent-practice-sprawl.toml: unknown table {', '.join(unknown)}")  # fmt: skip

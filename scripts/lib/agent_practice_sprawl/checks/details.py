@@ -7,15 +7,15 @@ from typing import TYPE_CHECKING
 
 from agent_practice_sprawl.checks.registry import FAIL_SECTIONS
 from agent_practice_sprawl.contracts.check import contract_detail
-from agent_practice_sprawl.cycles.check import cycle_detail
-from agent_practice_sprawl.leftovers import arch_detail
+from agent_practice_sprawl.cycles import cycle_detail
+from agent_practice_sprawl.inspect.leftovers import arch_detail
 from agent_practice_sprawl.modshape.cohesion import cohesion_detail
 from agent_practice_sprawl.modshape.fan import fan_detail
-from agent_practice_sprawl.modshape.folder_sprawl import folder_sprawl_detail
+from agent_practice_sprawl.modshape.folders import folder_sprawl_detail
 from agent_practice_sprawl.modshape.shallow import shallow_detail
 from agent_practice_sprawl.modshape.weight import weight_detail
-from agent_practice_sprawl.reuse.registry import reuse_detail
-from agent_practice_sprawl.scope_measure import scope_detail
+from agent_practice_sprawl.reuse import reuse_detail
+from agent_practice_sprawl.scope import scope_detail
 from agent_practice_sprawl.smells import SECTION_PREFIX, smell_of
 from agent_practice_sprawl.writes.check import write_detail
 from agent_practice_sprawl.writes.toctou import toctou_detail

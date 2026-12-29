@@ -19,10 +19,10 @@ from agent_practice_sprawl.checks import (
 )
 from agent_practice_sprawl.config import BOUNDARY_EDGE_SECTIONS, is_residual_pair
 from agent_practice_sprawl.findings import Finding, judged_sections, sort_key
-from agent_practice_sprawl.graph import GRAPH_NOTES
 from agent_practice_sprawl.jsonshape import strings
 from agent_practice_sprawl.lines import large_modules
-from agent_practice_sprawl.scope_findings import scope_findings
+from agent_practice_sprawl.readers.graph import GRAPH_NOTES
+from agent_practice_sprawl.scope import scope_findings
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping

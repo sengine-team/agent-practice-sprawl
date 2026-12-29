@@ -12,12 +12,14 @@ from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.baseline import ID_SEP
 from agent_practice_sprawl.jsonshape import is_list, is_object
-from agent_practice_sprawl.smells import CATALOGUE_PATH, SECTION_PREFIX, load_catalogue
-from agent_practice_sprawl.smells_python import (
+from agent_practice_sprawl.smells import (
+    CATALOGUE_PATH,
     COMPLEXIPY,
     PYDOCLINT,
     RUFF,
+    SECTION_PREFIX,
     UnparsedFiles,
+    load_catalogue,
 )
 
 if TYPE_CHECKING:
@@ -26,8 +28,7 @@ if TYPE_CHECKING:
     from agent_practice_sprawl.baseline import Baseline
     from agent_practice_sprawl.config import Config
     from agent_practice_sprawl.records import Measurement
-    from agent_practice_sprawl.smells import Smell
-    from agent_practice_sprawl.smells_common import Counts
+    from agent_practice_sprawl.smells import Counts, Smell
 
 UNPARSED_NOTES: Final = "unparsed-notes"
 """Extra key. One line per file a Python parser left out because it could not

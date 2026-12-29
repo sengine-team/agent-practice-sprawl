@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
-from agent_practice_sprawl.astgrep import SGCONFIG, run_astgrep
 from agent_practice_sprawl.checks.exceptions import exception_counts
 from agent_practice_sprawl.checks.model import (
     ALL_IDS_PREFIX,
@@ -18,10 +17,11 @@ from agent_practice_sprawl.checks.repo_checks import (
     rejected_present,
     run_boundaries,
 )
-from agent_practice_sprawl.duplication import run_jscpd
 from agent_practice_sprawl.files import matches as glob_matches
-from agent_practice_sprawl.functions import function_ids, run_lizard
-from agent_practice_sprawl.graph import (
+from agent_practice_sprawl.readers.astgrep import SGCONFIG, run_astgrep
+from agent_practice_sprawl.readers.duplication import run_jscpd
+from agent_practice_sprawl.readers.functions import function_ids, run_lizard
+from agent_practice_sprawl.readers.graph import (
     EDGE_IMPORTERS,
     GRAPH_NOTES,
     FileEdge,
@@ -32,6 +32,7 @@ from agent_practice_sprawl.graph import (
     ts_file_edges,
     ts_read_files,
 )
+from agent_practice_sprawl.readers.tools import ToolResult
 from agent_practice_sprawl.records import SourceResult
 from agent_practice_sprawl.shscan import (
     UNRESOLVED_KEY,
@@ -40,7 +41,6 @@ from agent_practice_sprawl.shscan import (
     source_edges,
     unresolved_sources,
 )
-from agent_practice_sprawl.tools import ToolResult
 
 if TYPE_CHECKING:
     from pathlib import Path

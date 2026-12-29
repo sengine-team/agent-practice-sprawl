@@ -18,14 +18,18 @@ from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.baseline import ID_SEP
 from agent_practice_sprawl.files import matches as path_matches
-from agent_practice_sprawl.functions import MODULE_SCOPE, function_ids, innermost
+from agent_practice_sprawl.readers.functions import (
+    MODULE_SCOPE,
+    function_ids,
+    innermost,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from agent_practice_sprawl.astgrep import Match
     from agent_practice_sprawl.config import Config
-    from agent_practice_sprawl.functions import FunctionMetric
+    from agent_practice_sprawl.readers.astgrep import Match
+    from agent_practice_sprawl.readers.functions import FunctionMetric
 
 type Matches = Sequence[Match]
 type Functions = Sequence[FunctionMetric]

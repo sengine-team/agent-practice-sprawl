@@ -10,9 +10,8 @@ from typing import TYPE_CHECKING
 
 from agent_practice_sprawl.config import Config, Module
 from agent_practice_sprawl.config.model import Hygiene
-from agent_practice_sprawl.graph import FileEdge
-from agent_practice_sprawl.portfolio.edges import all_edges
-from agent_practice_sprawl.portfolio.packages import (
+from agent_practice_sprawl.portfolio.deps.edges import all_edges
+from agent_practice_sprawl.portfolio.deps.packages import (
     has_own_tests,
     instability,
     is_pure,
@@ -20,7 +19,8 @@ from agent_practice_sprawl.portfolio.packages import (
     package_candidates,
     stable_enough,
 )
-from agent_practice_sprawl.tools import ToolResult
+from agent_practice_sprawl.readers.graph import FileEdge
+from agent_practice_sprawl.readers.tools import ToolResult
 
 if TYPE_CHECKING:
     import pytest

@@ -11,17 +11,18 @@ from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.config import CHARTERLESS_MODULES
-from agent_practice_sprawl.edgecheck.cargo import crates
-from agent_practice_sprawl.edgecheck.rules import owner_of
-from agent_practice_sprawl.edgecheck.rust import (
+from agent_practice_sprawl.edgecheck import (
     CARGO_DEFAULT,
     CARGO_ENV,
     MODULES_DEFAULT,
     MODULES_ENV,
+    crates,
+    owner_of,
 )
 from agent_practice_sprawl.files import tracked_files
 from agent_practice_sprawl.findings import Finding
-from agent_practice_sprawl.graph import DEPCRUISE_DEFAULT, DEPCRUISE_ENV
+from agent_practice_sprawl.readers.graph import DEPCRUISE_DEFAULT, DEPCRUISE_ENV
+from agent_practice_sprawl.readers.tools import ToolResult, parse_output, run_tool
 from agent_practice_sprawl.rulegen.charter import (
     ASK_OVERSEER,
     RULES_DIR,
@@ -34,7 +35,6 @@ from agent_practice_sprawl.rulegen.python import UNMATCHED, last_words, only_unm
 from agent_practice_sprawl.rulegen.rust import MANIFEST
 from agent_practice_sprawl.rulegen.typescript import TS_SUFFIXES
 from agent_practice_sprawl.shscan import SHELL_SUFFIXES
-from agent_practice_sprawl.tools import ToolResult, parse_output, run_tool
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence

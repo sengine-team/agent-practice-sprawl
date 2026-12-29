@@ -21,7 +21,7 @@ if TYPE_CHECKING:
 
 FAN_IN: Final = "module-fan-in"
 FAN_OUT: Final = "module-fan-out"
-NOTES_KEY: Final = "modshape_notes"
+MODSHAPE_NOTES: Final = "modshape_notes"
 MAX_IN_KEY: Final = "max_module_fan_in"
 MAX_OUT_KEY: Final = "max_module_fan_out"
 
@@ -52,7 +52,7 @@ class Fan:
         """The measurement extras: the highest counts, and any notes."""
         found: dict[str, object] = {MAX_IN_KEY: self.max_in, MAX_OUT_KEY: self.max_out}
         if self.notes:
-            found[NOTES_KEY] = list(self.notes)
+            found[MODSHAPE_NOTES] = list(self.notes)
         return found
 
 

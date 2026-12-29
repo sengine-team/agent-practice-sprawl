@@ -19,8 +19,8 @@ from agent_practice_sprawl.budget_guard.gitlog import (
     is_shallow,
     prefix_of,
 )
-from agent_practice_sprawl.gitcalls import Deadline
 from agent_practice_sprawl.names import CONFIG
+from agent_practice_sprawl.readers.gitcalls import Deadline
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

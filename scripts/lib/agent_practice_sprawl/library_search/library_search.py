@@ -49,7 +49,7 @@ from agent_practice_sprawl.library_search.fetching import (
     obj_field,
     objects_field,
 )
-from agent_practice_sprawl.portfolio.jsonfields import str_field
+from agent_practice_sprawl.portfolio.tools.jsonfields import str_field
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence

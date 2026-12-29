@@ -4,10 +4,14 @@ import os
 import subprocess
 from typing import TYPE_CHECKING
 
-from agent_practice_sprawl import diffsize
 from agent_practice_sprawl.config import Config, parse_config
-from agent_practice_sprawl.diffsize import ObjectStore, diff_between, snapshot_tree
-from agent_practice_sprawl.gitcalls import merge_base
+from agent_practice_sprawl.diffsize import budget as diffsize
+from agent_practice_sprawl.diffsize.budget import (
+    ObjectStore,
+    diff_between,
+    snapshot_tree,
+)
+from agent_practice_sprawl.readers.gitcalls import merge_base
 
 if TYPE_CHECKING:
     from pathlib import Path

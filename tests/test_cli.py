@@ -28,10 +28,10 @@ from agent_practice_sprawl.cli import main
 from agent_practice_sprawl.commands import common
 from agent_practice_sprawl.commands.report import render_text
 from agent_practice_sprawl.config import ConfigError, load_config, residual_pair_id
-from agent_practice_sprawl.graph import FileEdge, edge_id
 from agent_practice_sprawl.ratchet import Finding
+from agent_practice_sprawl.readers.graph import FileEdge, edge_id
+from agent_practice_sprawl.readers.tools import platform_argv, run_tool
 from agent_practice_sprawl.records import Measurement, SourceResult
-from agent_practice_sprawl.tools import platform_argv, run_tool
 
 if TYPE_CHECKING:
     from collections.abc import Callable

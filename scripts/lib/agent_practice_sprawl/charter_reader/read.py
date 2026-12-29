@@ -6,11 +6,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Final, Literal
 
-from agent_practice_sprawl.adrfront import parse_front_matter
+from agent_practice_sprawl.decisions.front_matter import parse_front_matter
 
 if TYPE_CHECKING:
-    from agent_practice_sprawl.adrfront import FrontMatter
     from agent_practice_sprawl.config import Config
+    from agent_practice_sprawl.decisions.front_matter import FrontMatter
 
 FIXED_KEYS: Final = ("surface", "parent", "applies_to", "reference", "enforced_by")
 StepKind = Literal["module", "layer", "surface", "app"]

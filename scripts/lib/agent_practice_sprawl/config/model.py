@@ -10,7 +10,7 @@ from agent_practice_sprawl.reuse_config import ReuseSettings
 if TYPE_CHECKING:
     import datetime
 
-    from agent_practice_sprawl.perf_config import PerfBudget
+    from agent_practice_sprawl.config.perf import PerfBudget
 
 Mode = Literal["observe", "enforce"]
 Severity = Literal["fail", "warn"]

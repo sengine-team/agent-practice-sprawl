@@ -25,8 +25,6 @@ from agent_practice_sprawl.commands.common import (
 from agent_practice_sprawl.config import Config, Target, parse_config
 from agent_practice_sprawl.files import matches
 from agent_practice_sprawl.findings import judged_sections
-from agent_practice_sprawl.functions import MODULE_SCOPE
-from agent_practice_sprawl.gitcalls import Deadline, run_git
 from agent_practice_sprawl.jsonshape import is_list
 from agent_practice_sprawl.names import CONFIG
 from agent_practice_sprawl.ratchet import (
@@ -34,13 +32,15 @@ from agent_practice_sprawl.ratchet import (
     moves_since_baseline,
     snapshot_commit,
 )
-from agent_practice_sprawl.smells_combine import (
+from agent_practice_sprawl.readers.functions import MODULE_SCOPE
+from agent_practice_sprawl.readers.gitcalls import Deadline, run_git
+from agent_practice_sprawl.smells import (
     ASTGREP_SOURCE,
     COMBINED,
+    LANGUAGE_SUFFIXES,
     PRESENT_KEY,
     PYTHON_SOURCE,
 )
-from agent_practice_sprawl.smells_common import LANGUAGE_SUFFIXES
 
 if TYPE_CHECKING:
     import argparse

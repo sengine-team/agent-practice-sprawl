@@ -6,7 +6,6 @@ import datetime
 import sys
 from typing import TYPE_CHECKING
 
-from agent_practice_sprawl.adrlint import adr_findings
 from agent_practice_sprawl.baseline import load_baseline
 from agent_practice_sprawl.budget_guard import budget_guard_findings
 from agent_practice_sprawl.checks import EXCEPTION_SECTION
@@ -27,12 +26,13 @@ from agent_practice_sprawl.commands.report import (
     with_fixes,
 )
 from agent_practice_sprawl.config import BOUNDARY_EDGE_SECTIONS
+from agent_practice_sprawl.decisions.lint import adr_findings
 from agent_practice_sprawl.diffsize import DIFF_NOTE_KEY, check_diff
-from agent_practice_sprawl.edgecheck.check import edge_findings
+from agent_practice_sprawl.edgecheck import edge_findings
 from agent_practice_sprawl.findings import sort_key
 from agent_practice_sprawl.guardrails import GuardrailContext, guardrail_findings
 from agent_practice_sprawl.judge import compare
-from agent_practice_sprawl.planlint import PLAN_NOTE_KEY, branch_base, plan_findings
+from agent_practice_sprawl.plans import PLAN_NOTE_KEY, branch_base, plan_findings
 from agent_practice_sprawl.ratchet import (
     Finding,
     improve,

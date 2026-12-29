@@ -16,10 +16,10 @@ from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.baseline import BASELINE_NAME, BASELINE_PATH
 from agent_practice_sprawl.config import ConfigError, parse_config
-from agent_practice_sprawl.gitcalls import GIT_SECONDS, Deadline, run_git
 from agent_practice_sprawl.lines import UNASSIGNED, module_of
 from agent_practice_sprawl.names import CONFIG, PREVIOUS_CONFIGS, PREVIOUS_RELEASES
 from agent_practice_sprawl.ratchet.renames import renamed_since
+from agent_practice_sprawl.readers.gitcalls import GIT_SECONDS, Deadline, run_git
 
 if TYPE_CHECKING:
     from pathlib import Path

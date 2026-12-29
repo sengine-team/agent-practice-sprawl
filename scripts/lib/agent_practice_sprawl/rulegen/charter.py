@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.config import CHARTERLESS_MODULES
-from agent_practice_sprawl.edgecheck.rules import owns
+from agent_practice_sprawl.edgecheck import owns
 
 if TYPE_CHECKING:
     from agent_practice_sprawl.config import Config, Module

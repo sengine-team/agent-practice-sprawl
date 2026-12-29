@@ -15,7 +15,7 @@ from agent_practice_sprawl.baseline import ID_SEP
 from agent_practice_sprawl.contracts.cppabi import library_drift
 from agent_practice_sprawl.contracts.generated import PREFIX, Drift, generated_drift
 from agent_practice_sprawl.contracts.tsdecl import ts_drift
-from agent_practice_sprawl.tools import ToolResult
+from agent_practice_sprawl.readers.tools import ToolResult
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -24,8 +24,8 @@ if TYPE_CHECKING:
     from agent_practice_sprawl.contracts.cppabi import CppLibrary
     from agent_practice_sprawl.contracts.generated import Generator
 
-SECTION: Final = "contract-drift"
-NOTE_KEY: Final = "contract-drift-note"
+CONTRACT_DRIFT: Final = "contract-drift"
+CONTRACT_NOTE_KEY: Final = "contract-drift-note"
 NO_BASE: Final = "contract-drift skipped for TypeScript: no merge-base with origin/HEAD, master or main"  # fmt: skip
 
 
@@ -71,7 +71,7 @@ def contract_drift(
 
 def contract_detail(section: str, ident: str) -> str | None:
     """The finding detail for ``contract-drift``, else ``None``."""
-    if section != SECTION:
+    if section != CONTRACT_DRIFT:
         return None
     if ident.startswith(PREFIX):
         return (

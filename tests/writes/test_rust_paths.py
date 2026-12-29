@@ -7,8 +7,8 @@ import shutil
 from typing import TYPE_CHECKING
 
 import pytest
-from agent_practice_sprawl.astgrep import ASTGREP_ENV, SGCONFIG, run_astgrep
-from agent_practice_sprawl.tools import ToolResult
+from agent_practice_sprawl.readers.astgrep import ASTGREP_ENV, SGCONFIG, run_astgrep
+from agent_practice_sprawl.readers.tools import ToolResult
 from agent_practice_sprawl.writes.rust_paths import (
     rust_absolute,
     rust_crate,

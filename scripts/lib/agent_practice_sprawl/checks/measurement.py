@@ -18,8 +18,6 @@ from agent_practice_sprawl.files import (
     matches,
     tracked_files,
 )
-from agent_practice_sprawl.functions import MODULE_SCOPE, function_id, function_ids
-from agent_practice_sprawl.graph import EDGE_IMPORTERS
 from agent_practice_sprawl.lines import (
     count_lines,
     folders_above_limit,
@@ -29,9 +27,15 @@ from agent_practice_sprawl.lines import (
     module_of_test,
 )
 from agent_practice_sprawl.names import STATE
+from agent_practice_sprawl.readers.functions import (
+    MODULE_SCOPE,
+    function_id,
+    function_ids,
+)
+from agent_practice_sprawl.readers.graph import EDGE_IMPORTERS
 from agent_practice_sprawl.records import Measurement, WideFolder
 from agent_practice_sprawl.scope import trivial_inits
-from agent_practice_sprawl.smells_combine import (
+from agent_practice_sprawl.smells import (
     COMBINED,
     PRESENT_KEY,
     PRODUCERS,

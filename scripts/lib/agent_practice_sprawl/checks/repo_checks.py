@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Final, NamedTuple
 
 from agent_practice_sprawl.files import SOURCE_SUFFIXES, listed_files, matches
 from agent_practice_sprawl.jsonshape import is_list, is_object
-from agent_practice_sprawl.tools import time_left
+from agent_practice_sprawl.readers.tools import time_left
 
 if TYPE_CHECKING:
     from pathlib import Path

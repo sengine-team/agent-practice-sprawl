@@ -8,21 +8,30 @@ from typing import TYPE_CHECKING
 
 import pytest
 from agent_practice_sprawl import checks
-from agent_practice_sprawl.abstractions import single_impl
-from agent_practice_sprawl.architecture import MIDDLE_MAN, PASSTHROUGH, SINGLE_IMPL
-from agent_practice_sprawl.astgrep import ASTGREP_ENV, SGCONFIG, Match, run_astgrep
 from agent_practice_sprawl.checks import SharedInputs, design_sources, section_severity
 from agent_practice_sprawl.config import Config, parse_config
-from agent_practice_sprawl.functions import FunctionMetric
-from agent_practice_sprawl.leftovers import arch_detail
-from agent_practice_sprawl.passthroughs import (
+from agent_practice_sprawl.inspect.abstractions import single_impl
+from agent_practice_sprawl.inspect.architecture import (
+    MIDDLE_MAN,
+    PASSTHROUGH,
+    SINGLE_IMPL,
+)
+from agent_practice_sprawl.inspect.leftovers import arch_detail
+from agent_practice_sprawl.inspect.passthrough_files import (
     argument_names,
     middle_men,
     parameter_names,
     passthroughs,
 )
-from agent_practice_sprawl.structure import structure_counts
-from agent_practice_sprawl.tools import ToolResult
+from agent_practice_sprawl.inspect.structure import structure_counts
+from agent_practice_sprawl.readers.astgrep import (
+    ASTGREP_ENV,
+    SGCONFIG,
+    Match,
+    run_astgrep,
+)
+from agent_practice_sprawl.readers.functions import FunctionMetric
+from agent_practice_sprawl.readers.tools import ToolResult
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

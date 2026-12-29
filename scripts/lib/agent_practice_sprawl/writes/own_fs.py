@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Final
 if TYPE_CHECKING:
     from collections.abc import Collection, Mapping, Sequence
 
-    from agent_practice_sprawl.astgrep import Match
+    from agent_practice_sprawl.readers.astgrep import Match
 
 # Files whose ``mod`` files sit beside them, not in a folder of their name.
 _MOD_ROOTS: Final = frozenset({"lib", "main", "mod"})

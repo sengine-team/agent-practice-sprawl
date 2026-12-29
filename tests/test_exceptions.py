@@ -18,9 +18,9 @@ from agent_practice_sprawl.cli import main
 from agent_practice_sprawl.commands.parser import UNREVIEWED
 from agent_practice_sprawl.config import ConfigError, parse_config
 from agent_practice_sprawl.config.model import ImportException
-from agent_practice_sprawl.graph import edge_id
 from agent_practice_sprawl.judge import compare
 from agent_practice_sprawl.ratchet.seeding import seed_baseline
+from agent_practice_sprawl.readers.graph import edge_id
 from test_compare import make_m
 from test_moved_consumers import fake_tools, git
 

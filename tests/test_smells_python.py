@@ -20,12 +20,12 @@ from agent_practice_sprawl.checks.unparsed import (
 )
 from agent_practice_sprawl.commands.report import info_notes, render_text
 from agent_practice_sprawl.config import parse_config
-from agent_practice_sprawl.functions import FunctionMetric
 from agent_practice_sprawl.ratchet import improve
+from agent_practice_sprawl.readers.functions import FunctionMetric
+from agent_practice_sprawl.readers.tools import ToolResult
 from agent_practice_sprawl.records import Measurement
-from agent_practice_sprawl.smells import Smell, load_catalogue
-from agent_practice_sprawl.smells_python import UnparsedFiles, python_smells
-from agent_practice_sprawl.tools import ToolResult
+from agent_practice_sprawl.smells.catalogue import Smell, load_catalogue
+from agent_practice_sprawl.smells.python import UnparsedFiles, python_smells
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

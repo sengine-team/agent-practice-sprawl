@@ -9,13 +9,13 @@ from typing import TYPE_CHECKING
 from agent_practice_sprawl import audit, cli
 from agent_practice_sprawl.config import Config, HardLimits, Module
 from agent_practice_sprawl.config.model import Hygiene
-from agent_practice_sprawl.functions import FunctionMetric
-from agent_practice_sprawl.graph import FileEdge
 from agent_practice_sprawl.modshape.standards import (
     LANGUAGE_STANDARDS,
     LanguageStandard,
     language_for_path,
 )
+from agent_practice_sprawl.readers.functions import FunctionMetric
+from agent_practice_sprawl.readers.graph import FileEdge
 
 if TYPE_CHECKING:
     from pathlib import Path

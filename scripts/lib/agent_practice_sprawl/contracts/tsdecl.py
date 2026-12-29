@@ -21,9 +21,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final, NamedTuple
 
 from agent_practice_sprawl.baseline import ID_SEP
-from agent_practice_sprawl.gitcalls import run_git
 from agent_practice_sprawl.jsonshape import is_list, is_object
-from agent_practice_sprawl.tools import ToolResult, failed, run_tool
+from agent_practice_sprawl.readers.gitcalls import run_git
+from agent_practice_sprawl.readers.tools import ToolResult, failed, run_tool
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Mapping, Sequence

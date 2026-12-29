@@ -4,22 +4,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
-from agent_practice_sprawl.adrtrace import (
-    EDITS_KEY as ADR_EDITS,
-    NOTE_KEY as ADR_NOTE,
-    SECTION as ADR_TRACE,
-    governing_note,
-    trace_counts,
-    unenforced_edits,
-)
-from agent_practice_sprawl.adrtrace_ids import IdIndex, rule_ids
-from agent_practice_sprawl.arch_history import HISTORY_SECTIONS
-from agent_practice_sprawl.architecture import (
-    DEAD_SHIM,
-    LITERAL_SECTIONS,
-    SECTIONS as ARCH_SECTIONS,
-    STRUCTURE_SECTIONS,
-)
 from agent_practice_sprawl.checks.code_sources import (
     astgrep_source,
     exceptions_source,
@@ -63,41 +47,57 @@ from agent_practice_sprawl.checks.smell_sources import (
     smells_python_source,
     smells_ts_source,
 )
-from agent_practice_sprawl.contracts.check import SECTION as CONTRACT_DRIFT
-from agent_practice_sprawl.contracts.schemas import SECTION as SCHEMA_COEXISTENCE
-from agent_practice_sprawl.cycles.check import SECTION as MODULE_CYCLES
-from agent_practice_sprawl.edgecheck.check import (
+from agent_practice_sprawl.contracts.check import CONTRACT_DRIFT
+from agent_practice_sprawl.contracts.schemas import SCHEMA_COEXISTENCE
+from agent_practice_sprawl.cycles import MODULE_CYCLES
+from agent_practice_sprawl.decisions.trace import (
+    ADR_EDITS,
+    ADR_NOTE_KEY as ADR_NOTE,
+    ADR_TRACE,
+    governing_note,
+    trace_counts,
+    unenforced_edits,
+)
+from agent_practice_sprawl.decisions.trace_ids import IdIndex, rule_ids
+from agent_practice_sprawl.edgecheck import (
+    EDGE_SECTION,
+    EDGE_SECTION_FULL,
     boundaries_source,
     charters_source,
     rust_source,
 )
-from agent_practice_sprawl.edgecheck.findings import EDGE_SECTION, EDGE_SECTION_FULL
 from agent_practice_sprawl.files import listed_files
-from agent_practice_sprawl.modshape.cohesion import SECTION as MODULE_COHESION
+from agent_practice_sprawl.inspect.arch_history import HISTORY_SECTIONS
+from agent_practice_sprawl.inspect.architecture import (
+    ARCH_SECTIONS,
+    DEAD_SHIM,
+    LITERAL_SECTIONS,
+    STRUCTURE_SECTIONS,
+)
+from agent_practice_sprawl.inspect.toolgates import API_BREAK, DEAD_CODE, DEAD_SECTIONS
+from agent_practice_sprawl.modshape.cohesion import MODULE_COHESION
 from agent_practice_sprawl.modshape.fan import FAN_IN, FAN_OUT
-from agent_practice_sprawl.modshape.folder_sprawl import SECTION as FOLDER_SPRAWL
-from agent_practice_sprawl.modshape.shallow import SECTION as MODULE_SHALLOW
-from agent_practice_sprawl.modshape.weight import SECTION as MODULE_WEIGHT
-from agent_practice_sprawl.privacy.access import SECTION as PRIVATE_ACCESS
-from agent_practice_sprawl.privacy.deprecations import SECTIONS as DEPRECATIONS
+from agent_practice_sprawl.modshape.folders import FOLDER_SPRAWL
+from agent_practice_sprawl.modshape.shallow import MODULE_SHALLOW
+from agent_practice_sprawl.modshape.weight import MODULE_WEIGHT
+from agent_practice_sprawl.privacy import DEPRECATIONS, PRIVATE_ACCESS
 from agent_practice_sprawl.records import SourceResult
-from agent_practice_sprawl.reuse.registry import reuse_sources
+from agent_practice_sprawl.reuse import reuse_sources
 from agent_practice_sprawl.rulegen.cli import native_source
-from agent_practice_sprawl.scope_measure import (
+from agent_practice_sprawl.scope import (
     CAPABILITY_SECTION,
     COCHANGE_SECTION,
     SCOPE_SECTIONS,
 )
-from agent_practice_sprawl.smells import SECTION_PREFIX
-from agent_practice_sprawl.smells_combine import (
+from agent_practice_sprawl.smells import (
     ASTGREP_SOURCE,
     FUNCTIONS_SOURCE,
     PYTHON_SOURCE,
+    SECTION_PREFIX,
     TS_SOURCE,
 )
-from agent_practice_sprawl.toolgates import API_BREAK, DEAD_CODE, DEAD_SECTIONS
-from agent_practice_sprawl.writes.check import SECTIONS as WRITE_SECTIONS
-from agent_practice_sprawl.writes.toctou import SECTION as TOCTOU
+from agent_practice_sprawl.writes.check import WRITE_SECTIONS
+from agent_practice_sprawl.writes.toctou import TOCTOU
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

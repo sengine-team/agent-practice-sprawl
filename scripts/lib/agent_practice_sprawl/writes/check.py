@@ -35,8 +35,8 @@ if TYPE_CHECKING:
 
 CAPABILITY: Final = "write-capability"
 OWNERSHIP: Final = "write-ownership"
-SECTIONS: Final = (CAPABILITY, OWNERSHIP)
-NOTES_KEY: Final = "write-notes"
+WRITE_SECTIONS: Final = (CAPABILITY, OWNERSHIP)
+WRITE_NOTES: Final = "write-notes"
 UNRESOLVED: Final = "?"
 _GLOB_CHARS: Final = frozenset("*?[")
 _TS_SUFFIXES: Final = (".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs")

@@ -11,7 +11,6 @@ from typing import TYPE_CHECKING
 from agent_practice_sprawl.baseline import Baseline, Entry
 from agent_practice_sprawl.cli import main
 from agent_practice_sprawl.config import parse_config
-from agent_practice_sprawl.graph import edge_id
 from agent_practice_sprawl.ratchet import moved_consumers
 from agent_practice_sprawl.ratchet.moved_consumers import (
     consumer_origins,
@@ -19,14 +18,15 @@ from agent_practice_sprawl.ratchet.moved_consumers import (
     with_consumers,
 )
 from agent_practice_sprawl.ratchet.moves import OUT_OF_TIME, Moves
-from agent_practice_sprawl.scope_measure import CONSUMER_SECTION
+from agent_practice_sprawl.readers.graph import edge_id
+from agent_practice_sprawl.scope.measurement import CONSUMER_SECTION
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping
 
     import pytest
     from agent_practice_sprawl.config import Config
-    from agent_practice_sprawl.gitcalls import Deadline
+    from agent_practice_sprawl.readers.gitcalls import Deadline
 
 type GitRepo = Callable[[dict[str, str]], Path]
 

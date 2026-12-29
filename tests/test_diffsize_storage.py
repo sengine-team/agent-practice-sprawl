@@ -13,9 +13,13 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from agent_practice_sprawl import diffsize, since_pass
 from agent_practice_sprawl.config import parse_config
-from agent_practice_sprawl.diffsize import ObjectStore, diff_between, snapshot_tree
+from agent_practice_sprawl.diffsize import budget as diffsize, since_pass
+from agent_practice_sprawl.diffsize.budget import (
+    ObjectStore,
+    diff_between,
+    snapshot_tree,
+)
 from test_diffsize import add_lines, cfg, git, make_repo
 
 if TYPE_CHECKING:

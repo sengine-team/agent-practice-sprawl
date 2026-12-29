@@ -5,39 +5,39 @@ from __future__ import annotations
 import datetime
 from typing import TYPE_CHECKING
 
-from agent_practice_sprawl.adrfront import parse_front_matter
-from agent_practice_sprawl.adrlint import ADR_DIR
-from agent_practice_sprawl.adrtrace import TraceRecord
-from agent_practice_sprawl.apibreaks import api_breaks
 from agent_practice_sprawl.checks.model import SharedInputs, not_exempt
 from agent_practice_sprawl.contracts.check import (
-    NOTE_KEY as CONTRACT_NOTE_KEY,
-    SECTION as CONTRACT_DRIFT,
+    CONTRACT_DRIFT,
+    CONTRACT_NOTE_KEY,
     contract_drift,
 )
 from agent_practice_sprawl.contracts.schemas import (
-    SECTION as SCHEMA_COEXISTENCE,
+    SCHEMA_COEXISTENCE,
     coexistence,
     shapes,
 )
-from agent_practice_sprawl.deadcode import dead_code
-from agent_practice_sprawl.gitcalls import merge_base as git_merge_base, run_git
-from agent_practice_sprawl.privacy.access import (
-    SECTION as PRIVATE_ACCESS,
-    private_access,
-)
-from agent_practice_sprawl.privacy.deprecations import deprecation_counts
-from agent_practice_sprawl.records import SourceResult
-from agent_practice_sprawl.toolgates import (
+from agent_practice_sprawl.deadcode.scan import dead_code
+from agent_practice_sprawl.decisions.front_matter import parse_front_matter
+from agent_practice_sprawl.decisions.lint import ADR_DIR
+from agent_practice_sprawl.decisions.trace import TraceRecord
+from agent_practice_sprawl.inspect.apibreaks import api_breaks
+from agent_practice_sprawl.inspect.toolgates import (
     API_NOTE_KEY,
     GateOutput,
     gate_parts,
     merge_base,
 )
-from agent_practice_sprawl.tools import ToolResult
-from agent_practice_sprawl.writes.check import NOTES_KEY as WRITE_NOTES, write_findings
+from agent_practice_sprawl.privacy import (
+    PRIVATE_ACCESS,
+    deprecation_counts,
+    private_access,
+)
+from agent_practice_sprawl.readers.gitcalls import merge_base as git_merge_base, run_git
+from agent_practice_sprawl.readers.tools import ToolResult
+from agent_practice_sprawl.records import SourceResult
+from agent_practice_sprawl.writes.check import WRITE_NOTES, write_findings
 from agent_practice_sprawl.writes.sites import write_sites
-from agent_practice_sprawl.writes.toctou import SECTION as TOCTOU, toctou_counts
+from agent_practice_sprawl.writes.toctou import TOCTOU, toctou_counts
 
 if TYPE_CHECKING:
     from pathlib import Path

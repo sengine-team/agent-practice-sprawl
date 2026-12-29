@@ -13,22 +13,18 @@ from dataclasses import dataclass
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Final, Literal
 
-from agent_practice_sprawl.astgrep import MODULE
-from agent_practice_sprawl.cycles.cpp_includes import (
-    LOCAL_RULE,
-    QuotedInclude,
-    resolve_includes,
-)
+from agent_practice_sprawl.cycles import LOCAL_RULE, QuotedInclude, resolve_includes
 from agent_practice_sprawl.findings import Finding
+from agent_practice_sprawl.readers.astgrep import MODULE
 from agent_practice_sprawl.shscan import source_edges
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping, Sequence, Set
     from pathlib import Path
 
-    from agent_practice_sprawl.astgrep import Match
     from agent_practice_sprawl.config import Config
-    from agent_practice_sprawl.graph import FileEdge
+    from agent_practice_sprawl.readers.astgrep import Match
+    from agent_practice_sprawl.readers.graph import FileEdge
     from agent_practice_sprawl.shscan import ShFile
 
 type Lang = Literal["python", "ts", "rust", "shell", "cpp"]

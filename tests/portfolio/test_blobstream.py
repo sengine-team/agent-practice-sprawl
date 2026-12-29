@@ -5,7 +5,7 @@ from __future__ import annotations
 import errno
 from pathlib import Path
 
-from agent_practice_sprawl.portfolio.blobstream import _name_too_long
+from agent_practice_sprawl.portfolio.tools.blobstream import _name_too_long
 
 
 def test_name_too_long_recognizes_windows_errors() -> None:

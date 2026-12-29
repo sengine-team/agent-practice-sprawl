@@ -22,7 +22,7 @@ from agent_practice_sprawl.planfit.rows import (
     plan_modules,
     result,
 )
-from agent_practice_sprawl.planmodules import git_files, measured_lines
+from agent_practice_sprawl.plans import git_files, measured_lines
 
 if TYPE_CHECKING:
     from pathlib import Path

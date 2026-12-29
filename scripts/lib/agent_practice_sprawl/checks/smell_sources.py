@@ -11,18 +11,19 @@ from agent_practice_sprawl.checks.unparsed import (
     UNPARSED_PATHS,
     restore_unparsed,
 )
+from agent_practice_sprawl.readers.tools import ToolResult, failed
 from agent_practice_sprawl.records import SourceResult
-from agent_practice_sprawl.smells_astgrep import astgrep_smells
-from agent_practice_sprawl.smells_combine import (
+from agent_practice_sprawl.smells import (
     ASTGREP_SOURCE,
     FUNCTIONS_SOURCE,
     PYTHON_SOURCE,
     TS_SOURCE,
+    UnparsedFiles,
+    astgrep_smells,
+    function_smells,
+    python_smells,
+    ts_smells,
 )
-from agent_practice_sprawl.smells_common import function_smells
-from agent_practice_sprawl.smells_python import UnparsedFiles, python_smells
-from agent_practice_sprawl.smells_ts import ts_smells
-from agent_practice_sprawl.tools import ToolResult, failed
 
 if TYPE_CHECKING:
     from pathlib import Path

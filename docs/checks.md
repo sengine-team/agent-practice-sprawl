@@ -480,7 +480,7 @@ new external services or daemons, new protocols or wire formats, new abstraction
 around a framework (0 each), and new lines, a `## Library search` that
 links an existing report or says `not needed: <reason>`, no `[NEEDS CLARIFICATION]` marker, a
 valid table whenever it has a `## Units` section, and `Surprises`, `Decision log` and `Outcomes`
-sections whenever it has `## Progress`. The lint code is in `scripts/lib/agent_practice_sprawl/planlint.py`.
+sections whenever it has `## Progress`. The lint code is in `scripts/lib/agent_practice_sprawl/plans/lint.py`.
 
 A Units table starts with `id | title | modules | depends_on | skeleton | check`. The agent-ops
 format may add any of `tier | mode | irreversibility | config_writes` after those, in any order and
@@ -614,4 +614,4 @@ rejected record that lists `paths:` (as `- item` lines or `[a, b]`) must have th
 `[[rejected]]` entry in `agent-practice-sprawl.toml` (a subset of that entry's globs), or name the entry with
 `rejected: <name>`, in which case the paths must be a subset of that entry's. Front matter is read
 with a small standard-library parser: a leading BOM and trailing ` # comments` are ignored, unknown
-keys are ignored, and a repeated key fails. The code is `scripts/lib/agent_practice_sprawl/adrlint.py` and `adrfront.py`.
+keys are ignored, and a repeated key fails. The code is `scripts/lib/agent_practice_sprawl/decisions/lint.py` and `adrfront.py`.

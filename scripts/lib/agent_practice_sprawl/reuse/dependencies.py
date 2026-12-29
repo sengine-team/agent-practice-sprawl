@@ -12,8 +12,8 @@ import re
 from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.jsonshape import is_object
+from agent_practice_sprawl.readers.tools import run_tool
 from agent_practice_sprawl.reuse.manifests import normal_name
-from agent_practice_sprawl.tools import run_tool
 
 if TYPE_CHECKING:
     from collections.abc import Callable

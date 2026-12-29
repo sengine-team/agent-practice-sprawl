@@ -766,14 +766,13 @@ paths = [
     "scripts/lib/agent_practice_sprawl/files.py",
     "scripts/lib/agent_practice_sprawl/findings.py",
     "scripts/lib/agent_practice_sprawl/lines.py",
-    "scripts/lib/agent_practice_sprawl/perf_config.py",
 ]
 public = [
     "scripts/lib/agent_practice_sprawl/config/__init__.py",
+    "scripts/lib/agent_practice_sprawl/config/perf.py",
     "scripts/lib/agent_practice_sprawl/files.py",
     "scripts/lib/agent_practice_sprawl/findings.py",
     "scripts/lib/agent_practice_sprawl/lines.py",
-    "scripts/lib/agent_practice_sprawl/perf_config.py",
 ]
 budget_lines = 1250
 reason = "Split from agent_practice_sprawl.core on 2026-12-19 along a new import-linter layer, per expert brief b-20261219-0300-623b and decision b-20261219-0303-3b3c."
@@ -783,8 +782,6 @@ parent = ""
 capabilities = ["subprocess"]
 consumers = [
     "agent-practice-sprawl",
-    "agent_practice_sprawl.adrs",
-    "agent_practice_sprawl.adrtrace",
     "agent_practice_sprawl.boundaries",
     "agent_practice_sprawl.budget_guard",
     "agent_practice_sprawl.charter_reader",
@@ -792,6 +789,7 @@ consumers = [
     "agent_practice_sprawl.contracts",
     "agent_practice_sprawl.cycles",
     "agent_practice_sprawl.deadcode",
+    "agent_practice_sprawl.decisions",
     "agent_practice_sprawl.diffsize",
     "agent_practice_sprawl.edgecheck",
     "agent_practice_sprawl.guardrails",
@@ -817,7 +815,7 @@ consumers = [
     "agent_practice_sprawl.shscan",
     "agent_practice_sprawl.smells",
     "agent_practice_sprawl.testselect",
-    "agent_practice_sprawl.writes_check",
+    "agent_practice_sprawl.writes",
 ]
 may_import = ["agent_practice_sprawl.core", "agent_practice_sprawl.reuse_config"]
 
@@ -842,11 +840,8 @@ may_import = ["agent_practice_sprawl.core"]
 [[module]]
 name = "agent_practice_sprawl.diffsize"
 tests = ["tests/test_diffsize.py", "tests/test_diffsize_base.py"]
-paths = [
-    "scripts/lib/agent_practice_sprawl/diffsize.py",
-    "scripts/lib/agent_practice_sprawl/since_pass.py",
-]
-public = ["scripts/lib/agent_practice_sprawl/diffsize.py", "scripts/lib/agent_practice_sprawl/since_pass.py"]
+paths = ["scripts/lib/agent_practice_sprawl/diffsize/**"]
+public = ["scripts/lib/agent_practice_sprawl/diffsize/__init__.py"]
 budget_lines = 455
 reason = "Split from the check runner on 2026-12-01: the two diff-size files form their own import cluster. Budget is current size plus 15%."
 owns = "Measures how big the work is: the branch diff against its merge base and the change since the Stop hook's last pass."
@@ -923,13 +918,12 @@ parent = ""
 capabilities = ["subprocess"]
 consumers = ["agent-practice-sprawl", "agent_practice_sprawl.judge", "agent_practice_sprawl.ratchet"]
 may_import = [
-    "agent_practice_sprawl.adrs",
-    "agent_practice_sprawl.adrtrace",
     "agent_practice_sprawl.config",
     "agent_practice_sprawl.contracts",
     "agent_practice_sprawl.core",
     "agent_practice_sprawl.cycles",
     "agent_practice_sprawl.deadcode",
+    "agent_practice_sprawl.decisions",
     "agent_practice_sprawl.edgecheck",
     "agent_practice_sprawl.inspect",
     "agent_practice_sprawl.modshape",
@@ -941,8 +935,6 @@ may_import = [
     "agent_practice_sprawl.shscan",
     "agent_practice_sprawl.smells",
     "agent_practice_sprawl.writes",
-    "agent_practice_sprawl.writes_check",
-    "agent_practice_sprawl.writes_toctou",
 ]
 
 [[module]]
@@ -968,27 +960,13 @@ may_import = [
 ]
 
 [[module]]
-name = "agent_practice_sprawl.adrtrace"
-tests = ["tests/adrtrace/**"]
-paths = ["scripts/lib/agent_practice_sprawl/adrtrace.py", "scripts/lib/agent_practice_sprawl/adrtrace_ids.py"]
-public = ["scripts/lib/agent_practice_sprawl/adrtrace.py", "scripts/lib/agent_practice_sprawl/adrtrace_ids.py"]
-budget_lines = 300
-reason = "New on 2026-12-18 for plan 2026-12-18-contract-drift-adr-trace. Budget is the planned 300 lines."
-owns = "Joins accepted decision records to the files, sections and rules they name, and reports adr-trace and adr-unenforced-edit."
-layer = "check"
-parent = ""
-capabilities = []
-consumers = ["agent-practice-sprawl", "agent_practice_sprawl.checks"]
-may_import = ["agent_practice_sprawl.config"]
-
-[[module]]
 name = "agent_practice_sprawl.modshape"
 tests = ["tests/modshape/**"]
 paths = ["scripts/lib/agent_practice_sprawl/modshape/**"]
 public = [
     "scripts/lib/agent_practice_sprawl/modshape/cohesion.py",
     "scripts/lib/agent_practice_sprawl/modshape/fan.py",
-    "scripts/lib/agent_practice_sprawl/modshape/folder_sprawl.py",
+    "scripts/lib/agent_practice_sprawl/modshape/folders.py",
     "scripts/lib/agent_practice_sprawl/modshape/shallow.py",
     "scripts/lib/agent_practice_sprawl/modshape/standards.py",
     "scripts/lib/agent_practice_sprawl/modshape/weight.py",
@@ -1005,21 +983,8 @@ may_import = ["agent_practice_sprawl.config"]
 [[module]]
 name = "agent_practice_sprawl.plans"
 tests = ["tests/test_planlint.py", "tests/test_planlint_modules.py", "tests/test_planlint_terminal.py", "tests/test_planlint_units.py"]
-paths = [
-    "scripts/lib/agent_practice_sprawl/planbudget.py",
-    "scripts/lib/agent_practice_sprawl/planimpact.py",
-    "scripts/lib/agent_practice_sprawl/planlint.py",
-    "scripts/lib/agent_practice_sprawl/planmarkdown.py",
-    "scripts/lib/agent_practice_sprawl/planmodules.py",
-    "scripts/lib/agent_practice_sprawl/planrules.py",
-    "scripts/lib/agent_practice_sprawl/planunits.py",
-]
-public = [
-    "scripts/lib/agent_practice_sprawl/planbudget.py",
-    "scripts/lib/agent_practice_sprawl/planlint.py",
-    "scripts/lib/agent_practice_sprawl/planmarkdown.py",
-    "scripts/lib/agent_practice_sprawl/planmodules.py",
-]
+paths = ["scripts/lib/agent_practice_sprawl/plans/**"]
+public = ["scripts/lib/agent_practice_sprawl/plans/__init__.py"]
 budget_lines = 1087
 reason = "Raised on 2026-12-14 from 551 for the Module budgets table and the units' test impact checks (b-20261214-2251-5f62). Budget is current size plus 15%, capped at 2000."
 owns = "Lints changed plans for a scope budget, a module table and an owner line."
@@ -1034,16 +999,18 @@ may_import = [
 ]
 
 [[module]]
-name = "agent_practice_sprawl.adrs"
-tests = ["tests/test_adrlint.py"]
-paths = [
-    "scripts/lib/agent_practice_sprawl/adrfront.py",
-    "scripts/lib/agent_practice_sprawl/adrlint.py",
+name = "agent_practice_sprawl.decisions"
+tests = ["tests/test_adrlint.py", "tests/adrtrace/**"]
+paths = ["scripts/lib/agent_practice_sprawl/decisions/**"]
+public = [
+    "scripts/lib/agent_practice_sprawl/decisions/front_matter.py",
+    "scripts/lib/agent_practice_sprawl/decisions/lint.py",
+    "scripts/lib/agent_practice_sprawl/decisions/trace.py",
+    "scripts/lib/agent_practice_sprawl/decisions/trace_ids.py",
 ]
-public = ["scripts/lib/agent_practice_sprawl/adrfront.py", "scripts/lib/agent_practice_sprawl/adrlint.py"]
-budget_lines = 255
+budget_lines = 555
 reason = "Split from the command module on 2026-12-02 along its import clusters. Budget is current size plus 15%, capped at 2000."
-owns = "Lints the decision records in docs/adr: file names, front matter and status."
+owns = "Reads and lints decision records, and checks that the code still follows what each one governs"
 layer = "check"
 parent = ""
 capabilities = []
@@ -1057,17 +1024,12 @@ may_import = ["agent_practice_sprawl.config"]
 [[module]]
 name = "agent_practice_sprawl.init"
 tests = ["tests/test_init_proposal.py", "tests/test_test_modules.py"]
-paths = [
-    "scripts/lib/agent_practice_sprawl/excluded.py",
-    "scripts/lib/agent_practice_sprawl/proposal.py",
-    "scripts/lib/agent_practice_sprawl/scaffold.py",
-    "scripts/lib/agent_practice_sprawl/testmodules.py",
-]
+paths = ["scripts/lib/agent_practice_sprawl/init/**"]
 public = [
-    "scripts/lib/agent_practice_sprawl/excluded.py",
-    "scripts/lib/agent_practice_sprawl/proposal.py",
-    "scripts/lib/agent_practice_sprawl/scaffold.py",
-    "scripts/lib/agent_practice_sprawl/testmodules.py",
+    "scripts/lib/agent_practice_sprawl/init/excluded.py",
+    "scripts/lib/agent_practice_sprawl/init/proposal.py",
+    "scripts/lib/agent_practice_sprawl/init/scaffold.py",
+    "scripts/lib/agent_practice_sprawl/init/test_modules.py",
 ]
 budget_lines = 768
 reason = "Split from the command module on 2026-12-02 along its import clusters. Budget is current size plus 15%, capped at 2000."
@@ -1100,12 +1062,8 @@ may_import = ["agent_practice_sprawl.config"]
 [[module]]
 name = "agent_practice_sprawl.shscan"
 tests = ["tests/test_shscan.py"]
-paths = [
-    "scripts/lib/agent_practice_sprawl/shscan.py",
-    "scripts/lib/agent_practice_sprawl/shscan_cli.py",
-    "scripts/lib/agent_practice_sprawl/shtree.py",
-]
-public = ["scripts/lib/agent_practice_sprawl/shscan.py", "scripts/lib/agent_practice_sprawl/shscan_cli.py"]
+paths = ["scripts/lib/agent_practice_sprawl/shscan/**"]
+public = ["scripts/lib/agent_practice_sprawl/shscan/__init__.py"]
 budget_lines = 396
 reason = "Split from the catch-all on 2026-12-01: the shell scan files form one import cluster that edgecheck and rulegen use. Budget is current size plus 15%."
 owns = "Reads shell scripts with shfmt: what each one sources, defines and calls."
@@ -1128,14 +1086,7 @@ may_import = [
 name = "agent_practice_sprawl.edgecheck"
 tests = ["tests/edgecheck/**"]
 paths = ["scripts/lib/agent_practice_sprawl/edgecheck/**"]
-public = [
-    "scripts/lib/agent_practice_sprawl/edgecheck/cargo.py",
-    "scripts/lib/agent_practice_sprawl/edgecheck/check.py",
-    "scripts/lib/agent_practice_sprawl/edgecheck/edges.py",
-    "scripts/lib/agent_practice_sprawl/edgecheck/findings.py",
-    "scripts/lib/agent_practice_sprawl/edgecheck/rules.py",
-    "scripts/lib/agent_practice_sprawl/edgecheck/rust.py",
-]
+public = ["scripts/lib/agent_practice_sprawl/edgecheck/__init__.py"]
 budget_lines = 800
 reason = "Set by the init command on 2026-11-27: current size plus 15%. Owner to review."
 owns = "Reads cross-module import edges in every language and turns charter breaks into boundary findings."
@@ -1161,10 +1112,7 @@ may_import = [
 name = "agent_practice_sprawl.cycles"
 tests = ["tests/cycles/**"]
 paths = ["scripts/lib/agent_practice_sprawl/cycles/**"]
-public = [
-    "scripts/lib/agent_practice_sprawl/cycles/check.py",
-    "scripts/lib/agent_practice_sprawl/cycles/cpp_includes.py",
-]
+public = ["scripts/lib/agent_practice_sprawl/cycles/__init__.py"]
 budget_lines = 400
 reason = "Added by plan 2026-12-18-cycle-scc-private-access unit U1: 350 planned lines plus 15%."
 owns = "Collapses file import edges of every language into module edges, finds module cycles with an iterative Tarjan SCC, and resolves C++ quoted includes to repo files."
@@ -1178,10 +1126,7 @@ may_import = ["agent_practice_sprawl.config"]
 name = "agent_practice_sprawl.privacy"
 tests = ["tests/test_privacy_access.py", "tests/test_privacy_deprecations.py"]
 paths = ["scripts/lib/agent_practice_sprawl/privacy/**"]
-public = [
-    "scripts/lib/agent_practice_sprawl/privacy/access.py",
-    "scripts/lib/agent_practice_sprawl/privacy/deprecations.py",
-]
+public = ["scripts/lib/agent_practice_sprawl/privacy/__init__.py"]
 budget_lines = 460
 reason = "Added by plan 2026-12-18-cycle-scc-private-access unit U1: 400 planned lines plus 15%."
 owns = "Reports one module using another module's private symbols, and deprecated code that lacks its language's attribute or gains callers."
@@ -1194,106 +1139,26 @@ may_import = ["agent_practice_sprawl.config"]
 [[module]]
 name = "agent_practice_sprawl.writes"
 tests = ["tests/writes/**"]
-paths = [
-    "scripts/lib/agent_practice_sprawl/writes/__init__.py",
+paths = ["scripts/lib/agent_practice_sprawl/writes/**"]
+public = [
+    "scripts/lib/agent_practice_sprawl/writes/check.py",
     "scripts/lib/agent_practice_sprawl/writes/sites.py",
+    "scripts/lib/agent_practice_sprawl/writes/toctou.py",
 ]
-public = ["scripts/lib/agent_practice_sprawl/writes/sites.py"]
-budget_lines = 415
+budget_lines = 1412
 reason = "Added by plan 2026-12-18-owns-writes-toctou unit U1. Name resolution moved to agent_practice_sprawl.writes.lexical on 2026-12-22, and this budget is the 453 lines left plus 5%. Rust path rules moved to agent_practice_sprawl.writes.rust_paths on 2026-12-22, leaving 412 lines."
-owns = "Finds write sites in the shared ast-grep scan."
-layer = "analysis"
-parent = ""
-capabilities = []
-consumers = [
-    "agent_practice_sprawl.checks",
-    "agent_practice_sprawl.writes_check",
-]
-may_import = ["agent_practice_sprawl.readers", "agent_practice_sprawl.writes.lexical", "agent_practice_sprawl.writes.rust_paths", "agent_practice_sprawl.writes.own_fs"]
-
-[[module]]
-name = "agent_practice_sprawl.writes.lexical"
-tests = ["tests/writes/**"]
-paths = ["scripts/lib/agent_practice_sprawl/writes/lexical.py"]
-public = ["scripts/lib/agent_practice_sprawl/writes/lexical.py"]
-budget_lines = 430
-reason = "Split from agent_practice_sprawl.writes on 2026-12-22 when sites.py passed its parent's budget: 423 non-blank lines plus a small margin."
-owns = "Resolves Python, Rust and TypeScript names to imports and Node fs bindings from the write-rule matches."
-layer = "analysis"
-parent = ""
-capabilities = []
-consumers = ["agent_practice_sprawl.writes"]
-may_import = ["agent_practice_sprawl.readers"]
-
-[[module]]
-name = "agent_practice_sprawl.writes.rust_paths"
-tests = ["tests/writes/**"]
-paths = ["scripts/lib/agent_practice_sprawl/writes/rust_paths.py"]
-public = ["scripts/lib/agent_practice_sprawl/writes/rust_paths.py"]
-budget_lines = 58
-reason = "Split from agent_practice_sprawl.writes on 2026-12-22, taken from the writes, writes_toctou and writes_check budgets."
-owns = "Says what a Rust path names: a file's module and Cargo target."
-layer = "analysis"
-parent = ""
-capabilities = []
-consumers = ["agent_practice_sprawl.writes"]
-may_import = []
-
-[[module]]
-name = "agent_practice_sprawl.writes.own_fs"
-tests = ["tests/writes/**"]
-paths = ["scripts/lib/agent_practice_sprawl/writes/own_fs.py"]
-public = ["scripts/lib/agent_practice_sprawl/writes/own_fs.py"]
-budget_lines = 92
-reason = "New on 2026-12-22 to keep writes.rust_paths within budget: 88 non-blank lines and a small margin, taken from the writes.rust_paths and reuse budgets."
-owns = "Decides whether a Rust fs:: call surely reaches the repo's own fs module."
-layer = "analysis"
-parent = ""
-capabilities = []
-consumers = ["agent_practice_sprawl.writes"]
-may_import = ["agent_practice_sprawl.readers"]
-
-[[module]]
-name = "agent_practice_sprawl.writes_check"
-tests = ["tests/writes/**"]
-paths = ["scripts/lib/agent_practice_sprawl/writes/check.py"]
-public = ["scripts/lib/agent_practice_sprawl/writes/check.py"]
-budget_lines = 203
-reason = "Split from the agent-practice-sprawl catch-all by owns-writes U3 (b-20261219-1102-d61d, review d-20261219-1107-aadb): 181 non-blank lines plus 15%, rounded up. 6 unused lines moved to agent_practice_sprawl.writes.rust_paths on 2026-12-22."
-owns = "Judges write sites against each charter's owns_writes and reports write-capability and write-ownership findings."
+owns = "Finds the file writes in Python, TypeScript and Rust code, and judges who may make them"
 layer = "analysis"
 parent = ""
 capabilities = []
 consumers = ["agent-practice-sprawl", "agent_practice_sprawl.checks"]
-may_import = ["agent_practice_sprawl.config", "agent_practice_sprawl.writes"]
-
-[[module]]
-name = "agent_practice_sprawl.writes_toctou"
-tests = ["tests/writes/**"]
-paths = ["scripts/lib/agent_practice_sprawl/writes/toctou.py"]
-public = ["scripts/lib/agent_practice_sprawl/writes/toctou.py"]
-budget_lines = 214
-reason = "Split from agent_practice_sprawl.writes by owns-writes U5 (b-20261219-0356-9b4d, review b-20261219-0356-198e): 208 non-blank lines plus 15%. 26 unused lines moved to agent_practice_sprawl.writes.rust_paths on 2026-12-22."
-owns = "Reports check-then-write findings: a path tested for existence and then written."
-layer = "analysis"
-parent = ""
-capabilities = []
-consumers = ["agent_practice_sprawl.checks"]
-may_import = ["agent_practice_sprawl.readers"]
+may_import = ["agent_practice_sprawl.config", "agent_practice_sprawl.readers"]
 
 [[module]]
 name = "agent_practice_sprawl.scope"
 tests = ["tests/test_scope_compare.py", "tests/test_scope_first_check.py", "tests/test_scope_graph.py", "tests/test_scope_surface.py"]
-paths = [
-    "scripts/lib/agent_practice_sprawl/scope.py",
-    "scripts/lib/agent_practice_sprawl/scope_findings.py",
-    "scripts/lib/agent_practice_sprawl/scope_measure.py",
-]
-public = [
-    "scripts/lib/agent_practice_sprawl/scope.py",
-    "scripts/lib/agent_practice_sprawl/scope_findings.py",
-    "scripts/lib/agent_practice_sprawl/scope_measure.py",
-]
+paths = ["scripts/lib/agent_practice_sprawl/scope/**"]
+public = ["scripts/lib/agent_practice_sprawl/scope/__init__.py"]
 budget_lines = 727
 reason = "Split from the analysis layer on 2026-12-01: the three scope files form one import cluster. Budget is current size plus 15%."
 owns = "Scores each module's scope from the import graph: clusters, consumers, capabilities and prefixes."
@@ -1317,12 +1182,8 @@ may_import = [
 [[module]]
 name = "agent_practice_sprawl.deadcode"
 tests = ["tests/test_deadpython_stubs.py"]
-paths = [
-    "scripts/lib/agent_practice_sprawl/deadcode.py",
-    "scripts/lib/agent_practice_sprawl/deadpython.py",
-    "scripts/lib/agent_practice_sprawl/deadstubs.py",
-]
-public = ["scripts/lib/agent_practice_sprawl/deadcode.py"]
+paths = ["scripts/lib/agent_practice_sprawl/deadcode/**"]
+public = ["scripts/lib/agent_practice_sprawl/deadcode/scan.py"]
 budget_lines = 321
 reason = "Split from the analysis layer on 2026-12-01: the three dead-code files form one import cluster. Budget is current size plus 15%."
 owns = "Finds dead code and unused dependencies with the external dead-code tools."
@@ -1340,28 +1201,16 @@ may_import = [
 [[module]]
 name = "agent_practice_sprawl.inspect"
 tests = ["tests/test_arch_abstractions.py", "tests/test_arch_history.py", "tests/test_arch_leftovers.py", "tests/test_arch_literals.py", "tests/test_toolgates.py"]
-paths = [
-    "scripts/lib/agent_practice_sprawl/abstractions.py",
-    "scripts/lib/agent_practice_sprawl/apibreaks.py",
-    "scripts/lib/agent_practice_sprawl/arch_history.py",
-    "scripts/lib/agent_practice_sprawl/architecture.py",
-    "scripts/lib/agent_practice_sprawl/leftovers.py",
-    "scripts/lib/agent_practice_sprawl/literals.py",
-    "scripts/lib/agent_practice_sprawl/passthroughs.py",
-    "scripts/lib/agent_practice_sprawl/shim_modules.py",
-    "scripts/lib/agent_practice_sprawl/structure.py",
-    "scripts/lib/agent_practice_sprawl/toolgates.py",
-    "scripts/lib/agent_practice_sprawl/version_pairs.py",
-]
+paths = ["scripts/lib/agent_practice_sprawl/inspect/**"]
 public = [
-    "scripts/lib/agent_practice_sprawl/apibreaks.py",
-    "scripts/lib/agent_practice_sprawl/arch_history.py",
-    "scripts/lib/agent_practice_sprawl/architecture.py",
-    "scripts/lib/agent_practice_sprawl/leftovers.py",
-    "scripts/lib/agent_practice_sprawl/literals.py",
-    "scripts/lib/agent_practice_sprawl/passthroughs.py",
-    "scripts/lib/agent_practice_sprawl/structure.py",
-    "scripts/lib/agent_practice_sprawl/toolgates.py",
+    "scripts/lib/agent_practice_sprawl/inspect/apibreaks.py",
+    "scripts/lib/agent_practice_sprawl/inspect/arch_history.py",
+    "scripts/lib/agent_practice_sprawl/inspect/architecture.py",
+    "scripts/lib/agent_practice_sprawl/inspect/leftovers.py",
+    "scripts/lib/agent_practice_sprawl/inspect/literals.py",
+    "scripts/lib/agent_practice_sprawl/inspect/passthrough_files.py",
+    "scripts/lib/agent_practice_sprawl/inspect/structure.py",
+    "scripts/lib/agent_practice_sprawl/inspect/toolgates.py",
 ]
 budget_lines = 1553
 reason = "Architecture checks after the 2026-12-01 scope and dead-code splits. Budget is current size plus 15%."
@@ -1385,22 +1234,8 @@ may_import = [
 [[module]]
 name = "agent_practice_sprawl.smells"
 tests = ["tests/test_fanout_perf_lints.py", "tests/test_function_smells.py", "tests/test_smells_compare.py", "tests/test_smells_python.py", "tests/test_smells_ts.py", "tests/test_smells_astgrep.py", "tests/test_smell_catalogue.py"]
-paths = [
-    "scripts/lib/agent_practice_sprawl/smells.py",
-    "scripts/lib/agent_practice_sprawl/smells_astgrep.py",
-    "scripts/lib/agent_practice_sprawl/smells_combine.py",
-    "scripts/lib/agent_practice_sprawl/smells_common.py",
-    "scripts/lib/agent_practice_sprawl/smells_python.py",
-    "scripts/lib/agent_practice_sprawl/smells_ts.py",
-]
-public = [
-    "scripts/lib/agent_practice_sprawl/smells.py",
-    "scripts/lib/agent_practice_sprawl/smells_astgrep.py",
-    "scripts/lib/agent_practice_sprawl/smells_combine.py",
-    "scripts/lib/agent_practice_sprawl/smells_common.py",
-    "scripts/lib/agent_practice_sprawl/smells_python.py",
-    "scripts/lib/agent_practice_sprawl/smells_ts.py",
-]
+paths = ["scripts/lib/agent_practice_sprawl/smells/**"]
+public = ["scripts/lib/agent_practice_sprawl/smells/__init__.py"]
 budget_lines = 1297
 reason = "Split from the original inspection module on 2026-11-27 along the smells file group. Budget is current size plus 15%."
 owns = "Loads the smell catalogue and counts smells with ruff, pydoclint, complexipy, ast-grep, lizard and ESLint."
@@ -1440,23 +1275,15 @@ may_import = [
 [[module]]
 name = "agent_practice_sprawl.readers"
 tests = ["tests/test_astgrep.py", "tests/test_duplication.py", "tests/test_functions.py", "tests/test_graph.py", "tests/test_history.py"]
-paths = [
-    "scripts/lib/agent_practice_sprawl/astgrep.py",
-    "scripts/lib/agent_practice_sprawl/duplication.py",
-    "scripts/lib/agent_practice_sprawl/functions.py",
-    "scripts/lib/agent_practice_sprawl/gitcalls.py",
-    "scripts/lib/agent_practice_sprawl/graph.py",
-    "scripts/lib/agent_practice_sprawl/history.py",
-    "scripts/lib/agent_practice_sprawl/tools.py",
-]
+paths = ["scripts/lib/agent_practice_sprawl/readers/**"]
 public = [
-    "scripts/lib/agent_practice_sprawl/astgrep.py",
-    "scripts/lib/agent_practice_sprawl/duplication.py",
-    "scripts/lib/agent_practice_sprawl/functions.py",
-    "scripts/lib/agent_practice_sprawl/gitcalls.py",
-    "scripts/lib/agent_practice_sprawl/graph.py",
-    "scripts/lib/agent_practice_sprawl/history.py",
-    "scripts/lib/agent_practice_sprawl/tools.py",
+    "scripts/lib/agent_practice_sprawl/readers/astgrep.py",
+    "scripts/lib/agent_practice_sprawl/readers/duplication.py",
+    "scripts/lib/agent_practice_sprawl/readers/functions.py",
+    "scripts/lib/agent_practice_sprawl/readers/gitcalls.py",
+    "scripts/lib/agent_practice_sprawl/readers/graph.py",
+    "scripts/lib/agent_practice_sprawl/readers/history.py",
+    "scripts/lib/agent_practice_sprawl/readers/tools.py",
 ]
 budget_lines = 1568
 reason = "Split from the original catch-all module on 2026-11-27 along the import-linter layer of ast-grep, duplication, functions, git, graph, history and the tool runner. Budget is current size plus 15%."
@@ -1490,33 +1317,21 @@ consumers = [
     "agent_practice_sprawl.shscan",
     "agent_practice_sprawl.smells",
     "agent_practice_sprawl.writes",
-    "agent_practice_sprawl.writes.lexical",
-    "agent_practice_sprawl.writes.own_fs",
-    "agent_practice_sprawl.writes_toctou",
 ]
 may_import = ["agent_practice_sprawl.config", "agent_practice_sprawl.core"]
 
 [[module]]
 name = "agent_practice_sprawl.portfolio_tools"
 tests = ["tests/portfolio/test_blobstream.py", "tests/portfolio/test_partial_clone.py", "tests/portfolio/test_placement.py", "tests/portfolio/test_repos.py"]
-paths = [
-    "scripts/lib/agent_practice_sprawl/portfolio/blobstream.py",
-    "scripts/lib/agent_practice_sprawl/portfolio/farm.py",
-    "scripts/lib/agent_practice_sprawl/portfolio/jsonfields.py",
-    "scripts/lib/agent_practice_sprawl/portfolio/repos.py",
-    "scripts/lib/agent_practice_sprawl/portfolio/scancache.py",
-    "scripts/lib/agent_practice_sprawl/portfolio/scanparse.py",
-    "scripts/lib/agent_practice_sprawl/portfolio/sizer.py",
-    "scripts/lib/agent_practice_sprawl/portfolio/splits.py",
-]
+paths = ["scripts/lib/agent_practice_sprawl/portfolio/tools/**"]
 public = [
-    "scripts/lib/agent_practice_sprawl/portfolio/farm.py",
-    "scripts/lib/agent_practice_sprawl/portfolio/jsonfields.py",
-    "scripts/lib/agent_practice_sprawl/portfolio/repos.py",
-    "scripts/lib/agent_practice_sprawl/portfolio/scancache.py",
-    "scripts/lib/agent_practice_sprawl/portfolio/scanparse.py",
-    "scripts/lib/agent_practice_sprawl/portfolio/sizer.py",
-    "scripts/lib/agent_practice_sprawl/portfolio/splits.py",
+    "scripts/lib/agent_practice_sprawl/portfolio/tools/farm.py",
+    "scripts/lib/agent_practice_sprawl/portfolio/tools/jsonfields.py",
+    "scripts/lib/agent_practice_sprawl/portfolio/tools/repos.py",
+    "scripts/lib/agent_practice_sprawl/portfolio/tools/scancache.py",
+    "scripts/lib/agent_practice_sprawl/portfolio/tools/scanparse.py",
+    "scripts/lib/agent_practice_sprawl/portfolio/tools/sizer.py",
+    "scripts/lib/agent_practice_sprawl/portfolio/tools/splits.py",
 ]
 budget_lines = 1124
 reason = "Shared scan base after the 2026-12-01 split of the portfolio scan tools into repos, reuse and dependencies. Budget is current size plus 15%."
@@ -1540,17 +1355,11 @@ may_import = [
 [[module]]
 name = "agent_practice_sprawl.portfolio_reuse"
 tests = ["tests/portfolio/test_clones.py", "tests/portfolio/test_helpers.py", "tests/portfolio/test_links.py"]
-paths = [
-    "scripts/lib/agent_practice_sprawl/portfolio/clones.py",
-    "scripts/lib/agent_practice_sprawl/portfolio/helper_groups.py",
-    "scripts/lib/agent_practice_sprawl/portfolio/links.py",
-    "scripts/lib/agent_practice_sprawl/portfolio/pathexpr.py",
-    "scripts/lib/agent_practice_sprawl/portfolio/symlinks.py",
-]
+paths = ["scripts/lib/agent_practice_sprawl/portfolio/reuse/**"]
 public = [
-    "scripts/lib/agent_practice_sprawl/portfolio/clones.py",
-    "scripts/lib/agent_practice_sprawl/portfolio/helper_groups.py",
-    "scripts/lib/agent_practice_sprawl/portfolio/links.py",
+    "scripts/lib/agent_practice_sprawl/portfolio/reuse/clones.py",
+    "scripts/lib/agent_practice_sprawl/portfolio/reuse/helper_groups.py",
+    "scripts/lib/agent_practice_sprawl/portfolio/reuse/links.py",
 ]
 budget_lines = 973
 reason = "Split from the portfolio scan tools on 2026-12-01: the cross-repo reuse files form one import cluster. Budget is current size plus 15%."
@@ -1570,16 +1379,11 @@ may_import = [
 [[module]]
 name = "agent_practice_sprawl.portfolio_deps"
 tests = ["tests/portfolio/test_edges.py", "tests/portfolio/test_packages.py", "tests/portfolio/test_supply.py"]
-paths = [
-    "scripts/lib/agent_practice_sprawl/portfolio/edges.py",
-    "scripts/lib/agent_practice_sprawl/portfolio/osv.py",
-    "scripts/lib/agent_practice_sprawl/portfolio/packages.py",
-    "scripts/lib/agent_practice_sprawl/portfolio/supply.py",
-]
+paths = ["scripts/lib/agent_practice_sprawl/portfolio/deps/**"]
 public = [
-    "scripts/lib/agent_practice_sprawl/portfolio/osv.py",
-    "scripts/lib/agent_practice_sprawl/portfolio/packages.py",
-    "scripts/lib/agent_practice_sprawl/portfolio/supply.py",
+    "scripts/lib/agent_practice_sprawl/portfolio/deps/osv.py",
+    "scripts/lib/agent_practice_sprawl/portfolio/deps/packages.py",
+    "scripts/lib/agent_practice_sprawl/portfolio/deps/supply.py",
 ]
 budget_lines = 726
 reason = "Split from the portfolio scan tools on 2026-12-01: the dependency files form one import cluster. Budget is current size plus 15%."
@@ -1623,12 +1427,7 @@ may_import = [
 name = "agent_practice_sprawl.reuse"
 tests = ["tests/test_licenses.py", "tests/test_reuse_internals.py", "tests/test_reuse_offline.py", "tests/test_reuse_rules.py"]
 paths = ["scripts/lib/agent_practice_sprawl/reuse/**"]
-public = [
-    "scripts/lib/agent_practice_sprawl/reuse/license_table.py",
-    "scripts/lib/agent_practice_sprawl/reuse/licenses.py",
-    "scripts/lib/agent_practice_sprawl/reuse/registry.py",
-    "scripts/lib/agent_practice_sprawl/reuse/spdx.py",
-]
+public = ["scripts/lib/agent_practice_sprawl/reuse/__init__.py"]
 budget_lines = 1445
 reason = "Set by the init command on 2026-11-27: current size plus 15%. Owner to review. 137 lines moved to agent_practice_sprawl.reuse_config and 58 to agent_practice_sprawl.writes.own_fs on 2026-12-22."
 owns = "Judges reliance on dependencies: licenses, reimplemented libraries, vendored code and forks."
@@ -1686,18 +1485,8 @@ may_import = ["agent_practice_sprawl.core", "agent_practice_sprawl.rulegen"]
 [[module]]
 name = "agent_practice_sprawl.perf"
 tests = ["tests/test_perf.py"]
-paths = [
-    "scripts/lib/agent_practice_sprawl/perf.py",
-    "scripts/lib/agent_practice_sprawl/perf_bytes.py",
-    "scripts/lib/agent_practice_sprawl/perf_cli.py",
-    "scripts/lib/agent_practice_sprawl/perf_measure.py",
-    "scripts/lib/agent_practice_sprawl/perf_since.py",
-]
-public = [
-    "scripts/lib/agent_practice_sprawl/perf.py",
-    "scripts/lib/agent_practice_sprawl/perf_cli.py",
-    "scripts/lib/agent_practice_sprawl/perf_since.py",
-]
+paths = ["scripts/lib/agent_practice_sprawl/perf/**"]
+public = ["scripts/lib/agent_practice_sprawl/perf/__init__.py"]
 budget_lines = 558
 reason = "Split from the catch-all on 2026-12-01: the perf files form one import cluster. Budget is current size plus 15%."
 owns = "Runs the [[perf]] budgets and ratchets their deterministic counts."
@@ -1808,7 +1597,7 @@ layer = "command"
 parent = ""
 capabilities = []
 consumers = []
-may_import = ["agent_practice_sprawl.adrs", "agent_practice_sprawl.config"]
+may_import = ["agent_practice_sprawl.decisions", "agent_practice_sprawl.config"]
 
 [[module]]
 name = "agent-practice-sprawl"
@@ -1828,14 +1617,13 @@ entry = true
 owns_writes = ["fs"]
 consumers = ["agent_practice_sprawl.hook"]
 may_import = [
-    "agent_practice_sprawl.adrs",
-    "agent_practice_sprawl.adrtrace",
     "agent_practice_sprawl.budget_guard",
     "agent_practice_sprawl.checks",
     "agent_practice_sprawl.config",
     "agent_practice_sprawl.contracts",
     "agent_practice_sprawl.core",
     "agent_practice_sprawl.cycles",
+    "agent_practice_sprawl.decisions",
     "agent_practice_sprawl.diffsize",
     "agent_practice_sprawl.edgecheck",
     "agent_practice_sprawl.guardrails",
@@ -1855,7 +1643,7 @@ may_import = [
     "agent_practice_sprawl.shscan",
     "agent_practice_sprawl.smells",
     "agent_practice_sprawl.testselect",
-    "agent_practice_sprawl.writes_check",
+    "agent_practice_sprawl.writes",
 ]
 
 [[module]]

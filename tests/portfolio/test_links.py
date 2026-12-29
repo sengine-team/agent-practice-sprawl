@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from agent_practice_sprawl.portfolio.links import _identity, _owner
+from agent_practice_sprawl.portfolio.reuse.links import _identity, _owner
 
 
 def test_path_with_nul_byte_is_not_a_repo_path() -> None:

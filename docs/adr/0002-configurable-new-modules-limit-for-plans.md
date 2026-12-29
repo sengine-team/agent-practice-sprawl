@@ -5,8 +5,8 @@ date: 2026-12-02
 last_verified: 2026-12-20
 applies_to:
   - scripts/lib/agent_practice_sprawl/config/**
-  - scripts/lib/agent_practice_sprawl/planbudget.py
-  - scripts/lib/agent_practice_sprawl/planlint.py
+  - scripts/lib/agent_practice_sprawl/plans/budget.py
+  - scripts/lib/agent_practice_sprawl/plans/lint.py
   - scripts/lib/agent_practice_sprawl/planfit/rows.py
 enforced_by:
   - test:tests/test_planlint.py

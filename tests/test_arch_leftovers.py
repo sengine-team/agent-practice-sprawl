@@ -13,17 +13,6 @@ from typing import TYPE_CHECKING
 
 import pytest
 from agent_practice_sprawl import cli
-from agent_practice_sprawl.architecture import (
-    DEAD_SHIM,
-    PAIR_CALLERS_KEY,
-    SHIM,
-    TREE_SITTER_ENV,
-    VERSION_PAIR,
-    Definition,
-    definitions,
-    parse_tags,
-)
-from agent_practice_sprawl.astgrep import ASTGREP_ENV, SGCONFIG, Match, run_astgrep
 from agent_practice_sprawl.baseline import (
     Baseline,
     BaselineError,
@@ -36,22 +25,42 @@ from agent_practice_sprawl.baseline import (
 from agent_practice_sprawl.checks import SharedInputs, code_sources, section_severity
 from agent_practice_sprawl.commands.config_history import config_changes
 from agent_practice_sprawl.config import Config, ConfigError, parse_config
-from agent_practice_sprawl.duplication import run_jscpd
-from agent_practice_sprawl.graph import FileEdge, ts_read_files
-from agent_practice_sprawl.judge import compare
-from agent_practice_sprawl.leftovers import ArchInputs, leftover_counts, shim_counts
-from agent_practice_sprawl.ratchet import Finding, follow_moves, improve
-from agent_practice_sprawl.ratchet.seeding import record_first_seen
-from agent_practice_sprawl.records import Measurement, SourceResult
-from agent_practice_sprawl.shim_modules import Shim, shims
-from agent_practice_sprawl.tools import ToolResult
-from agent_practice_sprawl.version_pairs import (
+from agent_practice_sprawl.inspect.architecture import (
+    DEAD_SHIM,
+    PAIR_CALLERS_KEY,
+    SHIM,
+    TREE_SITTER_ENV,
+    VERSION_PAIR,
+    Definition,
+    definitions,
+    parse_tags,
+)
+from agent_practice_sprawl.inspect.leftovers import (
+    ArchInputs,
+    leftover_counts,
+    shim_counts,
+)
+from agent_practice_sprawl.inspect.shim_modules import Shim, shims
+from agent_practice_sprawl.inspect.version_pairs import (
     VersionPair,
     live_pairs,
     pair_counts,
     strip_markers,
     version_pairs,
 )
+from agent_practice_sprawl.judge import compare
+from agent_practice_sprawl.ratchet import Finding, follow_moves, improve
+from agent_practice_sprawl.ratchet.seeding import record_first_seen
+from agent_practice_sprawl.readers.astgrep import (
+    ASTGREP_ENV,
+    SGCONFIG,
+    Match,
+    run_astgrep,
+)
+from agent_practice_sprawl.readers.duplication import run_jscpd
+from agent_practice_sprawl.readers.graph import FileEdge, ts_read_files
+from agent_practice_sprawl.readers.tools import ToolResult
+from agent_practice_sprawl.records import Measurement, SourceResult
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping

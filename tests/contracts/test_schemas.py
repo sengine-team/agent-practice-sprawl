@@ -8,7 +8,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-from agent_practice_sprawl.astgrep import ASTGREP_ENV, SGCONFIG, Match, run_astgrep
 from agent_practice_sprawl.contracts.schemas import (
     MAX_MESSAGE,
     Shape,
@@ -16,7 +15,13 @@ from agent_practice_sprawl.contracts.schemas import (
     normalize,
     shapes,
 )
-from agent_practice_sprawl.tools import ToolResult
+from agent_practice_sprawl.readers.astgrep import (
+    ASTGREP_ENV,
+    SGCONFIG,
+    Match,
+    run_astgrep,
+)
+from agent_practice_sprawl.readers.tools import ToolResult
 
 SAMPLE = Path(__file__).parent.parent / "fixtures" / "schema-sample"
 FILES = [

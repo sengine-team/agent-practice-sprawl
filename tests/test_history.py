@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING
 
 from agent_practice_sprawl.config import Config, Module
 from agent_practice_sprawl.config.model import Hygiene
-from agent_practice_sprawl.history import cochange_pairs, commit_file_sets
-from agent_practice_sprawl.tools import tool_deadline
+from agent_practice_sprawl.readers.history import cochange_pairs, commit_file_sets
+from agent_practice_sprawl.readers.tools import tool_deadline
 
 if TYPE_CHECKING:
     from collections.abc import Callable

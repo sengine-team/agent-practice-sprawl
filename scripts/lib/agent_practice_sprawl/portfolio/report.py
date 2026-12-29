@@ -15,7 +15,7 @@ from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Final, Literal
 
 from agent_practice_sprawl.jsonshape import is_list, is_object
-from agent_practice_sprawl.portfolio.jsonfields import str_field
+from agent_practice_sprawl.portfolio.tools.jsonfields import str_field
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence

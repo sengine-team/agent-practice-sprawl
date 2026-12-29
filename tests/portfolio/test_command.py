@@ -17,7 +17,7 @@ from agent_practice_sprawl.portfolio.snapshot import (
     load_snapshots_since,
     write_snapshot,
 )
-from agent_practice_sprawl.tools import ToolResult
+from agent_practice_sprawl.readers.tools import ToolResult
 from test_clones import BLOCK
 
 if TYPE_CHECKING:

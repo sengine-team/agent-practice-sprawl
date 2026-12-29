@@ -7,8 +7,8 @@ from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.files import is_source, matches
-from agent_practice_sprawl.gitcalls import run_git
 from agent_practice_sprawl.lines import module_of, module_of_test
+from agent_practice_sprawl.readers.gitcalls import run_git
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

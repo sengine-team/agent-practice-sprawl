@@ -8,8 +8,6 @@ import sys
 from typing import TYPE_CHECKING
 
 from agent_practice_sprawl import audit
-from agent_practice_sprawl.adrlint import lint_adrs
-from agent_practice_sprawl.architecture import warm_symbols
 from agent_practice_sprawl.baseline import load_baseline
 from agent_practice_sprawl.checks import measurement_to_json, proposed_exceptions
 from agent_practice_sprawl.commands.common import (
@@ -21,13 +19,15 @@ from agent_practice_sprawl.commands.common import (
     measure_target,
     target_of,
 )
-from agent_practice_sprawl.excluded import render_status
+from agent_practice_sprawl.decisions.lint import lint_adrs
 from agent_practice_sprawl.findings import judged_sections
 from agent_practice_sprawl.guardrails import expiry_approved, resolve_expiry
+from agent_practice_sprawl.init.excluded import render_status
+from agent_practice_sprawl.inspect.architecture import warm_symbols
 from agent_practice_sprawl.judge import compare
-from agent_practice_sprawl.planlint import branch_base, plan_findings
+from agent_practice_sprawl.plans import branch_base, plan_findings
 from agent_practice_sprawl.ratchet import prepared_baseline
-from agent_practice_sprawl.shscan_cli import cli_main as sh_scan
+from agent_practice_sprawl.shscan import sh_scan
 
 if TYPE_CHECKING:
     import argparse

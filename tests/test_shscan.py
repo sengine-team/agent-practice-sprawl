@@ -9,9 +9,9 @@ from typing import TYPE_CHECKING
 
 import pytest
 from agent_practice_sprawl.cli import main
-from agent_practice_sprawl.shscan import ShFile, scan_shell, source_edges
-from agent_practice_sprawl.shtree import read_tree
-from agent_practice_sprawl.tools import ToolResult
+from agent_practice_sprawl.readers.tools import ToolResult
+from agent_practice_sprawl.shscan.scan import scan_shell, source_edges
+from agent_practice_sprawl.shscan.tree import ShFile, read_tree
 from conftest import FIXTURES
 
 if TYPE_CHECKING:

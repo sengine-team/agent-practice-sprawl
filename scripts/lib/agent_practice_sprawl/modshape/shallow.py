@@ -27,8 +27,8 @@ if TYPE_CHECKING:
     from agent_practice_sprawl.config import Config
     from agent_practice_sprawl.modshape.fan import Edge
 
-SECTION: Final = "module-shallow"
-REASONS_KEY: Final = "shallow_reasons"
+MODULE_SHALLOW: Final = "module-shallow"
+SHALLOW_REASONS: Final = "shallow_reasons"
 _TO_FIRE: Final = 2
 
 
@@ -110,8 +110,8 @@ def shallow_detail(
     section: str, ident: str, _value: int, was: str, extra: Mapping[str, object]
 ) -> str | None:
     """The finding detail for ``module-shallow``, else ``None``."""
-    if section != SECTION:
+    if section != MODULE_SHALLOW:
         return None
-    found = extra.get(REASONS_KEY)
+    found = extra.get(SHALLOW_REASONS)
     reason = cast("dict[str, object]", found).get(ident) if isinstance(found, dict) else None  # fmt: skip
     return f"shallow module (baseline {was}): {reason or '?'}; inline it into its caller or merge it with a neighbor"  # fmt: skip

@@ -17,21 +17,21 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final, Literal
 
-from agent_practice_sprawl.astgrep import ASTGREP_TIMEOUT
 from agent_practice_sprawl.files import matches as glob_matches
-from agent_practice_sprawl.graph import FileEdge
+from agent_practice_sprawl.readers.astgrep import ASTGREP_TIMEOUT
+from agent_practice_sprawl.readers.graph import FileEdge
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
     from pathlib import Path
 
-    from agent_practice_sprawl.astgrep import Match
     from agent_practice_sprawl.baseline import Baseline, Counts
     from agent_practice_sprawl.config import Config
-    from agent_practice_sprawl.functions import FunctionMetric
+    from agent_practice_sprawl.readers.astgrep import Match
+    from agent_practice_sprawl.readers.functions import FunctionMetric
+    from agent_practice_sprawl.readers.tools import ToolResult
     from agent_practice_sprawl.records import SourceResult
     from agent_practice_sprawl.smells import Smell
-    from agent_practice_sprawl.tools import ToolResult
 
 Cost = Literal["fast", "full"]
 ALL_IDS_PREFIX: Final = "all_ids:"

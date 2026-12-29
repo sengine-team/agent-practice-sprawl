@@ -17,9 +17,9 @@ from typing import TYPE_CHECKING, Final
 from agent_practice_sprawl.baseline import BaselineError, parse_baseline
 from agent_practice_sprawl.jsonshape import is_list, is_object
 from agent_practice_sprawl.names import STATE
-from agent_practice_sprawl.portfolio.repos import run_git
+from agent_practice_sprawl.portfolio.tools.repos import run_git
+from agent_practice_sprawl.readers.tools import ToolResult, failed, run_tool
 from agent_practice_sprawl.score_evidence import weekly
-from agent_practice_sprawl.tools import ToolResult, failed, run_tool
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence

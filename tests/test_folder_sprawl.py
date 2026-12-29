@@ -11,8 +11,8 @@ from agent_practice_sprawl.checks import section_severity
 from agent_practice_sprawl.config import ConfigError, parse_config
 from agent_practice_sprawl.guardrails.config_diff import config_weakenings
 from agent_practice_sprawl.judge import compare
-from agent_practice_sprawl.modshape.folder_sprawl import (
-    SECTION,
+from agent_practice_sprawl.modshape.folders import (
+    FOLDER_SPRAWL,
     folder_sprawl,
     folder_sprawl_detail,
 )
@@ -92,10 +92,10 @@ def test_baseline_stay_grow_tighten_and_detail() -> None:
     cfg = parse_config(
         BASE_TOML + '\n[hygiene]\nmax_files_per_dir = 2\nallowed_top_dirs = ["src"]\n'
     )
-    assert section_severity(SECTION, cfg) == "warn"
+    assert section_severity(FOLDER_SPRAWL, cfg) == "warn"
     base = Baseline(
         sections={
-            SECTION: {
+            FOLDER_SPRAWL: {
                 "dir:pkg": Entry(value=4),
                 "top-dir:legacy": Entry(value=1),
             }
@@ -105,11 +105,11 @@ def test_baseline_stay_grow_tighten_and_detail() -> None:
     def _meas(counts: dict[str, int]) -> Measurement:
         return Measurement(
             module_lines={},
-            counts={SECTION: counts},
+            counts={FOLDER_SPRAWL: counts},
             extra={},
             large_files={},
             unavailable={},
-            sections_by_source={SECTION: [SECTION]},
+            sections_by_source={FOLDER_SPRAWL: [FOLDER_SPRAWL]},
         )
 
     # Stay at baseline: no findings.
@@ -124,8 +124,8 @@ def test_baseline_stay_grow_tighten_and_detail() -> None:
     grow = _meas({"dir:pkg": 5, "top-dir:legacy": 1, "top-dir:extra": 1})
     findings = compare(grow, base, cfg)
     assert [(f.kind, f.identity, f.severity) for f in findings] == [
-        (SECTION, "dir:pkg", "warn"),
-        (SECTION, "top-dir:extra", "warn"),
+        (FOLDER_SPRAWL, "dir:pkg", "warn"),
+        (FOLDER_SPRAWL, "top-dir:extra", "warn"),
     ]
     assert findings[0].detail == "5 files (baseline 4, limit 2)"
     assert (

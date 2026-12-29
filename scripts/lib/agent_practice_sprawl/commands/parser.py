@@ -18,10 +18,7 @@ from agent_practice_sprawl.planfit import command as plan_reconcile
 from agent_practice_sprawl.portfolio import command as portfolio
 from agent_practice_sprawl.root import TOOL_ROOT
 from agent_practice_sprawl.rulegen import cli as rules
-from agent_practice_sprawl.shscan_cli import (
-    HELP as SH_SCAN_HELP,
-    add_arguments as sh_scan_arguments,
-)
+from agent_practice_sprawl.shscan import SH_SCAN_HELP, sh_scan_arguments
 from agent_practice_sprawl.testselect import command as test_select
 
 UNREVIEWED: Final = "TODO"

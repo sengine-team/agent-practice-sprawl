@@ -5,10 +5,10 @@ from __future__ import annotations
 from itertools import pairwise
 from typing import TYPE_CHECKING
 
-from agent_practice_sprawl.graph import FileEdge
 from agent_practice_sprawl.judge import compare
 from agent_practice_sprawl.ratchet.seeding import seed_baseline
-from agent_practice_sprawl.scope_findings import REFACTOR_ADVICE
+from agent_practice_sprawl.readers.graph import FileEdge
+from agent_practice_sprawl.scope.findings import REFACTOR_ADVICE
 from test_scope_compare import (
     CHARTER,
     EMPTY_SCOPE,

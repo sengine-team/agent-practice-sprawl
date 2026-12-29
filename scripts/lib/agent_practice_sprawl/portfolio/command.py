@@ -21,7 +21,6 @@ from agent_practice_sprawl.portfolio.report import (
     proposals,
     render_markdown,
 )
-from agent_practice_sprawl.portfolio.repos import discover, load_portfolio_config
 from agent_practice_sprawl.portfolio.scan import Clock, scan
 from agent_practice_sprawl.portfolio.scorecard import add_weekly_deltas, scorecard_lines
 from agent_practice_sprawl.portfolio.snapshot import (
@@ -29,12 +28,13 @@ from agent_practice_sprawl.portfolio.snapshot import (
     write_report,
     write_snapshot,
 )
+from agent_practice_sprawl.portfolio.tools.repos import discover, load_portfolio_config
 
 if TYPE_CHECKING:
     from collections.abc import Generator
 
     from agent_practice_sprawl.portfolio.report import Proposal
-    from agent_practice_sprawl.portfolio.repos import PortfolioConfig
+    from agent_practice_sprawl.portfolio.tools.repos import PortfolioConfig
 
 CONFIG_NAME: Final = "portfolio.toml"
 STATE_NAME: Final = "portfolio"

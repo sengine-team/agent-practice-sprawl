@@ -13,14 +13,13 @@ from typing import TYPE_CHECKING, Final
 from agent_practice_sprawl.baseline import ID_SEP, Baseline, Entry
 from agent_practice_sprawl.checks import ALL_IDS_PREFIX
 from agent_practice_sprawl.config import BOUNDARY_EDGE_SECTIONS
-from agent_practice_sprawl.duplication import PAIR_SEP, pair_id
 from agent_practice_sprawl.findings import judged_sections
-from agent_practice_sprawl.graph import EDGE_ARROW, EDGE_SEP
 from agent_practice_sprawl.jsonshape import strings
 from agent_practice_sprawl.ratchet.update import copy
-from agent_practice_sprawl.scope_measure import SCOPE_SECTIONS
-from agent_practice_sprawl.smells import smell_of
-from agent_practice_sprawl.smells_combine import PRESENT_KEY
+from agent_practice_sprawl.readers.duplication import PAIR_SEP, pair_id
+from agent_practice_sprawl.readers.graph import EDGE_ARROW, EDGE_SEP
+from agent_practice_sprawl.scope import SCOPE_SECTIONS
+from agent_practice_sprawl.smells import PRESENT_KEY, smell_of
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Set

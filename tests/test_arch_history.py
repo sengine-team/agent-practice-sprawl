@@ -2,7 +2,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from agent_practice_sprawl.arch_history import (
+from agent_practice_sprawl.checks import SharedInputs
+from agent_practice_sprawl.checks.design_sources import (
+    arch_history_source,
+    history_source,
+)
+from agent_practice_sprawl.inspect.arch_history import (
     HISTORY_NOTE_KEY,
     crossings,
     divergent_files,
@@ -10,13 +15,8 @@ from agent_practice_sprawl.arch_history import (
     pair_cochanges,
     unstable_interfaces,
 )
-from agent_practice_sprawl.checks import SharedInputs
-from agent_practice_sprawl.checks.design_sources import (
-    arch_history_source,
-    history_source,
-)
-from agent_practice_sprawl.graph import FileEdge
-from agent_practice_sprawl.history import commit_file_sets
+from agent_practice_sprawl.readers.graph import FileEdge
+from agent_practice_sprawl.readers.history import commit_file_sets
 from agent_practice_sprawl.records import SourceResult
 from test_history import CFG, commit
 

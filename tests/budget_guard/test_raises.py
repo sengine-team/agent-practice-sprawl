@@ -13,7 +13,7 @@ from agent_practice_sprawl.budget_guard.raises import (
     due_modules,
     read_raises,
 )
-from agent_practice_sprawl.gitcalls import Deadline
+from agent_practice_sprawl.readers.gitcalls import Deadline
 from gitrepo import budgets, commit, config, git, init
 
 if TYPE_CHECKING:

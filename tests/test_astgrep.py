@@ -8,9 +8,10 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import agent_practice_sprawl.astgrep as astgrep
+import agent_practice_sprawl.readers.astgrep as astgrep
 import pytest
-from agent_practice_sprawl.astgrep import (
+from agent_practice_sprawl.config import CAPABILITIES
+from agent_practice_sprawl.readers.astgrep import (
     ASTGREP_DEFAULT,
     ASTGREP_ENV,
     CAPABILITY_TABLE,
@@ -25,8 +26,7 @@ from agent_practice_sprawl.astgrep import (
     parse_matches,
     run_astgrep,
 )
-from agent_practice_sprawl.config import CAPABILITIES
-from agent_practice_sprawl.tools import ToolResult, run_tool
+from agent_practice_sprawl.readers.tools import ToolResult, run_tool
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -650,8 +650,8 @@ def test_large_scans_run_in_batches_and_keep_every_match(
         batches.append(args[args.index("--") + 1 :])
         return run_tool(env, default, args, tmp_path, 120)
 
-    monkeypatch.setattr("agent_practice_sprawl.astgrep.run_tool", spy)
-    monkeypatch.setattr("agent_practice_sprawl.astgrep.BATCH_FILES", 2)
+    monkeypatch.setattr("agent_practice_sprawl.readers.astgrep.run_tool", spy)
+    monkeypatch.setattr("agent_practice_sprawl.readers.astgrep.BATCH_FILES", 2)
     split = run_astgrep(tmp_path, names, SGCONFIG)
     assert isinstance(whole, list)
     assert isinstance(split, list)

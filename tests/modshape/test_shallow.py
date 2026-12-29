@@ -2,8 +2,8 @@ from dataclasses import dataclass
 
 from agent_practice_sprawl.config import Config, parse_config
 from agent_practice_sprawl.modshape.shallow import (
-    REASONS_KEY,
-    SECTION,
+    MODULE_SHALLOW,
+    SHALLOW_REASONS,
     Scan,
     Shallow,
     module_shallow,
@@ -116,8 +116,8 @@ def test_test_module_is_skipped() -> None:
 
 
 def test_detail_names_the_reasons() -> None:
-    extra = {REASONS_KEY: {"m": "depth 1.0 < 15; forwarding 1/1 >= 0.5"}}
-    text = shallow_detail(SECTION, "m", 1, "none", extra)
+    extra = {SHALLOW_REASONS: {"m": "depth 1.0 < 15; forwarding 1/1 >= 0.5"}}
+    text = shallow_detail(MODULE_SHALLOW, "m", 1, "none", extra)
     assert text is not None
     assert "depth 1.0 < 15; forwarding 1/1 >= 0.5" in text
     assert shallow_detail("other", "m", 1, "none", extra) is None

@@ -19,7 +19,7 @@ from agent_practice_sprawl.config.model import Boundary, Hygiene
 from agent_practice_sprawl.findings import Finding
 from agent_practice_sprawl.judge import compare
 from agent_practice_sprawl.records import Measurement
-from agent_practice_sprawl.shscan import UNRESOLVED_KEY
+from agent_practice_sprawl.shscan.scan import UNRESOLVED_KEY
 
 if TYPE_CHECKING:
     from collections.abc import Callable

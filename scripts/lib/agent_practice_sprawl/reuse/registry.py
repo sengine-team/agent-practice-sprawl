@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Literal, Protocol
 
+from agent_practice_sprawl.readers.tools import ToolResult
 from agent_practice_sprawl.reuse.internals import (
     FORK_OR_UPSTREAM,
     VENDOR_OR_CLEAN_ROOM,
@@ -30,7 +31,6 @@ from agent_practice_sprawl.reuse.reimplementation import (
     reimplementations,
 )
 from agent_practice_sprawl.reuse_config import ECOSYSTEMS
-from agent_practice_sprawl.tools import ToolResult
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence

@@ -5,8 +5,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
-from agent_practice_sprawl import checks, scope
-from agent_practice_sprawl.astgrep import Match, load_capabilities
+from agent_practice_sprawl import checks
 from agent_practice_sprawl.baseline import Baseline, Entry, load_baseline, save_baseline
 from agent_practice_sprawl.checks import (
     REGISTRY,
@@ -21,14 +20,17 @@ from agent_practice_sprawl.commands.config_history import config_changes
 from agent_practice_sprawl.commands.report import info_notes, render_text
 from agent_practice_sprawl.config import Config, Mode, Module, load_config
 from agent_practice_sprawl.config.model import Hygiene
-from agent_practice_sprawl.graph import GRAPH_NOTES, GRAPH_RULE, FileEdge
+from agent_practice_sprawl.init.scaffold import detected_charters
 from agent_practice_sprawl.judge import compare
 from agent_practice_sprawl.ratchet import Finding, follow_moves, improve
 from agent_practice_sprawl.ratchet.seeding import seed_baseline
+from agent_practice_sprawl.readers.astgrep import Match, load_capabilities
+from agent_practice_sprawl.readers.graph import GRAPH_NOTES, GRAPH_RULE, FileEdge
+from agent_practice_sprawl.readers.tools import ToolResult
 from agent_practice_sprawl.records import Measurement, SourceResult
-from agent_practice_sprawl.scaffold import detected_charters
-from agent_practice_sprawl.scope_findings import REFACTOR_ADVICE, scope_findings
-from agent_practice_sprawl.scope_measure import (
+from agent_practice_sprawl.scope import signals as scope
+from agent_practice_sprawl.scope.findings import REFACTOR_ADVICE, scope_findings
+from agent_practice_sprawl.scope.measurement import (
     CLUSTER_RATIO_KEY,
     CLUSTER_RATIO_REASON_KEY,
     COCHANGE_NOTE_KEY,
@@ -39,7 +41,6 @@ from agent_practice_sprawl.scope_measure import (
     ScopeInputs,
     scope_counts,
 )
-from agent_practice_sprawl.tools import ToolResult
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence

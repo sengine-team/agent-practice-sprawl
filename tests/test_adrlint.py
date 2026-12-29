@@ -2,10 +2,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from agent_practice_sprawl.adrfront import FrontMatter, parse_front_matter
-from agent_practice_sprawl.adrlint import lint_adrs
 from agent_practice_sprawl.cli import main
 from agent_practice_sprawl.config import load_config
+from agent_practice_sprawl.decisions.front_matter import FrontMatter, parse_front_matter
+from agent_practice_sprawl.decisions.lint import lint_adrs
 
 if TYPE_CHECKING:
     from collections.abc import Callable

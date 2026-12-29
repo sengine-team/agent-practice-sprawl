@@ -10,7 +10,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from agent_practice_sprawl.astgrep import (
+from agent_practice_sprawl.checks import SharedInputs
+from agent_practice_sprawl.checks.code_sources import astgrep_source
+from agent_practice_sprawl.config import parse_config
+from agent_practice_sprawl.readers.astgrep import (
     ASTGREP_DEFAULT,
     ASTGREP_ENV,
     RULES_DIR,
@@ -19,18 +22,15 @@ from agent_practice_sprawl.astgrep import (
     parse_matches,
     run_astgrep,
 )
-from agent_practice_sprawl.checks import SharedInputs
-from agent_practice_sprawl.checks.code_sources import astgrep_source
-from agent_practice_sprawl.config import parse_config
-from agent_practice_sprawl.functions import FunctionMetric
-from agent_practice_sprawl.smells import load_catalogue
-from agent_practice_sprawl.smells_astgrep import astgrep_smells
-from agent_practice_sprawl.tools import ToolResult
+from agent_practice_sprawl.readers.functions import FunctionMetric
+from agent_practice_sprawl.readers.tools import ToolResult
+from agent_practice_sprawl.smells.astgrep_rules import astgrep_smells
+from agent_practice_sprawl.smells.catalogue import load_catalogue
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
-    from agent_practice_sprawl.smells import Smell
+    from agent_practice_sprawl.smells.catalogue import Smell
 
 CATALOGUE = RULES_DIR / "smells" / "catalogue.toml"
 PACK = RULES_DIR / "smells" / "ast-grep"

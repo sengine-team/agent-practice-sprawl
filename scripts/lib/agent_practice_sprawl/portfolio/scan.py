@@ -17,45 +17,52 @@ from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.config import Config, ConfigError, parse_config
 from agent_practice_sprawl.files import TEST_GLOBS, matches
-from agent_practice_sprawl.history import MIN_COMMITS, commit_file_sets
 from agent_practice_sprawl.names import CONFIG
-from agent_practice_sprawl.portfolio.clones import (
+from agent_practice_sprawl.portfolio.deps.osv import stage_lockfiles, vulnerabilities
+from agent_practice_sprawl.portfolio.deps.packages import package_candidates
+from agent_practice_sprawl.portfolio.deps.supply import SCANCODE_VERSION, copied_files
+from agent_practice_sprawl.portfolio.reuse.clones import (
     cross_repo_groups,
     drift,
     git_last_change,
     stale,
 )
-from agent_practice_sprawl.portfolio.farm import (
+from agent_practice_sprawl.portfolio.reuse.helper_groups import (
+    Unavailable,
+    scan_helpers,
+)
+from agent_practice_sprawl.portfolio.reuse.links import undeclared_links
+from agent_practice_sprawl.portfolio.scorecard import scorecard_row
+from agent_practice_sprawl.portfolio.tools.farm import (
     REGULAR_MODES,
     SKIPPED_GLOBS,
     build_farm,
 )
-from agent_practice_sprawl.portfolio.helper_groups import Unavailable, scan_helpers
-from agent_practice_sprawl.portfolio.links import undeclared_links
-from agent_practice_sprawl.portfolio.osv import stage_lockfiles, vulnerabilities
-from agent_practice_sprawl.portfolio.packages import package_candidates
-from agent_practice_sprawl.portfolio.repos import lazy_fetch_off, repo_names, run_git
-from agent_practice_sprawl.portfolio.scancache import CACHE_NAME, ScanCache
-from agent_practice_sprawl.portfolio.scorecard import scorecard_row
-from agent_practice_sprawl.portfolio.sizer import history_size
-from agent_practice_sprawl.portfolio.splits import split_candidates
-from agent_practice_sprawl.portfolio.supply import SCANCODE_VERSION, copied_files
-from agent_practice_sprawl.tools import ToolResult, failed, tool_deadline
+from agent_practice_sprawl.portfolio.tools.repos import (
+    lazy_fetch_off,
+    repo_names,
+    run_git,
+)
+from agent_practice_sprawl.portfolio.tools.scancache import CACHE_NAME, ScanCache
+from agent_practice_sprawl.portfolio.tools.sizer import history_size
+from agent_practice_sprawl.portfolio.tools.splits import split_candidates
+from agent_practice_sprawl.readers.history import MIN_COMMITS, commit_file_sets
+from agent_practice_sprawl.readers.tools import ToolResult, failed, tool_deadline
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Mapping
     from datetime import datetime
     from pathlib import Path
 
-    from agent_practice_sprawl.portfolio.clones import CloneGroup
-    from agent_practice_sprawl.portfolio.farm import Farm
-    from agent_practice_sprawl.portfolio.helper_groups import HelperGroup
-    from agent_practice_sprawl.portfolio.links import Link, Unresolved
-    from agent_practice_sprawl.portfolio.osv import Advisory
-    from agent_practice_sprawl.portfolio.packages import Candidate
-    from agent_practice_sprawl.portfolio.repos import Repo
-    from agent_practice_sprawl.portfolio.splits import SplitCandidate
-    from agent_practice_sprawl.portfolio.supply import CopiedScan
+    from agent_practice_sprawl.portfolio.deps.osv import Advisory
+    from agent_practice_sprawl.portfolio.deps.packages import Candidate
+    from agent_practice_sprawl.portfolio.deps.supply import CopiedScan
+    from agent_practice_sprawl.portfolio.reuse.clones import CloneGroup
+    from agent_practice_sprawl.portfolio.reuse.helper_groups import HelperGroup
+    from agent_practice_sprawl.portfolio.reuse.links import Link, Unresolved
+    from agent_practice_sprawl.portfolio.tools.farm import Farm
+    from agent_practice_sprawl.portfolio.tools.repos import Repo
+    from agent_practice_sprawl.portfolio.tools.splits import SplitCandidate
 
 type Json = dict[str, object]
 

@@ -11,7 +11,7 @@ import re
 from typing import TYPE_CHECKING, Final, Literal, get_args
 
 from agent_practice_sprawl.config import ConfigError
-from agent_practice_sprawl.portfolio.repos import load_portfolio_config
+from agent_practice_sprawl.portfolio.tools.repos import load_portfolio_config
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence

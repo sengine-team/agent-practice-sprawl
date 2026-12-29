@@ -11,8 +11,8 @@ import pytest
 from agent_practice_sprawl.baseline import Baseline, Entry, save_baseline
 from agent_practice_sprawl.cli import main
 from agent_practice_sprawl.config import ConfigError, parse_config
-from agent_practice_sprawl.graph import GRAPH_RULE
 from agent_practice_sprawl.guardrails import radar
+from agent_practice_sprawl.readers.graph import GRAPH_RULE
 from agent_practice_sprawl.records import Measurement
 
 if TYPE_CHECKING:

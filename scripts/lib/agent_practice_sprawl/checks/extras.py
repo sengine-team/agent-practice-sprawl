@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
-from agent_practice_sprawl.adrtrace import EDIT_KIND, EDITS_KEY
 from agent_practice_sprawl.checks.model import UNPACKAGED_PYTHON
+from agent_practice_sprawl.decisions.trace import ADR_EDITS, EDIT_KIND
 from agent_practice_sprawl.findings import Finding
 from agent_practice_sprawl.jsonshape import is_object, strings
-from agent_practice_sprawl.reuse.licenses import license_rows
-from agent_practice_sprawl.scope_measure import LINKED_PREFIX_KEY
+from agent_practice_sprawl.reuse import license_rows
+from agent_practice_sprawl.scope import LINKED_PREFIX_KEY
 from agent_practice_sprawl.shscan import UNRESOLVED_KEY
 
 if TYPE_CHECKING:
@@ -48,7 +48,7 @@ def extra_findings(m: Measurement) -> list[Finding]:
         for item in strings(m.extra.get("hygiene"))
     )
     findings.extend(Finding("license", *row) for row in license_rows(m.extra))
-    edits = m.extra.get(EDITS_KEY)
+    edits = m.extra.get(ADR_EDITS)
     findings.extend(
         Finding(EDIT_KIND, ident, str(detail), "warn")
         for ident, detail in (edits if is_object(edits) else {}).items()

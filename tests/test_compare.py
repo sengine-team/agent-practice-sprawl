@@ -25,12 +25,11 @@ from agent_practice_sprawl.commands.report import render_text
 from agent_practice_sprawl.config import Config, Module, Severity
 from agent_practice_sprawl.config.model import CycleAllowance, Hygiene
 from agent_practice_sprawl.cycles.check import (
-    NOTES_KEY as CYCLE_NOTES,
-    PATHS_KEY as CYCLE_PATHS,
-    SECTION as MODULE_CYCLES,
+    CYCLE_NOTES,
+    CYCLE_PATHS,
+    MODULE_CYCLES,
     module_cycles,
 )
-from agent_practice_sprawl.graph import GRAPH_RULE, FileEdge
 from agent_practice_sprawl.judge import compare
 from agent_practice_sprawl.ratchet import (
     AcceptError,
@@ -39,6 +38,7 @@ from agent_practice_sprawl.ratchet import (
     follow_moves,
     improve,
 )
+from agent_practice_sprawl.readers.graph import GRAPH_RULE, FileEdge
 from agent_practice_sprawl.records import Measurement
 
 if TYPE_CHECKING:

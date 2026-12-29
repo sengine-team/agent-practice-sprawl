@@ -15,22 +15,22 @@ import ast
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
 
-from agent_practice_sprawl.gitcalls import run_git
-from agent_practice_sprawl.graph import (
+from agent_practice_sprawl.jsonshape import is_list, is_object
+from agent_practice_sprawl.readers.gitcalls import run_git
+from agent_practice_sprawl.readers.graph import (
     EDGE_ARROW,
     EDGE_IMPORTERS,
     EDGE_SEP,
     edge_id,
     imported_names,
 )
-from agent_practice_sprawl.jsonshape import is_list, is_object
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Iterable, Mapping, Sequence
     from pathlib import Path
 
-    from agent_practice_sprawl.gitcalls import Deadline
     from agent_practice_sprawl.ratchet.moves import Moves
+    from agent_practice_sprawl.readers.gitcalls import Deadline
 
 
 def _blobs(

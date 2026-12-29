@@ -8,7 +8,8 @@ from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
 import pytest
-from agent_practice_sprawl.portfolio.repos import (
+from agent_practice_sprawl.portfolio.snapshot import load_snapshots, write_snapshot
+from agent_practice_sprawl.portfolio.tools.repos import (
     PortfolioConfig,
     PortfolioConfigError,
     discover,
@@ -16,7 +17,6 @@ from agent_practice_sprawl.portfolio.repos import (
     load_portfolio_config,
     origin_name,
 )
-from agent_practice_sprawl.portfolio.snapshot import load_snapshots, write_snapshot
 
 if TYPE_CHECKING:
     from pathlib import Path

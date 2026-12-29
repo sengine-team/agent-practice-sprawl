@@ -3,12 +3,17 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
-from agent_practice_sprawl.adrtrace import EDIT_KIND, EDITS_KEY, NOTE_KEY, SECTION
 from agent_practice_sprawl.baseline import Baseline, Entry
 from agent_practice_sprawl.checks import SharedInputs
 from agent_practice_sprawl.checks.registry import adr_trace_source
 from agent_practice_sprawl.commands.report import info_notes
 from agent_practice_sprawl.config import load_config
+from agent_practice_sprawl.decisions.trace import (
+    ADR_EDITS,
+    ADR_NOTE_KEY,
+    ADR_TRACE,
+    EDIT_KIND,
+)
 from agent_practice_sprawl.judge import compare
 from agent_practice_sprawl.records import Measurement
 
@@ -52,7 +57,7 @@ def test_governed_edit_without_a_check_fires(
     git_repo: Callable[[dict[str, str]], Path], enforced: str
 ) -> None:
     root, result = edited(git_repo, enforced)
-    edits = result.extra[EDITS_KEY]
+    edits = result.extra[ADR_EDITS]
     assert isinstance(edits, dict)
     assert sorted(edits) == [f"{REC}::src/a.py", f"{REC}::src/new.py"]
     cfg = load_config(root)
@@ -69,14 +74,14 @@ def test_section_check_silences_the_edit(
     git_repo: Callable[[dict[str, str]], Path],
 ) -> None:
     _root, result = edited(git_repo, "section:adr-trace")
-    assert result.extra[EDITS_KEY] == {}
+    assert result.extra[ADR_EDITS] == {}
 
 
 def test_note_lists_governing_records(
     git_repo: Callable[[dict[str, str]], Path],
 ) -> None:
     _root, result = edited(git_repo, "section:adr-trace")
-    note = result.extra[NOTE_KEY]
+    note = result.extra[ADR_NOTE_KEY]
     assert note == (
         f"adr-trace: decisions govern changed files: src/a.py <- {REC}; "
         f"src/new.py <- {REC}"
@@ -91,7 +96,7 @@ def measured(result: SourceResult) -> Measurement:
         extra=result.extra,
         large_files={},
         unavailable={},
-        sections_by_source={"adr-trace": [SECTION]},
+        sections_by_source={"adr-trace": [ADR_TRACE]},
     )
 
 
@@ -113,11 +118,11 @@ def test_section_severity_sets_the_finding(
     git_repo: Callable[[dict[str, str]], Path], toml: str, severity: str
 ) -> None:
     root, result = untraced(git_repo, toml)
-    empty = Baseline(sections={SECTION: {}})
+    empty = Baseline(sections={ADR_TRACE: {}})
     found = [
         f
         for f in compare(measured(result), empty, load_config(root))
-        if f.kind == SECTION
+        if f.kind == ADR_TRACE
     ]
     assert sorted(f.identity for f in found) == EXPECTED
     assert {f.severity for f in found} == {severity}
@@ -127,6 +132,6 @@ def test_baselined_problem_does_not_fail(
     git_repo: Callable[[dict[str, str]], Path],
 ) -> None:
     root, result = untraced(git_repo, FAIL)
-    known = Baseline(sections={SECTION: {ident: Entry(1) for ident in EXPECTED}})
+    known = Baseline(sections={ADR_TRACE: {ident: Entry(1) for ident in EXPECTED}})
     found = compare(measured(result), known, load_config(root))
-    assert [f for f in found if f.kind == SECTION] == []
+    assert [f for f in found if f.kind == ADR_TRACE] == []

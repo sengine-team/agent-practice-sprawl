@@ -6,8 +6,8 @@ last_verified: 2026-12-20
 applies_to:
   - scripts/lib/agent_practice_sprawl/judge.py
   - scripts/lib/agent_practice_sprawl/config/**
-  - scripts/lib/agent_practice_sprawl/scaffold.py
-  - scripts/lib/agent_practice_sprawl/testmodules.py
+  - scripts/lib/agent_practice_sprawl/init/scaffold.py
+  - scripts/lib/agent_practice_sprawl/init/test_modules.py
 enforced_by:
   - test:tests/test_size_warnings.py
   - test:tests/test_test_modules.py

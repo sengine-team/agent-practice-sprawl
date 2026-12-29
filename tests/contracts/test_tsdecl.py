@@ -17,8 +17,8 @@ from agent_practice_sprawl.checks.contract_sources import contract_drift_source
 from agent_practice_sprawl.config import parse_config
 from agent_practice_sprawl.contracts.check import NO_BASE, Drift, contract_drift
 from agent_practice_sprawl.contracts.tsdecl import compare_exports, file_exports
-from agent_practice_sprawl.sources import SourceResult
-from agent_practice_sprawl.tools import ToolResult
+from agent_practice_sprawl.readers.tools import ToolResult
+from agent_practice_sprawl.records import SourceResult
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

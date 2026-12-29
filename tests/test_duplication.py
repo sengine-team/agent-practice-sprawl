@@ -5,9 +5,13 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from agent_practice_sprawl.duplication import pair_id, parse_jscpd_report, run_jscpd
 from agent_practice_sprawl.files import relative_posix, strip_extended
-from agent_practice_sprawl.tools import ToolResult
+from agent_practice_sprawl.readers.duplication import (
+    pair_id,
+    parse_jscpd_report,
+    run_jscpd,
+)
+from agent_practice_sprawl.readers.tools import ToolResult
 
 if TYPE_CHECKING:
     import pytest

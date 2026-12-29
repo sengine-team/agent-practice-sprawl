@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from agent_practice_sprawl.portfolio.clones import (
+from agent_practice_sprawl.portfolio.reuse.clones import (
     CloneGroup,
     cross_repo_groups,
     drift,
@@ -17,15 +17,15 @@ from agent_practice_sprawl.portfolio.clones import (
     groups_from_pairs,
     stale,
 )
-from agent_practice_sprawl.portfolio.farm import build_farm
-from agent_practice_sprawl.portfolio.repos import find_repos, repo_names
-from agent_practice_sprawl.tools import ToolResult
+from agent_practice_sprawl.portfolio.tools.farm import build_farm
+from agent_practice_sprawl.portfolio.tools.repos import find_repos, repo_names
+from agent_practice_sprawl.readers.tools import ToolResult
 from test_repos import NOW, cfg, git, make_repo
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from agent_practice_sprawl.portfolio.repos import Repo
+    from agent_practice_sprawl.portfolio.tools.repos import Repo
 
 BLOCK = "".join(
     f"def step_{n}(value: int) -> int:\n    return value * {n} + {n + 1}\n"
@@ -161,7 +161,7 @@ def test_two_blocks_in_same_files_make_one_group(tmp_path: Path) -> None:
 def test_repo_over_byte_cap_is_reported(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("agent_practice_sprawl.portfolio.farm.MAX_REPO_BYTES", 10)
+    monkeypatch.setattr("agent_practice_sprawl.portfolio.tools.farm.MAX_REPO_BYTES", 10)
     built = build_farm(three_repos(tmp_path), tmp_path / "farm")
     assert built.index == {}
     assert [item.repo for item in built.skipped] == ["alpha", "beta", "gamma"]
@@ -247,7 +247,7 @@ def test_write_failure_skips_the_repo_and_clears_its_folder(
 def test_size_cap_skip_is_not_transient(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("agent_practice_sprawl.portfolio.farm.MAX_REPO_BYTES", 10)
+    monkeypatch.setattr("agent_practice_sprawl.portfolio.tools.farm.MAX_REPO_BYTES", 10)
     built = build_farm(three_repos(tmp_path), tmp_path / "farm")
     assert {s.transient for s in built.skipped} == {False}
 
@@ -263,7 +263,7 @@ def test_cleanup_failure_after_a_stream_failure_is_skipped_not_raised(
 
     monkeypatch.setattr(Path, "write_bytes", refuse_write)
     monkeypatch.setattr(
-        "agent_practice_sprawl.portfolio.farm.shutil.rmtree", refuse_remove
+        "agent_practice_sprawl.portfolio.tools.farm.shutil.rmtree", refuse_remove
     )
     built = build_farm(three_repos(tmp_path), tmp_path / "farm")
     assert [s.repo for s in built.skipped] == ["alpha", "beta", "gamma"]

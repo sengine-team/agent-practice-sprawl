@@ -6,14 +6,14 @@ import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
-from agent_practice_sprawl.reuse.spdx import judge
+from agent_practice_sprawl.reuse import judge
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
     from datetime import date
 
     from agent_practice_sprawl.library_search.library_search import Candidate, Found
-    from agent_practice_sprawl.reuse.license_table import LicenseTable
+    from agent_practice_sprawl.reuse import LicenseTable
     from agent_practice_sprawl.reuse_config import Ship
 
 _SOURCE_NAMES: Final = {

@@ -9,10 +9,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from agent_practice_sprawl import graph
 from agent_practice_sprawl.config import Config, Module, parse_config
 from agent_practice_sprawl.config.model import Hygiene
-from agent_practice_sprawl.graph import (
+from agent_practice_sprawl.readers import graph
+from agent_practice_sprawl.readers.graph import (
     GRAPH_TIMEOUT,
     GRIMP_DEFAULT,
     FileEdge,
@@ -23,7 +23,7 @@ from agent_practice_sprawl.graph import (
     python_packages,
     ts_file_edges,
 )
-from agent_practice_sprawl.tools import ToolResult
+from agent_practice_sprawl.readers.tools import ToolResult
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence

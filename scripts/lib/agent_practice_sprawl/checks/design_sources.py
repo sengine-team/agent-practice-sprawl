@@ -6,54 +6,50 @@ import datetime
 from collections import Counter
 from typing import TYPE_CHECKING
 
-from agent_practice_sprawl.arch_history import (
+from agent_practice_sprawl.checks.model import SharedInputs, not_exempt
+from agent_practice_sprawl.cycles import (
+    CYCLE_NOTES,
+    CYCLE_PATHS,
+    MODULE_CYCLES,
+    module_cycles,
+)
+from agent_practice_sprawl.edgecheck import cpp_edges
+from agent_practice_sprawl.inspect.arch_history import (
     HISTORY_NOTE_KEY,
     HISTORY_SECTIONS,
     HISTORY_SKIPPED,
     history_counts,
 )
-from agent_practice_sprawl.architecture import VERSION_PAIR
-from agent_practice_sprawl.astgrep import (
-    SURFACE_PREFIX,
-    CapabilityTableError,
-    load_capabilities,
-)
-from agent_practice_sprawl.checks.model import SharedInputs, not_exempt
-from agent_practice_sprawl.cycles.check import (
-    NOTES_KEY as CYCLE_NOTES,
-    PATHS_KEY as CYCLE_PATHS,
-    SECTION as MODULE_CYCLES,
-    module_cycles,
-)
-from agent_practice_sprawl.edgecheck.edges import cpp_edges
-from agent_practice_sprawl.graph import FileEdge
-from agent_practice_sprawl.history import cochange_pairs, commit_file_sets
-from agent_practice_sprawl.leftovers import ArchInputs, leftover_counts
-from agent_practice_sprawl.literals import literal_counts
+from agent_practice_sprawl.inspect.architecture import VERSION_PAIR
+from agent_practice_sprawl.inspect.leftovers import ArchInputs, leftover_counts
+from agent_practice_sprawl.inspect.literals import literal_counts
+from agent_practice_sprawl.inspect.passthrough_files import passthroughs
+from agent_practice_sprawl.inspect.structure import structure_counts
 from agent_practice_sprawl.modshape.cohesion import (
-    GROUPS_KEY as COHESION_GROUPS,
-    SECTION as MODULE_COHESION,
+    COHESION_GROUPS,
+    MODULE_COHESION,
     module_cohesion,
     repo_text,
 )
 from agent_practice_sprawl.modshape.fan import FAN_IN, FAN_OUT, module_fan
-from agent_practice_sprawl.modshape.folder_sprawl import (
-    SECTION as FOLDER_SPRAWL,
-    folder_sprawl,
-)
+from agent_practice_sprawl.modshape.folders import FOLDER_SPRAWL, folder_sprawl
 from agent_practice_sprawl.modshape.shallow import (
-    REASONS_KEY as SHALLOW_REASONS,
-    SECTION as MODULE_SHALLOW,
+    MODULE_SHALLOW,
+    SHALLOW_REASONS,
     Scan,
     module_shallow,
 )
-from agent_practice_sprawl.modshape.weight import (
-    SECTION as MODULE_WEIGHT,
-    module_weight,
+from agent_practice_sprawl.modshape.weight import MODULE_WEIGHT, module_weight
+from agent_practice_sprawl.readers.astgrep import (
+    SURFACE_PREFIX,
+    CapabilityTableError,
+    load_capabilities,
 )
-from agent_practice_sprawl.passthroughs import passthroughs
+from agent_practice_sprawl.readers.graph import FileEdge
+from agent_practice_sprawl.readers.history import cochange_pairs, commit_file_sets
+from agent_practice_sprawl.readers.tools import ToolResult, failed
 from agent_practice_sprawl.records import SourceResult
-from agent_practice_sprawl.scope_measure import (
+from agent_practice_sprawl.scope import (
     COCHANGE_NOTE_KEY,
     COCHANGE_SECTION,
     COCHANGE_SKIPPED,
@@ -61,8 +57,6 @@ from agent_practice_sprawl.scope_measure import (
     cochange_counts,
     scope_counts,
 )
-from agent_practice_sprawl.structure import structure_counts
-from agent_practice_sprawl.tools import ToolResult, failed
 
 if TYPE_CHECKING:
     from pathlib import Path

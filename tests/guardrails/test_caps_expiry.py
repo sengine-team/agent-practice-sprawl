@@ -19,7 +19,6 @@ from agent_practice_sprawl.baseline import (
 from agent_practice_sprawl.cli import main
 from agent_practice_sprawl.config import ConfigError, parse_config
 from agent_practice_sprawl.config.model import ImportException
-from agent_practice_sprawl.graph import GRAPH_RULE
 from agent_practice_sprawl.guardrails import (
     AcceptCheck,
     GuardrailError,
@@ -30,6 +29,7 @@ from agent_practice_sprawl.guardrails.limits import cap_findings, expiry_finding
 from agent_practice_sprawl.names import APPROVAL_CONTEXT_ENV
 from agent_practice_sprawl.ratchet import follow_moves, improve
 from agent_practice_sprawl.ratchet.seeding import seed_baseline
+from agent_practice_sprawl.readers.graph import GRAPH_RULE
 from agent_practice_sprawl.records import Measurement
 
 if TYPE_CHECKING:

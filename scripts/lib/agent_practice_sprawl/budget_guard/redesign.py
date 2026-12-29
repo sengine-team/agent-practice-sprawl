@@ -8,9 +8,8 @@ from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.budget_guard.raises import due_modules, read_raises
 from agent_practice_sprawl.findings import Finding
-from agent_practice_sprawl.gitcalls import Deadline, run_git
-from agent_practice_sprawl.planlint import all_plans
-from agent_practice_sprawl.planmarkdown import unfenced
+from agent_practice_sprawl.plans import all_plans, unfenced
+from agent_practice_sprawl.readers.gitcalls import Deadline, run_git
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

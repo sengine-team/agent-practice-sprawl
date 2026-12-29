@@ -7,16 +7,16 @@ from typing import TYPE_CHECKING
 from agent_practice_sprawl.baseline import Baseline, Entry
 from agent_practice_sprawl.cli import main
 from agent_practice_sprawl.config import parse_config
-from agent_practice_sprawl.functions import FunctionMetric
 from agent_practice_sprawl.guardrails.config_diff import config_weakenings
 from agent_practice_sprawl.judge import compare
 from agent_practice_sprawl.modshape.weight import (
-    SECTION,
+    MODULE_WEIGHT,
     TEST_LINE_LIMIT,
     module_weight,
     weight_detail,
 )
 from agent_practice_sprawl.ratchet import improve
+from agent_practice_sprawl.readers.functions import FunctionMetric
 from agent_practice_sprawl.records import Measurement
 
 if TYPE_CHECKING:
@@ -133,17 +133,17 @@ def test_baseline_may_stay_not_grow_and_tightens_on_shrink() -> None:
     cfg = _cfg(
         "module_decision_limit = 350\n[sections.module-weight]\nseverity = 'fail'"
     )
-    base = Baseline(sections={SECTION: {"core": Entry(value=400)}})
+    base = Baseline(sections={MODULE_WEIGHT: {"core": Entry(value=400)}})
 
     def _measure(val: int) -> Measurement:
         return Measurement(
             module_lines={},
             module_source_lines={},
-            counts={SECTION: {"core": val}},
+            counts={MODULE_WEIGHT: {"core": val}},
             extra={},
             large_files={},
             unavailable={},
-            sections_by_source={SECTION: [SECTION]},
+            sections_by_source={MODULE_WEIGHT: [MODULE_WEIGHT]},
         )
 
     # Same value -> no findings
@@ -151,17 +151,17 @@ def test_baseline_may_stay_not_grow_and_tightens_on_shrink() -> None:
     # Growth -> fail finding with decision detail
     findings = compare(_measure(401), base, cfg)
     assert len(findings) == 1
-    assert findings[0].kind == SECTION
+    assert findings[0].kind == MODULE_WEIGHT
     assert findings[0].severity == "fail"
     assert "401 decisions (baseline 400, limit 350)" in findings[0].detail
     # Shrink -> baseline tightens
     tightened = improve(base, _measure(380))
-    assert tightened.sections[SECTION]["core"].value == 380
+    assert tightened.sections[MODULE_WEIGHT]["core"].value == 380
 
 
 def test_weight_detail_for_test_module() -> None:
     cfg = _cfg("module_decision_limit = 350")
-    detail = weight_detail(SECTION, "tests.core", 2600, "2500", cfg)
+    detail = weight_detail(MODULE_WEIGHT, "tests.core", 2600, "2500", cfg)
     assert detail is not None
     assert "2600 test code lines (baseline 2500, limit 2500)" in detail
 
@@ -201,6 +201,8 @@ def test_cli_accept_refuses_module_weight(
         BASE_TOML.format(growth_extra="module_decision_limit = 350"), encoding="utf-8"
     )
     monkeypatch.chdir(tmp_path)
-    rc = main(["accept", SECTION, "core", "--reason", "trying to accept module weight"])
+    rc = main(
+        ["accept", MODULE_WEIGHT, "core", "--reason", "trying to accept module weight"]
+    )
     assert rc != 0
     assert "module-weight cannot be accepted" in capsys.readouterr().err

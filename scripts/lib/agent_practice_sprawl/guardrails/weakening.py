@@ -19,7 +19,6 @@ from agent_practice_sprawl.config import (
     parse_config,
 )
 from agent_practice_sprawl.findings import Finding
-from agent_practice_sprawl.gitcalls import run_git
 from agent_practice_sprawl.guardrails.config_diff import config_weakenings
 from agent_practice_sprawl.guardrails.splits import (
     ModuleSplit,
@@ -27,6 +26,7 @@ from agent_practice_sprawl.guardrails.splits import (
     collect_repo_files,
 )
 from agent_practice_sprawl.names import APPROVAL_CONTEXT_ENV, CONFIG
+from agent_practice_sprawl.readers.gitcalls import run_git
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence

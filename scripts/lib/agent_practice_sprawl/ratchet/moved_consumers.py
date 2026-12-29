@@ -16,14 +16,14 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, NamedTuple
 
 from agent_practice_sprawl.baseline import ID_SEP, Entry
-from agent_practice_sprawl.graph import EDGE_SEP
 from agent_practice_sprawl.lines import module_of
 from agent_practice_sprawl.ratchet.moved_edges import (
     edge_origins,
     imports_at,
     moved_importers,
 )
-from agent_practice_sprawl.scope_measure import CONSUMER_SECTION, module_id
+from agent_practice_sprawl.readers.graph import EDGE_SEP
+from agent_practice_sprawl.scope import CONSUMER_SECTION, module_id
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Iterable, Mapping, Sequence
@@ -31,8 +31,8 @@ if TYPE_CHECKING:
 
     from agent_practice_sprawl.baseline import Baseline
     from agent_practice_sprawl.config import Config
-    from agent_practice_sprawl.gitcalls import Deadline
     from agent_practice_sprawl.ratchet.moves import Moves
+    from agent_practice_sprawl.readers.gitcalls import Deadline
 
 
 class Traced(NamedTuple):

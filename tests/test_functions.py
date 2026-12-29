@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from agent_practice_sprawl.functions import (
+from agent_practice_sprawl.readers.functions import (
     FunctionMetric,
     enclosing,
     function_id,
@@ -13,7 +13,7 @@ from agent_practice_sprawl.functions import (
     parse_lizard_csv,
     run_lizard,
 )
-from agent_practice_sprawl.tools import ToolResult, run_tool
+from agent_practice_sprawl.readers.tools import ToolResult, run_tool
 
 if TYPE_CHECKING:
     import pytest
@@ -232,7 +232,7 @@ def test_failure_message_on_stdout_is_kept_when_stderr_is_empty(
 def test_windows_npx_uses_node_executable(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from agent_practice_sprawl import tools
+    from agent_practice_sprawl.readers import tools
 
     node = tmp_path / "Node install" / "node.exe"
     npx = node.parent / "node_modules" / "npm" / "bin" / "npx-cli.js"

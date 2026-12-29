@@ -8,7 +8,6 @@ from typing import TYPE_CHECKING
 
 from agent_practice_sprawl.checks import keep_unparsed_after_moves
 from agent_practice_sprawl.findings import Finding, judged_sections
-from agent_practice_sprawl.gitcalls import Deadline
 from agent_practice_sprawl.ratchet.carry import follow_moves
 from agent_practice_sprawl.ratchet.moved_consumers import Traced, trace, with_consumers
 from agent_practice_sprawl.ratchet.moved_edges import edge_importers
@@ -23,7 +22,8 @@ from agent_practice_sprawl.ratchet.seeding import (
     record_first_seen,
     seed_baseline,
 )
-from agent_practice_sprawl.scope_measure import CONSUMER_SECTION
+from agent_practice_sprawl.readers.gitcalls import Deadline
+from agent_practice_sprawl.scope import CONSUMER_SECTION
 
 if TYPE_CHECKING:
     from pathlib import Path

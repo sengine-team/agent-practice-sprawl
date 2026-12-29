@@ -17,8 +17,7 @@ from agent_practice_sprawl.commands.common import (
     target_of,
 )
 from agent_practice_sprawl.guardrails import AcceptCheck, GuardrailError, prepare_accept
-from agent_practice_sprawl.perf import PERF_SECTION
-from agent_practice_sprawl.perf_cli import perf_measurement, run_perf
+from agent_practice_sprawl.perf import PERF_SECTION, perf_measurement, run_perf
 from agent_practice_sprawl.ratchet import (
     accept,
     prepared_baseline,

@@ -9,7 +9,6 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from agent_practice_sprawl.apibreaks import griffe_breaks, semver_breaks
 from agent_practice_sprawl.baseline import Baseline, Entry
 from agent_practice_sprawl.checks import SharedInputs, section_severity
 from agent_practice_sprawl.checks.contract_sources import (
@@ -19,23 +18,24 @@ from agent_practice_sprawl.checks.contract_sources import (
 )
 from agent_practice_sprawl.config import Config, parse_config
 from agent_practice_sprawl.config.model import Architecture, Contracts, CppLibrary
-from agent_practice_sprawl.contracts.check import NOTE_KEY, SECTION
-from agent_practice_sprawl.deadcode import knip_unused, machete_unused
-from agent_practice_sprawl.deadpython import (
+from agent_practice_sprawl.contracts.check import CONTRACT_DRIFT, CONTRACT_NOTE_KEY
+from agent_practice_sprawl.deadcode.python import (
     ARG_LIMIT,
     deptry_unused,
     targets,
     vulture_unused,
 )
-from agent_practice_sprawl.judge import compare
-from agent_practice_sprawl.records import Measurement, SourceResult
-from agent_practice_sprawl.toolgates import (
+from agent_practice_sprawl.deadcode.scan import knip_unused, machete_unused
+from agent_practice_sprawl.inspect.apibreaks import griffe_breaks, semver_breaks
+from agent_practice_sprawl.inspect.toolgates import (
     API_BREAK,
     API_NOTE_KEY,
     DEAD_CODE,
     UNUSED_DEPENDENCY,
 )
-from agent_practice_sprawl.tools import ToolResult
+from agent_practice_sprawl.judge import compare
+from agent_practice_sprawl.readers.tools import ToolResult
+from agent_practice_sprawl.records import Measurement, SourceResult
 from test_arch_leftovers import make_cfg as severity_cfg
 from test_history import commit, make_cfg
 
@@ -142,7 +142,7 @@ def test_rust_break_only_with_the_tool(
     root = repo(tmp_path)
     commit(root, {"c/Cargo.toml": '[package]\nname = "crate_x"\n'}, "crate")
     monkeypatch.setattr(
-        "agent_practice_sprawl.toolgates.shutil.which", lambda _name: None
+        "agent_practice_sprawl.inspect.toolgates.shutil.which", lambda _name: None
     )
     monkeypatch.delenv("AGENT_PRACTICE_SPRAWL_SEMVER_CHECKS", raising=False)
     quiet = api_break_source(root, cfg_with("crate_x"), shared([]))
@@ -162,7 +162,7 @@ def test_required_crate_without_semver_checks_is_unavailable(
     root = repo(tmp_path)
     commit(root, {"c/Cargo.toml": '[package]\nname = "crate_x"\n'}, "crate")
     monkeypatch.setattr(
-        "agent_practice_sprawl.toolgates.shutil.which", lambda _name: None
+        "agent_practice_sprawl.inspect.toolgates.shutil.which", lambda _name: None
     )
     monkeypatch.delenv("AGENT_PRACTICE_SPRAWL_SEMVER_CHECKS", raising=False)
     cfg = replace(cfg_with("crate_x"), contracts=Contracts(rust_required=("crate_x",)))
@@ -416,13 +416,15 @@ def test_contract_drift_source_writes_a_dump_and_carries(
     monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_ABIDW", f"{sys.executable} -c print(1)")
     lib = CppLibrary("engine", "build/libengine.so", ("include",))
     cfg = replace(make_cfg(), contracts=Contracts(cpp_libraries=(lib,)))
-    stored = Baseline(sections={SECTION: {"engine::f(): incompatible": Entry(1)}})
+    stored = Baseline(
+        sections={CONTRACT_DRIFT: {"engine::f(): incompatible": Entry(1)}}
+    )
     inputs = SharedInputs(files=[], test_files=[], baseline=stored)
     found = contract_drift_source(root, cfg, inputs)
     assert isinstance(found, SourceResult)
-    assert found.counts == {SECTION: {"engine::f(): incompatible": 1}}
-    assert "engine.abi" in str(found.extra[NOTE_KEY])
-    assert section_severity(SECTION, cfg) == "warn"
+    assert found.counts == {CONTRACT_DRIFT: {"engine::f(): incompatible": 1}}
+    assert "engine.abi" in str(found.extra[CONTRACT_NOTE_KEY])
+    assert section_severity(CONTRACT_DRIFT, cfg) == "warn"
     assert contract_drift_source(root, make_cfg(), shared([])) == SourceResult(
-        counts={SECTION: {}}, extra={}
+        counts={CONTRACT_DRIFT: {}}, extra={}
     )
