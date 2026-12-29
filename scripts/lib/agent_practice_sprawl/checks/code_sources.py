@@ -5,12 +5,14 @@ from __future__ import annotations
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Final
 
-from agent_practice_sprawl.checks.exceptions import exception_counts
+from agent_practice_sprawl.checks.exceptions import EXCEPTION_SECTION, exception_counts
 from agent_practice_sprawl.checks.model import (
     ALL_IDS_PREFIX,
     DECLARED_IMPORTS,
     UNPACKAGED_PYTHON,
+    Outcome,
     SharedInputs,
+    Source,
 )
 from agent_practice_sprawl.checks.repo_checks import (
     HYGIENE_NOTE_KEY,
@@ -52,9 +54,7 @@ if TYPE_CHECKING:
 BOUNDARY_TIMEOUT: Final = 15.0
 
 
-def lizard_source(
-    root: Path, cfg: Config, shared: SharedInputs
-) -> SourceResult | ToolResult:
+def lizard_source(root: Path, cfg: Config, shared: SharedInputs) -> Outcome:
     """Section ``functions``: each function above the cyclomatic limit."""
     metrics = run_lizard(root, shared.files)
     if isinstance(metrics, ToolResult):
@@ -68,19 +68,15 @@ def lizard_source(
     )
 
 
-def jscpd_source(
-    root: Path, cfg: Config, shared: SharedInputs
-) -> SourceResult | ToolResult:
+def jscpd_source(root: Path, cfg: Config, shared: SharedInputs) -> Outcome:
     """Section ``clones``: copied lines per pair of files."""
     pairs = run_jscpd(root, shared.files, cfg.dup_min_lines)
     if isinstance(pairs, ToolResult):
         return pairs
-    return SourceResult(counts={"clones": pairs}, extra={})
+    return SourceResult(counts={"clones": pairs})
 
 
-def graph_source(
-    root: Path, cfg: Config, shared: SharedInputs
-) -> SourceResult | ToolResult:
+def graph_source(root: Path, cfg: Config, shared: SharedInputs) -> Outcome:
     """Section ``edges``: each import that crosses modules, valued 1.
 
     If either the Python or the TypeScript graph fails, the whole source
@@ -145,7 +141,7 @@ def repo_checks_source(root: Path, cfg: Config, shared: SharedInputs) -> SourceR
         )
         if gaps := unresolved_sources(scan):
             extra[UNRESOLVED_KEY] = gaps
-    return SourceResult(counts={}, extra=extra)
+    return SourceResult(extra=extra)
 
 
 def exceptions_source(_root: Path, cfg: Config, _shared: SharedInputs) -> SourceResult:
@@ -153,9 +149,7 @@ def exceptions_source(_root: Path, cfg: Config, _shared: SharedInputs) -> Source
     return SourceResult(*exception_counts(cfg))
 
 
-def astgrep_source(
-    root: Path, cfg: Config, shared: SharedInputs
-) -> SourceResult | ToolResult:
+def astgrep_source(root: Path, cfg: Config, shared: SharedInputs) -> Outcome:
     """Scan source and test files once with every rule; fills ``matches``.
 
     Generated and vendored files are not scanned. Owns no sections.
@@ -173,4 +167,14 @@ def astgrep_source(
     if isinstance(suffixless, ToolResult):
         return suffixless
     shared.matches = [*found, *suffixless]
-    return SourceResult(counts={}, extra={})
+    return SourceResult()
+
+
+CODE_SOURCES: Final = (
+    Source("lizard", "fast", lizard_source, ("functions",)),
+    Source("jscpd", "fast", jscpd_source, ("clones",)),
+    Source("graph", "fast", graph_source, ("edges",)),
+    Source("repo-checks", "fast", repo_checks_source),
+    Source("exceptions", "fast", exceptions_source, (EXCEPTION_SECTION,)),
+    Source("astgrep", "fast", astgrep_source),
+)

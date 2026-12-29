@@ -2,44 +2,27 @@
 
 from __future__ import annotations
 
-import subprocess
 from typing import TYPE_CHECKING, Final, NamedTuple
 
+from agent_practice_sprawl.readers.gitcalls import GIT_TIMEOUT, Deadline, git_result
 from agent_practice_sprawl.readers.tools import time_left
 
 if TYPE_CHECKING:
     from pathlib import Path
-GIT_TIMEOUT: Final = 30.0
 _SKIP_PREFIX: Final = "unpushed-commits check skipped: "
 
 
 def _git_text(root: Path, *args: str) -> tuple[int, str] | None:
     """Run git and return (exit code, stdout), or None when it cannot run."""
-    limit = time_left(GIT_TIMEOUT)
-    if limit <= 0:
+    done = git_result(root, args, Deadline(time_left(GIT_TIMEOUT)))
+    if done is None:
         return None
-    try:
-        done = subprocess.run(
-            ["git", *args],
-            cwd=root,
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=limit,
-        )
-    except (OSError, subprocess.SubprocessError):
-        return None
-    return done.returncode, done.stdout.strip()
+    return done.returncode, done.stdout.decode("utf-8", "replace").strip()
 
 
 def _rev_count(root: Path, *args: str) -> int | None:
     done = _git_text(root, "rev-list", "--count", *args)
-    if done is None or done[0] != 0:
-        return None
-    try:
-        return int(done[1])
-    except ValueError:
-        return None
+    return int(done[1]) if done is not None and done[0] == 0 else None
 
 
 class _Skip(NamedTuple):

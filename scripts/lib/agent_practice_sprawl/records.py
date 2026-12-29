@@ -49,8 +49,8 @@ class SourceResult:
     measure this run without failing; they are not judged and keep their
     baseline entries."""
 
-    counts: Counts
-    extra: dict[str, object]
+    counts: Counts = field(default_factory=dict[str, dict[str, int]])
+    extra: dict[str, object] = field(default_factory=dict[str, object])
     skipped: tuple[str, ...] = ()
 
 

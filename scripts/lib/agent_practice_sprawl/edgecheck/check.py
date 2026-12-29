@@ -62,9 +62,9 @@ class Inputs(Protocol):
     @property
     def test_files(self) -> list[str]: ...
     @property
-    def edges(self) -> list[FileEdge] | None: ...
+    def edges(self) -> list[FileEdge]: ...
     @property
-    def matches(self) -> list[Match] | None: ...
+    def matches(self) -> list[Match]: ...
 
 
 def _rows(key: str, findings: Iterable[Finding]) -> dict[str, object]:
@@ -75,7 +75,7 @@ def _rows(key: str, findings: Iterable[Finding]) -> dict[str, object]:
 def charters_source(_root: Path, cfg: Config, shared: Inputs) -> SourceResult:
     """``charter-mismatch`` and ``charter-empty``, over source and test files."""
     found = charter_findings(cfg, [*shared.files, *shared.test_files])
-    return SourceResult(counts={}, extra=_rows(CHARTER_KEY, found))
+    return SourceResult(extra=_rows(CHARTER_KEY, found))
 
 
 def boundaries_source(root: Path, cfg: Config, shared: Inputs) -> SourceResult:
@@ -89,7 +89,7 @@ def boundaries_source(root: Path, cfg: Config, shared: Inputs) -> SourceResult:
     are still judged, and shell exceptions are not called unmatched.
     """
     if not any(has_boundary_charter(m) for m in cfg.modules):
-        return SourceResult(counts={}, extra={}, skipped=(EDGE_SECTION,))
+        return SourceResult(skipped=(EDGE_SECTION,))
     files = set(shared.files)
     owner = owner_of(cfg)
     scripts = [
@@ -97,9 +97,9 @@ def boundaries_source(root: Path, cfg: Config, shared: Inputs) -> SourceResult:
         for p in shell_files(root)
         if p in files and owner(p) not in CHARTERLESS_MODULES
     ]
-    found = [m for m in shared.matches or [] if m.path in files]
+    found = [m for m in shared.matches if m.path in files]
     edges = [
-        *file_edges(shared.edges or []),
+        *file_edges(shared.edges),
         *external_edges(found, local_names(files)),
         *cpp_edges(root, cfg, found),
     ]
@@ -144,7 +144,7 @@ def rust_source(root: Path, cfg: Config, shared: Inputs) -> SourceResult | ToolR
     ``boundaries_source``, so the first charter seeds it.
     """
     if not any(has_boundary_charter(m) for m in cfg.modules):
-        return SourceResult(counts={}, extra={}, skipped=(EDGE_SECTION_FULL,))
+        return SourceResult(skipped=(EDGE_SECTION_FULL,))
     edges = rust_edges(root, _manifests(root, shared.files))
     if isinstance(edges, ToolResult):
         return edges

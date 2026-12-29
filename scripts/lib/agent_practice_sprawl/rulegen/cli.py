@@ -99,13 +99,13 @@ def native_source(root: Path, cfg: Config, shared: Inputs) -> SourceResult:
     """``rules-stale`` and the native tools' findings, stored as rows."""
     rules_root = root if shared.state_root is None else shared.state_root
     if not charted(cfg) and not (rules_root / RULES_DIR).is_dir():
-        return SourceResult(counts={}, extra={})
+        return SourceResult()
     found = [
         *stale_rules(root, cfg, shared.files, state_root=rules_root),
         *native_findings(root, cfg, shared.files, state_root=rules_root),
     ]
     rows = [[f.kind, f.identity, f.detail, f.severity] for f in found]
-    return SourceResult(counts={}, extra={KEY: rows} if rows else {})
+    return SourceResult(extra={KEY: rows} if rows else {})
 
 
 def native_rule_findings(m: Measurement) -> list[Finding]:

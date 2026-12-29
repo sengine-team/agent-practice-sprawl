@@ -197,14 +197,12 @@ def _wide_folders(root: Path, cfg: Config, shared: SharedInputs) -> list[WideFol
 def _smell_places(shared: SharedInputs) -> list[str]:
     """Every file's ``<module>`` identity and every bare function identity."""
     places = {f"{p}{ID_SEP}{MODULE_SCOPE}" for p in [*shared.files, *shared.test_files]}
-    places.update(function_id(metric) for metric in shared.functions or [])
+    places.update(function_id(metric) for metric in shared.functions)
     return sorted(places)
 
 
 def _function_metrics(shared: SharedInputs) -> dict[str, tuple[int, int]]:
-    return {
-        ident: (fm.ccn, fm.nloc) for ident, fm in function_ids(shared.functions or [])
-    }
+    return {ident: (fm.ccn, fm.nloc) for ident, fm in function_ids(shared.functions)}
 
 
 def _module_exts(cfg: Config, files: Sequence[str]) -> dict[str, list[str]]:

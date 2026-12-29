@@ -48,9 +48,9 @@ class Inputs(Protocol):
     @property
     def files(self) -> Sequence[str]: ...
     @property
-    def functions(self) -> Functions | None: ...
+    def functions(self) -> Functions: ...
     @property
-    def matches(self) -> Matches | None: ...
+    def matches(self) -> Matches: ...
 
 
 type Run = Callable[[Path, Config, Inputs], SourceResult | ToolResult]
@@ -73,25 +73,21 @@ def reuse_sources[S](source: SourceFactory[S], result: type[SourceResult]) -> li
     """``reuse``, ``reuse-low-use`` and one ``licenses-<ecosystem>`` source per ecosystem."""
 
     def reuse(root: Path, cfg: Config, shared: Inputs) -> SourceResult:
-        matches = shared.matches or []
-        found = reimplementations(
-            matches, cfg, shared.functions or [], PythonTargets(root)
-        )
+        matches = shared.matches
+        found = reimplementations(matches, cfg, shared.functions, PythonTargets(root))
         forks = fork_counts(root, cfg, shared.files, matches)
-        return result(
-            counts={REIMPLEMENTATION: found, FORK_OR_UPSTREAM: forks}, extra={}
-        )
+        return result(counts={REIMPLEMENTATION: found, FORK_OR_UPSTREAM: forks})
 
     def low_use(root: Path, cfg: Config, shared: Inputs) -> SourceResult:
-        found = vendor_counts(root, cfg, shared.files, shared.matches or [])
-        return result(counts={VENDOR_OR_CLEAN_ROOM: found}, extra={})
+        found = vendor_counts(root, cfg, shared.files, shared.matches)
+        return result(counts={VENDOR_OR_CLEAN_ROOM: found})
 
     def licenses(ecosystem: str) -> Run:
         def run(root: Path, cfg: Config, _shared: Inputs) -> SourceResult | ToolResult:
             found = license_extra(root, cfg.reuse.licenses, ecosystem)
             if isinstance(found, ToolResult):
                 return found
-            return result(counts={}, extra=found)
+            return result(extra=found)
 
         return run
 

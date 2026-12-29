@@ -9,7 +9,7 @@ A source that reads a shared field names its producer in ``requires``. It
 then starts its own work only after the producer has finished well. If the
 producer failed, timed out or was not selected, the reader is unavailable
 with the reason ``needs <producer>``. A field read without ``requires`` may
-still be ``None``.
+still be empty.
 """
 
 from __future__ import annotations
@@ -34,6 +34,8 @@ if TYPE_CHECKING:
     from agent_practice_sprawl.smells import Smell
 
 Cost = Literal["fast", "full"]
+type Outcome = SourceResult | ToolResult
+"""What a source gives: its counts, or the failure of the tool it ran."""
 ALL_IDS_PREFIX: Final = "all_ids:"
 DECLARED_IMPORTS: Final = "declared-imports"
 """Extra key prefix. ``extra["all_ids:<section>"]`` lists every identity the
@@ -50,12 +52,12 @@ class SharedInputs:
 
     files: list[str]
     test_files: list[str]
-    functions: list[FunctionMetric] | None = None
-    edges: list[FileEdge] | None = None
+    functions: list[FunctionMetric] = field(default_factory=list["FunctionMetric"])
+    edges: list[FileEdge] = field(default_factory=list[FileEdge])
     shell_graph: set[str] | None = None
     shell_gaps: set[str] = field(default_factory=set[str])
     structural_edges: list[FileEdge] = field(default_factory=list[FileEdge])
-    matches: list[Match] | None = None
+    matches: list[Match] = field(default_factory=list["Match"])
     baseline: Baseline | None = None
     unpackaged: list[str] = field(default_factory=list)
     """Python files no package holds; ``graph_source`` fills it."""
@@ -75,6 +77,11 @@ class SharedInputs:
     state_root: Path | None = None
     astgrep_timeout: float = ASTGREP_TIMEOUT
 
+    @property
+    def all_edges(self) -> list[FileEdge]:
+        """The import graph's edges, then those of shell scripts and C++ includes."""
+        return [*self.edges, *self.structural_edges]
+
 
 @dataclass(frozen=True)
 class Source:
@@ -87,7 +94,7 @@ class Source:
 
     name: str
     cost: Cost
-    run: Callable[[Path, Config, SharedInputs], SourceResult | ToolResult]
+    run: Callable[[Path, Config, SharedInputs], Outcome]
     sections: tuple[str, ...] = ()
     requires: tuple[str, ...] = ()
 

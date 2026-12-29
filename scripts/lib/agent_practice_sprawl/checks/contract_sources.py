@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
-from agent_practice_sprawl.checks.model import SharedInputs, not_exempt
+from agent_practice_sprawl.checks.model import Outcome, SharedInputs, Source, not_exempt
 from agent_practice_sprawl.contracts.check import (
     CONTRACT_DRIFT,
     CONTRACT_NOTE_KEY,
@@ -13,12 +13,13 @@ from agent_practice_sprawl.contracts.check import (
 )
 from agent_practice_sprawl.contracts.schema_shapes import shapes
 from agent_practice_sprawl.contracts.schemas import SCHEMA_COEXISTENCE, coexistence
-from agent_practice_sprawl.deadcode.scan import dead_code
+from agent_practice_sprawl.deadcode.scan import DEAD_SECTIONS, dead_code
 from agent_practice_sprawl.decisions.front_matter import parse_front_matter
 from agent_practice_sprawl.decisions.lint import ADR_DIR
 from agent_practice_sprawl.decisions.trace import TraceRecord
-from agent_practice_sprawl.inspect.apibreaks import API_NOTE_KEY, api_breaks
+from agent_practice_sprawl.inspect.apibreaks import API_BREAK, API_NOTE_KEY, api_breaks
 from agent_practice_sprawl.privacy import (
+    DEPRECATIONS,
     PRIVATE_ACCESS,
     deprecation_counts,
     private_access,
@@ -26,7 +27,11 @@ from agent_practice_sprawl.privacy import (
 from agent_practice_sprawl.readers.gitcalls import merge_base, run_git
 from agent_practice_sprawl.readers.tool_result import ToolResult
 from agent_practice_sprawl.records import GateOutput, SourceResult
-from agent_practice_sprawl.writes.check import WRITE_NOTES, write_findings
+from agent_practice_sprawl.writes.check import (
+    WRITE_NOTES,
+    WRITE_SECTIONS,
+    write_findings,
+)
 from agent_practice_sprawl.writes.sites import write_sites
 from agent_practice_sprawl.writes.toctou import TOCTOU, toctou_counts
 
@@ -37,53 +42,43 @@ if TYPE_CHECKING:
     from agent_practice_sprawl.config import Config
 
 
-def private_access_source(
-    _root: Path, cfg: Config, shared: SharedInputs
-) -> SourceResult | ToolResult:
+def private_access_source(_root: Path, cfg: Config, shared: SharedInputs) -> Outcome:
     """Section ``private-access``, from the ast-grep scan; see ``privacy.access``."""
     counts = private_access(
-        shared.matches or [], cfg, not_exempt(shared.files, cfg), shared.test_files
+        shared.matches, cfg, not_exempt(shared.files, cfg), shared.test_files
     )  # fmt: skip
-    return SourceResult(counts={PRIVATE_ACCESS: counts}, extra={})
+    return SourceResult(counts={PRIVATE_ACCESS: counts})
 
 
 def schema_coexistence_source(
     _root: Path, cfg: Config, shared: SharedInputs
-) -> SourceResult | ToolResult:
+) -> Outcome:
     """Section ``schema-coexistence``, from the ast-grep scan; see ``contracts.schemas``."""
-    found = shapes(shared.matches or [], set(shared.test_files))
+    found = shapes(shared.matches, set(shared.test_files))
     counts = coexistence(found, cfg.contracts.schema_sources)
-    return SourceResult(counts={SCHEMA_COEXISTENCE: counts}, extra={})
+    return SourceResult(counts={SCHEMA_COEXISTENCE: counts})
 
 
-def toctou_source(
-    _root: Path, _cfg: Config, shared: SharedInputs
-) -> SourceResult | ToolResult:
+def toctou_source(_root: Path, _cfg: Config, shared: SharedInputs) -> Outcome:
     """Section ``toctou``, from the ast-grep scan of source files; see ``writes.toctou``."""
-    counts = toctou_counts(shared.matches or [], set(shared.test_files))
-    return SourceResult(counts={TOCTOU: counts}, extra={})
+    counts = toctou_counts(shared.matches, set(shared.test_files))
+    return SourceResult(counts={TOCTOU: counts})
 
 
-def writes_source(
-    _root: Path, cfg: Config, shared: SharedInputs
-) -> SourceResult | ToolResult:
+def writes_source(_root: Path, cfg: Config, shared: SharedInputs) -> Outcome:
     """``write-capability`` and ``write-ownership``; see ``writes.check``."""
     repo = [*shared.files, *shared.test_files]
-    sites = write_sites(
-        shared.matches or [], cfg.writes.sql_calls, repo, cfg.python_roots
-    )
+    sites = write_sites(shared.matches, cfg.writes.sql_calls, repo, cfg.python_roots)
     found = write_findings(cfg, sites, repo, set(shared.test_files))
     extra: dict[str, object] = {WRITE_NOTES: list(found.notes)} if found.notes else {}
     return SourceResult(counts=found.counts, extra=extra)
 
 
-def deprecations_source(
-    _root: Path, cfg: Config, shared: SharedInputs
-) -> SourceResult | ToolResult:
+def deprecations_source(_root: Path, cfg: Config, shared: SharedInputs) -> Outcome:
     """``deprecated-callers`` and ``shim-without-deprecation``; see ``privacy.deprecations``."""
     files = not_exempt(shared.files, cfg)
-    counts = deprecation_counts(shared.matches or [], cfg, files, shared.test_files)
-    return SourceResult(counts=counts, extra={})
+    counts = deprecation_counts(shared.matches, cfg, files, shared.test_files)
+    return SourceResult(counts=counts)
 
 
 def _gate_parts(
@@ -110,25 +105,19 @@ def _gate_parts(
     return counts, extra, ()
 
 
-def _gate_result(
-    found: GateOutput | ToolResult, shared: SharedInputs
-) -> SourceResult | ToolResult:
+def _gate_result(found: GateOutput | ToolResult, shared: SharedInputs) -> Outcome:
     if isinstance(found, ToolResult):
         return found
     counts, extra, skipped = _gate_parts(found, shared.baseline)
     return SourceResult(counts=counts, extra=extra, skipped=skipped)
 
 
-def api_break_source(
-    root: Path, cfg: Config, shared: SharedInputs
-) -> SourceResult | ToolResult:
+def api_break_source(root: Path, cfg: Config, shared: SharedInputs) -> Outcome:
     """Section ``arch-api-break``: public API breaks against the merge-base."""
     return _gate_result(api_breaks(root, cfg), shared)
 
 
-def contract_drift_source(
-    root: Path, cfg: Config, shared: SharedInputs
-) -> SourceResult | ToolResult:
+def contract_drift_source(root: Path, cfg: Config, shared: SharedInputs) -> Outcome:
     """Section ``contract-drift``; see ``contracts.check``."""
     contracts = cfg.contracts
     wants_base = contracts.ts_packages or any(gen.inputs for gen in contracts.generated)
@@ -143,9 +132,7 @@ def contract_drift_source(
     return SourceResult(counts=counts, extra=extra)
 
 
-def dead_code_source(
-    root: Path, cfg: Config, shared: SharedInputs
-) -> SourceResult | ToolResult:
+def dead_code_source(root: Path, cfg: Config, shared: SharedInputs) -> Outcome:
     """Sections ``arch-dead-code`` and ``arch-unused-dependency``."""
     sources = not_exempt(shared.files, cfg)
     return _gate_result(
@@ -179,3 +166,23 @@ def changed_files(root: Path, cfg: Config) -> list[str]:
         [] if found is None else [run_git(root, "diff", "--name-only", "-z", found[1])]
     )
     return [p for out in outs if out for p in out.decode().split("\0") if p]
+
+
+CONTRACT_SOURCES: Final = (
+    Source(
+        "private-access", "fast", private_access_source, (PRIVATE_ACCESS,), ("astgrep",)
+    ),
+    Source(
+        "schema-coexistence",
+        "fast",
+        schema_coexistence_source,
+        (SCHEMA_COEXISTENCE,),
+        ("astgrep",),
+    ),
+    Source("deprecations", "fast", deprecations_source, DEPRECATIONS, ("astgrep",)),
+    Source("toctou", "fast", toctou_source, (TOCTOU,), ("astgrep",)),
+    Source("writes", "fast", writes_source, WRITE_SECTIONS, ("astgrep",)),
+    Source("api-break", "full", api_break_source, (API_BREAK,)),
+    Source("dead-code", "full", dead_code_source, DEAD_SECTIONS),
+    Source("contract-drift", "full", contract_drift_source, (CONTRACT_DRIFT,)),
+)

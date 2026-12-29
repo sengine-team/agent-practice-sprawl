@@ -84,24 +84,27 @@ def test_registry_has_plan_one_scope_and_smell_sources() -> None:
         ("history", "full"),
         ("cochange", "full"),
         ("arch-history", "full"),
-        ("smells-python", "fast"),
-        ("smells-astgrep", "fast"),
-        ("smells-functions", "fast"),
-        ("smells-ts", "full"),
         ("architecture", "fast"),
         ("structure", "fast"),
         ("literals", "fast"),
-        ("private-access", "fast"),
-        ("schema-coexistence", "fast"),
         ("module-cycles", "fast"),
         ("module-fan", "fast"),
         ("module-cohesion", "fast"),
         ("module-shallow", "fast"),
         ("module-weight", "fast"),
         ("folder-sprawl", "fast"),
+        ("smells-python", "fast"),
+        ("smells-astgrep", "fast"),
+        ("smells-functions", "fast"),
+        ("smells-ts", "full"),
+        ("private-access", "fast"),
+        ("schema-coexistence", "fast"),
         ("deprecations", "fast"),
         ("toctou", "fast"),
         ("writes", "fast"),
+        ("api-break", "full"),
+        ("dead-code", "full"),
+        ("contract-drift", "full"),
         ("reuse", "fast"),
         ("reuse-low-use", "full"),
         ("licenses-python", "full"),
@@ -111,9 +114,6 @@ def test_registry_has_plan_one_scope_and_smell_sources() -> None:
         ("boundaries", "fast"),
         ("boundaries-rust", "full"),
         ("boundaries-native", "full"),
-        ("api-break", "full"),
-        ("dead-code", "full"),
-        ("contract-drift", "full"),
         ("adr-trace", "fast"),
     ]
     assert {s.name: s.sections for s in REGISTRY} == {
@@ -325,7 +325,7 @@ def test_graph_source_fails_whole_when_one_tool_fails(
     shared = empty_shared()
     result = code_sources.graph_source(tmp_path, make_cfg(), shared)
     assert result == ToolResult(ok=False, stdout="", error="uv: exit 1")
-    assert shared.edges is None
+    assert shared.edges == []
 
 
 def test_graph_source_gives_module_edges_with_value_one(

@@ -4,53 +4,17 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
-from agent_practice_sprawl.checks.code_sources import (
-    astgrep_source,
-    exceptions_source,
-    graph_source,
-    jscpd_source,
-    lizard_source,
-    repo_checks_source,
-)
+from agent_practice_sprawl.checks.code_sources import CODE_SOURCES
 from agent_practice_sprawl.checks.contract_sources import (
+    CONTRACT_SOURCES,
     accepted_records,
-    api_break_source,
     changed_files,
-    contract_drift_source,
-    dead_code_source,
-    deprecations_source,
-    private_access_source,
-    schema_coexistence_source,
-    toctou_source,
-    writes_source,
 )
-from agent_practice_sprawl.checks.design_sources import (
-    arch_history_source,
-    architecture_source,
-    cochange_source,
-    folder_sprawl_source,
-    history_source,
-    literals_source,
-    module_cohesion_source,
-    module_cycles_source,
-    module_fan_source,
-    module_shallow_source,
-    module_weight_source,
-    scope_source,
-    structure_source,
-)
+from agent_practice_sprawl.checks.design_sources import DESIGN_SOURCES
 from agent_practice_sprawl.checks.exceptions import EXCEPTION_SECTION
 from agent_practice_sprawl.checks.model import SharedInputs, Source
-from agent_practice_sprawl.checks.smell_sources import (
-    smells_astgrep_source,
-    smells_functions_source,
-    smells_python_source,
-    smells_ts_source,
-)
-from agent_practice_sprawl.contracts.check import CONTRACT_DRIFT
-from agent_practice_sprawl.contracts.schemas import SCHEMA_COEXISTENCE
-from agent_practice_sprawl.cycles import MODULE_CYCLES
-from agent_practice_sprawl.deadcode.scan import DEAD_CODE, DEAD_SECTIONS
+from agent_practice_sprawl.checks.smell_sources import SMELL_SOURCES
+from agent_practice_sprawl.deadcode.scan import DEAD_CODE
 from agent_practice_sprawl.decisions.trace import (
     ADR_EDITS,
     ADR_NOTE_KEY as ADR_NOTE,
@@ -69,36 +33,18 @@ from agent_practice_sprawl.edgecheck import (
 )
 from agent_practice_sprawl.files import listed_files
 from agent_practice_sprawl.inspect.apibreaks import API_BREAK
-from agent_practice_sprawl.inspect.arch_history import HISTORY_SECTIONS
 from agent_practice_sprawl.inspect.architecture import (
-    ARCH_SECTIONS,
     DEAD_SHIM,
-    LITERAL_SECTIONS,
-    STRUCTURE_SECTIONS,
 )
-from agent_practice_sprawl.modshape.cohesion import MODULE_COHESION
-from agent_practice_sprawl.modshape.fan import FAN_IN, FAN_OUT
-from agent_practice_sprawl.modshape.folders import FOLDER_SPRAWL
-from agent_practice_sprawl.modshape.shallow import MODULE_SHALLOW
-from agent_practice_sprawl.modshape.weight import MODULE_WEIGHT
-from agent_practice_sprawl.privacy import DEPRECATIONS, PRIVATE_ACCESS
 from agent_practice_sprawl.records import SourceResult
 from agent_practice_sprawl.reuse import reuse_sources
 from agent_practice_sprawl.rulegen.cli import native_source
 from agent_practice_sprawl.scope import (
     CAPABILITY_SECTION,
-    COCHANGE_SECTION,
-    SCOPE_SECTIONS,
 )
 from agent_practice_sprawl.smells import (
-    ASTGREP_SOURCE,
-    FUNCTIONS_SOURCE,
-    PYTHON_SOURCE,
     SECTION_PREFIX,
-    TS_SOURCE,
 )
-from agent_practice_sprawl.writes.check import WRITE_SECTIONS
-from agent_practice_sprawl.writes.toctou import TOCTOU
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -126,78 +72,10 @@ def adr_trace_source(root: Path, cfg: Config, shared: SharedInputs) -> SourceRes
 
 
 REGISTRY: Final[list[Source]] = [
-    Source("lizard", "fast", lizard_source, ("functions",)),
-    Source("jscpd", "fast", jscpd_source, ("clones",)),
-    Source("graph", "fast", graph_source, ("edges",)),
-    Source("repo-checks", "fast", repo_checks_source),
-    Source("exceptions", "fast", exceptions_source, (EXCEPTION_SECTION,)),
-    Source("astgrep", "fast", astgrep_source),
-    Source("scope", "fast", scope_source, SCOPE_SECTIONS, ("astgrep", "graph")),
-    Source("history", "full", history_source),
-    Source("cochange", "full", cochange_source, (COCHANGE_SECTION,), ("history",)),
-    Source(
-        "arch-history",
-        "full",
-        arch_history_source,
-        HISTORY_SECTIONS,
-        ("history", "graph"),
-    ),
-    Source(PYTHON_SOURCE, "fast", smells_python_source, (), ("lizard",)),
-    Source(ASTGREP_SOURCE, "fast", smells_astgrep_source, (), ("astgrep", "lizard")),
-    Source(FUNCTIONS_SOURCE, "fast", smells_functions_source, (), ("lizard",)),
-    Source(TS_SOURCE, "full", smells_ts_source, (), ("lizard",)),
-    Source(
-        "architecture", "fast", architecture_source, ARCH_SECTIONS, ("astgrep", "graph")
-    ),
-    Source(
-        "structure", "fast", structure_source, STRUCTURE_SECTIONS, ("astgrep", "lizard")
-    ),
-    Source("literals", "fast", literals_source, LITERAL_SECTIONS, ("astgrep",)),
-    Source(
-        "private-access", "fast", private_access_source, (PRIVATE_ACCESS,), ("astgrep",)
-    ),
-    Source(
-        "schema-coexistence",
-        "fast",
-        schema_coexistence_source,
-        (SCHEMA_COEXISTENCE,),
-        ("astgrep",),
-    ),
-    Source(
-        "module-cycles",
-        "fast",
-        module_cycles_source,
-        (MODULE_CYCLES,),
-        ("graph", "repo-checks", "astgrep"),
-    ),
-    Source(
-        "module-fan",
-        "fast",
-        module_fan_source,
-        (FAN_IN, FAN_OUT),
-        ("graph", "module-cycles"),
-    ),
-    Source(
-        "module-cohesion",
-        "fast",
-        module_cohesion_source,
-        (MODULE_COHESION,),
-        ("graph", "module-cycles"),
-    ),
-    Source(
-        "module-shallow",
-        "fast",
-        module_shallow_source,
-        (MODULE_SHALLOW,),
-        ("astgrep", "lizard", "graph"),
-    ),
-    Source(
-        "module-weight", "fast", module_weight_source, (MODULE_WEIGHT,), ("lizard",)
-    ),
-    Source("folder-sprawl", "fast", folder_sprawl_source, (FOLDER_SPRAWL,)),
-    Source("deprecations", "fast", deprecations_source, DEPRECATIONS, ("astgrep",)),
-    Source("toctou", "fast", toctou_source, (TOCTOU,), ("astgrep",)),
-    Source("writes", "fast", writes_source, WRITE_SECTIONS, ("astgrep",)),
+    *CODE_SOURCES,
+    *DESIGN_SOURCES,
+    *SMELL_SOURCES,
+    *CONTRACT_SOURCES,
     *reuse_sources(Source, SourceResult),
     Source("charters", "fast", charters_source),
     Source(
@@ -205,9 +83,6 @@ REGISTRY: Final[list[Source]] = [
     ),
     Source("boundaries-rust", "full", rust_source, (EDGE_SECTION_FULL,)),
     Source("boundaries-native", "full", native_source),
-    Source("api-break", "full", api_break_source, (API_BREAK,)),
-    Source("dead-code", "full", dead_code_source, DEAD_SECTIONS),
-    Source("contract-drift", "full", contract_drift_source, (CONTRACT_DRIFT,)),
     Source("adr-trace", "fast", adr_trace_source, (ADR_TRACE,)),
 ]
 
