@@ -44,7 +44,7 @@ rule = "smell-or-true"
 languages = ["bash"]
 severity = "warn"
 suggested = "warn"
-fix = "Check the command's status, or say in a comment why its failure does not matter."
+fix = "Check the command's status, or write `# may fail: <why that is fine>` after it or on the line above."
 
 [[smell.sources]]
 tool = "ast-grep"

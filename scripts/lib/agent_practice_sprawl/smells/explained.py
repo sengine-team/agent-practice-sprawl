@@ -1,9 +1,9 @@
 """Leave out an ignored failure whose reason is written beside it.
 
-The ``or-true`` smell asks for the reason in a comment. A comment after the
-command is about that command, so any sentence counts. A comment on the lines
-directly above usually says what the command does, so it counts only when it
-also speaks of failing.
+Whether a comment says why a failure does not matter cannot be read from its
+words: "remove the file" does not, and "the file may be gone" does. So the
+reason carries a marker, ``# may fail: <reason>``, after the command or in the
+comment block directly above it.
 """
 
 from __future__ import annotations
@@ -23,32 +23,29 @@ _TRAILING: Final = re.compile(
     r"(?:[)\"'`};\s]|\b(?:fi|done|esac)\b)*(?<=\s)#(?P<text>.*)"
 )
 """What may close a command before its comment starts."""
-_DIRECTIVE: Final = re.compile(r"[#\s]*(?:shellcheck|shfmt)\b", re.IGNORECASE)
+_MARKED: Final = re.compile(r"[#\s]*may fail:(?P<why>.*)", re.IGNORECASE)
+_LATER: Final = re.compile(r"\s*(?:TODO|FIXME|XXX|HACK)\b", re.IGNORECASE)
 _WORD: Final = re.compile(r"[A-Za-z0-9]+")
-_FAILING: Final = re.compile(
-    r"\|\| true|\b(?:errexit|set -e|non-?zero|best.effort|no match\w*|fails|"
-    r"exit(?:s|ed)? (?:status|code|with|non|[1-9])|"
-    r"(?:a|any|if|when|may|might|can|could|must|should|will|would|not|to|on) fail\w*|"
-    r"(?:may|might|can|could|will|if|when|is|are|be) (?:\w+ ){0,2}?"
-    r"(?:missing|absent|gone|empty|optional|ignored|already)|"
-    r"ignore (?:\w+ ){0,2}?(?:errors?|failures?)|"
-    r"not (?:block|exist|found|installed|present|running|there))\b",
-    re.IGNORECASE,
-)
-"""Words for a command that may fail, not for one that lists failures or a status."""
 
 
 def _reason(comment: str) -> bool:
-    return not _DIRECTIVE.match(comment) and len(_WORD.findall(comment)) >= MIN_WORDS
+    """Whether a comment is marked and says something, more than a promise to look."""
+    marked = _MARKED.match(comment)
+    if marked is None or _LATER.match(marked["why"]):
+        return False
+    return len(_WORD.findall(marked["why"])) >= MIN_WORDS
 
 
-def _comment_above(lines: Sequence[str], line: int) -> str:
-    """The block of whole-line comments that ends just above 1-based ``line``."""
-    first = line - 1
-    while first > 0 and lines[first - 1].lstrip().startswith("#"):
-        first -= 1
-    block = [text.strip() for text in lines[first : line - 1]]
-    return " ".join(text for text in block if not _DIRECTIVE.match(text))
+def _reason_above(lines: Sequence[str], line: int) -> bool:
+    """Whether a reason starts in the whole-line comments just above 1-based ``line``."""
+    block: list[str] = []
+    for text in reversed(lines[: line - 1]):
+        if not text.lstrip().startswith("#"):
+            break
+        block.insert(0, text.strip().lstrip("#"))
+        if _MARKED.match(block[0]):
+            return _reason(" ".join(block))
+    return False
 
 
 def _explained(source: bytes, match: Match) -> bool:
@@ -59,8 +56,7 @@ def _explained(source: bytes, match: Match) -> bool:
     if trailing is not None and _reason(trailing["text"]):
         return True
     lines = source.decode(errors="replace").split("\n")
-    above = _comment_above(lines, match.line)
-    return _reason(above) and _FAILING.search(above) is not None
+    return _reason_above(lines, match.line)
 
 
 def without_explained(root: Path | None, matches: Sequence[Match]) -> Sequence[Match]:

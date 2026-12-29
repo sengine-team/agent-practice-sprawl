@@ -111,6 +111,12 @@ Lizard applies `too-many-parameters`, `deep-nesting` and `file-complexity` to th
 listed for those smells, including Bash. Lizard reports zero Bash parameters and can undercount
 nesting.
 
+Two smells read what the code says about a failure. `swallowed-exception` leaves out a handler that
+hands its error on, by a call, a `return`, or a name or object that is read later, on every way
+through it. A report behind `if verbose:` or in a `debug` log still counts, because it is usually off.
+`or-true` leaves out a `|| true` with `# may fail: <reason>` after it or in the comment directly
+above. Other comments do not count.
+
 Linters run with isolated configs and ignore suppression comments, which the `suppression` smell
 counts instead. Generated and vendored files have no smells. Test files have no comment or
 naming smells and no placeholders (`in_tests = false`), and only test files have test smells. A
@@ -246,7 +252,7 @@ dependency that Python loads with a literal `importlib.import_module("name")` co
 the dependency, or `accept` it with the reason it is used.
 
 The base for API breaks is the merge-base of `HEAD` with `origin/HEAD`'s branch, else `master`,
-else `main`. With none, the section is skipped with a note. A package that is new since the
+else `main`. `[growth] base` does not change it. With none of these, the check fails. A package that is new since the
 merge-base is skipped with a note while the rest still run.
 
 To change a severity, set `[sections.<name>] severity`, for example

@@ -39,13 +39,11 @@ def smells(root: Path, name: str, text: str) -> dict[str, dict[str, int]]:
 @pytest.mark.parametrize(
     "text",
     [
-        "stop_it || true # The next run tries again.\n",
-        'n="$(grep -c x f || true)" # grep exits 1 on a count of 0.\n',
-        "if a; then stop_it || true; fi # It may be gone.\n",
-        "# grep exits 1 when nothing matches.\nn=$(grep -c x f || true)\n",
-        "# A failed body must not block the host,\n# so go on.\nrun_it || true\n",
-        "# Its unit may be gone already.\nstop_it || true\n",
-        "# The folder may be missing.\n# shellcheck disable=SC2086\nrm $x || true\n",
+        "stop_it || true # may fail: the next run tries again\n",
+        'n="$(grep -c x f || true)" # may fail: grep exits 1 on a count of 0\n',
+        "if a; then stop_it || true; fi # May fail: it is often gone.\n",
+        "# may fail: the folder is often missing\nrm $x || true\n",
+        "# Clear the folder.\n# may fail: an earlier run\n# may have removed it\n# shellcheck disable=SC2086\nrm $x || true\n",
     ],
 )
 def test_a_failure_with_its_reason_beside_it_is_no_finding(
@@ -58,20 +56,22 @@ def test_a_failure_with_its_reason_beside_it_is_no_finding(
     "text",
     [
         "stop_it || true\n",
-        "stop_it || true # ignore\n",
-        "stop_it || true # shellcheck disable=SC2086 disable=SC2154\n",
-        "# Stop the old service first.\nstop_it || true\n",
-        "# shellcheck disable=SC2086 # ignored: one word\nstop_it $x || true\n",
-        "# The folder may be missing.\n\nstop_it || true\n",
-        "# Show the status of each service.\nstop_it || true\n",
-        "# Remove the optional cache folder.\nstop_it || true\n",
-        "# List failed units and their errors.\nstop_it || true\n",
-        "# Install the missing packages, then exit.\nstop_it || true\n",
-        "stop_it || true\n# The folder may be missing.\n",
-        'stop_it || true; echo "a # b c d"\n',
+        "stop_it || true # may fail: ignore\n",
+        "stop_it || true # may fail\n",
+        "stop_it || true # may fail: TODO fix this later\n",
+        "stop_it || true # TODO fix this later\n",
+        "stop_it || true # remove the file\n",
+        "stop_it || true # The next run tries again.\n",
+        "# List the files that are not present.\nstop_it || true\n",
+        "# The folder may be missing.\nstop_it || true\n",
+        "# may fail: the folder is often missing\n\nstop_it || true\n",
+        "stop_it || true\n# may fail: the folder is often missing\n",
+        'stop_it || true; echo "a # may fail: b c d"\n',
     ],
 )
-def test_a_failure_with_no_reason_is_still_a_finding(tmp_path: Path, text: str) -> None:
+def test_a_failure_with_no_marked_reason_is_still_a_finding(
+    tmp_path: Path, text: str
+) -> None:
     assert smells(tmp_path, "a.sh", text)["smell-or-true"] == {"a.sh::<module>": 1}
 
 
