@@ -22,6 +22,9 @@ Rules for the count:
 - The unit is the source file, not a ``agent-practice-sprawl.toml`` module (Ruling 3b-J):
   modules are coarse, so counting them found nothing. A literal repeated
   inside one module also counts.
+- Files are counted per language, because a name can only be imported from its
+  own language. TypeScript and JavaScript are one. A value in one Python and
+  one Rust file does not count; one in two Python files and a Rust file counts 2.
 - Docstrings and comments are never captured. Route paths (decorator or
   route-call arguments such as ``@app.get("/x")`` or ``app.get("/x", ...)``)
   are skipped by the rules. A Python f-string or a JavaScript template string
@@ -51,6 +54,7 @@ if TYPE_CHECKING:
 LITERAL_PREFIX: Final = "arch-literal-"
 ENVVAR_PREFIX: Final = "arch-envvar-"
 LITERAL: Final = "literal"
+_SCRIPT_LANGUAGES: Final = frozenset({"ts", "tsx", "javascript"})
 _QUOTED: Final = re.compile(r"""^[A-Za-z]{0,2}("{3}|'{3}|"|'|`)(.*)\1$""", re.DOTALL)
 _RAW_RUST: Final = re.compile(r'^r(#*)"(.*)"\1$', re.DOTALL)
 _PATH: Final = re.compile(r"^(?:/|~/)[\w.@+-][^\s{}$\\()^|<>\"'`*\[\]?]+$")
@@ -102,22 +106,29 @@ def literal_value(match: Match) -> str | None:
     return None
 
 
+def _language(rule: str) -> str:
+    """The language of a rule such as ``arch-envvar-ts-index``."""
+    language = rule.removeprefix(LITERAL_PREFIX).removeprefix(ENVVAR_PREFIX)
+    language = language.partition("-")[0]
+    return "script" if language in _SCRIPT_LANGUAGES else language
+
+
 def repeated_literals(matches: Sequence[Match], cfg: Config) -> dict[str, list[str]]:
-    """Map each value used in two or more files to those files, sorted.
+    """Map each value used in two or more files of a language to those files, sorted.
 
     Values in ``[architecture] literal_allowlist`` are left out.
     """
-    used: dict[str, set[str]] = defaultdict(set)
+    used: dict[tuple[str, str], set[str]] = defaultdict(set)
     for match in matches:
         value = literal_value(match)
         if value is not None:
-            used[value].add(match.path)
+            used[value, _language(match.rule)].add(match.path)
     allowed = set(cfg.architecture.literal_allowlist)
-    return {
-        value: sorted(files)
-        for value, files in sorted(used.items())
-        if len(files) >= 2 and value not in allowed
-    }
+    repeated: dict[str, list[str]] = defaultdict(list)
+    for (value, _), files in sorted(used.items()):
+        if len(files) >= 2 and value not in allowed:
+            repeated[value] += files
+    return {value: sorted(files) for value, files in repeated.items()}
 
 
 def literal_counts(

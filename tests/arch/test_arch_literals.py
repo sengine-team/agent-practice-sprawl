@@ -140,15 +140,30 @@ def test_other_shapes_are_ignored(text: str) -> None:
     assert repeated_literals(matches, cfg_with()) == {}
 
 
-def test_env_names_across_languages_group() -> None:
-    matches = [
+def test_a_name_counts_only_the_files_of_one_language() -> None:
+    alone = [
         env("api/a.py", '"APP_TOKEN"'),
         env("worker/b.ts", "APP_TOKEN", "arch-envvar-ts"),
-        env("worker/c.rs", '"lowercase"', "arch-envvar-rust"),
-        env("api/d.py", '"lowercase"'),
+        env("worker/c.rs", '"APP_TOKEN"', "arch-envvar-rust"),
+        env("worker/d.cpp", '"APP_TOKEN"', "arch-envvar-cpp"),
+    ]
+    assert repeated_literals(alone, cfg_with()) == {}
+    both = [*alone, env("api/e.py", '"APP_TOKEN"')]
+    assert repeated_literals(both, cfg_with()) == {
+        "APP_TOKEN": ["api/a.py", "api/e.py"]
+    }
+
+
+def test_typescript_and_javascript_can_share_a_name() -> None:
+    matches = [
+        env("web/a.ts", "APP_TOKEN", "arch-envvar-ts"),
+        env("web/b.tsx", "'APP_TOKEN'", "arch-envvar-tsx-index"),
+        lit("web/c.js", "'/run/app.sock'", "arch-literal-javascript"),
+        lit("web/d.ts", "'/run/app.sock'", "arch-literal-ts"),
     ]
     assert repeated_literals(matches, cfg_with()) == {
-        "APP_TOKEN": ["api/a.py", "worker/b.ts"]
+        "/run/app.sock": ["web/c.js", "web/d.ts"],
+        "APP_TOKEN": ["web/a.ts", "web/b.tsx"],
     }
 
 
