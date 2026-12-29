@@ -136,3 +136,28 @@ def test_non_docstring_constant_is_not_a_stub(tmp_path: Path) -> None:
     assert drop(tmp_path, source, (1, "a")) == {"m.py::a": 1}
     late = 'def g(b):\n    pass\n    "text"\n    return 1\n'
     assert drop(tmp_path, late, (1, "b")) == {"m.py::b": 1}
+
+
+def test_a_parameter_the_base_class_fixes_is_no_finding(tmp_path: Path) -> None:
+    marked = (
+        "class A(Handler):\n    @override\n    def log(self, size):\n        go()\n"
+    )
+    assert drop(tmp_path, marked, (3, "size")) == {}
+    seen = (
+        "class A:\n    def run(self, job):\n        go(job)\n"
+        "class B(A):\n    def other(self): go()\n"
+        "class C(B):\n    def run(self, job, extra=1):\n        go()\n"
+    )
+    assert drop(tmp_path, seen, (7, "job"), (7, "extra")) == {"m.py::extra": 1}
+
+
+def test_a_method_that_overrides_nothing_known_is_still_a_finding(
+    tmp_path: Path,
+) -> None:
+    source = "class A(Handler):\n    def log(self, size):\n        go()\n"
+    assert drop(tmp_path, source, (2, "size")) == {"m.py::size": 1}
+    init = (
+        "class A:\n    def __init__(self, a): go(a)\n"
+        "class B(A):\n    def __init__(self, a): go()\n"
+    )
+    assert drop(tmp_path, init, (4, "a")) == {"m.py::a": 1}

@@ -146,3 +146,36 @@ def test_lizard_measures_bash_fixture(monkeypatch: pytest.MonkeyPatch) -> None:
     funcs = run_lizard(FIXTURE, ["upgrade.sh"])
     assert isinstance(funcs, list)
     assert_bash_fixture_smells(funcs)
+
+
+SIX = "self, a, b, c, d, e"
+
+
+@pytest.mark.parametrize(
+    ("source", "line", "params", "counted"),
+    [
+        (f"class A(Base):\n    @override\n    def f({SIX}): ...\n", 3, 6, False),
+        (f"class A(Base):\n    def f({SIX}): ...\n", 2, 6, True),
+        (
+            f"class B:\n def f({SIX}): ...\nclass A(B):\n def f({SIX}): ...\n",
+            4,
+            6,
+            False,
+        ),
+        (
+            f"class B:\n def f({SIX}): ...\nclass A(B):\n def f({SIX}): ...\n",
+            2,
+            6,
+            True,
+        ),
+        (f"class B:\n def f(self): ...\nclass A(B):\n def f({SIX}): ...\n", 4, 6, True),
+        (f"class A(Base):\n    @override\n    def __init__({SIX}): ...\n", 3, 6, True),
+        ("def broken(:\n", 1, 6, True),
+    ],
+)
+def test_parameters_a_base_class_fixes_do_not_count(
+    tmp_path: Path, source: str, line: int, params: int, counted: bool
+) -> None:
+    (tmp_path / "a.py").write_text(source, encoding="utf-8")
+    result = function_smells([fn("f", params=params, line=line)], catalogue(), tmp_path)
+    assert result["smell-too-many-parameters"] == ({"a.py::f": 1} if counted else {})

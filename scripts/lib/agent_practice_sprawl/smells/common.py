@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 from collections import defaultdict
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Final, TypeGuard
@@ -10,6 +11,7 @@ from agent_practice_sprawl.readers.functions import (
     MODULE_SCOPE,
     enclosing,
     function_ids,
+    inherited_parameters,
 )
 from agent_practice_sprawl.readers.tool_result import ToolResult, failed
 from agent_practice_sprawl.smells.catalogue import SECTION_PREFIX
@@ -17,6 +19,7 @@ from agent_practice_sprawl.smells.entries import ONLY_IN_TESTS
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Iterator, Mapping, Sequence
+    from pathlib import Path
 
     from agent_practice_sprawl.readers.functions import FunctionMetric
     from agent_practice_sprawl.smells.entries import Smell
@@ -144,8 +147,25 @@ def _over_limit(
     return value > limit and _in_languages(path, smell)
 
 
+def _own_params(root: Path | None, m: FunctionMetric) -> int:
+    """How many parameters the function chose: none its base class fixes.
+
+    An override that adds none counts 0. One that adds some counts them all.
+    """
+    if root is None or PurePosixPath(m.path).suffix not in {".py", ".pyi"}:
+        return m.params
+    try:
+        tree = ast.parse((root / m.path).read_bytes())
+    except (OSError, SyntaxError, ValueError):
+        return m.params
+    fixed = inherited_parameters(tree).get(m.line, set[str]())
+    return 0 if len(fixed) >= m.params else m.params
+
+
 def function_smells(
-    funcs: Sequence[FunctionMetric], cat: Mapping[str, Smell]
+    funcs: Sequence[FunctionMetric],
+    cat: Mapping[str, Smell],
+    root: Path | None = None,
 ) -> dict[str, dict[str, int]]:
     """Count too-many-parameters, deep-nesting and file-complexity from lizard.
 
@@ -156,7 +176,8 @@ def function_smells(
     ``<path>::<module>``. Values must be greater than the threshold to fire.
     A smell that is ``off`` gets no section. A function with no nesting value
     never fires deep-nesting. ``self``, ``cls`` and ``this`` count as
-    parameters, as lizard counts them. A smell counts only files whose suffix
+    parameters, as lizard counts them. With ``root``, a Python method whose
+    base class fixes its parameters is not counted for them. A smell counts only files whose suffix
     belongs to one of its catalogue languages; all three list every catalogue
     language, Bash included, so a file in a language lizard reads but the
     catalogue does not, such as Go, fires none. Exempt files are the caller's
@@ -169,9 +190,12 @@ def function_smells(
     totals: dict[str, int] = defaultdict(int)
     for identity, m in function_ids(funcs):
         totals[m.path] += m.ccn
-        for smell_id, value in ((PARAMETERS, m.params), (NESTING, m.nesting)):
-            if _over_limit(active, smell_id, m.path, value):
-                sections[SECTION_PREFIX + smell_id][identity] = 1
+        if _over_limit(active, NESTING, m.path, m.nesting):
+            sections[SECTION_PREFIX + NESTING][identity] = 1
+        if _over_limit(active, PARAMETERS, m.path, m.params) and _over_limit(
+            active, PARAMETERS, m.path, _own_params(root, m)
+        ):
+            sections[SECTION_PREFIX + PARAMETERS][identity] = 1
     for path, total in totals.items():
         if _over_limit(active, FILE_COMPLEXITY, path, total):
             sections[SECTION_PREFIX + FILE_COMPLEXITY][f"{path}::{MODULE_SCOPE}"] = 1

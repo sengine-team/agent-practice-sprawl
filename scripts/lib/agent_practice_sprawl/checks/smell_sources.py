@@ -92,7 +92,7 @@ def smells_astgrep_source(
 
 
 def smells_functions_source(
-    _root: Path, cfg: Config, shared: SharedInputs
+    root: Path, cfg: Config, shared: SharedInputs
 ) -> SourceResult | ToolResult:
     """too-many-parameters, deep-nesting and file-complexity from lizard's metrics.
 
@@ -101,7 +101,7 @@ def smells_functions_source(
     cat = loaded_catalogue(shared)
     if isinstance(cat, ToolResult):
         return cat
-    found = function_smells(shared.functions or [], cat)
+    found = function_smells(shared.functions or [], cat, root)
     shared.smells[FUNCTIONS_SOURCE] = {
         section: {
             ident: count

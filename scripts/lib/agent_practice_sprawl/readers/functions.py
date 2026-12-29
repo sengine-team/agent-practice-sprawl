@@ -10,6 +10,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
+from agent_practice_sprawl.readers.signatures import (
+    inherited_parameters as inherited_parameters,
+    last_name as last_name,
+    parameters as parameters,
+)
 from agent_practice_sprawl.readers.tool_result import ToolResult, parse_output
 from agent_practice_sprawl.readers.tools import run_tool
 from agent_practice_sprawl.root import TOOL_ROOT
