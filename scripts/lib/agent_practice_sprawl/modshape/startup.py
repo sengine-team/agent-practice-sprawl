@@ -10,7 +10,7 @@ from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Final, cast
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Callable, Collection, Sequence
 
 _NAMED: Final = re.compile(
     r"(__main__|conftest|setup|manage|noxfile|asgi|wsgi)\.py"
@@ -55,6 +55,21 @@ def script_files(pyproject: str, roots: Sequence[str]) -> frozenset[str]:
     ]
     endings = (".py", "/__init__.py", "/__main__.py")
     return frozenset(f"{stem}{end}" for stem in stems for end in endings)
+
+
+def without_started(
+    files: Collection[str],
+    linked: Collection[str],
+    read: Callable[[str], str],
+    roots: Sequence[str],
+) -> list[str]:
+    """``files`` without those that nothing links to a module and that are started by name."""
+    scripts = script_files(read("pyproject.toml"), roots)
+    return [
+        p
+        for p in files
+        if p in linked or not (p in scripts or started_by_name(p, read))
+    ]
 
 
 def has_own_code(text: str) -> bool:

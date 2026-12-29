@@ -3,10 +3,50 @@
 from __future__ import annotations
 
 import ast
+import posixpath
+from dataclasses import dataclass
+from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
+
+
+@dataclass(frozen=True)
+class FromImport:
+    """One ``from module import name as bound``."""
+
+    level: int
+    module: str
+    name: str
+    bound: str
+
+    def module_is(self, target: PurePosixPath, importer: str) -> bool:
+        """Whether the ``from`` part names ``target``, a module's path less its suffix."""
+        parts = tuple(self.module.split(".")) if self.module else ()
+        if self.level:
+            above = str(PurePosixPath(importer).joinpath(*[".."] * self.level, *parts))
+            return posixpath.normpath(above) == str(target)
+        return target.parts[-len(parts) :] == parts
+
+
+def imports_of(text: str) -> list[ast.Import | ast.ImportFrom]:
+    """Every import in Python ``text``; none when it does not parse."""
+    try:
+        nodes = ast.walk(ast.parse(text))
+    except SyntaxError:
+        return []
+    return [node for node in nodes if isinstance(node, ast.Import | ast.ImportFrom)]
+
+
+def from_imports(text: str) -> list[FromImport]:
+    """Each name that a ``from`` import in ``text`` binds."""
+    return [
+        FromImport(node.level, node.module or "", item.name, item.asname or item.name)
+        for node in imports_of(text)
+        if isinstance(node, ast.ImportFrom)
+        for item in node.names
+    ]
 
 
 def _loaded(nodes: Iterable[ast.AST]) -> set[str]:

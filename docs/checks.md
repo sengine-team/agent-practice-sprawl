@@ -323,6 +323,12 @@ a module-level `__getattr__` or `__dir__` join nothing. Of the files it imports,
 those whose imported names its own code reads, so one small function does not join everything the
 file re-exports.
 
+Two kinds of Python link are missing from the import graph. They are read from the text of the
+files, and only for a module that would otherwise be reported. A name imported from a package
+links the importer to the file that defines the name, through any `__init__.py` that only passes it
+on. A file that imports a sibling by its bare name, as a script started by its path can, is linked
+to that sibling unless the name is a standard library module.
+
 ## Module cohesion for C and C++
 
 Files of a module that include the same header, directly or through other headers of the module,

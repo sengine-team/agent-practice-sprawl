@@ -290,6 +290,81 @@ def test_an_init_with_code_of_its_own_joins(init: str) -> None:
     assert module_cohesion(_cfg(), files, edges, set(), read).counts == {}
 
 
+_PASSED_ON = "from m.a import A\nfrom .b import B as Bee\nfrom .deep import C\n"
+_FACADE = {
+    "src/m/__init__.py": _PASSED_ON,
+    "src/m/deep/__init__.py": "from m.deep.c import C\n",
+}
+_FACADE_EDGES = [
+    _e("__init__", "a"),
+    _e("__init__", "b"),
+    _e("__init__", "deep/__init__"),
+    _e("deep/__init__", "deep/c"),
+]
+
+
+@pytest.mark.parametrize(
+    ("user", "names", "groups"),
+    [
+        ("src/m/d.py", "from m import A, Bee, C", 0),
+        ("src/m/d.py", "from . import A, Bee, C", 0),
+        ("src/o/x.py", "from m import A, Bee, C", 1),
+        ("src/m/d.py", "from m import A", 3),
+        ("src/o/x.py", "from m import A, Bee", 2),
+        ("src/o/x.py", "from other import A, Bee, C", 3),
+        ("src/o/x.py", "from ...... import A, Bee, C", 3),
+        ("src/o/x.py", "from m import missing", 3),
+        ("src/o/x.py", "import m", 3),
+    ],
+)
+def test_a_name_passed_on_by_an_init_links_its_own_file(
+    user: str, names: str, groups: int
+) -> None:
+    files = {*_m("__init__", "deep/__init__", "a", "b", "deep/c"), user}
+    edges = [*_FACADE_EDGES, E(user, "src/m/__init__.py")]
+    read = _read({**_FACADE, user: f"{names}\n"})
+    counts = module_cohesion(_cfg(), files, edges, set(), read).counts
+    assert counts == ({"m": groups} if groups else {})
+
+
+def test_inits_that_import_each_other_end() -> None:
+    edges = [
+        _e("__init__", "deep/__init__"),
+        _e("deep/__init__", "__init__"),
+        _e("__init__", "a"),
+        _e("b", "__init__"),
+    ]
+    texts = {
+        "src/m/__init__.py": "from .deep import X\nfrom .a import A\n",
+        "src/m/deep/__init__.py": "from m import X\n",
+        "src/m/b.py": "from m import X\n",
+    }
+    found = module_cohesion(_cfg(), _m("a", "b"), edges, set(), _read(texts))
+    assert found.counts == {"m": 2}
+
+
+@pytest.mark.parametrize(
+    ("text", "groups"),
+    [
+        ("import b\n", 0),
+        ("from b import go\n", 0),
+        ("import json\nimport requests\n", 2),
+        ("from .c import b\n", 2),
+        ("# import b\n", 2),
+    ],
+)
+def test_a_sibling_imported_by_its_bare_name_is_a_link(text: str, groups: int) -> None:
+    read = _read({"src/m/a.py": text})
+    found = module_cohesion(_cfg(), _m("a", "b"), [], set(), read)
+    assert found.counts == ({"m": groups} if groups else {})
+
+
+def test_a_standard_library_name_is_not_a_sibling() -> None:
+    read = _read({"src/m/a.py": "import json\n"})
+    found = module_cohesion(_cfg(), _m("a", "json"), [], set(), read)
+    assert found.counts == {"m": 2}
+
+
 def test_an_init_that_only_exports_joins_nothing() -> None:
     edges = [
         _e("__init__", "a"),

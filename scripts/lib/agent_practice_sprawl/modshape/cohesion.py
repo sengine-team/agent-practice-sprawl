@@ -22,10 +22,11 @@ from typing import TYPE_CHECKING, Final, cast
 from agent_practice_sprawl.config import CHARTERLESS_MODULES
 from agent_practice_sprawl.lines import is_test_module, module_of
 from agent_practice_sprawl.modshape.file_links import Pair, is_surface, own_links
-from agent_practice_sprawl.modshape.startup import script_files, started_by_name
+from agent_practice_sprawl.modshape.startup import without_started
+from agent_practice_sprawl.modshape.unseen import facade_links, sibling_links
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
+    from collections.abc import Callable, Collection, Iterable, Mapping
 
     from agent_practice_sprawl.config import Config
     from agent_practice_sprawl.modshape.fan import Edge
@@ -75,7 +76,7 @@ def _links(
         target = module_of(cfg, edge.imported)
         if source == target:
             internal.setdefault(source, set()).add((edge.importer, edge.imported))
-        else:
+        elif not is_surface(edge.imported):
             consumers.setdefault((source, target), []).append(edge.imported)
     shared: dict[str, list[tuple[str, str]]] = {}
     for (_, target), used in consumers.items():
@@ -95,37 +96,14 @@ def _members(cfg: Config, files: Iterable[str]) -> dict[str, list[str]]:
     return {name: paths for name, paths in members.items() if len(paths) > 1}
 
 
-def _judged(
-    files: Collection[str],
-    edges: Iterable[Edge],
-    internal: Mapping[str, set[Pair]],
-    read: Callable[[str], str],
-    roots: Sequence[str],
-) -> list[str]:
-    """``files`` without the unimported ones that are started by name."""
-    placed = {e.imported for e in edges}
-    placed.update(path for own in internal.values() for pair in own for path in pair)
-    scripts = script_files(read("pyproject.toml"), roots)
-    return [
-        p
-        for p in files
-        if p in placed or not (p in scripts or started_by_name(p, read))
-    ]
-
-
-def module_cohesion(
+def _split(
     cfg: Config,
-    files: Iterable[str],
+    members: Mapping[str, list[str]],
     edges: Iterable[Edge],
-    tests: Collection[str],
-    read: Callable[[str], str] = lambda _: "",
-) -> Cohesion:
-    """Every module whose files split apart or link too thinly."""
-    edges = [e for e in edges if e.importer not in tests and e.importer != e.imported]
+    read: Callable[[str], str],
+) -> dict[str, list[list[str]]]:
+    """The groups of each module whose files split apart or link too thinly."""
     internal, shared = _links(cfg, edges)
-    judged = _judged(set(files) - set(tests), edges, internal, read, cfg.python_roots)
-    members = _members(cfg, judged)
-    counts: dict[str, int] = {}
     groups: dict[str, list[list[str]]] = {}
     for name, paths in members.items():
         known = set(paths)
@@ -135,9 +113,33 @@ def module_cohesion(
         )
         value = cohesion_value(len(paths), len(links))
         if len(joined) >= 2 or (len(paths) >= 3 and value < cfg.modshape.min_cohesion):
-            counts[name] = len(joined)
             groups[name] = joined
-    return Cohesion(counts, groups)
+    return groups
+
+
+def module_cohesion(
+    cfg: Config,
+    files: Iterable[str],
+    edges: Iterable[Edge],
+    tests: Collection[str],
+    read: Callable[[str], str] = lambda _: "",
+) -> Cohesion:
+    """Every module whose files split apart or link too thinly.
+
+    A module that does is judged again with the links the graph cannot give; see
+    ``modshape.unseen``.
+    """
+    edges = [e for e in edges if e.importer not in tests and e.importer != e.imported]
+    linked = {e.imported for e in edges}
+    for own in _links(cfg, edges)[0].values():
+        linked.update(importer for importer, _ in own)
+    judged = without_started(set(files) - set(tests), linked, read, cfg.python_roots)
+    members = _members(cfg, judged)
+    suspects = _split(cfg, members, edges, read)
+    files_of = {path for name in suspects for path in members[name]}
+    unseen = [*facade_links(edges, files_of, read), *sibling_links(files_of, read)]
+    groups = _split(cfg, {n: members[n] for n in suspects}, [*edges, *unseen], read)
+    return Cohesion({name: len(joined) for name, joined in groups.items()}, groups)
 
 
 def cohesion_detail(
