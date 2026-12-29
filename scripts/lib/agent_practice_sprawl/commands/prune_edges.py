@@ -40,34 +40,35 @@ if TYPE_CHECKING:
     import argparse
 
     from agent_practice_sprawl.config import Config
+    from agent_practice_sprawl.ratchet.moves import Moves
     from agent_practice_sprawl.records import Measurement
     from agent_practice_sprawl.target import Target
+
+
+def verified_moves(
+    target: Target, cfg: Config, loaded: Baseline, deadline: Deadline
+) -> Moves:
+    """The renames since the baseline's commit; refused when any is uncertain."""
+    origin = loaded.identity_origin
+    moves = moves_since_baseline(
+        target.app_root,
+        cfg,
+        identity_origin=origin,
+        deadline=deadline,
+        state_root=target.state_root,
+    )
+    unsure = moves.notes or moves.skipped or moves.commit == "HEAD"
+    if unsure or origin not in {None, moves.commit}:
+        why = " ".join(["cannot verify baseline identity history", *moves.notes])
+        raise CliError(why)
+    return moves
 
 
 def _require_current_identities(
     target: Target, cfg: Config, loaded: Baseline, m: Measurement
 ) -> None:
     deadline = Deadline()
-    moves = moves_since_baseline(
-        target.app_root,
-        cfg,
-        identity_origin=loaded.identity_origin,
-        deadline=deadline,
-        state_root=target.state_root,
-    )
-    if moves.notes:
-        raise CliError(
-            f"cannot verify baseline identity history: {' '.join(moves.notes)}"
-        )
-    if (
-        moves.skipped
-        or moves.commit == "HEAD"
-        or (
-            loaded.identity_origin is not None
-            and moves.commit != loaded.identity_origin
-        )
-    ):
-        raise CliError("cannot verify baseline identity history for edge prune")
+    moves = verified_moves(target, cfg, loaded, deadline)
     traced = trace(target.app_root, moves, cfg, edge_importers(m.extra), deadline)
     moved = follow_moves(loaded, m, moves.renames, traced=traced.edges)
     moved = with_consumers(moved, traced.consumers, moves.before)

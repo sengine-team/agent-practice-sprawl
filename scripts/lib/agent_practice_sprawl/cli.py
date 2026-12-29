@@ -81,6 +81,11 @@ _CLI_ERRORS: Final = (
 )
 
 
+def _failed(error: Exception) -> int:
+    sys.stderr.write(f"agent-practice-sprawl: error: {' '.join(str(error).split())}\n")
+    return EXIT_ERROR
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run a command. Exit codes: 0 pass, 1 enforced regression, 2 error.
 
@@ -91,14 +96,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     except SystemExit as stop:
         return stop.code if isinstance(stop.code, int) else EXIT_ERROR
     except (CliError, OSError) as error:
-        sys.stderr.write(
-            f"agent-practice-sprawl: error: {' '.join(str(error).split())}\n"
-        )
-        return EXIT_ERROR
+        return _failed(error)
     try:
         return (_COMMANDS.get(args.command) or args.run)(args)
     except _CLI_ERRORS as error:
-        sys.stderr.write(
-            f"agent-practice-sprawl: error: {' '.join(str(error).split())}\n"
-        )
-        return EXIT_ERROR
+        return _failed(error)

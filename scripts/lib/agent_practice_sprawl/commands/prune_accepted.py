@@ -19,6 +19,7 @@ from agent_practice_sprawl.commands.common import (
     measure_target,
     target_of,
 )
+from agent_practice_sprawl.commands.prune_edges import verified_moves
 from agent_practice_sprawl.commands.stale_smells import (
     prune_smell_paths,
     prune_smell_rows,
@@ -27,7 +28,6 @@ from agent_practice_sprawl.config import Config, parse_config
 from agent_practice_sprawl.names import CONFIG
 from agent_practice_sprawl.ratchet.carry import follow_moves
 from agent_practice_sprawl.ratchet.commits import snapshot_commit
-from agent_practice_sprawl.ratchet.moves import moves_since_baseline
 from agent_practice_sprawl.readers.gitcalls import Deadline, run_git
 
 if TYPE_CHECKING:
@@ -37,27 +37,6 @@ if TYPE_CHECKING:
 
     from agent_practice_sprawl.ratchet.moves import Moves
     from agent_practice_sprawl.records import Measurement
-    from agent_practice_sprawl.target import Target
-
-
-def _verified_moves(
-    target: Target, cfg: Config, loaded: Baseline, snapshot: str, deadline: Deadline
-) -> Moves:
-    """The renames since the baseline's commit; refused when any is uncertain."""
-    app, origin = target.app_root, loaded.identity_origin
-    moves = moves_since_baseline(
-        app,
-        cfg,
-        identity_origin=origin,
-        deadline=deadline,
-        state_root=target.state_root,
-    )
-    unsure = moves.notes or moves.skipped or moves.commit == "HEAD"
-    if unsure or origin not in {None, moves.commit} or run_git(
-        app, "merge-base", "--is-ancestor", moves.commit, snapshot, deadline=deadline
-    ) is None:  # fmt: skip
-        raise CliError("cannot verify baseline identity history for prune-accepted")
-    return moves
 
 
 def _require_same_rows(
@@ -86,7 +65,13 @@ def _require_same_rows(
 def _require_same_paths(
     app: Path, paths: Collection[str], since: str, snapshot: str, deadline: Deadline
 ) -> None:
-    """Refuse when a file of a stale row was added, deleted or changed its type."""
+    """Refuse when a file of a stale row was added, deleted or changed its type.
+
+    ``since`` must be an ancestor of ``snapshot``, or the diff proves nothing.
+    """
+    ancestor = ("merge-base", "--is-ancestor", since, snapshot)
+    if run_git(app, *ancestor, deadline=deadline) is None:
+        raise CliError("cannot verify baseline identity history")
     changed = run_git(
         app,
         "diff",
@@ -132,7 +117,7 @@ def prune_accepted_command(args: argparse.Namespace) -> int:
     candidate, removed = prune_rows(text, stale)
     if removed:
         deadline = Deadline()
-        moves = _verified_moves(target, cfg, loaded, snapshot, deadline)
+        moves = verified_moves(target, cfg, loaded, deadline)
         _require_same_rows(cfg, loaded, m, stale, moves)
         paths = prune_smell_paths(app, cfg, m, stale)
         _require_same_paths(app, paths, moves.commit, snapshot, deadline)

@@ -57,6 +57,18 @@ def _budget_findings(m: Measurement, cfg: Config) -> list[Finding]:
     return findings
 
 
+def _large_file_findings(m: Measurement, cfg: Config) -> list[Finding]:
+    kinds = (
+        ("", m.large_files, cfg.warn_lines),
+        ("test file, ", m.large_test_files, cfg.test_warn_lines),
+    )
+    return [
+        Finding("large-file", path, f"{lines} lines ({kind}warn above {limit})", "warn")
+        for kind, found, limit in kinds
+        for path, lines in found.items()
+    ]
+
+
 def _large_module_findings(m: Measurement, cfg: Config) -> list[Finding]:
     found = large_modules(cfg, m.module_lines, m.module_source_lines)
     return [
@@ -159,23 +171,9 @@ def compare(m: Measurement, b: Baseline, cfg: Config) -> list[Finding]:
         *_budget_findings(m, cfg),
         *extra_findings(m),
         *_stale_exceptions(m, cfg),
+        *_large_file_findings(m, cfg),
+        *_large_module_findings(m, cfg),
     ]
-    findings += [
-        Finding(
-            "large-file", path, f"{lines} lines (warn above {cfg.warn_lines})", "warn"
-        )
-        for path, lines in m.large_files.items()
-    ]
-    findings += [
-        Finding(
-            "large-file",
-            path,
-            f"{lines} lines (test file, warn above {cfg.test_warn_lines})",
-            "warn",
-        )
-        for path, lines in m.large_test_files.items()
-    ]
-    findings += _large_module_findings(m, cfg)
     for row in m.wide_folders:
         kind = row["kind"]
         qualifier = "test folder, " if kind == "test" else ""
