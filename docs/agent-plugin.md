@@ -33,9 +33,9 @@ the same thing. Point each agent at
 `~/.local/share/agent-practices/agent-practice-sprawl/current`, never at a checkout or a `dist/`
 build. Hooks call `python3` from the agent's environment, so use Python 3.13 there too.
 
-The plugin packages the [Agent Practice Sprawl](../skills/agent-practice-sprawl/SKILL.md),
-[performance budgets](../skills/performance-budgets/SKILL.md), and
-[clean-room](../skills/clean-room/SKILL.md) skills.
+The plugin packages the [Agent Practice Sprawl](../skills/agent-practice-sprawl/SKILL.md) and
+[clean-room](../skills/clean-room/SKILL.md) skills (`performance-budgets` moved to
+`agent-practice-perf`).
 
 ## Build the marketplaces to test a change
 
