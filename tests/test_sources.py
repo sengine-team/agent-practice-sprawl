@@ -199,58 +199,91 @@ def test_slow_source_times_out_alone(tmp_path: Path) -> None:
             tmp_path,
             make_cfg(),
             False,
-            0.5,
+            0.15,
             shared=empty_shared(),
             registry=registry,
         )
         elapsed = time.monotonic() - started
     finally:
         release.set()
-    assert elapsed < 2
+    assert elapsed < 1.0
     assert unavailable == {"slow": "timeout"}
     assert counts == {"quick": {"b.py::g": 2}}
 
 
 def test_graph_timeout_extends_only_graph_and_its_readers(tmp_path: Path) -> None:
-    def slow(section: str, delay: float) -> Source:
+    release = threading.Event()
+
+    def gated(section: str, wait_s: float) -> Source:
         def run(_root: Path, _cfg: Config, _shared: SharedInputs) -> SourceResult:
-            time.sleep(delay)
+            if wait_s > 0:
+                release.wait(wait_s)
             return SourceResult(counts={section: {"item": 1}}, extra={})
 
         return Source(section, "fast", run, (section,))
 
     registry = [
-        slow("unrelated", 0.6),
-        replace(slow("reader", 0), requires=("graph",)),
-        slow("graph", 0.7),
+        gated("unrelated", 5.0),
+        replace(gated("reader", 0), requires=("graph",)),
+        gated("graph", 0.16),
     ]
     cfg = replace(make_cfg(), graph_timeout_seconds=17)
-    result = run_sources(
-        tmp_path, cfg, False, 0.5, registry=registry, shared=empty_shared()
-    )
+    try:
+        result = run_sources(
+            tmp_path, cfg, False, 0.12, registry=registry, shared=empty_shared()
+        )
+    finally:
+        release.set()
     assert result.counts == {"graph": {"item": 1}, "reader": {"item": 1}}
     assert result.unavailable == {"unrelated": "timeout"}
 
 
 def test_reuse_timeout_extends_only_reuse(tmp_path: Path) -> None:
-    def slow(section: str, delay: float) -> Source:
+    release = threading.Event()
+
+    def gated(section: str, wait_s: float) -> Source:
         def run(_root: Path, _cfg: Config, _shared: SharedInputs) -> SourceResult:
-            time.sleep(delay)
+            release.wait(wait_s)
             return SourceResult(counts={section: {"item": 1}}, extra={})
 
         return Source(section, "fast", run, (section,))
 
-    registry = [slow("unrelated", 0.6), slow("reuse", 0.6)]
     base = make_cfg()
     cfg = replace(base, reuse=replace(base.reuse, timeout_seconds=5))
-    result = run_sources(
-        tmp_path, cfg, False, 0.5, registry=registry, shared=empty_shared()
-    )
+    try:
+        result = run_sources(
+            tmp_path,
+            cfg,
+            False,
+            0.12,
+            registry=[gated("unrelated", 5.0), gated("reuse", 0.16)],
+            shared=empty_shared(),
+        )
+    finally:
+        release.set()
     assert result.counts == {"reuse": {"item": 1}}
     assert result.unavailable == {"unrelated": "timeout"}
-    plain = run_sources(
-        tmp_path, base, False, 0.5, registry=registry, shared=empty_shared()
-    )
+
+    release_plain = threading.Event()
+
+    def blocked(section: str) -> Source:
+        def run(_root: Path, _cfg: Config, _shared: SharedInputs) -> SourceResult:
+            release_plain.wait(5.0)
+            return SourceResult(counts={section: {"item": 1}}, extra={})
+
+        return Source(section, "fast", run, (section,))
+
+    try:
+        plain = run_sources(
+            tmp_path,
+            base,
+            False,
+            0.1,
+            registry=[blocked("unrelated"), blocked("reuse")],
+            shared=empty_shared(),
+        )
+    finally:
+        release_plain.set()
     assert plain.unavailable == {"unrelated": "timeout", "reuse": "timeout"}
 
 
@@ -475,7 +508,7 @@ def test_timed_out_tool_is_stopped_at_the_slice(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_SLOW", FAKE_TOOL)
-    monkeypatch.setenv("FAKE_TOOL_SLEEP", "10")
+    monkeypatch.setenv("FAKE_TOOL_SLEEP", "5")
     finished = threading.Event()
     seen: list[ToolResult] = []
 
@@ -488,11 +521,11 @@ def test_timed_out_tool_is_stopped_at_the_slice(
     registry = [Source("slow", "fast", slow)]
     started = time.monotonic()
     _counts, _extra, unavailable, _runtimes, _skipped = run_sources(
-        tmp_path, make_cfg(), False, 1.0, shared=empty_shared(), registry=registry
+        tmp_path, make_cfg(), False, 0.25, shared=empty_shared(), registry=registry
     )
     assert unavailable == {"slow": "timeout"}
     assert finished.wait(3)
-    assert time.monotonic() - started < 3
+    assert time.monotonic() - started < 1.5
     assert not seen[0].ok
     assert "timeout" in seen[0].error
 
@@ -515,14 +548,22 @@ def test_boundaries_honour_the_slice_deadline(tmp_path: Path) -> None:
     cfg = replace(
         make_cfg(),
         boundaries=(
-            Boundary("slow", (sys.executable, "-c", "import time; time.sleep(10)")),
-            Boundary("later", (sys.executable, "-c", "pass")),
+            Boundary(
+                "slow",
+                (
+                    sys.executable,
+                    "-S",
+                    "-c",
+                    "import select; select.select([], [], [], 5)",
+                ),
+            ),
+            Boundary("later", (sys.executable, "-S", "-c", "pass")),
         ),
     )
     started = time.monotonic()
-    with tool_deadline(time.monotonic() + 0.5):
+    with tool_deadline(time.monotonic() + 0.15):
         results = run_boundaries(tmp_path, cfg, timeout=15)
-    assert time.monotonic() - started < 3
+    assert time.monotonic() - started < 1.5
     assert results["slow"].startswith("error:")
     assert "timeout" in results["slow"]
     assert results["later"].startswith("error:")
@@ -532,9 +573,10 @@ def test_boundaries_need_enough_budget_to_wait_for_graph_and_astgrep(
     tmp_path: Path,
 ) -> None:
     metric = FunctionMetric("a.py", "f", 20, 5, 1, 5)
+    release = threading.Event()
 
     def producer(_root: Path, _cfg: Config, shared: SharedInputs) -> SourceResult:
-        time.sleep(0.2)
+        release.wait(5.0)
         shared.functions = [metric]
         return SourceResult(counts={}, extra={})
 
@@ -551,15 +593,38 @@ def test_boundaries_need_enough_budget_to_wait_for_graph_and_astgrep(
         Source("graph", "fast", fixed("edges", {}), ("edges",)),
         Source("astgrep", "fast", producer),
     ]
-    short = run_sources(
-        tmp_path, make_cfg(), False, 0.1, shared=empty_shared(), registry=registry
-    )
+    try:
+        short = run_sources(
+            tmp_path, make_cfg(), False, 0.08, shared=empty_shared(), registry=registry
+        )
+    finally:
+        release.set()
     assert short.unavailable["astgrep"] == "timeout"
     assert "boundaries" in short.unavailable
     assert "boundary-edges" not in short.counts
 
+    graph_done = threading.Event()
+
+    def graph_then_signal(
+        _root: Path, _cfg: Config, _shared: SharedInputs
+    ) -> SourceResult:
+        graph_done.set()
+        return SourceResult(counts={"edges": {}}, extra={})
+
+    def ready_producer(_root: Path, _cfg: Config, shared: SharedInputs) -> SourceResult:
+        assert graph_done.wait(1.0)
+        shared.functions = [metric]
+        return SourceResult(counts={}, extra={})
+
+    long_registry = [
+        Source(
+            "boundaries", "fast", consumer, ("boundary-edges",), ("graph", "astgrep")
+        ),
+        Source("graph", "fast", graph_then_signal, ("edges",)),
+        Source("astgrep", "fast", ready_producer),
+    ]
     long = run_sources(
-        tmp_path, make_cfg(), False, 1.0, shared=empty_shared(), registry=registry
+        tmp_path, make_cfg(), False, 1.0, shared=empty_shared(), registry=long_registry
     )
     assert long.unavailable == {}
     assert long.counts["boundary-edges"] == {"f": 1}
@@ -622,13 +687,14 @@ def test_measure_counts_test_lines_only_in_a_matching_module(
 
 def test_run_sources_records_each_sources_runtime(tmp_path: Path) -> None:
     release = threading.Event()
+    nap = threading.Event()
 
     def slow(_root: Path, _cfg: Config, _shared: SharedInputs) -> SourceResult:
         release.wait(10)
         return SourceResult(counts={}, extra={})
 
     def napping(_root: Path, _cfg: Config, _shared: SharedInputs) -> SourceResult:
-        time.sleep(0.2)
+        nap.wait(0.06)
         return SourceResult(counts={}, extra={})
 
     def failing(_root: Path, _cfg: Config, _shared: SharedInputs) -> ToolResult:
@@ -641,15 +707,16 @@ def test_run_sources_records_each_sources_runtime(tmp_path: Path) -> None:
     ]
     try:
         _counts, _extra, unavailable, runtimes, _skipped = run_sources(
-            tmp_path, make_cfg(), False, 1.0, shared=empty_shared(), registry=registry
+            tmp_path, make_cfg(), False, 0.25, shared=empty_shared(), registry=registry
         )
     finally:
         release.set()
+        nap.set()
     assert unavailable == {"slow": "timeout", "failing": "boom"}
     assert set(runtimes) == {"slow", "napping", "failing"}
-    assert 0.2 <= runtimes["napping"] < 0.7
-    assert runtimes["failing"] < 0.2
-    assert 0.7 <= runtimes["slow"] < 2.0
+    assert 0.05 <= runtimes["napping"] < 0.18
+    assert runtimes["failing"] < runtimes["napping"]
+    assert 0.18 <= runtimes["slow"] < 0.6
 
 
 def test_measure_records_runtimes_and_line_counting(
