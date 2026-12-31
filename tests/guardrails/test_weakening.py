@@ -964,3 +964,59 @@ def test_exact_checkout_grant(git_repo: GitRepo, key: str) -> None:
         (root / name).write_text(candidate)
         (root / "src/b.py").write_text("import helper\n")
         assert validated(token, root, root) == ""
+
+
+@pytest.mark.parametrize("sidecar", [False, True])
+@pytest.mark.parametrize(
+    ("budget", "verdict"), [(2, "approved by practice"), (3, "explicit")]
+)
+def test_exact_carve_approves_only_a_bounded_split(
+    git_repo: GitRepo,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    sidecar: bool,
+    budget: int,
+    verdict: str,
+) -> None:
+    _stub_tools(tmp_path, monkeypatch)
+    module = '[[module]]\nname="{}"\n{}\nbudget_lines={}\nreason="a suite"\n'
+    base = '[growth]\ntests=["tests/**"]\n' + module.format(
+        "tests", 'paths=["tests/**"]', 9
+    )
+    name = "agent-practice-sprawl.toml"
+    source = "tests/a.py"
+    root = git_repo(
+        {source: "pass\n\n"} if sidecar else {source: "pass\n\n", name: base}
+    )
+    state = root
+    argv = ["check", "--root", str(root), "--no-update", "--all-warnings"]
+    if sidecar:
+        state = tmp_path / "state"
+        state.mkdir()
+        (state / name).write_text(base)
+        _git(state, "init", "-q")
+        _git(state, "add", ".")
+        _git(
+            state,
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@example.test",
+            "-c",
+            "commit.gpgsign=false",
+            "commit",
+            "-qm",
+            "base",
+        )
+        argv.extend(["--sidecar", str(state)])
+    text = base + module.format("child", 'paths=[]\ntests=["tests/a.py"]', budget)
+    token = _write_candidate(state, "module.child.budget_lines", text, source)
+    monkeypatch.setenv(APPROVAL_ROOT_ENV, str(root))
+    monkeypatch.setenv(APPROVAL_CONTEXT_ENV, token)
+    main(argv)
+    (line,) = [s for s in capsys.readouterr().out.splitlines() if "limit-weak" in s]
+    assert "module.tests.split" in line
+    assert ("explicit" if sidecar else verdict) in line
+    if sidecar:
+        assert validated(token, root, state) == ""

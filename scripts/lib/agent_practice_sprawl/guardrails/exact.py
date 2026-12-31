@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 
 from agent_practice_sprawl.config import parse_config
 from agent_practice_sprawl.files import matches
+from agent_practice_sprawl.lines import count_lines
 from agent_practice_sprawl.names import CONFIG
 from agent_practice_sprawl.readers.gitcalls import run_git
 from agent_practice_sprawl.sidecar import ConfigError
@@ -108,15 +109,24 @@ def _same(a: Config, b: Config) -> bool:
     return all(getattr(a, field.name) == getattr(b, field.name) for field in fields(a))
 
 
-def _allowed(c: _Check, key: str) -> bool:
+def _allowed(c: _Check, key: str, state: Path) -> tuple[str, ...]:
     if key == "growth.tests":
-        return _tests_growth(c)
+        return (key,) if _tests_growth(c) else ()
     if m := re.fullmatch(r"module\.([\w.-]+)\.exceptions\.(.+)", key):
-        return _module_exception(c, m[1], m[2])
+        return (key,) if _module_exception(c, m[1], m[2]) else ()
     m = re.fullmatch(r"module\.([\w.-]+)\.(?:budget_lines|paths)", key)
-    if not m or m[1] in {"tests", "unassigned", *(x.name for x in c.old.modules)}:
-        return False
-    return _tests_child(c, m[1])
+    known = {x.name for x in c.old.modules}
+    if not m or m[1] in {"tests", "unassigned", *known}:
+        return ()
+    # Only an in-repo charter pins the test files at the reviewed parent.
+    if state.resolve() != c.app.resolve() or not _tests_child(c, m[1]):
+        return ()
+    if "tests" in known:
+        child = next(x for x in c.new.modules if x.name == m[1])
+        lines = sum(count_lines(c.app, sorted(c.approved)).values())
+        if child.budget_lines <= (115 * lines + 99) // 100:
+            return key, "module.tests.split"
+    return (key,)
 
 
 def _tests_growth(c: _Check) -> bool:
@@ -252,7 +262,7 @@ def _inventory(app: Path, listed: list[str]) -> tuple[frozenset[str], set[str]] 
 
 
 def validated(line: str, app: Path, state: Path) -> str:
-    """Return one scoped key or nothing. Never propagate a stale grant as a raw key."""
+    """Return scoped keys or nothing. Never propagate a stale grant as a raw key."""
     match = _TERMS.fullmatch(line)
     if not match:
         return ""
@@ -284,8 +294,8 @@ def validated(line: str, app: Path, state: Path) -> str:
             approved,
             review,
         )
-        if _allowed(check, key):
-            return f"limit-weakening:{key}={division}"
+        return "\n".join(
+            f"limit-weakening:{k}={division}" for k in _allowed(check, key, state)
+        )
     except (ConfigError, ValueError, OSError, SyntaxError, RuntimeError):
         return ""
-    return ""
