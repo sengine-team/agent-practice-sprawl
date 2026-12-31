@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import os
 import shutil
-import sys
 import time
 from dataclasses import replace
 from pathlib import Path
@@ -35,13 +34,13 @@ from agent_practice_sprawl.portfolio.tools.scancache import (
 )
 from agent_practice_sprawl.readers.tool_result import ToolResult
 from agent_practice_sprawl.readers.tools import tool_deadline
+from conftest import FAKE_TOOL
 from test_repos import NOW, cfg, git, make_repo
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
-FAKE_TOOL = f"{sys.executable} {FIXTURES / 'fake_tool.py'}"
 SCANCODE_REPORT = FIXTURES / "scancode-two-files.json"
 """A real ScanCode 32.5.0 run on a folder named ``smoke``: ``a.py`` has an MIT
 header and an Acme Widgets copyright line, ``b.py`` has neither."""

@@ -12,12 +12,12 @@ from agent_practice_sprawl.readers.duplication import (
     run_jscpd,
 )
 from agent_practice_sprawl.readers.tool_result import ToolResult
+from conftest import FAKE_TOOL
 
 if TYPE_CHECKING:
     import pytest
 
 FIXTURES = Path(__file__).parent / "fixtures"
-FAKE_TOOL = f"{sys.executable} {FIXTURES / 'fake_tool.py'}"
 SAMPLE_ROOT = Path("/sample-root")
 
 

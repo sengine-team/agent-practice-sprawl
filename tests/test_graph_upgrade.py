@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 from agent_practice_sprawl.baseline import BASELINE_PATH, load_baseline
@@ -13,13 +12,14 @@ from agent_practice_sprawl.checks import code_sources
 from agent_practice_sprawl.cli import main
 from agent_practice_sprawl.readers.graph import GRAPH_RULE
 from agent_practice_sprawl.readers.package_coverage import PythonPackages
+from conftest import FAKE_TOOL
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
+    from pathlib import Path
 
     import pytest
 
-FAKE_TOOL = Path(__file__).parent / "fixtures" / "fake_tool.py"
 PKG = "plugins/a/scripts/apkg"
 FILES = {
     f"{PKG}/__init__.py": "",
@@ -76,7 +76,7 @@ def _setup(
     monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_LIZARD", "true")
     report = tmp_path / "jscpd.json"
     report.write_text('{"duplicates": []}', encoding="utf-8")
-    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_JSCPD", f"{sys.executable} {FAKE_TOOL}")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_JSCPD", FAKE_TOOL)
     monkeypatch.setenv("FAKE_TOOL_REPORT", str(report))
     monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_ASTGREP", "true")
     return root

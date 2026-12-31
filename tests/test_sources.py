@@ -4,7 +4,6 @@ import sys
 import threading
 import time
 from dataclasses import replace
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 from agent_practice_sprawl.checks import (
@@ -32,9 +31,11 @@ from agent_practice_sprawl.readers.packages import Package
 from agent_practice_sprawl.readers.tool_result import ToolResult
 from agent_practice_sprawl.readers.tools import run_tool, tool_deadline
 from agent_practice_sprawl.records import SourceResult
+from conftest import FAKE_TOOL
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
+    from pathlib import Path
 
     import pytest
     from agent_practice_sprawl.baseline import Counts
@@ -468,9 +469,6 @@ def test_measure_counts_lines_and_large_files(
     data = measurement_to_json(m)
     assert data["large_files"] == {"big.py": 801}
     assert data["unavailable"] == {}
-
-
-FAKE_TOOL = f"{sys.executable} {Path(__file__).parent / 'fixtures' / 'fake_tool.py'}"
 
 
 def test_timed_out_tool_is_stopped_at_the_slice(

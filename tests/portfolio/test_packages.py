@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import sys
 from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -21,12 +20,12 @@ from agent_practice_sprawl.portfolio.deps.packages import (
 )
 from agent_practice_sprawl.readers.graph import FileEdge
 from agent_practice_sprawl.readers.tool_result import ToolResult
+from conftest import FAKE_TOOL
 
 if TYPE_CHECKING:
     import pytest
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
-FAKE_TOOL = f"{sys.executable} {FIXTURES / 'fake_tool.py'}"
 APP = "src/app"
 
 

@@ -3,7 +3,6 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
-import sys
 from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -22,12 +21,12 @@ from agent_practice_sprawl.readers.grimp_graph import (
 from agent_practice_sprawl.readers.package_coverage import python_packages
 from agent_practice_sprawl.readers.packages import Package
 from agent_practice_sprawl.readers.tool_result import ToolResult
+from conftest import FAKE_TOOL
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
 FIXTURES = Path(__file__).parent / "fixtures"
-FAKE_TOOL = f"{sys.executable} {FIXTURES / 'fake_tool.py'}"
 PY_SAMPLE = FIXTURES / "graph_py_sample"
 TS_SAMPLE = FIXTURES / "graph_ts_sample"
 

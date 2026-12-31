@@ -36,6 +36,7 @@ from agent_practice_sprawl.readers.launching import platform_argv
 from agent_practice_sprawl.readers.tools import run_tool
 from agent_practice_sprawl.records import Measurement, SourceResult
 from agent_practice_sprawl.sidecar import ConfigError
+from conftest import FAKE_TOOL
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -43,7 +44,6 @@ if TYPE_CHECKING:
     from agent_practice_sprawl.config import Config
 
 PLUGIN = Path(__file__).resolve().parents[1]
-FAKE_TOOL = f"{sys.executable} {PLUGIN / 'tests' / 'fixtures' / 'fake_tool.py'}"
 REASON = "the owner agreed this stays for now"
 FAST_SOURCES = {
     "adr-trace",

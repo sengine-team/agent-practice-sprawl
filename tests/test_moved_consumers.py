@@ -20,6 +20,7 @@ from agent_practice_sprawl.ratchet.moved_consumers import (
 from agent_practice_sprawl.ratchet.moves import OUT_OF_TIME, Moves
 from agent_practice_sprawl.readers.graph import edge_id
 from agent_practice_sprawl.scope.measurement import CONSUMER_SECTION
+from conftest import FAKE_TOOL
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping
@@ -30,7 +31,6 @@ if TYPE_CHECKING:
 
 type GitRepo = Callable[[dict[str, str]], Path]
 
-FAKE_TOOL = Path(__file__).parent / "fixtures" / "fake_tool.py"
 PKG = "src/app"
 USER = f"{PKG}/old/user.py"
 MOVED = f"{PKG}/new/user.py"
@@ -195,7 +195,7 @@ def fake_tools(
     jscpd.write_text(json.dumps({"duplicates": []}), encoding="utf-8")
     monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_GRIMP", f"{sys.executable} {grimp}")
     monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_LIZARD", "true")
-    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_JSCPD", f"{sys.executable} {FAKE_TOOL}")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_JSCPD", FAKE_TOOL)
     monkeypatch.setenv("FAKE_TOOL_REPORT", str(jscpd))
     monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_ASTGREP", "true")
 

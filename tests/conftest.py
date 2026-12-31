@@ -16,6 +16,8 @@ SCRIPTS = str(Path(__file__).parents[1] / "scripts" / "lib")
 if SCRIPTS not in sys.path:
     sys.path.insert(0, SCRIPTS)
 FIXTURES = Path(__file__).parent / "fixtures"
+# The fake uses only the standard library. Skip site initialization on every call.
+FAKE_TOOL = f"{sys.executable} -S {FIXTURES / 'fake_tool.py'}"
 QUIET_SMELL_TOOL = (
     f"{sys.executable} {FIXTURES / 'fake_smell_tool.py'} "
     f"{FIXTURES / 'empty-list.json'} {FIXTURES / 'empty-list.json'} 0"

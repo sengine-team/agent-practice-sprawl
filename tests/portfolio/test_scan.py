@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import sys
 import time
 from datetime import timedelta
 from itertools import pairwise
@@ -24,6 +23,7 @@ from agent_practice_sprawl.portfolio.run_state import Clock
 from agent_practice_sprawl.portfolio.scan import scan
 from agent_practice_sprawl.portfolio.tools.repos import Portfolio, discover
 from agent_practice_sprawl.readers.tool_result import ToolResult, failed
+from conftest import FAKE_TOOL
 from test_clones import BLOCK
 from test_repos import NOW, cfg, clone, commit_in, git, make_repo
 
@@ -35,7 +35,6 @@ if TYPE_CHECKING:
     from agent_practice_sprawl.portfolio.tools.scancache import ScanCache
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
-FAKE_TOOL = f"{sys.executable} {FIXTURES / 'fake_tool.py'}"
 SIZER_JSON = {
     "uniqueCommitSize": {"value": 1, "levelOfConcern": 0.1},
     "uniqueTreeSize": {"value": 2, "levelOfConcern": 0.1},

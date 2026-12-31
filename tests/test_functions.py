@@ -15,12 +15,12 @@ from agent_practice_sprawl.readers.functions import (
 )
 from agent_practice_sprawl.readers.tool_result import ToolResult
 from agent_practice_sprawl.readers.tools import run_tool
+from conftest import FAKE_TOOL
 
 if TYPE_CHECKING:
     import pytest
 
 FIXTURES = Path(__file__).parent / "fixtures"
-FAKE_TOOL = f"{sys.executable} {FIXTURES / 'fake_tool.py'}"
 
 
 def metric(path: str, name: str, line: int, end: int, ccn: int = 1) -> FunctionMetric:

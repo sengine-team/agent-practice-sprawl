@@ -27,13 +27,13 @@ from agent_practice_sprawl.readers import gitcalls
 from agent_practice_sprawl.readers.gitcalls import Deadline
 from agent_practice_sprawl.readers.graph import EDGE_IMPORTERS
 from agent_practice_sprawl.records import Measurement
+from conftest import FAKE_TOOL
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Collection, Mapping
 
 type GitRepo = Callable[[dict[str, str]], Path]
 
-FAKE_TOOL = Path(__file__).parent / "fixtures" / "fake_tool.py"
 BODY = "".join(f"line_{n} = {n}\n" for n in range(20))
 PKG = "src/app"
 USER = f"{PKG}/old/user.py"
@@ -485,7 +485,7 @@ def _tools(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     )
     monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_GRIMP", f"{sys.executable} {grimp}")
     monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_LIZARD", "true")
-    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_JSCPD", f"{sys.executable} {FAKE_TOOL}")
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_JSCPD", FAKE_TOOL)
     monkeypatch.setenv("FAKE_TOOL_REPORT", str(tmp_path / "jscpd.json"))
     monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_ASTGREP", "true")
 

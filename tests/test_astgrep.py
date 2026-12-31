@@ -4,7 +4,6 @@ import json
 import os
 import re
 import shutil
-import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -29,6 +28,7 @@ from agent_practice_sprawl.readers.capabilities import (
 from agent_practice_sprawl.readers.matches import Match, parse_matches
 from agent_practice_sprawl.readers.tool_result import ToolResult
 from agent_practice_sprawl.readers.tools import run_tool
+from conftest import FAKE_TOOL
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -46,7 +46,6 @@ TOCTOU_DIR = RULES_DIR / "toctou"
 SMELL_PREFIX = "smell-"
 ARCH_PREFIX = "arch-"
 SAMPLE = FIXTURES / "scope-sample"
-FAKE_TOOL = f"{sys.executable} {FIXTURES / 'fake_tool.py'}"
 
 RULE_IDS = (
     "import-python",

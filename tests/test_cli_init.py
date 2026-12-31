@@ -3,7 +3,6 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
-import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -12,6 +11,7 @@ from agent_practice_sprawl.baseline import load_baseline
 from agent_practice_sprawl.cli import main
 from agent_practice_sprawl.commands import common
 from agent_practice_sprawl.config import load_config
+from conftest import FAKE_TOOL
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -20,7 +20,6 @@ if TYPE_CHECKING:
     from agent_practice_sprawl.config import Config
 
 PLUGIN = Path(__file__).resolve().parents[1]
-FAKE_TOOL = f"{sys.executable} {PLUGIN / 'tests' / 'fixtures' / 'fake_tool.py'}"
 REASON = "the owner agreed this stays for now"
 type GitRepo = Callable[[dict[str, str]], Path]
 

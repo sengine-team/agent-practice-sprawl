@@ -18,6 +18,7 @@ from agent_practice_sprawl.init.proposal import ProposedModule, propose
 from agent_practice_sprawl.init.scaffold import agent_practice_sprawl_toml
 from agent_practice_sprawl.lines import module_of
 from agent_practice_sprawl.readers.package_coverage import python_packages
+from conftest import FAKE_TOOL
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -27,7 +28,6 @@ if TYPE_CHECKING:
     type GitRepo = Callable[[dict[str, str]], Path]
 
 PLUGIN = Path(__file__).resolve().parents[1]
-FAKE_TOOL = f"{sys.executable} {PLUGIN / 'tests' / 'fixtures' / 'fake_tool.py'}"
 CODE = "x = 1\n"
 # A grimp stand-in that finds no imports.
 NO_EDGES = shlex.join([sys.executable, "-c", "print('{\"edges\": []}')"])

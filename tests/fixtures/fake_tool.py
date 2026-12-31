@@ -8,12 +8,9 @@ FAKE_TOOL_ARGV names a file that receives the arguments as a JSON list.
 
 from __future__ import annotations
 
-import json
 import os
-import shutil
 import sys
 import time
-from pathlib import Path
 
 
 def main(argv: list[str]) -> int:
@@ -22,18 +19,26 @@ def main(argv: list[str]) -> int:
         time.sleep(delay)
     argv_file = os.environ.get("FAKE_TOOL_ARGV")
     if argv_file:
-        Path(argv_file).write_text(json.dumps(argv), encoding="utf-8")
+        import json
+
+        with open(argv_file, "w", encoding="utf-8") as stream:
+            json.dump(argv, stream)
     capture = os.environ.get("FAKE_TOOL_CAPTURE_LIST")
     if capture and "-f" in argv:
+        import shutil
+
         shutil.copyfile(argv[argv.index("-f") + 1], capture)
     source = os.environ.get("FAKE_TOOL_OUTPUT")
     report = os.environ.get("FAKE_TOOL_REPORT") or source
     if "--output" in argv and report:
-        out_dir = Path(argv[argv.index("--output") + 1])
-        out_dir.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(report, out_dir / "jscpd-report.json")
+        import shutil
+
+        out_dir = argv[argv.index("--output") + 1] or "."
+        os.makedirs(out_dir, exist_ok=True)
+        shutil.copyfile(report, os.path.join(out_dir, "jscpd-report.json"))
     elif source:
-        sys.stdout.write(Path(source).read_text(encoding="utf-8"))
+        with open(source, encoding="utf-8") as stream:
+            sys.stdout.write(stream.read())
     message = os.environ.get("FAKE_TOOL_STDERR")
     if message:
         sys.stderr.write(message + "\n")

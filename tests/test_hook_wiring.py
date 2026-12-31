@@ -22,13 +22,13 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 from agent_practice_sprawl.jsonshape import is_object
+from conftest import FAKE_TOOL
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
 PLUGIN: Final = Path(__file__).resolve().parents[1]
 FIXTURES: Final = PLUGIN / "tests" / "fixtures"
-FAKE_TOOL: Final = f"{sys.executable} {FIXTURES / 'fake_tool.py'}"
 MARKER: Final = ".claude/agent-practice-sprawl-gate.local"
 REJECTED: Final = "src/app/legacy/shim.py"
 AGENT_PRACTICE_SPRAWL_TOML: Final = """\

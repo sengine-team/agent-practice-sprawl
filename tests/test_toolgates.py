@@ -6,7 +6,7 @@ import shutil
 import subprocess
 import sys
 from dataclasses import replace
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from agent_practice_sprawl.baseline import Baseline, Entry
@@ -42,10 +42,13 @@ from agent_practice_sprawl.inspect.apibreaks import (
 )
 from agent_practice_sprawl.readers.tool_result import ToolResult
 from agent_practice_sprawl.records import Measurement, SourceResult
+from conftest import FAKE_TOOL
 from test_arch_leftovers import make_cfg as severity_cfg
 from test_history import commit, make_cfg
 
-FAKE = f"{sys.executable} {Path(__file__).parent / 'fixtures' / 'fake_tool.py'}"
+if TYPE_CHECKING:
+    from pathlib import Path
+
 GRIFFE_OUT = (
     "src/pkg/__init__.py:1: f(b): Parameter was removed\n"
     "src/pkg/__init__.py:0: C.m: Public object was removed\n"
@@ -83,7 +86,7 @@ def fake(
 ) -> None:
     out = tmp_path / f"{env}.out"
     out.write_text(text, encoding="utf-8")
-    monkeypatch.setenv(f"AGENT_PRACTICE_SPRAWL_{env}", FAKE)
+    monkeypatch.setenv(f"AGENT_PRACTICE_SPRAWL_{env}", FAKE_TOOL)
     monkeypatch.setenv("FAKE_TOOL_OUTPUT", str(out))
     monkeypatch.setenv("FAKE_TOOL_EXIT", str(code))
 
@@ -418,7 +421,7 @@ def test_deptry_finds_go_to_unused_dependency_and_only_warn(
         f"shutil.copy({str(out)!r}, sys.argv[sys.argv.index('--json-output') + 1])\n",
         encoding="utf-8",
     )
-    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_VULTURE", FAKE)
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_VULTURE", FAKE_TOOL)
     monkeypatch.setenv("FAKE_TOOL_OUTPUT", str(tmp_path / "empty"))
     (tmp_path / "empty").write_text("", encoding="utf-8")
     monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_DEPTRY", f"{sys.executable} {report}")

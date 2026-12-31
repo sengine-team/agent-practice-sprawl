@@ -6,7 +6,6 @@ import json
 import os
 import shutil
 import subprocess
-import sys
 from datetime import date
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -63,13 +62,13 @@ from agent_practice_sprawl.readers.matches import Match
 from agent_practice_sprawl.readers.tool_result import ToolResult
 from agent_practice_sprawl.records import Measurement, SourceResult
 from agent_practice_sprawl.sidecar import ConfigError
+from conftest import FAKE_TOOL
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
 TODAY = date(2026, 11, 23)
 FIXTURES = Path(__file__).parent / "fixtures"
-FAKE_TOOL = f"{sys.executable} {FIXTURES / 'fake_tool.py'}"
 ARCH_SOURCE = {"architecture": [VERSION_PAIR, DEAD_SHIM, SHIM]}
 STORE = "pkg/store.py::<module>"
 STORE_V2 = "pkg/store_v2.py::<module>"

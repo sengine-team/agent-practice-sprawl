@@ -27,13 +27,13 @@ from agent_practice_sprawl.portfolio.tools.sizer import (
 )
 from agent_practice_sprawl.portfolio.tools.splits import split_candidates
 from agent_practice_sprawl.readers.tool_result import ToolResult
+from conftest import FAKE_TOOL
 from test_repos import NOW, cfg, commit_in, git, make_repo
 
 if TYPE_CHECKING:
     from agent_practice_sprawl.portfolio.tools.splits import SplitCandidate
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
-FAKE_TOOL = f"{sys.executable} {FIXTURES / 'fake_tool.py'}"
 COMMON = {"requests": "import requests\n", "yaml": "import yaml\n"}
 
 
