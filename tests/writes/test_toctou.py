@@ -31,6 +31,12 @@ ast_grep_needed = pytest.mark.skipif(
     reason="uvx is not installed, so ast-grep cannot run",
 )
 
+
+@pytest.fixture(autouse=True)
+def _real_astgrep(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv(ASTGREP_ENV, raising=False)
+
+
 # Every race in the fixture. Each file also holds the fixed form of each race,
 # a check that only chooses a message, and a check on a fresh temporary
 # folder; none of those may appear. Rust has no access() to test.

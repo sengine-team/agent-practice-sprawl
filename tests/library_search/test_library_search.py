@@ -477,6 +477,7 @@ def test_the_stop_hook_and_check_never_search(
     # The one function every library search goes through, local ones included.
     monkeypatch.setattr(search_command, "search", record)
     entered: list[argparse.Namespace] = []
+    real_cli_main = search_command.cli_main
     # A call of the subcommand itself, which may fail before it searches.
     monkeypatch.setattr(search_command, "cli_main", entered.append)
     for name in ("LIZARD", "JSCPD", "GRIMP", "DEPCRUISE"):
@@ -489,6 +490,7 @@ def test_the_stop_hook_and_check_never_search(
     assert searched == []
     assert entered == []
     # The same guard does see a real search.
+    monkeypatch.setattr(search_command, "cli_main", real_cli_main)
     options = ["--roots", str(tmp_path), "--ecosystems", "npm", "--out", str(tmp_path / "r")]  # fmt: skip
     main(["library-search", "--root", str(root), "--terms", "retry", *options])
     assert asked

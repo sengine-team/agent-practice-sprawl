@@ -8,9 +8,11 @@ section ``smell-<id>``, with the identity ``<path>::<enclosing function>``
 
 from __future__ import annotations
 
+import concurrent.futures
 from typing import TYPE_CHECKING
 
 from agent_practice_sprawl.readers.tool_result import ToolResult, failed
+from agent_practice_sprawl.readers.tools import current_deadline, tool_deadline
 from agent_practice_sprawl.smells.catalogue import SECTION_PREFIX, rule_index
 from agent_practice_sprawl.smells.common import Counts, Tally, tool_rules
 from agent_practice_sprawl.smells.complexipy import cognitive_smell, scan_complexipy
@@ -19,10 +21,29 @@ from agent_practice_sprawl.smells.python_output import UnparsedFiles
 from agent_practice_sprawl.smells.ruff import RUFF, scan_ruff
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable, Sequence
     from pathlib import Path
 
     from agent_practice_sprawl.smells.entries import Smell
+
+
+def _run_scanners(
+    scanners: Sequence[Callable[[], ToolResult | None]],
+) -> ToolResult | None:
+    if len(scanners) <= 1:
+        return scanners[0]() if scanners else None
+    deadline = current_deadline()
+
+    def run_one(scan: Callable[[], ToolResult | None]) -> ToolResult | None:
+        with tool_deadline(deadline):
+            return scan()
+
+    with concurrent.futures.ThreadPoolExecutor(
+        max_workers=len(scanners), thread_name_prefix="sprawl-py-smell"
+    ) as pool:
+        futures = [pool.submit(run_one, scan) for scan in scanners]
+        results = [future.result() for future in futures]
+    return next((failure for failure in results if failure is not None), None)
 
 
 def python_smells(
@@ -54,11 +75,14 @@ def python_smells(
     ruff_rules = tool_rules(cat, index, RUFF)
     doc_rules = tool_rules(cat, index, PYDOCLINT)
     cognitive = cognitive_smell(cat, index)
-    for failure in (
-        scan_ruff(root, python, ruff_rules, tally, noted),
-        scan_pydoclint(root, python, doc_rules, tally, noted),
-        scan_complexipy(root, python, cognitive, tally, noted),
-    ):
+    if python:
+        failure = _run_scanners(
+            (
+                lambda: scan_ruff(root, python, ruff_rules, tally, noted),
+                lambda: scan_pydoclint(root, python, doc_rules, tally, noted),
+                lambda: scan_complexipy(root, python, cognitive, tally, noted),
+            )
+        )
         if failure is not None:
             return failure
     sections = {SECTION_PREFIX + smell for smell in ruff_rules.values()}

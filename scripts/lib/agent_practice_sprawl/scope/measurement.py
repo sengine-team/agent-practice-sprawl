@@ -47,7 +47,8 @@ from agent_practice_sprawl.scope.prefixes import classify_prefix_groups
 from agent_practice_sprawl.scope.signals import (
     consumers_by_module,
     module_capabilities,
-    surface,
+    surface_by_path,
+    surface_for_files,
     surface_signal,
 )
 
@@ -156,9 +157,12 @@ def _cluster_value(
 
 
 def _surface_values(
-    module: str, files: set[str], inputs: ScopeInputs
+    module: str,
+    files: set[str],
+    inputs: ScopeInputs,
+    surfaces: Mapping[str, Mapping[str, int]],
 ) -> dict[str, int]:
-    now = surface(files, list(inputs.matches))
+    now = surface_for_files(files, surfaces)
     base = _baseline_values(inputs.baseline, SURFACE_SECTION, module)
     fired, _reason = surface_signal(now, base)
     known = base or {}
@@ -193,6 +197,7 @@ def scope_counts(cfg: Config, inputs: ScopeInputs) -> tuple[Counts, dict[str, ob
     by_module = _files_by_module(cfg, inputs.files)
     caps = capabilities_of(inputs.matches, inputs.capability_table)
     consumers = consumers_by_module(inputs.edges, cfg)
+    surfaces = surface_by_path(inputs.matches)
     ratio: dict[str, str] = {}
     linked_prefixes: list[str] = []
     for module in _scoped_modules(cfg):
@@ -209,7 +214,7 @@ def scope_counts(cfg: Config, inputs: ScopeInputs) -> tuple[Counts, dict[str, ob
         listed_users = set(module.consumers or ())
         for user in sorted(consumers.get(name, set()) - listed_users):
             counts[CONSUMER_SECTION][module_id(name, user)] = 1
-        for kind, value in _surface_values(name, file_set, inputs).items():
+        for kind, value in _surface_values(name, file_set, inputs, surfaces).items():
             counts[SURFACE_SECTION][module_id(name, kind)] = value
         independent, linked = classify_prefix_groups(
             files, list(inputs.edges), inputs.unpackaged

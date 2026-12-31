@@ -81,6 +81,19 @@ def _exempt(path: str, cfg: Config) -> bool:
     )
 
 
+def _kept_matches(matches: Sequence[Match], cfg: Config) -> list[Match]:
+    exempt: dict[str, bool] = {}
+    kept: list[Match] = []
+    for match in matches:
+        skip = exempt.get(match.path)
+        if skip is None:
+            skip = _exempt(match.path, cfg)
+            exempt[match.path] = skip
+        if not skip:
+            kept.append(match)
+    return kept
+
+
 def dependency_use(
     matches: Sequence[Match], cfg: Config, own: Collection[str] = ()
 ) -> dict[str, set[str]]:
@@ -90,7 +103,7 @@ def dependency_use(
     counts as the one name ``x``. Test, vendored and generated files are left
     out.
     """
-    kept = [m for m in matches if not _exempt(m.path, cfg)]
+    kept = _kept_matches(matches, cfg)
     uses: dict[str, set[str]] = {}
     for names in third_party_imports(kept, own).values():
         for top, imported in names.items():
@@ -106,7 +119,7 @@ def internals_by_dependency(
     A site is a line that assigns to, or reads a private name of, an object
     imported from the dependency. Test files are excluded.
     """
-    kept = [m for m in matches if not _exempt(m.path, cfg)]
+    kept = _kept_matches(matches, cfg)
     bound = third_party_locals(kept, own)
     sites: dict[str, set[tuple[str, int]]] = {}
     for found in kept:

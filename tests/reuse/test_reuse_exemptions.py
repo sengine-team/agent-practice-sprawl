@@ -7,13 +7,18 @@ from typing import TYPE_CHECKING
 
 import pytest
 from agent_practice_sprawl.config import parse_config
-from agent_practice_sprawl.readers.astgrep import run_astgrep
+from agent_practice_sprawl.readers.astgrep import ASTGREP_ENV, run_astgrep
 from agent_practice_sprawl.readers.capabilities import RULES_DIR
 from agent_practice_sprawl.readers.packages import PythonTargets
 from agent_practice_sprawl.reuse.reimplementation import reimplementations
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+
+@pytest.fixture(autouse=True)
+def _real_astgrep(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv(ASTGREP_ENV, raising=False)
 
 
 def purposes(root: Path, code: str, pyproject: str = "") -> set[str]:

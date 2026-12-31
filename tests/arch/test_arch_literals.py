@@ -29,6 +29,11 @@ ast_grep_needed = pytest.mark.skipif(
 )
 
 
+@pytest.fixture(autouse=True)
+def _real_astgrep(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv(ASTGREP_ENV, raising=False)
+
+
 def cfg_with(allow: str = "") -> Config:
     return parse_config(
         f'[growth]\ntests = ["tests/**"]\n[architecture]\nliteral_allowlist = [{allow}]\n'

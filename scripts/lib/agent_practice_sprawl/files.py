@@ -6,7 +6,7 @@ import contextlib
 import glob
 import re
 import subprocess
-from functools import cache
+from functools import lru_cache
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Final
 
@@ -47,26 +47,31 @@ def relative_posix(name: str, root: Path) -> str:
     return path.as_posix()
 
 
+@lru_cache(maxsize=16384)
 def _posix_text(value: str) -> str:
     """Normalize ``value`` the way ``PurePosixPath.full_match`` does."""
     posix = PurePosixPath(value)
     return str(posix) if posix.parts else ""
 
 
-@cache
-def _glob_pattern(pattern: str) -> re.Pattern[str]:
-    """Compile one pathlib glob with recursive and hidden-file matching."""
-    return re.compile(
+@lru_cache(maxsize=4096)
+def _glob_union(patterns: tuple[str, ...]) -> re.Pattern[str]:
+    """Compile pathlib globs with recursive and hidden-file matching into one regex."""
+    parts = [
         glob.translate(
             _posix_text(pattern), recursive=True, include_hidden=True, seps="/"
         )
-    )
+        for pattern in patterns
+    ]
+    return re.compile("|".join(f"(?:{part})" for part in parts))
 
 
 def matches(path: str, globs: Sequence[str]) -> bool:
     """Return True when the POSIX path matches any glob."""
-    text = _posix_text(path)
-    return any(_glob_pattern(pattern).fullmatch(text) is not None for pattern in globs)
+    if not globs:
+        return False
+    key = globs if isinstance(globs, tuple) else tuple(globs)
+    return _glob_union(key).fullmatch(_posix_text(path)) is not None
 
 
 def nested_globs(inner: Sequence[str], outer: Sequence[str]) -> bool:

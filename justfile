@@ -61,7 +61,7 @@ typecheck:
 # agent-practice-builds: pytest
 [doc("Run pytest in build scratch. Pass options or paths; with none it runs tests -q.")]
 test *args:
-    if [ "$#" -eq 0 ]; then set -- tests -q; fi; exec scripts/with-build-scratch uv run pytest "$@"
+    if [ "$#" -eq 0 ]; then set -- tests -q -n "${PYTEST_WORKERS:-8}"; fi; exec scripts/with-build-scratch uv run pytest "$@"
 
 _test-files base:
     scripts/agent-practice-sprawl test-select --base "$1" --format pytest

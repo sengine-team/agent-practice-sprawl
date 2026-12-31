@@ -26,12 +26,19 @@ from agent_practice_sprawl.portfolio.tools.sizer import (
     history_size,
 )
 from agent_practice_sprawl.portfolio.tools.splits import split_candidates
+from agent_practice_sprawl.readers.astgrep import ASTGREP_ENV
 from agent_practice_sprawl.readers.tool_result import ToolResult
 from conftest import FAKE_TOOL
 from test_repos import NOW, cfg, commit_in, git, make_repo
 
 if TYPE_CHECKING:
     from agent_practice_sprawl.portfolio.tools.splits import SplitCandidate
+
+
+@pytest.fixture(autouse=True)
+def _real_astgrep(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv(ASTGREP_ENV, raising=False)
+
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 COMMON = {"requests": "import requests\n", "yaml": "import yaml\n"}

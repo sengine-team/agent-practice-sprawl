@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
@@ -14,10 +15,14 @@ class UnparsedFiles:
     """Files a parser left out, keyed by the tool that could not read them."""
 
     by_tool: dict[str, set[str]] = field(default_factory=dict)
+    _lock: threading.Lock = field(
+        default_factory=threading.Lock, repr=False, compare=False
+    )
 
     def add(self, tool: str, paths: Collection[str]) -> None:
         if paths:
-            self.by_tool.setdefault(tool, set()).update(paths)
+            with self._lock:
+                self.by_tool.setdefault(tool, set()).update(paths)
 
     def note_lines(self) -> list[str]:
         """One warning per file, naming the tool and the path."""

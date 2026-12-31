@@ -11,7 +11,7 @@ from agent_practice_sprawl.readers.astgrep import SURFACE_PREFIX
 from agent_practice_sprawl.scope.clustering import excluded
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Iterable, Mapping
 
     from agent_practice_sprawl.config import Config
     from agent_practice_sprawl.readers.graph import FileEdge
@@ -55,6 +55,28 @@ def _surface_kind(rule: str) -> str | None:
     if not rule.startswith(SURFACE_PREFIX):
         return None
     return rule[len(SURFACE_PREFIX) :].split("-", 1)[0] or None
+
+
+def surface_by_path(matches: Iterable[Match]) -> dict[str, dict[str, int]]:
+    """Index public surface match counts by file path, then kind."""
+    by_path: dict[str, dict[str, int]] = {}
+    for found in matches:
+        kind = _surface_kind(found.rule)
+        if kind is not None:
+            counts = by_path.setdefault(found.path, {})
+            counts[kind] = counts.get(kind, 0) + 1
+    return by_path
+
+
+def surface_for_files(
+    module_files: set[str], by_path: Mapping[str, Mapping[str, int]]
+) -> dict[str, int]:
+    """Sum pre-indexed public surface counts across ``module_files``."""
+    counts: dict[str, int] = {}
+    for path in module_files:
+        for kind, count in by_path.get(path, {}).items():
+            counts[kind] = counts.get(kind, 0) + count
+    return counts
 
 
 def surface(module_files: set[str], matches: list[Match]) -> dict[str, int]:

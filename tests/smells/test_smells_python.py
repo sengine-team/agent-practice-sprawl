@@ -5,6 +5,7 @@ import os
 import shutil
 import subprocess
 import sys
+from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -53,7 +54,7 @@ def catalogue(config: str = "[growth]\n") -> dict[str, Smell]:
 
 
 def command(stdout: Path | None, report: Path | None, code: int = 0) -> str:
-    return f"{sys.executable} {FAKE} {stdout or '-'} {report or '-'} {code}"
+    return f"{sys.executable} -S {FAKE} {stdout or '-'} {report or '-'} {code}"
 
 
 def use_fakes(
@@ -210,9 +211,6 @@ def test_ruff_is_isolated_ignores_noqa_and_selects_catalogue_rules(
     use_fakes(monkeypatch, tmp_path)
     argv = tmp_path / "argv.json"
     monkeypatch.setenv("FAKE_TOOL_ARGV", str(argv))
-    run(tmp_path)
-    args: list[str] = json.loads(argv.read_text(encoding="utf-8"))
-    # complexipy ran last, so look at ruff's call alone.
     monkeypatch.setenv(
         "AGENT_PRACTICE_SPRAWL_PYDOCLINT", str(tmp_path / "no-such-pydoclint")
     )
@@ -221,7 +219,7 @@ def test_ruff_is_isolated_ignores_noqa_and_selects_catalogue_rules(
         "[smells.cognitive-complexity]\nseverity = 'off'\n"
     )
     run(tmp_path, ruff_only)
-    args = json.loads(argv.read_text(encoding="utf-8"))
+    args: list[str] = json.loads(argv.read_text(encoding="utf-8"))
     assert {"--isolated", "--ignore-noqa", "--no-cache"} <= set(args)
     assert args[args.index("--select") + 1] == (
         "ASYNC,BLE001,ERA001,FURB,PERF,S110,TD002,TD003"
@@ -293,9 +291,19 @@ def test_complexipy_failed_file_is_left_out(
         " exists or check syntax\n",
         encoding="utf-8",
     )
-    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_COMPLEXIPY", command(stdout, report, 1))
     argv = tmp_path / "complexipy-argv.json"
-    monkeypatch.setenv("FAKE_TOOL_ARGV", str(argv))
+    recorder = tmp_path / "record_complexipy.py"
+    recorder.write_text(
+        "import json, os, shutil, sys\n"
+        f"open({str(argv)!r}, 'w', encoding='utf-8').write(json.dumps(sys.argv[1:]))\n"
+        f"sys.stdout.write(open({str(stdout)!r}, encoding='utf-8').read())\n"
+        f"shutil.copyfile({str(report)!r}, sys.argv[sys.argv.index('--output') + 1])\n"
+        "raise SystemExit(1)\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv(
+        "AGENT_PRACTICE_SPRAWL_COMPLEXIPY", f"{sys.executable} -S {recorder}"
+    )
     noted = UnparsedFiles()
     result = python_smells(
         tmp_path, FILES, catalogue(), Tally(FUNCS, (), catalogue()), unparsed=noted
@@ -566,12 +574,15 @@ def fake_uvx(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return record
 
 
-PYDOCLINT_ONLY = (
-    "[smells.swallowed-exception]\nseverity = 'off'\n"
-    "[smells.commented-out-code]\nseverity = 'off'\n"
-    "[smells.todo-without-owner]\nseverity = 'off'\n"
-    "[smells.cognitive-complexity]\nseverity = 'off'\n"
-)
+def pydoclint_only() -> dict[str, Smell]:
+    return {
+        smell_id: (
+            smell
+            if smell_id == "doc-signature-mismatch"
+            else replace(smell, severity="off")
+        )
+        for smell_id, smell in catalogue().items()
+    }
 
 
 @pytest.mark.parametrize(
@@ -595,7 +606,7 @@ def test_pydoclint_runs_under_the_repos_minimum_python(
     record = fake_uvx(tmp_path, monkeypatch)
     if pyproject is not None:
         (tmp_path / "pyproject.toml").write_text(pyproject, encoding="utf-8")
-    cat = catalogue(PYDOCLINT_ONLY)
+    cat = pydoclint_only()
     python_smells(tmp_path, FILES, cat, Tally(FUNCS, (), cat))
     args: list[str] = json.loads(record.read_text(encoding="utf-8"))
     assert args[: len(expected) + 1] == [*expected, "pydoclint==0.12.0"]
@@ -610,7 +621,7 @@ def test_pydoclint_override_is_used_as_given(
     )
     argv = tmp_path / "argv.json"
     monkeypatch.setenv("FAKE_TOOL_ARGV", str(argv))
-    cat = catalogue(PYDOCLINT_ONLY)
+    cat = pydoclint_only()
     python_smells(tmp_path, FILES, cat, Tally(FUNCS, (), cat))
     args: list[str] = json.loads(argv.read_text(encoding="utf-8"))
     assert "--python" not in args

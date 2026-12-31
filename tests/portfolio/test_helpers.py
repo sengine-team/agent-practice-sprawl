@@ -18,13 +18,19 @@ from agent_practice_sprawl.portfolio.reuse.helper_scan import (
 )
 from agent_practice_sprawl.portfolio.tools.farm import build_farm
 from agent_practice_sprawl.portfolio.tools.repos import find_repos
-from agent_practice_sprawl.readers.astgrep import run_astgrep
+from agent_practice_sprawl.readers.astgrep import ASTGREP_ENV, run_astgrep
 from agent_practice_sprawl.readers.matches import Match
 from agent_practice_sprawl.readers.tool_result import ToolResult
 from test_repos import NOW, cfg, make_repo
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+
+@pytest.fixture(autouse=True)
+def _real_astgrep(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv(ASTGREP_ENV, raising=False)
+
 
 REPOS = ("alpha", "beta", "gamma")
 ATOMIC = "purpose-atomic-write"

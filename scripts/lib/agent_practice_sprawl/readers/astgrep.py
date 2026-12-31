@@ -25,6 +25,7 @@ _WINDOWS_PATH_BYTES: Final = 12 * 1024
 _OTHER_PATH_BYTES: Final = 96 * 1024
 UNPARSEABLE: Final = "ast-grep: unparseable output"
 SGCONFIG: Final = RULES_DIR / "sgconfig.yml"
+TEST_SGCONFIG: Final = RULES_DIR / "test_scan" / "sgconfig.yml"
 
 SURFACE_PREFIX: Final = "surface-"
 

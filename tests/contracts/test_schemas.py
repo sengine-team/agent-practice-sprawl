@@ -32,6 +32,11 @@ ast_grep_needed = pytest.mark.skipif(
 )
 
 
+@pytest.fixture(autouse=True)
+def _real_astgrep(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv(ASTGREP_ENV, raising=False)
+
+
 @dataclass(frozen=True)
 class SchemaSource:
     shape: str

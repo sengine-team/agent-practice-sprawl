@@ -43,6 +43,12 @@ ast_grep_needed = pytest.mark.skipif(
     reason="uvx is not installed, so ast-grep cannot run",
 )
 
+
+@pytest.fixture(autouse=True)
+def _real_astgrep(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv(ASTGREP_ENV, raising=False)
+
+
 EXPECTED: tuple[tuple[str, int, str, str], ...] = (
     ("src/w.cpp", 6, "fs", "log.txt"),
     ("src/w.cpp", 8, "fs", "app.log"),

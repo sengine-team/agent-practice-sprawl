@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import threading
 from collections import defaultdict
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Final, TypeGuard
@@ -87,6 +88,7 @@ class Tally:
             smell.id for smell in cat.values() if smell.kind in ONLY_IN_TESTS
         )
         self._places: set[tuple[str, str, int]] = set()
+        self._lock: threading.Lock = threading.Lock()
         self.counts: Counts = defaultdict(lambda: defaultdict(int))
 
     def add(
@@ -101,11 +103,12 @@ class Tally:
         if not in_tests and smell_id in self._only_in_tests:
             return
         place = (smell_id, posix, line)
-        if place in self._places:
-            return
-        self._places.add(place)
         identity = f"{posix}::{enclosing(self._funcs, posix, line)}"
-        self.counts[SECTION_PREFIX + smell_id][identity] += 1
+        with self._lock:
+            if place in self._places:
+                return
+            self._places.add(place)
+            self.counts[SECTION_PREFIX + smell_id][identity] += 1
 
 
 def unparsed(tool: str, paths: Collection[str]) -> ToolResult:

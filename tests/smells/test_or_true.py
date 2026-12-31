@@ -26,6 +26,11 @@ pytestmark = pytest.mark.skipif(
 )
 
 
+@pytest.fixture(autouse=True)
+def _real_astgrep(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv(ASTGREP_ENV, raising=False)
+
+
 def smells(root: Path, name: str, text: str) -> dict[str, dict[str, int]]:
     (root / name).write_text(text, encoding="utf-8")
     cfg = parse_config("")

@@ -4,18 +4,15 @@ from __future__ import annotations
 
 import os
 import re
-import shlex
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.jsonshape import is_list
-from agent_practice_sprawl.names import MARKER
-from agent_practice_sprawl.rulegen.charter import RULES_DIR
+from agent_practice_sprawl.names import MARKER, STATE
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
 
-RULE_PARTS: Final = tuple(RULES_DIR.split("/"))
 SHELL_TOOLS: Final = frozenset({"Bash", "run_terminal_command", "run_command"})
 PATCH_TOOLS: Final = frozenset({"apply_patch"})
 EDIT_TOOLS: Final = frozenset(
@@ -50,6 +47,8 @@ def first(data: Mapping[str, object], *keys: str) -> object:
 
 def _shell_targets(command: str) -> Iterator[str]:
     """The files a shell command redirects into or hands to ``tee``."""
+    import shlex
+
     lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
     try:
         tokens = list(lexer)
@@ -91,9 +90,14 @@ def written(tool: str, tool_input: Mapping[str, object]) -> Iterator[str]:
 def _rule_path(path: Path) -> str | None:
     """``path`` from its repo root when it is under an opted-in ``.agent-practice-sprawl/rules``."""
     parts = path.parts
-    size = len(RULE_PARTS)
+    if STATE not in parts:
+        return None
+    from agent_practice_sprawl.rulegen.charter import RULES_DIR
+
+    rule_parts = tuple(RULES_DIR.split("/"))
+    size = len(rule_parts)
     for start in range(len(parts) - size):
-        if parts[start : start + size] == RULE_PARTS:
+        if parts[start : start + size] == rule_parts:
             root = Path(*parts[:start])
             if (root / MARKER).is_file():
                 return "/".join(parts[start:])

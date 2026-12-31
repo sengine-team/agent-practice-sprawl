@@ -39,6 +39,13 @@ ast_grep_needed = pytest.mark.skipif(
     shutil.which("uvx") is None and not os.environ.get(ASTGREP_ENV),
     reason="uvx is not installed, so ast-grep cannot run",
 )
+
+
+@pytest.fixture(autouse=True)
+def _real_astgrep(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv(ASTGREP_ENV, raising=False)
+
+
 CFG = parse_config("")
 
 

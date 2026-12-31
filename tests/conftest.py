@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -18,12 +19,13 @@ if SCRIPTS not in sys.path:
 FIXTURES = Path(__file__).parent / "fixtures"
 # The fake uses only the standard library. Skip site initialization on every call.
 FAKE_TOOL = f"{sys.executable} -S {FIXTURES / 'fake_tool.py'}"
+QUIET_NOOP = shutil.which("true") or f"{sys.executable} -S -c pass"
 QUIET_SMELL_TOOL = (
-    f"{sys.executable} {FIXTURES / 'fake_smell_tool.py'} "
+    f"{sys.executable} -S {FIXTURES / 'fake_smell_tool.py'} "
     f"{FIXTURES / 'empty-list.json'} {FIXTURES / 'empty-list.json'} 0"
 )
 QUIET_KNIP = (
-    f"{sys.executable} {FIXTURES / 'fake_smell_tool.py'} "
+    f"{sys.executable} -S {FIXTURES / 'fake_smell_tool.py'} "
     f"{FIXTURES / 'empty-knip.json'} {FIXTURES / 'empty-list.json'} 0"
 )
 SMELL_TOOLS = (
@@ -37,7 +39,7 @@ SMELL_TOOLS = (
     "MACHETE",
     "SEMVER_CHECKS",
 )
-QUIET_SYMBOLS_TOOL = f"{sys.executable} -c pass"
+QUIET_SYMBOLS_TOOL = QUIET_NOOP
 
 
 def pytest_configure(config: pytest.Config) -> None:
@@ -58,6 +60,7 @@ def quiet_smell_tools(monkeypatch: pytest.MonkeyPatch) -> None:
     for name in SMELL_TOOLS:
         monkeypatch.setenv(f"AGENT_PRACTICE_SPRAWL_{name}", QUIET_SMELL_TOOL)
     monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_KNIP", QUIET_KNIP)
+    monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_ASTGREP", QUIET_NOOP)
     monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_SYMBOLS", "tree-sitter")
     monkeypatch.setenv("AGENT_PRACTICE_SPRAWL_TREE_SITTER", QUIET_SYMBOLS_TOOL)
 
@@ -74,14 +77,17 @@ def git_repo(tmp_path: Path) -> Callable[[dict[str, str]], Path]:
         root = tmp_path / "repo"
         root.mkdir()
         _git(root, "init", "-q")
-        _git(root, "config", "user.name", "Test")
-        _git(root, "config", "user.email", "test@example.invalid")
-        _git(root, "config", "commit.gpgsign", "false")
+        with (root / ".git" / "config").open("a", encoding="utf-8") as fh:
+            fh.write(
+                "[user]\n\tname = Test\n\temail = test@example.invalid\n"
+                "[commit]\n\tgpgsign = false\n"
+            )
         for rel, text in files.items():
             target = root / rel
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(text, encoding="utf-8")
-        _git(root, "add", "-A")
+        if files:
+            _git(root, "add", "-A")
         _git(root, "commit", "-q", "--allow-empty", "-m", "init")
         return root
 

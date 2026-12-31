@@ -202,7 +202,8 @@ def module_cohesion_source(root: Path, cfg: Config, shared: SharedInputs) -> Out
 def module_shallow_source(_root: Path, cfg: Config, shared: SharedInputs) -> Outcome:
     """Section ``module-shallow``; see ``modshape.shallow``."""
     matches, funcs = shared.matches, shared.functions
-    own = [m for m in matches if m.path in set(shared.files)]
+    file_set = set(shared.files)
+    own = [m for m in matches if m.path in file_set]
     public = Counter(m.path for m in own if m.rule.startswith(SURFACE_PREFIX))
     scan = Scan(funcs, public, passthroughs(own, funcs))
     found = module_shallow(cfg, scan, shared.edges, set(shared.test_files))

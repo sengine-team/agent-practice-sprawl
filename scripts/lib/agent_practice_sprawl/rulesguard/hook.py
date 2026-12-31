@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import logging
 import os
 import sys
 from pathlib import Path
@@ -11,10 +10,9 @@ from typing import TYPE_CHECKING, Final
 
 from agent_practice_sprawl.jsonshape import is_object, parse_object
 from agent_practice_sprawl.names import APP
-from agent_practice_sprawl.rulesguard.targets import first, generated, written
-from agent_practice_sprawl.userdirs import state_home
 
 if TYPE_CHECKING:
+    import logging
     from collections.abc import Mapping
 
 HOST_ENV: Final = "AGENT_PRACTICE_SPRAWL_HOOK_HOST"
@@ -44,11 +42,15 @@ def guard_reply(event: Mapping[str, object], host: str) -> str:
         tool = tc.get("name")
         tool_input = tc.get("args")
     else:
-        tool = first(event, "tool_name", "toolName")
-        tool_input = first(event, "tool_input", "toolInput")
-    cwd = event.get("cwd")
+        tool = event.get("tool_name") if "tool_name" in event else event.get("toolName")
+        tool_input = (
+            event.get("tool_input") if "tool_input" in event else event.get("toolInput")
+        )
     if not (isinstance(tool, str) and is_object(tool_input)):
         return ""
+    from agent_practice_sprawl.rulesguard.targets import generated, written
+
+    cwd = event.get("cwd")
     base = Path(cwd) if isinstance(cwd, str) and cwd else Path.cwd()
     for given in written(tool, tool_input):
         rel = generated(base, given)
@@ -63,6 +65,10 @@ def guard_reply(event: Mapping[str, object], host: str) -> str:
 
 def _error_logger() -> logging.Logger:
     """A logger writing to agent-practice-sprawl's hook error log, or to stderr when it can't."""
+    import logging
+
+    from agent_practice_sprawl.userdirs import state_home
+
     folder = state_home() / APP
     handler: logging.Handler
     try:

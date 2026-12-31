@@ -19,6 +19,7 @@ agent-practice-sprawl = "agent_practice_sprawl.cli:main"
 dev = [
     "pytest>=8",
     "pytest-timeout>=2.3",
+    "pytest-xdist>=3.6",
     "ruff>=0.9",
     "basedpyright>=1.28",
     "import-linter>=2.17",

@@ -1,0 +1,6 @@
+# Test files need only the rules whose consumers inspect tests:
+# smells-astgrep (`smell-*`), private-access, and deprecations (`import-*`, `privacy-*`).
+ruleDirs:
+  - ../imports
+  - ../smells/ast-grep/rules
+  - ../privacy

@@ -573,8 +573,11 @@ def test_astgrep_scans_source_and_tests_minus_generated_and_vendor(
     result = run_sources(
         tmp_path, make_cfg(), False, 90, shared=shared, registry=[astgrep]
     )
-    assert seen == [["svc/a.py", "tests/t.py"]]
-    assert shared.matches == [imports("svc/a.py", "requests")]
+    assert seen == [["svc/a.py"], ["tests/t.py"]]
+    assert shared.matches == [
+        imports("svc/a.py", "requests"),
+        imports("svc/a.py", "requests"),
+    ]
     assert result.unavailable == {}
     assert result.counts == {}
 

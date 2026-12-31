@@ -79,6 +79,11 @@ ast_grep_needed = pytest.mark.skipif(
 )
 
 
+@pytest.fixture(autouse=True)
+def _real_astgrep(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv(ASTGREP_ENV, raising=False)
+
+
 def make_cfg(severity: Mapping[str, str] | None = None) -> Config:
     text = "".join(
         f'[sections.{name}]\nseverity = "{value}"\n'

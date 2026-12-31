@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import tomllib
 from typing import TYPE_CHECKING, Final
 
@@ -29,6 +30,7 @@ RULE_LANGUAGE: Final[Mapping[str, str]] = {
     "import-bash": "bash",
 }
 PREFIX_SEPARATORS: Final = (".", "/", ":")
+_FIRST_SEP: Final = re.compile(r"[./:]")
 
 type CapabilityTable = dict[str, dict[str, list[str]]]
 
@@ -154,14 +156,23 @@ def capabilities_of(
 
     Only ``import-*`` matches count. Paths without any capability are absent.
     """
+    index: dict[str, dict[str, list[tuple[str, str]]]] = {}
+    for category, languages in table.items():
+        for language, prefixes in languages.items():
+            by_head = index.setdefault(language, {})
+            for prefix in prefixes:
+                by_head.setdefault(_FIRST_SEP.split(prefix, 1)[0], []).append(
+                    (prefix, category)
+                )
     found: dict[str, set[str]] = {}
     for match in matches:
-        language = RULE_LANGUAGE.get(match.rule)
-        if language is None:
-            continue
-        modules = imported_modules(match)
-        for category, languages in table.items():
-            prefixes = languages.get(language, ())
-            if any(prefix_matches(m, p) for m in modules for p in prefixes):
-                found.setdefault(match.path, set()).add(category)
+        by_head = index.get(RULE_LANGUAGE.get(match.rule, ""), {})
+        cats = {
+            category
+            for module in imported_modules(match)
+            for prefix, category in by_head.get(_FIRST_SEP.split(module, 1)[0], ())
+            if prefix_matches(module, prefix)
+        }
+        if cats:
+            found.setdefault(match.path, set()).update(cats)
     return found

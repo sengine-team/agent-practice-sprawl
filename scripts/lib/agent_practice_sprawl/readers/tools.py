@@ -51,6 +51,11 @@ def tool_deadline(at: float | None) -> Generator[None]:
         _DEADLINE.at = previous
 
 
+def current_deadline() -> float | None:
+    """Return this thread's active deadline, if any."""
+    return _DEADLINE.at
+
+
 def time_left(timeout: float) -> float:
     """Return ``timeout`` capped by this thread's deadline. Zero or less means none left."""
     at = _DEADLINE.at

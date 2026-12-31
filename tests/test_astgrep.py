@@ -94,6 +94,11 @@ ast_grep_needed = pytest.mark.skipif(
 )
 
 
+@pytest.fixture(autouse=True)
+def _real_astgrep(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv(ASTGREP_ENV, raising=False)
+
+
 def tracked(root: Path) -> list[str]:
     return sorted(
         p.relative_to(root).as_posix()

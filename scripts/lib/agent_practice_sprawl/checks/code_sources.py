@@ -21,7 +21,7 @@ from agent_practice_sprawl.checks.repo_checks import (
     run_boundaries,
 )
 from agent_practice_sprawl.files import matches as glob_matches
-from agent_practice_sprawl.readers.astgrep import SGCONFIG, run_astgrep
+from agent_practice_sprawl.readers.astgrep import SGCONFIG, TEST_SGCONFIG, run_astgrep
 from agent_practice_sprawl.readers.depcruise_graph import ts_file_edges, ts_read_files
 from agent_practice_sprawl.readers.duplication import run_jscpd
 from agent_practice_sprawl.readers.functions import function_ids, run_lizard
@@ -51,6 +51,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from agent_practice_sprawl.config import Config
+    from agent_practice_sprawl.readers.matches import Match
 BOUNDARY_TIMEOUT: Final = 15.0
 
 
@@ -150,23 +151,38 @@ def exceptions_source(_root: Path, cfg: Config, _shared: SharedInputs) -> Source
 
 
 def astgrep_source(root: Path, cfg: Config, shared: SharedInputs) -> Outcome:
-    """Scan source and test files once with every rule; fills ``matches``.
+    """Scan source files with every rule and test files with test rules; fills ``matches``.
 
     Generated and vendored files are not scanned. Owns no sections.
     """
-    paths = [
+    source_paths = [
         path
-        for path in [*shared.files, *shared.test_files]
+        for path in shared.files
         if not glob_matches(path, cfg.generated) and not glob_matches(path, cfg.vendor)
     ]
-    found = run_astgrep(root, paths, SGCONFIG, timeout=shared.astgrep_timeout)
+    test_paths = [
+        path
+        for path in shared.test_files
+        if not glob_matches(path, cfg.generated) and not glob_matches(path, cfg.vendor)
+    ]
+    found = run_astgrep(root, source_paths, SGCONFIG, timeout=shared.astgrep_timeout)
     if isinstance(found, ToolResult):
         return found
-    scripts = shell_files(root, [p for p in paths if not PurePosixPath(p).suffix])
+    test_found: list[Match] = []
+    if test_paths:
+        scanned = run_astgrep(
+            root, test_paths, TEST_SGCONFIG, timeout=shared.astgrep_timeout
+        )
+        if isinstance(scanned, ToolResult):
+            return scanned
+        test_found = scanned
+    scripts = shell_files(
+        root, [p for p in (*source_paths, *test_paths) if not PurePosixPath(p).suffix]
+    )
     suffixless = suffixless_smells(root, scripts, timeout=shared.astgrep_timeout)
     if isinstance(suffixless, ToolResult):
         return suffixless
-    shared.matches = [*found, *suffixless]
+    shared.matches = [*found, *test_found, *suffixless]
     return SourceResult()
 
 
