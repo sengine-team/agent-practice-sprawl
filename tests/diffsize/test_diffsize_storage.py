@@ -220,39 +220,64 @@ def test_tiny_deadline_returns_none_and_leaves_nothing(tmp_path: Path, scratch: 
     assert list(scratch.iterdir()) == []
 
 
-def _wait_empty(folder: Path) -> list[Path]:
-    for _ in range(100):
-        left = list(folder.iterdir())
-        if not left:
-            return left
-        time.sleep(0.05)
-    return list(folder.iterdir())
+def _capture_cleanups(
+    monkeypatch: pytest.MonkeyPatch,
+) -> list[tuple[list[str], subprocess.Popen[bytes]]]:
+    started: list[tuple[list[str], subprocess.Popen[bytes]]] = []
+    real = subprocess.Popen
+
+    def spy(argv: list[str], **kw: object) -> subprocess.Popen[bytes]:
+        proc: subprocess.Popen[bytes] = real(argv, **kw)  # pyright: ignore[reportCallIssue, reportArgumentType, reportUnknownVariableType]
+        if argv[0] == sys.executable:
+            assert kw["start_new_session"] is True
+            started.append((argv, proc))
+        return proc
+
+    monkeypatch.setattr(subprocess, "Popen", spy)
+    return started
 
 
 @pytest.mark.skipif(os.name != "posix", reason="kills with SIGKILL")
-def test_kill_9_leaves_no_objects_and_the_next_run_reclaims(tmp_path: Path, scratch: Path) -> None:  # fmt: skip
+def test_kill_9_leaves_no_objects_and_the_next_run_reclaims(
+    tmp_path: Path, scratch: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     root = tmp_path / "repo"
     make_repo(root)
-    for i in range(3000):
+    for i in range(10):
         add_lines(root, f"f{i}.txt", 1)
     code = (
-        "from pathlib import Path; from agent_practice_sprawl.diffsize import budget; "
+        "import sys; from pathlib import Path; "
+        "from agent_practice_sprawl.diffsize import budget; "
         "from agent_practice_sprawl.config import parse_config; "
+        "real = budget.seed_index\n"
+        "def pause(r, idx, env, dl):\n"
+        "    ok = real(r, idx, env, dl)\n"
+        "    sys.stdout.write('ready\\n'); sys.stdout.flush(); sys.stdin.read()\n"
+        "    return ok\n"
+        "budget.seed_index = pause\n"
         "budget.diff_size(Path.cwd(), parse_config(''), 'main')"
     )
     env = {**os.environ, "PYTHONPATH": str(Path(diffsize.__file__).parents[2])}
-    proc = subprocess.Popen([sys.executable, "-c", code], cwd=root, env=env)
-    for _ in range(200):
-        if any(scratch.iterdir()):
-            break
-        time.sleep(0.01)
+    proc = subprocess.Popen(
+        [sys.executable, "-c", code],
+        cwd=root,
+        env=env,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+    )
+    assert proc.stdout is not None
+    assert proc.stdout.readline() == b"ready\n"
     proc.send_signal(signal.SIGKILL)
-    _ = proc.wait()
+    _ = proc.wait(timeout=10)
     left = list(scratch.iterdir())
+    assert left
     assert all(p.name.startswith(orphans.INDEX_OWNER_PREFIX) for p in left)
     assert not any(p.name.startswith(orphans.OBJECTS_PREFIX) for p in left)
+    started = _capture_cleanups(monkeypatch)
     _ = diffsize.diff_size(root, cfg(), "main")
-    assert _wait_empty(scratch) == []
+    assert len(started) == 1
+    assert started[0][1].wait(timeout=10) == 0
+    assert list(scratch.iterdir()) == []
 
 
 def test_cleanup_reclaims_past_1024_entries_oldest_first(
@@ -289,19 +314,11 @@ def test_cleanup_runs_in_a_detached_child(
     make_repo(root)
     orphan = scratch / f"{orphans.OBJECTS_OWNER_PREFIX}999999999-gone"
     orphan.mkdir()
-    started: list[list[str]] = []
-    real = subprocess.Popen
-
-    def spy(argv: list[str], **kw: object) -> subprocess.Popen[bytes]:
-        if argv[0] == sys.executable:
-            started.append(argv)
-            assert kw["start_new_session"] is True
-        return real(argv, **kw)  # pyright: ignore[reportCallIssue, reportArgumentType, reportUnknownVariableType]
-
-    monkeypatch.setattr(subprocess, "Popen", spy)
+    started = _capture_cleanups(monkeypatch)
     assert diffsize.diff_size(root, cfg(), "main") == (0, 0)
     assert len(started) == 1
-    assert _wait_empty(scratch) == []
+    assert started[0][1].wait(timeout=10) == 0
+    assert list(scratch.iterdir()) == []
 
 
 def test_untracked_bytes_over_the_cap_skip_with_a_note(

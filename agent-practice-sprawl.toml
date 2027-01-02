@@ -68,6 +68,12 @@ command = ["just", "ci"]
 runs = 5
 reason = "Track full CI wall time for the weekly architecture scorecard, seeded from the mean of five successful runs."
 
+[[perf]]
+name = "analysis-work"
+kind = "count"
+command = ["uv", "run", "python", "-B", "-m", "tests.perf.analysis_work"]
+reason = "Deterministic cold vs warm cache, file-read, and AST-parse work counts on real sprawl analysis."
+
 [[module]]
 name = "tests"
 paths = ["tests/**", "**/tests/**", "**/test_*.py", "**/*_test.py", "**/*.test.*", "**/*.spec.*"]

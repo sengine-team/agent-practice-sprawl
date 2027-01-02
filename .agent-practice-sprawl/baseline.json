@@ -1,6 +1,7 @@
 {
   "boundary_rule": 1,
   "graph_rule": 1,
+  "identity_origin": "1afdd9e993dbca5e8a1e6548d93ac2e8623a9608",
   "sections": {
     "adr-trace": {},
     "arch-api-break": {},
@@ -368,6 +369,54 @@
     },
     "module-weight": {},
     "perf": {
+      "analysis-work.ast.ruff_handlers.parses": {
+        "value": 20
+      },
+      "analysis-work.ast.trivial_inits.parses": {
+        "value": 4
+      },
+      "analysis-work.module_cache.cold.glob_compiles": {
+        "value": 4
+      },
+      "analysis-work.module_cache.cold.matches": {
+        "value": 60
+      },
+      "analysis-work.module_cache.warm.glob_compiles": {
+        "value": 0
+      },
+      "analysis-work.module_cache.warm.matches": {
+        "value": 0
+      },
+      "analysis-work.reads.explained.files": {
+        "value": 20
+      },
+      "analysis-work.scancode.cold.batches": {
+        "value": 1
+      },
+      "analysis-work.scancode.cold.blob_reads": {
+        "value": 24
+      },
+      "analysis-work.scancode.cold.files": {
+        "value": 24
+      },
+      "analysis-work.scancode.edit.batches": {
+        "value": 1
+      },
+      "analysis-work.scancode.edit.blob_reads": {
+        "value": 24
+      },
+      "analysis-work.scancode.edit.files": {
+        "value": 1
+      },
+      "analysis-work.scancode.warm.batches": {
+        "value": 0
+      },
+      "analysis-work.scancode.warm.blob_reads": {
+        "value": 24
+      },
+      "analysis-work.scancode.warm.files": {
+        "value": 0
+      },
       "just-ci": {
         "value": 171820400
       }

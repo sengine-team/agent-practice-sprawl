@@ -137,12 +137,24 @@ docs:
 sprawl *args:
     scripts/agent-practice-sprawl check "$@"
 
+# Run deterministic or named [[perf]] budgets without updating baselines.
+sprawl-perf *args:
+    scripts/agent-practice-sprawl perf --no-update "$@"
+
 # Run read-only Sprawl audit against per-language base standards and integration-point complexity.
 sprawl-audit *args:
     @scripts/agent-practice-sprawl audit "$@"
 
+# Scan test files statically for monolithic files, assertionless tests, sleep flakiness and tautologies.
+test-audit *args:
+    #!/bin/sh
+    set -eu
+    command -v audit-tests >/dev/null || { echo "install audit-tests (from agent-practice-builds)" >&2; exit 1; }
+    if [ "$#" -eq 0 ]; then set -- tests; fi
+    exec audit-tests "$@"
+
 # Run lint, format, shell checks, types, the import contract, the tests, the docs and the self-check.
-check: lint format lint-sh format-check-sh typecheck import-contract test plugin-tests wheel-smoke docs (sprawl "--strict")
+check: lint format lint-sh format-check-sh typecheck import-contract test plugin-tests wheel-smoke docs (sprawl "--strict") (sprawl-perf "--name" "analysis-work")
 
 # Full local and CI gate.
 ci: check

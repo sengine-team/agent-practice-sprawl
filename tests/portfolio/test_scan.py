@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import json
-import time
 from datetime import timedelta
 from itertools import pairwise
 from pathlib import Path
+from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
 import pytest
@@ -378,10 +378,12 @@ def test_scancode_budget_spent_marks_the_rest_unscanned(
     for name in ("one", "two"):
         make_repo(root / name, {"a.py": f"a = '{name}'\n"})
     monkeypatch.setattr(supply_steps, "SCANCODE_BUDGET", 0.05)
+    now = [100.0]
+    monkeypatch.setattr(supply_steps, "time", SimpleNamespace(monotonic=lambda: now[0]))
 
     def slow(folder: Path, *_args: object) -> CopiedScan | ToolResult:
         if folder.name == "one":
-            time.sleep(0.1)
+            now[0] += 0.1
             return CopiedScan([])
         return failed("scancode: timeout, no time left in the source's slice")
 
