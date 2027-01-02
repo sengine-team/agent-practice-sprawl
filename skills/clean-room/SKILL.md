@@ -1,6 +1,6 @@
 ---
 name: clean-room
-description: Use when a needed library's license rules out copying or vendoring, or when building from another project's documentation.
+description: Use when a needed library's license rules out copying or vendoring, or when building from another project's documentation. Not for ordinary code editing or permissive-licensed dependencies you can install directly.
 ---
 
 # Rebuild a feature from documentation without copying the source
