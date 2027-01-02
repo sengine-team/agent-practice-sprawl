@@ -12,7 +12,7 @@ description: Use when planning or checking changes in a repo with agent-practice
 Read these companion files only when you need their details:
 
 - [references/cli-and-config.md](references/cli-and-config.md) — full 13-command CLI reference, 4-tier sidecar resolution, `[graph]`/`[smells]`/`[licenses]`/`[[perf]]` config keys, Stop hook, `just`/`agent-verify` wiring, and legacy config migration.
-- [references/finding-kinds.md](references/finding-kinds.md) — all 65 finding kinds (severity, meaning, usual fix), moved-file tracking, and split-crossing exception workflow.
+- [references/finding-kinds.md](references/finding-kinds.md) — all 66 unique finding kinds (severity, meaning, usual fix), moved-file tracking, and split-crossing exception workflow.
 - [references/workflows.md](references/workflows.md) — worked examples (splitting tests/modules along boundaries, multi-repo split placement, sibling scratch-script compatibility check).
 
 ## Use the approval authority supplied by the session
